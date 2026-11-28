@@ -4,6 +4,8 @@ import '../../app/category_colors.dart';
 import '../../app/format.dart';
 import '../../app/services.dart';
 import '../../domain/hebrew_date.dart';
+import '../../domain/jewish_day_service.dart';
+import '../../widgets/brand.dart';
 import 'day_items.dart';
 
 /// תחילת השבוע (יום ראשון) של תאריך.
@@ -233,17 +235,19 @@ class _DayCell extends StatelessWidget {
                         ? items
                         : items.take(fit > 0 ? fit - 1 : 0).toList();
                     final hidden = items.length - visible.length;
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        for (final i in visible) _Chip(item: i, height: chipH),
-                        if (hidden > 0 && fit > 0)
-                          Text('+$hidden',
-                              maxLines: 1,
-                              style: TextStyle(
-                                  fontSize: 10,
-                                  color: scheme.onSurfaceVariant)),
-                      ],
+                    // גלילה מנוטרלת: צ׳יפ שיורד לשתי שורות לא גורם לגלישה, רק נחתך בתחתית התא.
+                    return SingleChildScrollView(
+                      physics: const NeverScrollableScrollPhysics(),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (final i in visible) _Chip(item: i, minHeight: chipH),
+                          if (hidden > 0 && fit > 0)
+                            Text('+$hidden',
+                                maxLines: 1,
+                                style: TextStyle(fontSize: 10, color: scheme.onSurfaceVariant)),
+                        ],
+                      ),
                     );
                   }),
                 ),
@@ -256,10 +260,26 @@ class _DayCell extends StatelessWidget {
   }
 }
 
+/// כותרת קצרה לתא החודש (הכותרת המלאה מוקראת ומוצגת בסדר היום).
+String chipLabel(DayItem item) {
+  switch (item) {
+    case HolidayItem(:final title):
+      if (title.startsWith('ראש חודש ')) return 'ר״ח ${title.substring(9)}';
+      if (title.startsWith('חנוכה: נר ')) return 'חנוכה ${title.substring(10)}';
+      if (title.startsWith('פרשת ')) return title.substring(5);
+      if (title.startsWith('ספירת העומר: יום ')) return 'עומר ${title.substring(17)}';
+      return title;
+    case ShabbatItem(:final time):
+      return hhmm(time.time);
+    default:
+      return itemTitle(item);
+  }
+}
+
 class _Chip extends StatelessWidget {
   final DayItem item;
-  final double height;
-  const _Chip({required this.item, required this.height});
+  final double minHeight;
+  const _Chip({required this.item, required this.minHeight});
 
   @override
   Widget build(BuildContext context) {
@@ -271,24 +291,30 @@ class _Chip extends StatelessWidget {
       ShabbatItem s => CategoryColors.shabbat(s.time.kind),
       TaskItem _ => scheme.surfaceContainerHighest,
     };
-    final Color fg =
-        item is TaskItem ? scheme.onSurface : CategoryColors.chipText;
+    final Color fg = item is TaskItem ? scheme.onSurface : CategoryColors.chipText;
+    final scaler = MediaQuery.textScalerOf(context);
+    final icon = switch (item) {
+      ShabbatItem s => s.time.kind == ShabbatTimeKind.havdalah
+          ? HavdalahStarsIcon(size: scaler.scale(10), color: fg)
+          : ShabbatCandlesIcon(size: scaler.scale(10), color: fg),
+      _ => null,
+    };
     return Container(
-      height: height,
+      constraints: BoxConstraints(minHeight: minHeight),
       margin: const EdgeInsets.only(bottom: 1),
-      decoration:
-          BoxDecoration(color: bg, borderRadius: BorderRadius.circular(3)),
+      padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 1),
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(3)),
       clipBehavior: Clip.hardEdge,
       child: Row(
         children: [
-          const SizedBox(width: 3),
+          if (icon != null) ...[icon, const SizedBox(width: 1)],
           Expanded(
             child: Text(
-              itemTitle(item),
-              maxLines: 1,
+              chipLabel(item),
+              maxLines: 2,
               overflow: TextOverflow.clip,
-              softWrap: false,
-              style: TextStyle(fontSize: 10, color: fg, height: 1.2),
+              textAlign: TextAlign.start,
+              style: TextStyle(fontSize: 10, color: fg, height: 1.15, fontWeight: FontWeight.w600),
             ),
           ),
         ],
