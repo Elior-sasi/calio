@@ -150,7 +150,8 @@ class _MenuTile extends StatelessWidget {
         selected: selected,
         child: ListTile(
           leading: icon,
-          title: Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
+          title:
+              Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
           selected: selected,
           selectedColor: scheme.primary,
           selectedTileColor: scheme.primary.withValues(alpha: 0.14),
@@ -158,7 +159,10 @@ class _MenuTile extends StatelessWidget {
           // מקום שמור לסימון - אין קפיצה של הטקסט בבחירה
           trailing: SizedBox(
             width: 24,
-            child: selected ? Icon(LucideIcons.check, color: scheme.primary, semanticLabel: 'נבחר') : null,
+            child: selected
+                ? Icon(LucideIcons.check,
+                    color: scheme.primary, semanticLabel: 'נבחר')
+                : null,
           ),
           onTap: onTap,
         ),

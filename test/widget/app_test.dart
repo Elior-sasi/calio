@@ -321,19 +321,23 @@ void main() {
 
   testWidgets('לחיצה לא משנה גודל: יום בחודש, לשונית, צ׳יפ', (tester) async {
     await pumpApp(tester);
-    final dayNum = find.descendant(of: find.byKey(const ValueKey('day-2026-11-12')), matching: find.text('12'));
+    final dayNum = find.descendant(
+        of: find.byKey(const ValueKey('day-2026-11-12')),
+        matching: find.text('12'));
     final before = tester.getRect(dayNum);
     await tester.tap(find.byKey(const ValueKey('day-2026-11-12')));
     await tester.pumpAndSettle();
     expect(tester.getRect(dayNum), before);
 
-    final navLabel = find.descendant(of: find.byType(FloatingCapsuleNav), matching: find.text('משימות'));
+    final navLabel = find.descendant(
+        of: find.byType(FloatingCapsuleNav), matching: find.text('משימות'));
     final navBefore = tester.getSize(navLabel);
     await tester.tap(navLabel);
     await tester.pumpAndSettle();
     expect(tester.getSize(navLabel), navBefore);
 
-    await tester.tap(find.descendant(of: find.byType(FloatingCapsuleNav), matching: find.text('הגדרות')));
+    await tester.tap(find.descendant(
+        of: find.byType(FloatingCapsuleNav), matching: find.text('הגדרות')));
     await tester.pumpAndSettle();
     final chip = find.widgetWithText(ChoiceChip, 'כהה');
     final chipBefore = tester.getSize(chip);

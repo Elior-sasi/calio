@@ -433,9 +433,7 @@ class _RadioTile<T> extends StatelessWidget {
       child: ListTile(
         leading: Icon(selected ? LucideIcons.circleCheck : LucideIcons.circle,
             color: selected ? scheme.primary : scheme.onSurfaceVariant),
-        title: Text(title,
-            style: TextStyle(
-                fontWeight: FontWeight.w600)),
+        title: Text(title, style: TextStyle(fontWeight: FontWeight.w600)),
         subtitle: Text(subtitle),
         selected: selected,
         selectedColor: scheme.primary,
