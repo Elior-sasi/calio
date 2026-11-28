@@ -536,6 +536,7 @@ class _EventEditorPageState extends State<EventEditorPage> {
             dateRow('סיום', _end, endD, false),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
+              isExpanded: true,
               initialValue: writable.any((c) => c.id == _calendarId)
                   ? _calendarId
                   : writable.first.id,
@@ -581,6 +582,7 @@ class _EventEditorPageState extends State<EventEditorPage> {
             if (_remote(_calendarId) == null) ...[
               DropdownButtonFormField<RepeatFreq?>(
                 key: const ValueKey('repeat'),
+                isExpanded: true,
                 initialValue: _repeat,
                 decoration: const InputDecoration(
                     labelText: 'חזרה', prefixIcon: Icon(LucideIcons.repeat)),
