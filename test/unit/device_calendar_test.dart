@@ -41,7 +41,8 @@ void main() {
         'end': DateTime.utc(2026, 12, 4).millisecondsSinceEpoch,
       },
     ];
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
       calls.add(call);
       switch (call.method) {
         case 'requestAccess':
@@ -50,9 +51,27 @@ void main() {
           return granted ? 'full' : 'denied';
         case 'calendars':
           return [
-            {'id': 'CAL-ICLOUD', 'title': 'בית', 'color': 0xFF38C9A5, 'writable': true, 'source': 'iCloud'},
-            {'id': 'CAL-GOOGLE', 'title': 'Google', 'color': 0xFF419CF5, 'writable': true, 'source': 'me@gmail.com'},
-            {'id': 'CAL-HOL', 'title': 'חגים', 'color': 0xFFF2C14E, 'writable': false, 'source': 'Subscribed'},
+            {
+              'id': 'CAL-ICLOUD',
+              'title': 'בית',
+              'color': 0xFF38C9A5,
+              'writable': true,
+              'source': 'iCloud'
+            },
+            {
+              'id': 'CAL-GOOGLE',
+              'title': 'Google',
+              'color': 0xFF419CF5,
+              'writable': true,
+              'source': 'me@gmail.com'
+            },
+            {
+              'id': 'CAL-HOL',
+              'title': 'חגים',
+              'color': 0xFFF2C14E,
+              'writable': false,
+              'source': 'Subscribed'
+            },
           ];
         case 'events':
           return nativeEvents;
@@ -67,7 +86,8 @@ void main() {
   });
 
   tearDown(() {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, null);
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, null);
   });
 
   test('חיבור מסנכרן יומנים ואירועים, כולל לקריאה בלבד', () async {
@@ -76,22 +96,36 @@ void main() {
     final cals = repo.calendars().where((c) => c.provider == 'device').toList();
     expect(cals.length, 3);
     expect(cals.firstWhere((c) => c.id == 'device:CAL-HOL').writable, isFalse);
-    expect(cals.firstWhere((c) => c.id == 'device:CAL-GOOGLE').accountId, 'me@gmail.com');
-    final ev = repo.eventsInRange(const CivilDate(2026, 11, 29), const CivilDate(2026, 11, 30));
+    expect(cals.firstWhere((c) => c.id == 'device:CAL-GOOGLE').accountId,
+        'me@gmail.com');
+    final ev = repo.eventsInRange(
+        const CivilDate(2026, 11, 29), const CivilDate(2026, 11, 30));
     expect(ev.single.title, 'רופא שיניים');
-    final bd = repo.eventsInRange(const CivilDate(2026, 12, 3), const CivilDate(2026, 12, 4));
+    final bd = repo.eventsInRange(
+        const CivilDate(2026, 12, 3), const CivilDate(2026, 12, 4));
     expect(bd.single.allDay, isTrue);
     expect(bd.single.startDate, const CivilDate(2026, 12, 3));
-    expect(repo.eventsInRange(const CivilDate(2026, 12, 4), const CivilDate(2026, 12, 5)), isEmpty);
+    expect(
+        repo.eventsInRange(
+            const CivilDate(2026, 12, 4), const CivilDate(2026, 12, 5)),
+        isEmpty);
   });
 
   test('סנכרון חוזר: אין כפילויות, אירוע שנמחק במקור נמחק מהמטמון', () async {
     await svc.connect();
     await svc.sync();
-    expect(repo.eventsInRange(const CivilDate(2026, 11, 29), const CivilDate(2026, 11, 30)).length, 1);
+    expect(
+        repo
+            .eventsInRange(
+                const CivilDate(2026, 11, 29), const CivilDate(2026, 11, 30))
+            .length,
+        1);
     nativeEvents.removeAt(0);
     await svc.sync();
-    expect(repo.eventsInRange(const CivilDate(2026, 11, 29), const CivilDate(2026, 11, 30)), isEmpty);
+    expect(
+        repo.eventsInRange(
+            const CivilDate(2026, 11, 29), const CivilDate(2026, 11, 30)),
+        isEmpty);
   });
 
   test('סירוב להרשאה: לא מחובר, הודעה ברורה', () async {
@@ -119,7 +153,10 @@ void main() {
 
   test('כתיבה ליומן המכשיר שולחת מופע ויומן נכונים', () async {
     await svc.connect();
-    final e = repo.eventsInRange(const CivilDate(2026, 11, 29), const CivilDate(2026, 11, 30)).single;
+    final e = repo
+        .eventsInRange(
+            const CivilDate(2026, 11, 29), const CivilDate(2026, 11, 30))
+        .single;
     await svc.saveToDevice(e.copyWith(title: 'רופא שיניים - דחוי'));
     final save = calls.lastWhere((c) => c.method == 'saveEvent');
     final args = save.arguments as Map;

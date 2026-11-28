@@ -37,9 +37,12 @@ class DeviceCalendarService extends ChangeNotifier {
 
   /// האם הפלטפורמה תומכת (ב-Web ובבדיקות ללא מוק - לא).
   static bool get supportedPlatform =>
-      !kIsWeb && (defaultTargetPlatform == TargetPlatform.iOS || defaultTargetPlatform == TargetPlatform.android);
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.iOS ||
+          defaultTargetPlatform == TargetPlatform.android);
 
-  Future<String> status() async => await _channel.invokeMethod<String>('status') ?? 'unknown';
+  Future<String> status() async =>
+      await _channel.invokeMethod<String>('status') ?? 'unknown';
 
   /// בקשת הרשאה וחיבור. מחזיר false אם המשתמש סירב.
   Future<bool> connect() async {
@@ -69,14 +72,17 @@ class DeviceCalendarService extends ChangeNotifier {
   }
 
   /// חלון המטמון: חודשיים אחורה, שנה וחודש קדימה.
-  (CivilDate, CivilDate) get window => (today().addDays(-62), today().addDays(400));
+  (CivilDate, CivilDate) get window =>
+      (today().addDays(-62), today().addDays(400));
 
   Future<void> sync() async {
     if (!connected || syncing) return;
     syncing = true;
     notifyListeners();
     try {
-      final rawCals = await _channel.invokeListMethod<Map<Object?, Object?>>('calendars') ?? const [];
+      final rawCals =
+          await _channel.invokeListMethod<Map<Object?, Object?>>('calendars') ??
+              const [];
       final existing = {for (final c in repo.calendars()) c.id: c};
       final calendars = <CalendarInfo>[];
       var order = 100;
@@ -95,15 +101,18 @@ class DeviceCalendarService extends ChangeNotifier {
         ));
       }
       final (from, to) = window;
-      final rawEvents = await _channel.invokeListMethod<Map<Object?, Object?>>('events', {
-            'from': from.toLocalDateTime().millisecondsSinceEpoch,
-            'to': to.toLocalDateTime().millisecondsSinceEpoch,
-            'calendarIds': const <String>[],
-          }) ??
-          const [];
-      final events = rawEvents.map(eventFromNative).whereType<CalEvent>().toList();
+      final rawEvents =
+          await _channel.invokeListMethod<Map<Object?, Object?>>('events', {
+                'from': from.toLocalDateTime().millisecondsSinceEpoch,
+                'to': to.toLocalDateTime().millisecondsSinceEpoch,
+                'calendarIds': const <String>[],
+              }) ??
+              const [];
+      final events =
+          rawEvents.map(eventFromNative).whereType<CalEvent>().toList();
       repo.replaceProviderWindow(provider, calendars, events, from, to);
-      repo.setSetting('device.lastSync', DateTime.now().millisecondsSinceEpoch.toString());
+      repo.setSetting(
+          'device.lastSync', DateTime.now().millisecondsSinceEpoch.toString());
       lastError = null;
     } on PlatformException catch (e) {
       lastError = e.message ?? e.code;
@@ -121,12 +130,15 @@ class DeviceCalendarService extends ChangeNotifier {
     final start = m['start'] as int?;
     final end = m['end'] as int?;
     final calId = m['calendarId'] as String?;
-    if (nativeId == null || start == null || end == null || calId == null) return null;
+    if (nativeId == null || start == null || end == null || calId == null)
+      return null;
     final allDay = m['allDay'] as bool? ?? false;
     final common = (
       id: '$provider:$nativeId:$start',
       calendarId: '$provider:$calId',
-      title: (m['title'] as String?)?.trim().isNotEmpty == true ? (m['title'] as String).trim() : '(ללא כותרת)',
+      title: (m['title'] as String?)?.trim().isNotEmpty == true
+          ? (m['title'] as String).trim()
+          : '(ללא כותרת)',
     );
     final updated = DateTime.now().toUtc();
     if (allDay) {
@@ -156,7 +168,8 @@ class DeviceCalendarService extends ChangeNotifier {
       location: m['location'] as String?,
       allDay: false,
       startUtc: DateTime.fromMillisecondsSinceEpoch(start, isUtc: true),
-      endUtc: DateTime.fromMillisecondsSinceEpoch(end < start ? start : end, isUtc: true),
+      endUtc: DateTime.fromMillisecondsSinceEpoch(end < start ? start : end,
+          isUtc: true),
       timezone: (m['tz'] as String?) ?? 'Asia/Jerusalem',
       providerEventId: nativeId,
       etag: 'occ:$start',
@@ -168,23 +181,33 @@ class DeviceCalendarService extends ChangeNotifier {
   @visibleForTesting
   static CivilDate civilFromAllDayMs(int ms, {required bool isEnd}) {
     final utc = DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true);
-    if (utc.hour == 0 && utc.minute == 0 && utc.second == 0) return CivilDate(utc.year, utc.month, utc.day);
+    if (utc.hour == 0 && utc.minute == 0 && utc.second == 0)
+      return CivilDate(utc.year, utc.month, utc.day);
     final local = DateTime.fromMillisecondsSinceEpoch(ms);
     final d = CivilDate(local.year, local.month, local.day);
-    final atMidnight = local.hour == 0 && local.minute == 0 && local.second == 0;
+    final atMidnight =
+        local.hour == 0 && local.minute == 0 && local.second == 0;
     return isEnd && !atMidnight ? d.addDays(1) : d;
   }
 
   /// כתיבה ליומן המכשיר (יצירה או עדכון), ואז רענון המטמון.
   Future<void> saveToDevice(CalEvent e) async {
     final nativeCal = e.calendarId.substring(provider.length + 1);
-    final occ = e.etag != null && e.etag!.startsWith('occ:') ? int.tryParse(e.etag!.substring(4)) : null;
+    final occ = e.etag != null && e.etag!.startsWith('occ:')
+        ? int.tryParse(e.etag!.substring(4))
+        : null;
     final int start, end;
     if (e.allDay) {
       // אנדרואיד מחייב יום שלם בחצות UTC; iOS עובד בחצות מקומית.
       final android = defaultTargetPlatform == TargetPlatform.android;
-      start = (android ? e.startDate!.toUtcMidnight() : e.startDate!.toLocalDateTime()).millisecondsSinceEpoch;
-      end = (android ? e.endDateExclusive!.toUtcMidnight() : e.endDateExclusive!.toLocalDateTime()).millisecondsSinceEpoch;
+      start = (android
+              ? e.startDate!.toUtcMidnight()
+              : e.startDate!.toLocalDateTime())
+          .millisecondsSinceEpoch;
+      end = (android
+              ? e.endDateExclusive!.toUtcMidnight()
+              : e.endDateExclusive!.toLocalDateTime())
+          .millisecondsSinceEpoch;
     } else {
       start = e.startUtc!.millisecondsSinceEpoch;
       end = e.endUtc!.millisecondsSinceEpoch;
@@ -204,7 +227,9 @@ class DeviceCalendarService extends ChangeNotifier {
   }
 
   Future<void> deleteFromDevice(CalEvent e) async {
-    final occ = e.etag != null && e.etag!.startsWith('occ:') ? int.tryParse(e.etag!.substring(4)) : null;
+    final occ = e.etag != null && e.etag!.startsWith('occ:')
+        ? int.tryParse(e.etag!.substring(4))
+        : null;
     await _channel.invokeMethod<bool>('deleteEvent', {
       'id': e.providerEventId,
       if (occ != null) 'occurrenceStart': occ,

@@ -214,7 +214,16 @@ class CalioRepository extends ChangeNotifier {
           '''INSERT INTO calendars(id, provider, account_id, display_name, color, visible, writable, sort_order)
              VALUES (?,?,?,?,?,?,?,?)
              ON CONFLICT(id) DO UPDATE SET account_id=excluded.account_id, writable=excluded.writable''',
-          [c.id, provider, c.accountId, c.displayName, c.color, c.visible ? 1 : 0, c.writable ? 1 : 0, c.sortOrder],
+          [
+            c.id,
+            provider,
+            c.accountId,
+            c.displayName,
+            c.color,
+            c.visible ? 1 : 0,
+            c.writable ? 1 : 0,
+            c.sortOrder
+          ],
         );
       }
       // יומנים שנמחקו במקור
@@ -238,7 +247,8 @@ class CalioRepository extends ChangeNotifier {
       );
       for (final r in inWindow) {
         final id = r['id'] as String;
-        if (!ids.contains(id)) _sql.execute('DELETE FROM events WHERE id = ?', [id]);
+        if (!ids.contains(id))
+          _sql.execute('DELETE FROM events WHERE id = ?', [id]);
       }
       final now = DateTime.now().toUtc().millisecondsSinceEpoch;
       for (final e in events) {
@@ -276,7 +286,9 @@ class CalioRepository extends ChangeNotifier {
   /// הסרת העותק המקומי של ספק (ניתוק). לא נוגע במקור.
   void removeProviderData(String provider) {
     _db.transaction(() {
-      _sql.execute('DELETE FROM events WHERE calendar_id IN (SELECT id FROM calendars WHERE provider = ?)', [provider]);
+      _sql.execute(
+          'DELETE FROM events WHERE calendar_id IN (SELECT id FROM calendars WHERE provider = ?)',
+          [provider]);
       _sql.execute('DELETE FROM calendars WHERE provider = ?', [provider]);
     });
     _log('provider', provider, 'disconnect');

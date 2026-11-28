@@ -50,7 +50,8 @@ class HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     // רענון יומני המכשיר בחזרה לאפליקציה (סעיף 5.2).
-    if (state == AppLifecycleState.resumed) CalioScope.of(context).device.scheduleSync();
+    if (state == AppLifecycleState.resumed)
+      CalioScope.of(context).device.scheduleSync();
   }
 
   void selectTab(int i) {

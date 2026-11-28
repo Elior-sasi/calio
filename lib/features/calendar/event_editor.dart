@@ -177,7 +177,8 @@ class _EventEditorPageState extends State<EventEditorPage> {
     _persist(e, base, startD);
   }
 
-  static bool _isDevice(String calendarId) => calendarId.startsWith('${DeviceCalendarService.provider}:');
+  static bool _isDevice(String calendarId) =>
+      calendarId.startsWith('${DeviceCalendarService.provider}:');
 
   /// שמירה ליעד הנכון: מסד מקומי או יומן המכשיר, כולל העברה ביניהם.
   Future<void> _persist(CalEvent e, CalEvent? base, CivilDate startD) async {
@@ -231,7 +232,8 @@ class _EventEditorPageState extends State<EventEditorPage> {
       try {
         await services.device.deleteFromDevice(e);
         navigator.pop();
-        messenger.showSnackBar(SnackBar(content: Text('"${e.title}" נמחק מיומן המכשיר')));
+        messenger.showSnackBar(
+            SnackBar(content: Text('"${e.title}" נמחק מיומן המכשיר')));
       } catch (err) {
         messenger.showSnackBar(SnackBar(content: Text('המחיקה נכשלה: $err')));
       }
@@ -285,7 +287,8 @@ class _EventEditorPageState extends State<EventEditorPage> {
         services.repo.calendars().where((c) => c.writable).toList();
     // אירוע מיומן לקריאה בלבד (למשל חגים מנויים ביומן האייפון) - צפייה בלבד.
     final readOnly = widget.existing != null &&
-        !(services.repo.calendar(widget.existing!.calendarId)?.writable ?? true);
+        !(services.repo.calendar(widget.existing!.calendarId)?.writable ??
+            true);
     final startD = CivilDate.fromDateTime(_start);
     final endD = CivilDate.fromDateTime(_end);
 
@@ -336,13 +339,13 @@ class _EventEditorPageState extends State<EventEditorPage> {
                 icon: const Icon(LucideIcons.trash2),
                 onPressed: _delete),
           if (!readOnly)
-          Padding(
-            padding: const EdgeInsetsDirectional.only(end: 8),
-            child: FilledButton(
-                key: const ValueKey('save-event'),
-                onPressed: _save,
-                child: const Text('שמירה')),
-          ),
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: 8),
+              child: FilledButton(
+                  key: const ValueKey('save-event'),
+                  onPressed: _save,
+                  child: const Text('שמירה')),
+            ),
         ],
       ),
       body: SafeArea(
@@ -353,7 +356,8 @@ class _EventEditorPageState extends State<EventEditorPage> {
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
                 child: Text('יומן לקריאה בלבד - אי אפשר לערוך את האירוע הזה.',
-                    style: TextStyle(color: scheme.error, fontWeight: FontWeight.w600)),
+                    style: TextStyle(
+                        color: scheme.error, fontWeight: FontWeight.w600)),
               ),
             TextField(
               key: const ValueKey('event-title'),

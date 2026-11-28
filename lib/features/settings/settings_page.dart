@@ -478,17 +478,21 @@ class DeviceCalendarTile extends StatelessWidget {
         } else if (device.lastError != null) {
           status = 'שגיאה: ${device.lastError}';
         } else if (last != null) {
-          status = 'מחובר · עודכן ${last.hour.toString().padLeft(2, '0')}:${last.minute.toString().padLeft(2, '0')}';
+          status =
+              'מחובר · עודכן ${last.hour.toString().padLeft(2, '0')}:${last.minute.toString().padLeft(2, '0')}';
         } else {
           status = 'מחובר';
         }
         return Column(children: [
           ListTile(
             key: const ValueKey('device-calendar-tile'),
-            leading: Icon(LucideIcons.calendarSync, color: device.connected ? scheme.primary : null),
+            leading: Icon(LucideIcons.calendarSync,
+                color: device.connected ? scheme.primary : null),
             title: Text(name),
             subtitle: Text(status,
-                style: device.lastError != null && device.connected ? TextStyle(color: scheme.error) : null),
+                style: device.lastError != null && device.connected
+                    ? TextStyle(color: scheme.error)
+                    : null),
             trailing: device.connected
                 ? IconButton(
                     tooltip: 'רענון',
@@ -501,7 +505,8 @@ class DeviceCalendarTile extends StatelessWidget {
                       final ok = await device.connect();
                       if (!ok && context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text(device.lastError ?? 'החיבור נכשל')),
+                          SnackBar(
+                              content: Text(device.lastError ?? 'החיבור נכשל')),
                         );
                       }
                     },
@@ -522,8 +527,12 @@ class DeviceCalendarTile extends StatelessWidget {
                         content: const Text(
                             'האירועים יוסרו מ-Calio בלבד. ביומן של המכשיר לא יימחק דבר.'),
                         actions: [
-                          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('ביטול')),
-                          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('ניתוק')),
+                          TextButton(
+                              onPressed: () => Navigator.pop(c, false),
+                              child: const Text('ביטול')),
+                          FilledButton(
+                              onPressed: () => Navigator.pop(c, true),
+                              child: const Text('ניתוק')),
                         ],
                       ),
                     );
