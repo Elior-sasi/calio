@@ -134,8 +134,8 @@ class TaskImportService extends ChangeNotifier {
     final lists = await google.callApi('GET', '$_tasksApi/users/@me/lists',
         query: const {'maxResults': '100'});
     final out = <CalTask>[];
-    for (final l in (lists['items'] as List? ?? const [])
-        .cast<Map<String, dynamic>>()) {
+    for (final l
+        in (lists['items'] as List? ?? const []).cast<Map<String, dynamic>>()) {
       final lid = l['id'] as String;
       String? page;
       do {

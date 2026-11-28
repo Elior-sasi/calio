@@ -16,8 +16,13 @@ void main() {
     expect(g.id, 'gtask:L1:T1');
     expect(g.dueDate, const CivilDate(2026, 12, 1));
     expect(g.done, isTrue);
-    final a = TaskImportService.appleTask(
-        {'id': 'R1', 'title': 'להתקשר', 'due': '2026-12-02', 'completed': false, 'priority': 1});
+    final a = TaskImportService.appleTask({
+      'id': 'R1',
+      'title': 'להתקשר',
+      'due': '2026-12-02',
+      'completed': false,
+      'priority': 1
+    });
     expect(a.id, 'reminder:R1');
     expect(a.done, isFalse);
     expect(a.priority, 1);

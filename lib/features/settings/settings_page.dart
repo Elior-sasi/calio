@@ -729,7 +729,6 @@ class GoogleCalendarTile extends StatelessWidget {
   }
 }
 
-
 /// ייבוא משימות: תזכורות של Apple ו-Google Tasks (סמסונג - דרך Google).
 class TaskImportTile extends StatelessWidget {
   const TaskImportTile({super.key});
@@ -748,7 +747,8 @@ class TaskImportTile extends StatelessWidget {
               key: const ValueKey('tasks-apple'),
               secondary: const Icon(LucideIcons.listChecks),
               title: const Text('משימות מהתזכורות של Apple'),
-              subtitle: const Text('כולל רשימות iCloud. סימון "בוצע" מתעדכן גם שם'),
+              subtitle:
+                  const Text('כולל רשימות iCloud. סימון "בוצע" מתעדכן גם שם'),
               value: t.appleEnabled,
               onChanged: (v) => v ? t.enableApple() : t.disableApple(),
             ),
