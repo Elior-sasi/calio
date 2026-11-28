@@ -5,7 +5,7 @@ class CalioDatabase {
   final Database db;
   CalioDatabase._(this.db);
 
-  static const int schemaVersion = 1;
+  static const int schemaVersion = 2;
 
   factory CalioDatabase.open(String path) =>
       CalioDatabase._(sqlite3.open(path))..migrate();
@@ -94,6 +94,15 @@ class CalioDatabase {
          VALUES ('local-work', 'local', 'עבודה', 4281911717, 1)''',
       '''INSERT INTO calendars(id, provider, display_name, color, writable, sort_order)
          VALUES ('hebcal', 'hebcal', 'לוח עברי וזמני שבת', 4288050669, 0, 2)''',
+    ],
+    // v2: חזרות, תזכורות, מדבקה, ספירה לאחור (ALTER בלבד - לא הרסני)
+    [
+      'ALTER TABLE events ADD COLUMN rrule TEXT',
+      'ALTER TABLE events ADD COLUMN exdates TEXT',
+      'ALTER TABLE events ADD COLUMN reminders TEXT',
+      'ALTER TABLE events ADD COLUMN sticker TEXT',
+      'ALTER TABLE events ADD COLUMN countdown INTEGER NOT NULL DEFAULT 0',
+      'CREATE INDEX idx_events_rrule ON events(rrule) WHERE rrule IS NOT NULL',
     ],
   ];
 

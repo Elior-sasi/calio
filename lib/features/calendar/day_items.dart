@@ -8,6 +8,7 @@ import '../../domain/hebrew_date.dart';
 import '../../domain/holidays.dart';
 import '../../domain/jewish_day_service.dart';
 import '../../domain/models.dart';
+import '../../domain/recurrence.dart';
 import '../../domain/zmanim.dart';
 import '../../widgets/brand.dart';
 import 'event_editor.dart';
@@ -69,7 +70,7 @@ List<DayItem> itemsForDay(AppServices s, CivilDate d,
 }
 
 String itemTitle(DayItem i) => switch (i) {
-      EventItem(:final event) => event.title,
+      EventItem(:final event) => event.sticker == null ? event.title : '${event.sticker} ${event.title}',
       TaskItem(:final task) => task.title,
       HolidayItem(:final title) => title,
       ShabbatItem(:final time) => '${time.title} ${hhmm(time.time)}',
@@ -141,9 +142,11 @@ class DayItemTile extends StatelessWidget {
         return ListTile(
           leading:
               _Badge(color: color, child: const Icon(LucideIcons.calendarDays)),
-          title: Text(event.title),
+          title: Text(itemTitle(item)),
           subtitle: Text([
             time,
+            if (event.isRecurring) Recurrence.decode(event.rrule)!.describe(),
+            if (event.countdown) countdownText(event.occurrenceDate, services.calendar.today),
             if (calendar != null) calendar.displayName,
             if (event.location != null && event.location!.isNotEmpty)
               event.location!
@@ -261,4 +264,13 @@ class ZmanimTile extends StatelessWidget {
       ],
     );
   }
+}
+
+/// "עוד 12 ימים" / "היום" / "מחר" / "לפני 3 ימים".
+String countdownText(CivilDate target, CivilDate today) {
+  final n = target.fixed - today.fixed;
+  if (n == 0) return 'היום';
+  if (n == 1) return 'מחר';
+  if (n == -1) return 'אתמול';
+  return n > 0 ? 'עוד $n ימים' : 'לפני ${-n} ימים';
 }

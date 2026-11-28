@@ -5,6 +5,7 @@ import '../../app/format.dart';
 import '../../app/services.dart';
 import '../../domain/hebrew_date.dart';
 import '../../domain/models.dart';
+import '../../domain/recurrence.dart';
 import '../../integrations/device_calendar.dart';
 import '../../integrations/google_calendar.dart';
 
@@ -29,6 +30,11 @@ class _EventEditorPageState extends State<EventEditorPage> {
   late DateTime _end;
   late String _calendarId;
   int? _color;
+  RepeatFreq? _repeat;
+  CivilDate? _until;
+  final Set<int> _reminders = {};
+  String? _sticker;
+  bool _countdown = false;
   String? _error;
 
   bool get _isNew => widget.existing == null;
@@ -42,6 +48,12 @@ class _EventEditorPageState extends State<EventEditorPage> {
     _description = TextEditingController(text: e?.description ?? '');
     _allDay = e?.allDay ?? false;
     _color = e?.color;
+    final rec = Recurrence.decode(e?.rrule);
+    _repeat = rec?.freq;
+    _until = rec?.until;
+    _reminders.addAll(e?.reminders ?? const []);
+    _sticker = e?.sticker;
+    _countdown = e?.countdown ?? false;
     _calendarId = e?.calendarId ?? 'local-personal';
     if (e != null && e.allDay) {
       _start = e.startDate!.toLocalDateTime().add(const Duration(hours: 9));
@@ -179,7 +191,73 @@ class _EventEditorPageState extends State<EventEditorPage> {
               clearColor: _color == null,
             );
     }
-    _persist(e, base, startD);
+    final local = _remote(_calendarId) == null;
+    final withExtras = e.copyWith(
+      rrule: local && _repeat != null ? Recurrence(_repeat!, until: _until).encode() : null,
+      clearRrule: !local || _repeat == null,
+      reminders: (_reminders.toList()..sort()),
+      sticker: _sticker,
+      clearSticker: _sticker == null,
+      countdown: _countdown,
+    );
+    if (base?.seriesId != null) {
+      _saveOccurrence(withExtras, base!, startD);
+      return;
+    }
+    _persist(withExtras, base, startD);
+  }
+
+  /// עריכת מופע של אירוע חוזר: רק המופע הזה או כל הסדרה.
+  Future<void> _saveOccurrence(CalEvent edited, CalEvent occ, CivilDate startD) async {
+    final services = CalioScope.of(context);
+    final navigator = Navigator.of(context);
+    final scope = await showDialog<String>(
+      context: context,
+      builder: (c) => SimpleDialog(
+        title: const Text('אירוע חוזר'),
+        children: [
+          SimpleDialogOption(onPressed: () => Navigator.pop(c, 'one'), child: const Text('רק המופע הזה')),
+          SimpleDialogOption(onPressed: () => Navigator.pop(c, 'all'), child: const Text('כל הסדרה')),
+        ],
+      ),
+    );
+    if (scope == null) return;
+    final series = services.repo.event(occ.seriesId!);
+    if (series == null) return;
+    if (scope == 'one') {
+      services.repo.skipOccurrence(series.id, occ.occurrenceDate);
+      services.repo.saveEvent(_detached(edited.copyWith(clearRrule: true)));
+    } else {
+      // הזזה יחסית: אותו הפרש בין המופע המקורי לערוך מוחל על הסדרה
+      final CalEvent updated;
+      if (edited.allDay) {
+        final delta = edited.startDate!.fixed - occ.startDate!.fixed;
+        final span = edited.endDateExclusive!.fixed - edited.startDate!.fixed;
+        final ns = (series.allDay ? series.startDate! : series.occurrenceDate).addDays(delta);
+        updated = series.copyWith(allDay: true, startDate: ns, endDateExclusive: ns.addDays(span));
+      } else {
+        final delta = edited.startUtc!.difference(occ.startUtc!);
+        final dur = edited.endUtc!.difference(edited.startUtc!);
+        final base = series.allDay ? series.startDate!.toLocalDateTime().toUtc() : series.startUtc!;
+        updated = series.copyWith(allDay: false, startUtc: base.add(delta), endUtc: base.add(delta).add(dur));
+      }
+      services.repo.saveEvent(updated.copyWith(
+        title: edited.title,
+        description: edited.description,
+        location: edited.location,
+        calendarId: edited.calendarId,
+        color: edited.color,
+        clearColor: edited.color == null,
+        rrule: edited.rrule,
+        clearRrule: edited.rrule == null,
+        reminders: edited.reminders,
+        sticker: edited.sticker,
+        clearSticker: edited.sticker == null,
+        countdown: edited.countdown,
+      ));
+    }
+    services.calendar.select(startD);
+    navigator.pop();
   }
 
   /// הספק החיצוני של יומן (device / google), או null ליומן מקומי.
@@ -248,11 +326,42 @@ class _EventEditorPageState extends State<EventEditorPage> {
         timezone: e.timezone,
         color: e.color,
         updatedAt: DateTime.now().toUtc(),
+        rrule: e.rrule,
+        reminders: e.reminders,
+        sticker: e.sticker,
+        countdown: e.countdown,
       );
 
   Future<void> _delete() async {
     final services = CalioScope.of(context);
     final e = widget.existing!;
+    if (e.seriesId != null || e.isRecurring) {
+      final navigator = Navigator.of(context);
+      final scope = await showDialog<String>(
+        context: context,
+        builder: (c) => SimpleDialog(
+          title: const Text('מחיקת אירוע חוזר'),
+          children: [
+            SimpleDialogOption(onPressed: () => Navigator.pop(c, 'one'), child: const Text('רק המופע הזה')),
+            SimpleDialogOption(onPressed: () => Navigator.pop(c, 'next'), child: const Text('המופע הזה והבאים')),
+            SimpleDialogOption(onPressed: () => Navigator.pop(c, 'all'), child: const Text('כל הסדרה')),
+          ],
+        ),
+      );
+      if (scope == null) return;
+      final sid = e.seriesId ?? e.id;
+      final d = e.occurrenceDate;
+      switch (scope) {
+        case 'one':
+          services.repo.skipOccurrence(sid, d);
+        case 'next':
+          services.repo.endSeriesBefore(sid, d);
+        default:
+          services.repo.trashEvent(sid);
+      }
+      navigator.pop();
+      return;
+    }
     if (_remote(e.calendarId) != null) {
       final navigator = Navigator.of(context);
       final messenger = ScaffoldMessenger.of(context);
@@ -449,6 +558,79 @@ class _EventEditorPageState extends State<EventEditorPage> {
               ],
             ),
             const SizedBox(height: 16),
+            if (_remote(_calendarId) == null) ...[
+              DropdownButtonFormField<RepeatFreq?>(
+                key: const ValueKey('repeat'),
+                initialValue: _repeat,
+                decoration: const InputDecoration(labelText: 'חזרה', prefixIcon: Icon(LucideIcons.repeat)),
+                items: [
+                  const DropdownMenuItem<RepeatFreq?>(value: null, child: Text('ללא')),
+                  for (final f in RepeatFreq.values) DropdownMenuItem<RepeatFreq?>(value: f, child: Text(f.label)),
+                ],
+                onChanged: (v) => setState(() => _repeat = v),
+              ),
+              if (_repeat != null)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(_until == null ? 'ללא תאריך סיום' : 'עד ${dayLongHe(_until!)}'),
+                  trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                    if (_until != null)
+                      IconButton(tooltip: 'בלי סיום', icon: const Icon(LucideIcons.x), onPressed: () => setState(() => _until = null)),
+                    IconButton(
+                      tooltip: 'בחירת תאריך סיום',
+                      icon: const Icon(LucideIcons.calendarX),
+                      onPressed: () async {
+                        final d = await showDatePicker(
+                          context: context,
+                          initialDate: (_until ?? CivilDate.fromDateTime(_start).addDays(30)).toLocalDateTime(),
+                          firstDate: _start,
+                          lastDate: DateTime(2200),
+                        );
+                        if (d != null) setState(() => _until = CivilDate.fromDateTime(d));
+                      },
+                    ),
+                  ]),
+                ),
+              const SizedBox(height: 12),
+            ],
+            Text('תזכורות', style: Theme.of(context).textTheme.labelLarge),
+            const SizedBox(height: 8),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              for (final m in _allDay ? const [0, 1440, 2880, 10080] : const [0, 10, 30, 60, 1440])
+                FilterChip(
+                  label: Text(_reminderLabel(m, _allDay)),
+                  selected: _reminders.contains(m),
+                  selectedColor: scheme.primary.withValues(alpha: 0.14),
+                  onSelected: (v) => setState(() => v ? _reminders.add(m) : _reminders.remove(m)),
+                ),
+            ]),
+            const SizedBox(height: 16),
+            Text('מדבקה', style: Theme.of(context).textTheme.labelLarge),
+            const SizedBox(height: 8),
+            Wrap(spacing: 6, runSpacing: 6, children: [
+              ChoiceChip(
+                label: const Text('ללא'),
+                selected: _sticker == null,
+                onSelected: (_) => setState(() => _sticker = null),
+              ),
+              for (final (emoji, name) in stickers)
+                ChoiceChip(
+                  label: Text(emoji, style: const TextStyle(fontSize: 20), semanticsLabel: name),
+                  tooltip: name,
+                  selected: _sticker == emoji,
+                  selectedColor: scheme.primary.withValues(alpha: 0.14),
+                  onSelected: (_) => setState(() => _sticker = emoji),
+                ),
+            ]),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              secondary: const Icon(LucideIcons.hourglass),
+              title: const Text('ספירה לאחור'),
+              subtitle: const Text('מציג כמה ימים נשארו עד האירוע'),
+              value: _countdown,
+              onChanged: (v) => setState(() => _countdown = v),
+            ),
+            const SizedBox(height: 8),
             TextField(
               controller: _location,
               decoration: const InputDecoration(
@@ -468,4 +650,18 @@ class _EventEditorPageState extends State<EventEditorPage> {
       ),
     );
   }
+}
+
+/// מדבקות: אימוג׳י ושם נגיש.
+const stickers = <(String, String)>[
+  ('🎂', 'יום הולדת'), ('🎉', 'חגיגה'), ('❤️', 'לב'), ('💼', 'עבודה'), ('📚', 'לימודים'),
+  ('🏥', 'רפואה'), ('✈️', 'טיסה'), ('🚗', 'נסיעה'), ('🍽️', 'ארוחה'), ('🛒', 'קניות'),
+  ('⚽', 'ספורט'), ('🎬', 'סרט'), ('🎵', 'מוזיקה'), ('🕯️', 'נרות'), ('⭐', 'חשוב'), ('📌', 'נעוץ'),
+];
+
+String _reminderLabel(int m, bool allDay) {
+  if (allDay) {
+    return switch (m) { 0 => 'ביום עצמו 9:00', 1440 => 'יום לפני', 2880 => 'יומיים לפני', 10080 => 'שבוע לפני', _ => '$m דק׳' };
+  }
+  return switch (m) { 0 => 'בזמן האירוע', 60 => 'שעה לפני', 1440 => 'יום לפני', _ => '$m דקות לפני' };
 }

@@ -302,6 +302,26 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('אירוע חוזר עם מדבקה נוצר מהעורך', (tester) async {
+    final s = await pumpApp(tester);
+    await tester.tap(find.byKey(const ValueKey('fab-plus')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('event-title')), 'חוג');
+    await tester.tap(find.byKey(const ValueKey('repeat')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('כל שבוע').last);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('🎂'));
+    await tester.tap(find.text('🎂'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('save-event')));
+    await tester.pumpAndSettle();
+    final occ = s.repo.eventsInRange(today, today.addDays(28));
+    expect(occ.length, 4);
+    expect(occ.first.sticker, '🎂');
+    expect(find.textContaining('🎂 חוג'), findsWidgets);
+  });
 }
 
 class CalioScopeTestHelper {

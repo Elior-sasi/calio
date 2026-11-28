@@ -23,6 +23,7 @@ dependencies:
   flutter_appauth: ">=9.0.0 <14.0.0"
   flutter_secure_storage: ">=9.0.0 <11.0.0"
   http: ">=1.2.0 <2.0.0"
+  flutter_local_notifications: any
 
 dev_dependencies:
   flutter_test:

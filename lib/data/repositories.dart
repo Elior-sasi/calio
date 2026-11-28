@@ -5,6 +5,7 @@ import 'package:sqlite3/sqlite3.dart';
 
 import '../domain/hebrew_date.dart';
 import '../domain/models.dart';
+import '../domain/recurrence.dart';
 import 'database.dart';
 
 int? _ms(DateTime? d) => d?.toUtc().millisecondsSinceEpoch;
@@ -90,9 +91,18 @@ class CalioRepository extends ChangeNotifier {
         revision: r['revision'] as int,
         updatedAt: _dt(r['updated_at'])!,
         deletedAt: _dt(r['deleted_at']),
+        rrule: r['rrule'] as String?,
+        exdates: _list(r['exdates']),
+        reminders: _list(r['reminders']).map(int.parse).toList(),
+        sticker: r['sticker'] as String?,
+        countdown: (r['countdown'] as int? ?? 0) == 1,
       );
 
+  static List<String> _list(Object? v) =>
+      v == null || (v as String).isEmpty ? const [] : v.split(',');
+
   void saveEvent(CalEvent e) {
+    if (e.seriesId != null) throw ArgumentError('יש לשמור את הסדרה, לא מופע');
     if (e.title.trim().isEmpty) throw ArgumentError('כותרת ריקה');
     if (e.allDay) {
       if (e.startDate == null ||
@@ -107,13 +117,16 @@ class CalioRepository extends ChangeNotifier {
     }
     _sql.execute(
       '''INSERT INTO events(id, calendar_id, title, description, location, all_day, start_utc, end_utc,
-           start_date, end_date, timezone, color, provider_event_id, etag, revision, updated_at, deleted_at)
-         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+           start_date, end_date, timezone, color, provider_event_id, etag, revision, updated_at, deleted_at,
+           rrule, exdates, reminders, sticker, countdown)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
          ON CONFLICT(id) DO UPDATE SET calendar_id=excluded.calendar_id, title=excluded.title,
            description=excluded.description, location=excluded.location, all_day=excluded.all_day,
            start_utc=excluded.start_utc, end_utc=excluded.end_utc, start_date=excluded.start_date,
            end_date=excluded.end_date, timezone=excluded.timezone, color=excluded.color,
-           revision=excluded.revision, updated_at=excluded.updated_at, deleted_at=excluded.deleted_at''',
+           revision=excluded.revision, updated_at=excluded.updated_at, deleted_at=excluded.deleted_at,
+           rrule=excluded.rrule, exdates=excluded.exdates, reminders=excluded.reminders,
+           sticker=excluded.sticker, countdown=excluded.countdown''',
       [
         e.id,
         e.calendarId,
@@ -132,6 +145,11 @@ class CalioRepository extends ChangeNotifier {
         e.revision,
         _ms(e.updatedAt),
         _ms(e.deletedAt),
+        e.isRecurring ? e.rrule : null,
+        e.exdates.isEmpty ? null : e.exdates.join(','),
+        e.reminders.isEmpty ? null : e.reminders.join(','),
+        e.sticker,
+        e.countdown ? 1 : 0,
       ],
     );
     _log('event', e.id, 'upsert');
@@ -150,14 +168,67 @@ class CalioRepository extends ChangeNotifier {
     final toMs = toExclusive.toLocalDateTime().toUtc().millisecondsSinceEpoch;
     final rs = _sql.select(
       '''SELECT e.* FROM events e JOIN calendars c ON c.id = e.calendar_id
-         WHERE e.deleted_at IS NULL AND (? = 1 OR c.visible = 1) AND (
+         WHERE e.deleted_at IS NULL AND e.rrule IS NULL AND (? = 1 OR c.visible = 1) AND (
            (e.all_day = 0 AND e.start_utc < ? AND (e.end_utc > ? OR (e.end_utc = e.start_utc AND e.start_utc >= ?)))
            OR (e.all_day = 1 AND e.start_date < ? AND e.end_date > ?)
          )
          ORDER BY e.all_day DESC, e.start_utc, e.start_date, e.title''',
       [includeHidden ? 1 : 0, toMs, fromMs, fromMs, toExclusive.iso, from.iso],
     );
-    return rs.map(_eventFromRow).toList();
+    final out = rs.map(_eventFromRow).toList();
+    // סדרות חוזרות: פריסה למופעים בטווח
+    final series = _sql.select(
+      '''SELECT e.* FROM events e JOIN calendars c ON c.id = e.calendar_id
+         WHERE e.deleted_at IS NULL AND e.rrule IS NOT NULL AND (? = 1 OR c.visible = 1)
+           AND (e.start_utc < ? OR e.start_date < ?)''',
+      [includeHidden ? 1 : 0, toMs, toExclusive.iso],
+    ).map(_eventFromRow);
+    for (final s in series) {
+      final rec = Recurrence.decode(s.rrule);
+      if (rec == null) continue;
+      final start = s.occurrenceDate;
+      final span = s.allDay ? s.endDateExclusive!.fixed - s.startDate!.fixed : 1;
+      final ex = s.exdates.map(CivilDate.parse).toSet();
+      for (final d in rec.occurrences(start, from.addDays(-span), toExclusive, exceptions: ex)) {
+        final occ = s.occurrenceOn(d);
+        if (_overlaps(occ, from, toExclusive)) out.add(occ);
+      }
+    }
+    if (series.isNotEmpty) {
+      out.sort((a, b) {
+        if (a.allDay != b.allDay) return a.allDay ? -1 : 1;
+        if (a.allDay) return a.startDate!.compareTo(b.startDate!);
+        return a.startUtc!.compareTo(b.startUtc!);
+      });
+    }
+    return out;
+  }
+
+  static bool _overlaps(CalEvent e, CivilDate from, CivilDate toExclusive) {
+    if (e.allDay) return e.startDate!.isBefore(toExclusive) && e.endDateExclusive!.isAfter(from);
+    final f = from.toLocalDateTime(), t = toExclusive.toLocalDateTime();
+    final s = e.startUtc!.toLocal(), en = e.endUtc!.toLocal();
+    return s.isBefore(t) && (en.isAfter(f) || (en == s && !s.isBefore(f)));
+  }
+
+  /// ביטול מופע בודד של סדרה.
+  void skipOccurrence(String seriesId, CivilDate d) {
+    final s = event(seriesId);
+    if (s == null) return;
+    saveEvent(s.copyWith(exdates: [...s.exdates, d.iso]));
+  }
+
+  /// סיום סדרה לפני תאריך (מחיקת "מופע זה והבאים").
+  void endSeriesBefore(String seriesId, CivilDate d) {
+    final s = event(seriesId);
+    if (s == null) return;
+    final rec = Recurrence.decode(s.rrule)!;
+    final until = d.addDays(-1);
+    if (until.isBefore(s.occurrenceDate)) {
+      trashEvent(seriesId);
+    } else {
+      saveEvent(s.copyWith(rrule: Recurrence(rec.freq, interval: rec.interval, until: until).encode()));
+    }
   }
 
   List<CalEvent> searchEvents(String query) {

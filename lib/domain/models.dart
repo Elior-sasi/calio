@@ -90,6 +90,26 @@ class CalEvent {
   final DateTime updatedAt;
   final DateTime? deletedAt;
 
+  /// חזרה (Recurrence.encode) - רק באירועים מקומיים.
+  final String? rrule;
+
+  /// תאריכי מופעים שבוטלו (yyyy-mm-dd).
+  final List<String> exdates;
+
+  /// תזכורות: דקות לפני ההתחלה (באירוע יום שלם - לפני 09:00 של היום).
+  final List<int> reminders;
+
+  /// מדבקה / אימוג׳י שמוצגים ליד הכותרת.
+  final String? sticker;
+
+  /// ספירה לאחור עד האירוע.
+  final bool countdown;
+
+  /// במופע של אירוע חוזר: מזהה הסדרה (האירוע השמור).
+  final String? seriesId;
+
+  bool get isRecurring => rrule != null && rrule!.isNotEmpty;
+
   const CalEvent({
     required this.id,
     required this.calendarId,
@@ -108,6 +128,12 @@ class CalEvent {
     this.revision = 1,
     required this.updatedAt,
     this.deletedAt,
+    this.rrule,
+    this.exdates = const [],
+    this.reminders = const [],
+    this.sticker,
+    this.countdown = false,
+    this.seriesId,
   });
 
   factory CalEvent.timed({
@@ -186,6 +212,13 @@ class CalEvent {
     bool clearColor = false,
     DateTime? deletedAt,
     bool clearDeleted = false,
+    String? rrule,
+    bool clearRrule = false,
+    List<String>? exdates,
+    List<int>? reminders,
+    String? sticker,
+    bool clearSticker = false,
+    bool? countdown,
   }) =>
       CalEvent(
         id: id,
@@ -205,7 +238,52 @@ class CalEvent {
         revision: revision + 1,
         updatedAt: DateTime.now().toUtc(),
         deletedAt: clearDeleted ? null : (deletedAt ?? this.deletedAt),
+        rrule: clearRrule ? null : (rrule ?? this.rrule),
+        exdates: exdates ?? this.exdates,
+        reminders: reminders ?? this.reminders,
+        sticker: clearSticker ? null : (sticker ?? this.sticker),
+        countdown: countdown ?? this.countdown,
+        seriesId: seriesId,
       );
+
+  /// מופע של אירוע חוזר בתאריך נתון (שעה ומשך כמו במקור).
+  CalEvent occurrenceOn(CivilDate d) {
+    if (allDay) {
+      final span = endDateExclusive!.fixed - startDate!.fixed;
+      return _occ(d, startDate: d, endDateExclusive: d.addDays(span));
+    }
+    final s = startUtc!.toLocal();
+    final dur = endUtc!.difference(startUtc!);
+    final ns = DateTime(d.year, d.month, d.day, s.hour, s.minute);
+    return _occ(d, startUtc: ns.toUtc(), endUtc: ns.add(dur).toUtc());
+  }
+
+  CalEvent _occ(CivilDate d, {DateTime? startUtc, DateTime? endUtc, CivilDate? startDate, CivilDate? endDateExclusive}) =>
+      CalEvent(
+        id: '$id@${d.iso}',
+        calendarId: calendarId,
+        title: title,
+        description: description,
+        location: location,
+        allDay: allDay,
+        startUtc: startUtc ?? this.startUtc,
+        endUtc: endUtc ?? this.endUtc,
+        startDate: startDate ?? this.startDate,
+        endDateExclusive: endDateExclusive ?? this.endDateExclusive,
+        timezone: timezone,
+        color: color,
+        revision: revision,
+        updatedAt: updatedAt,
+        rrule: rrule,
+        exdates: exdates,
+        reminders: reminders,
+        sticker: sticker,
+        countdown: countdown,
+        seriesId: id,
+      );
+
+  /// תאריך המופע (למופע של סדרה).
+  CivilDate get occurrenceDate => allDay ? startDate! : CivilDate.fromDateTime(startUtc!.toLocal());
 }
 
 class CalTask {
