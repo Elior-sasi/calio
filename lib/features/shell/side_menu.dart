@@ -8,7 +8,7 @@ import '../../widgets/brand.dart';
 import '../calendar/calendars_page.dart';
 import 'home_shell.dart';
 
-/// תפריט צד מימין: ניווט ראשי (תמיד זמין, גם כשהסרגל מוסתר), תצוגות ויומנים.
+/// תפריט צד מימין: תצוגות (כולל משימות), יומנים, והגדרות למעלה. בלי סרגל תחתון כברירת מחדל.
 class SideMenu extends StatelessWidget {
   final int currentTab;
   final ValueChanged<int> onSelectTab;
@@ -30,24 +30,26 @@ class SideMenu extends StatelessWidget {
               children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                  child: Row(children: const [
-                    CalioLogo(size: 36),
-                    SizedBox(width: 10),
-                    CalioWordmark(fontSize: 24)
+                  child: Row(children: [
+                    const CalioLogo(size: 36),
+                    const SizedBox(width: 10),
+                    const CalioWordmark(fontSize: 24),
+                    const Spacer(),
+                    // הגדרות למעלה, כמו בסמסונג
+                    TextButton.icon(
+                      key: const ValueKey('menu-settings'),
+                      icon: Icon(LucideIcons.settings,
+                          color: currentTab == 2
+                              ? scheme.primary
+                              : scheme.onSurfaceVariant),
+                      label: const Text('הגדרות'),
+                      onPressed: () {
+                        Navigator.of(context).pop();
+                        onSelectTab(2);
+                      },
+                    ),
                   ]),
                 ),
-                _SectionTitle('ניווט'),
-                for (var i = 0; i < tabDestinations.length; i++)
-                  _MenuTile(
-                    icon: Icon(tabDestinations[i].icon),
-                    label: tabDestinations[i].label,
-                    selected: i == currentTab,
-                    onTap: () {
-                      Navigator.of(context).pop();
-                      onSelectTab(i);
-                    },
-                  ),
-                const Divider(),
                 _SectionTitle('תצוגה'),
                 for (final v in CalendarViewKind.values)
                   _MenuTile(
@@ -61,6 +63,16 @@ class SideMenu extends StatelessWidget {
                       onSelectTab(0);
                     },
                   ),
+                // משימות - עוד תצוגה, כמו בסמסונג
+                _MenuTile(
+                  icon: const Icon(LucideIcons.listChecks),
+                  label: 'משימות',
+                  selected: currentTab == 1,
+                  onTap: () {
+                    Navigator.of(context).pop();
+                    onSelectTab(1);
+                  },
+                ),
                 const Divider(),
                 _SectionTitle('יומנים'),
                 // מקובץ לפי חשבון: כותרת אחת לכל חשבון, ומתחתיה רק שמות היומנים.

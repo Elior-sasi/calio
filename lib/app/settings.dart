@@ -77,7 +77,8 @@ class AppSettings extends ChangeNotifier {
 
   ThemeChoice theme = ThemeChoice.system;
   AccentChoice accent = AccentChoice.periwinkle;
-  NavBarMode navBarMode = NavBarMode.fixed;
+  // ברירת מחדל: בלי סרגל תחתון (כמו יומן סמסונג וגוגל); ניווט בתפריט הצד
+  NavBarMode navBarMode = NavBarMode.hidden;
   CalendarViewKind lastView = CalendarViewKind.month;
   bool showHebrewDate = true;
   bool showShabbatTimes = true;
@@ -108,8 +109,10 @@ class AppSettings extends ChangeNotifier {
     if (j == null) return;
     theme = _enumByName(ThemeChoice.values, j['theme'] as String?, theme);
     accent = _enumByName(AccentChoice.values, j['accent'] as String?, accent);
-    navBarMode =
-        _enumByName(NavBarMode.values, j['navBarMode'] as String?, navBarMode);
+    // מעבר חד-פעמי לברירת המחדל החדשה (בלי סרגל)
+    navBarMode = j['navDefaultV2'] == true
+        ? _enumByName(NavBarMode.values, j['navBarMode'] as String?, navBarMode)
+        : NavBarMode.hidden;
     lastView = _enumByName(
         CalendarViewKind.values, j['lastView'] as String?, lastView);
     showHebrewDate = j['showHebrewDate'] as bool? ?? showHebrewDate;
@@ -157,6 +160,7 @@ class AppSettings extends ChangeNotifier {
         'theme': theme.name,
         'accent': accent.name,
         'navBarMode': navBarMode.name,
+        'navDefaultV2': true,
         'lastView': lastView.name,
         'showHebrewDate': showHebrewDate,
         'showShabbatTimes': showShabbatTimes,
