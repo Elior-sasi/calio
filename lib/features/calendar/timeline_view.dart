@@ -361,7 +361,8 @@ class _TopChip extends StatelessWidget {
             item is TaskItem
                 ? '${(item as TaskItem).task.done ? '✓' : '○'} ${itemTitle(item)}'
                 : chipLabel(item),
-            maxLines: 2,
+            // שורה אחת - בלי שבירת מילה לשתי שורות בעמודה צרה
+            maxLines: 1,
             overflow: TextOverflow.clip,
             style: TextStyle(
                 fontSize: 11,

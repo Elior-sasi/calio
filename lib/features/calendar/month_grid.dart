@@ -310,6 +310,16 @@ class _DayCell extends StatelessWidget {
 }
 
 /// כותרת קצרה לתא החודש (הכותרת המלאה מוקראת ומוצגת בסדר היום).
+/// תווית חלופית קצרה כשהרגילה לא נכנסת בתא (במקום לחתוך באמצע מילה).
+String? chipShortLabel(DayItem item) {
+  if (item case HolidayItem(:final title)) {
+    if (title.startsWith('ראש חודש ')) return 'ר״ח';
+    if (title.startsWith('חנוכה: נר ')) return 'נר ${title.substring(10)}';
+    if (title.startsWith('ספירת העומר: יום ')) return title.substring(17);
+  }
+  return null;
+}
+
 String chipLabel(DayItem item) {
   switch (item) {
     case HolidayItem(:final title):
@@ -331,6 +341,24 @@ class _Chip extends StatelessWidget {
   final double minHeight;
   final String? suffix;
   const _Chip({required this.item, required this.minHeight, this.suffix});
+
+  /// התווית המלאה אם נכנסת, אחרת החלופה הקצרה (אם יש).
+  String _fit(BuildContext context, double width) {
+    final full = chipLabel(item);
+    final short = chipShortLabel(item);
+    if (short == null) return full;
+    final tp = TextPainter(
+      text: TextSpan(
+          text: full,
+          style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600)),
+      textDirection: TextDirection.rtl,
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final fits = tp.width <= width;
+    tp.dispose();
+    return fits ? full : short;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -361,14 +389,14 @@ class _Chip extends StatelessWidget {
       child: LayoutBuilder(
           builder: (context, c) => Row(
                 children: [
-                  // סמל רק כשיש מקום; שעה לעולם לא נשברת לשתי שורות
-                  if (icon != null && c.maxWidth >= scaler.scale(10) * 4.2) ...[
+                  // סמל רק כשיש מקום גם לשעה המלאה
+                  if (icon != null && c.maxWidth >= scaler.scale(10) * 4.6) ...[
                     icon,
                     const SizedBox(width: 1)
                   ],
                   Expanded(
                     child: Text(
-                      chipLabel(item),
+                      _fit(context, c.maxWidth - (suffix == null ? 0 : scaler.scale(10) * 2.2)),
                       // שורה אחת לכל צ׳יפ - גובה צפוי, בלי צ׳יפ חתוך בתחתית התא
                       softWrap:
                           true, // שורה ראשונה בלבד - תחילת הטקסט תמיד נראית (RTL)

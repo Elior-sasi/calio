@@ -591,7 +591,9 @@ class _EventEditorPageState extends State<EventEditorPage> {
               child: FilledButton(
                   key: const ValueKey('save-event'),
                   onPressed: _save,
-                  child: const Text('שמירה')),
+                  style: FilledButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 14)),
+                  child: const Text('שמירה', maxLines: 1, softWrap: false)),
             ),
         ],
       ),

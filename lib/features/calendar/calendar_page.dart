@@ -530,6 +530,7 @@ class _MiniMonth extends StatelessWidget {
         Text(gregorianMonthsHe[month - 1],
             style: TextStyle(fontWeight: FontWeight.w700, color: accent)),
         const SizedBox(height: 4),
+        // מספרי הימים מוגבלים בהגדלה (פי 1.2) - סקירה; לחיצה פותחת את החודש
         for (var w = 0; w < 6; w++)
           Row(children: [
             for (var i = 0; i < 7; i++)
@@ -545,6 +546,10 @@ class _MiniMonth extends StatelessWidget {
                         : null,
                     child: Text(
                       inMonth ? '${d.day}' : '',
+                      maxLines: 1,
+                      softWrap: false,
+                      textScaler: MediaQuery.textScalerOf(context).clamp(
+                          minScaleFactor: 1.0, maxScaleFactor: 1.2),
                       style: TextStyle(
                           fontSize: 10,
                           color: isToday ? scheme.onPrimary : scheme.onSurface),
