@@ -21,3 +21,4 @@ ios/Flutter/ephemeral/
 android/.gradle/
 android/local.properties
 **/Generated.xcconfig
+test/screenshots/out/
