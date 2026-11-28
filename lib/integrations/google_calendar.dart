@@ -15,7 +15,8 @@ class GoogleConfig {
   /// iOS client ID מ-Google Cloud (סוג iOS, bundle com.eliorsasi.calio).
   static const iosClientId = String.fromEnvironment('GOOGLE_IOS_CLIENT_ID',
       defaultValue: _committedIosClientId);
-  static const _committedIosClientId = '';
+  static const _committedIosClientId =
+      '871039096659-vg5cq2lfd9g170rd212m40bljvjcuqgh.apps.googleusercontent.com';
 
   static bool get configured =>
       iosClientId.isNotEmpty && defaultTargetPlatform == TargetPlatform.iOS;
