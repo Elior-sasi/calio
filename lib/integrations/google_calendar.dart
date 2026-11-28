@@ -331,6 +331,7 @@ class GoogleCalendarService extends ChangeNotifier {
         providerEventId: id,
         etag: e['etag'] as String?,
         updatedAt: DateTime.now().toUtc(),
+        meetingUrl: e['hangoutLink'] as String?,
       );
     }
     final s = DateTime.tryParse(start['dateTime'] as String? ?? '');
@@ -349,6 +350,7 @@ class GoogleCalendarService extends ChangeNotifier {
       providerEventId: id,
       etag: e['etag'] as String?,
       updatedAt: DateTime.now().toUtc(),
+      meetingUrl: e['hangoutLink'] as String?,
     );
   }
 
@@ -365,16 +367,26 @@ class GoogleCalendarService extends ChangeNotifier {
         'end': e.allDay
             ? {'date': e.endDateExclusive!.iso}
             : {'dateTime': e.endUtc!.toIso8601String(), 'timeZone': e.timezone},
+        // בקשה ליצירת קישור Google Meet חדש
+        if (e.meetingUrl == createMeetMarker)
+          'conferenceData': {
+            'createRequest': {
+              'requestId': newId(),
+              'conferenceSolutionKey': {'type': 'hangoutsMeet'},
+            }
+          },
       };
 
   Future<void> saveToGoogle(CalEvent e) async {
     final gid =
         Uri.encodeComponent(e.calendarId.substring(provider.length + 1));
     if (e.providerEventId == null) {
-      await _call('POST', '/calendars/$gid/events', body: _toGoogle(e));
+      await _call('POST', '/calendars/$gid/events',
+          query: const {'conferenceDataVersion': '1'}, body: _toGoogle(e));
     } else {
       await _call('PATCH',
           '/calendars/$gid/events/${Uri.encodeComponent(e.providerEventId!)}',
+          query: const {'conferenceDataVersion': '1'},
           body: _toGoogle(e));
     }
     await sync();

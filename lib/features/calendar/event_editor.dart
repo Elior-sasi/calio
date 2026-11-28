@@ -8,6 +8,7 @@ import '../../domain/models.dart';
 import '../../domain/recurrence.dart';
 import '../../integrations/device_calendar.dart';
 import '../../integrations/google_calendar.dart';
+import '../../integrations/links.dart';
 import '../../integrations/share.dart';
 
 /// יצירה ועריכה של אירוע. יצירה מהירה: כותרת בלבד ושמירה.
@@ -36,6 +37,9 @@ class _EventEditorPageState extends State<EventEditorPage> {
   final Set<int> _reminders = {};
   String? _sticker;
   bool _countdown = false;
+  late final TextEditingController _meeting;
+  int? _travel;
+  bool _createMeet = false;
   String? _error;
 
   bool get _isNew => widget.existing == null;
@@ -55,6 +59,9 @@ class _EventEditorPageState extends State<EventEditorPage> {
     _reminders.addAll(e?.reminders ?? const []);
     _sticker = e?.sticker;
     _countdown = e?.countdown ?? false;
+    _meeting = TextEditingController(
+        text: e?.meetingUrl == createMeetMarker ? '' : (e?.meetingUrl ?? ''));
+    _travel = e?.travelMinutes;
     _calendarId = e?.calendarId ?? 'local-personal';
     if (e != null && e.allDay) {
       _start = e.startDate!.toLocalDateTime().add(const Duration(hours: 9));
@@ -82,6 +89,7 @@ class _EventEditorPageState extends State<EventEditorPage> {
   void dispose() {
     _title.dispose();
     _location.dispose();
+    _meeting.dispose();
     _description.dispose();
     super.dispose();
   }
@@ -202,6 +210,12 @@ class _EventEditorPageState extends State<EventEditorPage> {
       sticker: _sticker,
       clearSticker: _sticker == null,
       countdown: _countdown,
+      meetingUrl: _createMeet
+          ? createMeetMarker
+          : (_meeting.text.trim().isEmpty ? null : _meeting.text.trim()),
+      clearMeetingUrl: !_createMeet && _meeting.text.trim().isEmpty,
+      travelMinutes: local ? _travel : null,
+      clearTravel: !local || _travel == null,
     );
     if (base?.seriesId != null) {
       _saveOccurrence(withExtras, base!, startD);
@@ -269,6 +283,10 @@ class _EventEditorPageState extends State<EventEditorPage> {
         sticker: edited.sticker,
         clearSticker: edited.sticker == null,
         countdown: edited.countdown,
+        meetingUrl: edited.meetingUrl,
+        clearMeetingUrl: edited.meetingUrl == null,
+        travelMinutes: edited.travelMinutes,
+        clearTravel: edited.travelMinutes == null,
       ));
     }
     services.calendar.select(startD);
@@ -345,6 +363,8 @@ class _EventEditorPageState extends State<EventEditorPage> {
         reminders: e.reminders,
         sticker: e.sticker,
         countdown: e.countdown,
+        meetingUrl: e.meetingUrl,
+        travelMinutes: e.travelMinutes,
       );
 
   Future<void> _delete() async {
@@ -725,6 +745,9 @@ class _EventEditorPageState extends State<EventEditorPage> {
                   labelText: 'מיקום', prefixIcon: Icon(LucideIcons.mapPin)),
               textInputAction: TextInputAction.next,
             ),
+            _travelRow(context),
+            const SizedBox(height: 12),
+            _meetingSection(context),
             const SizedBox(height: 12),
             TextField(
               controller: _description,
@@ -736,6 +759,93 @@ class _EventEditorPageState extends State<EventEditorPage> {
           ],
         ),
       ),
+    );
+  }
+
+  /// ניווט ליעד וזמן נסיעה להתראת יציאה (סעיף 8). מוצג רק כשיש מיקום.
+  Widget _travelRow(BuildContext context) {
+    final settings = CalioScope.of(context).settings;
+    if (!settings.transitEnabled) return const SizedBox.shrink();
+    final local = _remote(_calendarId) == null;
+    return ValueListenableBuilder<TextEditingValue>(
+      valueListenable: _location,
+      builder: (context, v, _) {
+        final dest = v.text.trim();
+        if (dest.isEmpty) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              OutlinedButton.icon(
+                icon: const Icon(LucideIcons.navigation),
+                label: Text('ניווט ב-${settings.navApp.label}'),
+                onPressed: () => Links.navigate(dest, settings.navApp),
+              ),
+              if (local && !_allDay)
+                DropdownButton<int>(
+                  value: _travel ?? 0,
+                  underline: const SizedBox.shrink(),
+                  items: [
+                    for (final m in const [0, 10, 15, 20, 30, 45, 60, 90])
+                      DropdownMenuItem(
+                        value: m,
+                        child: Text(m == 0
+                            ? 'בלי זמן נסיעה'
+                            : 'נסיעה $m דק׳ - תזכורת יציאה'),
+                      ),
+                  ],
+                  onChanged: (m) =>
+                      setState(() => _travel = (m ?? 0) == 0 ? null : m),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  /// קישור לפגישה מקוונת: הדבקה של Zoom/Teams, או יצירת Google Meet ביומן Google.
+  Widget _meetingSection(BuildContext context) {
+    final isGoogle = _remote(_calendarId) == 'google';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (isGoogle && _meeting.text.trim().isEmpty)
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            secondary: const Icon(LucideIcons.video),
+            title: const Text('הוספת Google Meet'),
+            subtitle: const Text('קישור לשיחת וידאו ייווצר בשמירה'),
+            value: _createMeet,
+            onChanged: (v) => setState(() => _createMeet = v),
+          ),
+        if (!_createMeet)
+          ValueListenableBuilder<TextEditingValue>(
+            valueListenable: _meeting,
+            builder: (context, v, _) {
+              final url = v.text.trim();
+              return TextField(
+                controller: _meeting,
+                keyboardType: TextInputType.url,
+                textDirection: TextDirection.ltr,
+                decoration: InputDecoration(
+                  labelText: 'קישור לפגישה (Zoom, Meet, Teams)',
+                  prefixIcon: const Icon(LucideIcons.video),
+                  suffixIcon: url.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: 'הצטרפות ב-${meetingServiceName(url)}',
+                          icon: const Icon(LucideIcons.externalLink),
+                          onPressed: () => Links.open(url),
+                        ),
+                ),
+              );
+            },
+          ),
+      ],
     );
   }
 }

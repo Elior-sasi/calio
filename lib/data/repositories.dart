@@ -96,6 +96,8 @@ class CalioRepository extends ChangeNotifier {
         reminders: _list(r['reminders']).map(int.parse).toList(),
         sticker: r['sticker'] as String?,
         countdown: (r['countdown'] as int? ?? 0) == 1,
+        meetingUrl: r['meeting_url'] as String?,
+        travelMinutes: r['travel_minutes'] as int?,
       );
 
   static List<String> _list(Object? v) =>
@@ -118,15 +120,16 @@ class CalioRepository extends ChangeNotifier {
     _sql.execute(
       '''INSERT INTO events(id, calendar_id, title, description, location, all_day, start_utc, end_utc,
            start_date, end_date, timezone, color, provider_event_id, etag, revision, updated_at, deleted_at,
-           rrule, exdates, reminders, sticker, countdown)
-         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+           rrule, exdates, reminders, sticker, countdown, meeting_url, travel_minutes)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
          ON CONFLICT(id) DO UPDATE SET calendar_id=excluded.calendar_id, title=excluded.title,
            description=excluded.description, location=excluded.location, all_day=excluded.all_day,
            start_utc=excluded.start_utc, end_utc=excluded.end_utc, start_date=excluded.start_date,
            end_date=excluded.end_date, timezone=excluded.timezone, color=excluded.color,
            revision=excluded.revision, updated_at=excluded.updated_at, deleted_at=excluded.deleted_at,
            rrule=excluded.rrule, exdates=excluded.exdates, reminders=excluded.reminders,
-           sticker=excluded.sticker, countdown=excluded.countdown''',
+           sticker=excluded.sticker, countdown=excluded.countdown,
+           meeting_url=excluded.meeting_url, travel_minutes=excluded.travel_minutes''',
       [
         e.id,
         e.calendarId,
@@ -150,6 +153,8 @@ class CalioRepository extends ChangeNotifier {
         e.reminders.isEmpty ? null : e.reminders.join(','),
         e.sticker,
         e.countdown ? 1 : 0,
+        e.meetingUrl,
+        e.travelMinutes,
       ],
     );
     _log('event', e.id, 'upsert');

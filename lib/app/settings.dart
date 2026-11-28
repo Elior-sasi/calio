@@ -26,6 +26,17 @@ enum AccentChoice {
 }
 
 /// מצב הסרגל התחתון - סעיף 3.2. ברירת המחדל: קבוע (העיצוב המאושר).
+/// אפליקציית ניווט לפתיחת יעד (סעיף 8).
+enum NavApp {
+  moovit('Moovit'),
+  waze('Waze'),
+  googleMaps('Google Maps'),
+  appleMaps('Apple Maps');
+
+  final String label;
+  const NavApp(this.label);
+}
+
 enum NavBarMode {
   fixed('קבוע', 'הסרגל הצף המקורי'),
   hidden('מוסתר לחלוטין', 'בלי סרגל ובלי מרווח. ניווט דרך התפריט הצדדי'),
@@ -85,6 +96,13 @@ class AppSettings extends ChangeNotifier {
   bool reduceMotion = false;
   bool rollOverTasks = false;
 
+  // תחבורה וניווט (סעיף 8)
+  bool transitEnabled = true;
+  NavApp navApp = NavApp.moovit;
+  bool leaveReminder = true;
+  int leaveMargin = 5;
+  int defaultTravel = 0;
+
   void _load() {
     final j = _repo.settingJson('app');
     if (j == null) return;
@@ -128,6 +146,11 @@ class AppSettings extends ChangeNotifier {
     highContrast = j['highContrast'] as bool? ?? highContrast;
     reduceMotion = j['reduceMotion'] as bool? ?? reduceMotion;
     rollOverTasks = j['rollOverTasks'] as bool? ?? rollOverTasks;
+    transitEnabled = j['transitEnabled'] as bool? ?? transitEnabled;
+    navApp = _enumByName(NavApp.values, j['navApp'] as String?, navApp);
+    leaveReminder = j['leaveReminder'] as bool? ?? leaveReminder;
+    leaveMargin = j['leaveMargin'] as int? ?? leaveMargin;
+    defaultTravel = j['defaultTravel'] as int? ?? defaultTravel;
   }
 
   Map<String, Object> toJson() => {
@@ -152,6 +175,11 @@ class AppSettings extends ChangeNotifier {
         'highContrast': highContrast,
         'reduceMotion': reduceMotion,
         'rollOverTasks': rollOverTasks,
+        'transitEnabled': transitEnabled,
+        'navApp': navApp.name,
+        'leaveReminder': leaveReminder,
+        'leaveMargin': leaveMargin,
+        'defaultTravel': defaultTravel,
       };
 
   /// שינוי ושמירה מיידית.

@@ -129,8 +129,17 @@ class CalEvent {
   /// ספירה לאחור עד האירוע.
   final bool countdown;
 
+  /// קישור לפגישה מקוונת (Zoom, Google Meet, Teams...).
+  final String? meetingUrl;
+
+  /// זמן נסיעה משוער בדקות (להתראת יציאה). הערכה ידנית, לא זמן אמת.
+  final int? travelMinutes;
+
   /// במופע של אירוע חוזר: מזהה הסדרה (האירוע השמור).
   final String? seriesId;
+
+  /// קישור הפגישה: השדה עצמו, או קישור שזוהה במיקום/בתיאור.
+  String? get joinUrl => (meetingUrl == createMeetMarker ? null : meetingUrl) ?? findMeetingUrl('${location ?? ''} ${description ?? ''}');
 
   bool get isRecurring => rrule != null && rrule!.isNotEmpty;
 
@@ -157,6 +166,8 @@ class CalEvent {
     this.reminders = const [],
     this.sticker,
     this.countdown = false,
+    this.meetingUrl,
+    this.travelMinutes,
     this.seriesId,
   });
 
@@ -243,6 +254,10 @@ class CalEvent {
     String? sticker,
     bool clearSticker = false,
     bool? countdown,
+    String? meetingUrl,
+    bool clearMeetingUrl = false,
+    int? travelMinutes,
+    bool clearTravel = false,
   }) =>
       CalEvent(
         id: id,
@@ -267,6 +282,9 @@ class CalEvent {
         reminders: reminders ?? this.reminders,
         sticker: clearSticker ? null : (sticker ?? this.sticker),
         countdown: countdown ?? this.countdown,
+        meetingUrl: clearMeetingUrl ? null : (meetingUrl ?? this.meetingUrl),
+        travelMinutes:
+            clearTravel ? null : (travelMinutes ?? this.travelMinutes),
         seriesId: seriesId,
       );
 
@@ -307,12 +325,34 @@ class CalEvent {
         reminders: reminders,
         sticker: sticker,
         countdown: countdown,
+        meetingUrl: meetingUrl,
+        travelMinutes: travelMinutes,
         seriesId: id,
       );
 
   /// תאריך המופע (למופע של סדרה).
   CivilDate get occurrenceDate =>
       allDay ? startDate! : CivilDate.fromDateTime(startUtc!.toLocal());
+}
+
+/// מזהה קישור לפגישה מקוונת בטקסט חופשי.
+final _meetingRe = RegExp(
+    r'https?://(?:[\w-]+\.)?(?:zoom\.us|meet\.google\.com|teams\.microsoft\.com|teams\.live\.com|webex\.com|whereby\.com|meet\.jit\.si)/\S+',
+    caseSensitive: false);
+
+/// סימון זמני: "צור קישור Google Meet בשמירה" (ביומן Google בלבד).
+const createMeetMarker = 'meet:create';
+
+String? findMeetingUrl(String text) => _meetingRe.firstMatch(text)?.group(0);
+
+/// שם השירות לפי הקישור (לכפתור "הצטרפות").
+String meetingServiceName(String url) {
+  final u = url.toLowerCase();
+  if (u.contains('zoom.us')) return 'Zoom';
+  if (u.contains('meet.google.com')) return 'Google Meet';
+  if (u.contains('teams.')) return 'Teams';
+  if (u.contains('webex.com')) return 'Webex';
+  return 'פגישה';
 }
 
 class CalTask {

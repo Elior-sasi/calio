@@ -257,6 +257,36 @@ class _SettingsPageState extends State<SettingsPage> {
         value: s.muteOnShabbat,
         onChanged: (v) => s.update((x) => x.muteOnShabbat = v),
       ),
+      const _Section('תחבורה וניווט', LucideIcons.bus),
+      SwitchListTile(
+        title: const Text('תחבורה וניווט'),
+        subtitle: const Text('כפתור ניווט לאירועים עם מיקום ותזכורת יציאה'),
+        value: s.transitEnabled,
+        onChanged: (v) => s.update((x) => x.transitEnabled = v),
+      ),
+      if (s.transitEnabled) ...[
+        _EnumChoice<NavApp>(
+          title: 'אפליקציית ניווט',
+          values: NavApp.values,
+          current: s.navApp,
+          label: (v) => v.label,
+          onChanged: (v) => s.update((x) => x.navApp = v),
+        ),
+        SwitchListTile(
+          title: const Text('תזכורת יציאה'),
+          subtitle: const Text(
+              'לפי זמן הנסיעה שהוגדר באירוע. הערכה ידנית, לא זמן אמת'),
+          value: s.leaveReminder,
+          onChanged: (v) => s.update((x) => x.leaveReminder = v),
+        ),
+        _EnumChoice<int>(
+          title: 'מרווח ביטחון ליציאה',
+          values: const [0, 5, 15, 30],
+          current: s.leaveMargin,
+          label: (v) => v == 0 ? 'בלי' : '$v דקות',
+          onChanged: (v) => s.update((x) => x.leaveMargin = v),
+        ),
+      ],
       const _Section('נגישות', LucideIcons.accessibility),
       ListTile(
         title: const Text('גודל טקסט'),

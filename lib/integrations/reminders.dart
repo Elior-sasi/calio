@@ -55,6 +55,21 @@ class ReminderScheduler {
           e.sticker == null ? e.title : '${e.sticker} ${e.title}',
           _when(e, r.at)));
     }
+    // התראת יציאה: התחלה פחות זמן נסיעה ומרווח. הערכה ידנית - לא זמן אמת.
+    if (s != null && s.transitEnabled && s.leaveReminder) {
+      for (final e in events) {
+        final travel = e.travelMinutes ?? 0;
+        if (e.allDay || travel <= 0) continue;
+        final start = e.startUtc!.toLocal();
+        final at = start.subtract(Duration(minutes: travel + s.leaveMargin));
+        if (!at.isAfter(now)) continue;
+        out.add(PlannedNotification(
+            at,
+            'זמן לצאת: ${e.title}',
+            'מתחיל ב-${hhmm(start)} · נסיעה כ-$travel דקות'
+                '${e.location == null || e.location!.isEmpty ? '' : ' · ${e.location}'}'));
+      }
+    }
     if (s == null || s.taskReminders) {
       for (final task in repo.tasks(includeCompleted: false)) {
         final due = task.dueDate;

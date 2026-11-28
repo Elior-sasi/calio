@@ -11,6 +11,7 @@ import '../../domain/models.dart';
 import '../../domain/recurrence.dart';
 import '../../domain/zmanim.dart';
 import '../../widgets/brand.dart';
+import '../../integrations/links.dart';
 import 'event_editor.dart';
 
 /// פריט יום מאוחד לתצוגה: אירוע, משימה, מועד או זמן שבת.
@@ -153,6 +154,8 @@ class DayItemTile extends StatelessWidget {
             if (event.location != null && event.location!.isNotEmpty)
               event.location!
           ].join(' · ')),
+          // פעולה מהירה: הצטרפות לפגישה, או ניווט למיקום
+          trailing: _quickAction(context, event),
           onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
             builder: (_) => EventEditorPage(existing: event),
             fullscreenDialog: true,
@@ -275,4 +278,26 @@ String countdownText(CivilDate target, CivilDate today) {
   if (n == 1) return 'מחר';
   if (n == -1) return 'אתמול';
   return n > 0 ? 'עוד $n ימים' : 'לפני ${-n} ימים';
+}
+
+
+Widget? _quickAction(BuildContext context, CalEvent event) {
+  final join = event.joinUrl;
+  if (join != null) {
+    return IconButton(
+      tooltip: 'הצטרפות ב-${meetingServiceName(join)}',
+      icon: const Icon(LucideIcons.video),
+      onPressed: () => Links.open(join),
+    );
+  }
+  final settings = CalioScope.of(context).settings;
+  final loc = event.location?.trim() ?? '';
+  if (settings.transitEnabled && loc.isNotEmpty) {
+    return IconButton(
+      tooltip: 'ניווט ל$loc ב-${settings.navApp.label}',
+      icon: const Icon(LucideIcons.navigation),
+      onPressed: () => Links.navigate(loc, settings.navApp),
+    );
+  }
+  return null;
 }

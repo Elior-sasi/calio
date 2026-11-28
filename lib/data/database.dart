@@ -5,7 +5,7 @@ class CalioDatabase {
   final Database db;
   CalioDatabase._(this.db);
 
-  static const int schemaVersion = 2;
+  static const int schemaVersion = 3;
 
   factory CalioDatabase.open(String path) =>
       CalioDatabase._(sqlite3.open(path))..migrate();
@@ -103,6 +103,11 @@ class CalioDatabase {
       'ALTER TABLE events ADD COLUMN sticker TEXT',
       'ALTER TABLE events ADD COLUMN countdown INTEGER NOT NULL DEFAULT 0',
       'CREATE INDEX idx_events_rrule ON events(rrule) WHERE rrule IS NOT NULL',
+    ],
+    // v3: קישור לפגישה וזמן נסיעה
+    [
+      'ALTER TABLE events ADD COLUMN meeting_url TEXT',
+      'ALTER TABLE events ADD COLUMN travel_minutes INTEGER',
     ],
   ];
 
