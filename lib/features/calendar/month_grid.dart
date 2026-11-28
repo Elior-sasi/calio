@@ -197,7 +197,7 @@ class _DayCell extends StatelessWidget {
                 // מספר ותאריך עברי בשורה אחת, קטנים ומוגבלים בהגדלה (עד פי 1.35)
                 // - יותר מקום לאירועים. התאריך המלא מוקרא בקורא המסך.
                 MediaQuery.withClampedTextScaling(
-                  maxScaleFactor: 1.35,
+                  maxScaleFactor: 1.15,
                   // טקסט אחד: המספר מימין והתאריך העברי אחריו. אם אין מקום -
                   // נחתך התאריך העברי (משמאל), המספר תמיד שלם.
                   child: Text.rich(
@@ -312,6 +312,10 @@ class _DayCell extends StatelessWidget {
 /// כותרת קצרה לתא החודש (הכותרת המלאה מוקראת ומוצגת בסדר היום).
 /// תווית חלופית קצרה כשהרגילה לא נכנסת בתא (במקום לחתוך באמצע מילה).
 String? chipShortLabel(DayItem item) {
+  // אירוע עם מדבקה: קודם השם, המדבקה רק אם יש מקום
+  if (item case EventItem(:final event) when event.sticker != null) {
+    return event.title;
+  }
   if (item case HolidayItem(:final title)) {
     if (title.startsWith('ראש חודש ')) return 'ר״ח';
     if (title.startsWith('חנוכה: נר ')) return 'נר ${title.substring(10)}';
@@ -396,7 +400,20 @@ class _Chip extends StatelessWidget {
                     const SizedBox(width: 1)
                   ],
                   Expanded(
-                    child: Text(
+                    child: item is ShabbatItem
+                        // שעה תמיד שלמה: מוקטנת מעט במקום להיחתך
+                        ? FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: AlignmentDirectional.centerStart,
+                            child: Text(chipLabel(item),
+                                maxLines: 1,
+                                style: const TextStyle(
+                                        fontSize: 10,
+                                        height: 1.15,
+                                        fontWeight: FontWeight.w600)
+                                    .copyWith(color: fg)),
+                          )
+                        : Text(
                       _fit(
                           context,
                           c.maxWidth -
