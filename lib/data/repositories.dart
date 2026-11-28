@@ -194,6 +194,95 @@ class CalioRepository extends ChangeNotifier {
       .map(_eventFromRow)
       .toList();
 
+  // ---------- מקורות חיצוניים (יומני מכשיר, Google) ----------
+
+  /// מחליף את המטמון של ספק בחלון זמן: upsert ליומנים ולאירועים, ומחיקת אירועים
+  /// שנעלמו מהמקור בתוך החלון. עסקה אטומית אחת.
+  void replaceProviderWindow(
+    String provider,
+    List<CalendarInfo> calendars,
+    List<CalEvent> events,
+    CivilDate from,
+    CivilDate toExclusive,
+  ) {
+    final fromMs = from.toLocalDateTime().toUtc().millisecondsSinceEpoch;
+    final toMs = toExclusive.toLocalDateTime().toUtc().millisecondsSinceEpoch;
+    _db.transaction(() {
+      final keepCals = calendars.map((c) => c.id).toSet();
+      for (final c in calendars) {
+        _sql.execute(
+          '''INSERT INTO calendars(id, provider, account_id, display_name, color, visible, writable, sort_order)
+             VALUES (?,?,?,?,?,?,?,?)
+             ON CONFLICT(id) DO UPDATE SET account_id=excluded.account_id, writable=excluded.writable''',
+          [c.id, provider, c.accountId, c.displayName, c.color, c.visible ? 1 : 0, c.writable ? 1 : 0, c.sortOrder],
+        );
+      }
+      // יומנים שנמחקו במקור
+      final stale = _sql
+          .select('SELECT id FROM calendars WHERE provider = ?', [provider])
+          .map((r) => r['id'] as String)
+          .where((id) => !keepCals.contains(id))
+          .toList();
+      for (final id in stale) {
+        _sql.execute('DELETE FROM events WHERE calendar_id = ?', [id]);
+        _sql.execute('DELETE FROM calendars WHERE id = ?', [id]);
+      }
+      // אירועים בחלון שאינם עוד במקור
+      final ids = events.map((e) => e.id).toSet();
+      final inWindow = _sql.select(
+        '''SELECT e.id FROM events e JOIN calendars c ON c.id = e.calendar_id
+           WHERE c.provider = ? AND (
+             (e.all_day = 0 AND e.start_utc >= ? AND e.start_utc < ?) OR
+             (e.all_day = 1 AND e.start_date >= ? AND e.start_date < ?))''',
+        [provider, fromMs, toMs, from.iso, toExclusive.iso],
+      );
+      for (final r in inWindow) {
+        final id = r['id'] as String;
+        if (!ids.contains(id)) _sql.execute('DELETE FROM events WHERE id = ?', [id]);
+      }
+      final now = DateTime.now().toUtc().millisecondsSinceEpoch;
+      for (final e in events) {
+        _sql.execute(
+          '''INSERT INTO events(id, calendar_id, title, description, location, all_day, start_utc, end_utc,
+               start_date, end_date, timezone, color, provider_event_id, etag, revision, updated_at, deleted_at)
+             VALUES (?,?,?,?,?,?,?,?,?,?,?,NULL,?,?,1,?,NULL)
+             ON CONFLICT(id) DO UPDATE SET calendar_id=excluded.calendar_id, title=excluded.title,
+               description=excluded.description, location=excluded.location, all_day=excluded.all_day,
+               start_utc=excluded.start_utc, end_utc=excluded.end_utc, start_date=excluded.start_date,
+               end_date=excluded.end_date, timezone=excluded.timezone, provider_event_id=excluded.provider_event_id,
+               etag=excluded.etag, updated_at=excluded.updated_at, deleted_at=NULL''',
+          [
+            e.id,
+            e.calendarId,
+            e.title,
+            e.description,
+            e.location,
+            e.allDay ? 1 : 0,
+            e.allDay ? null : _ms(e.startUtc),
+            e.allDay ? null : _ms(e.endUtc),
+            e.allDay ? e.startDate!.iso : null,
+            e.allDay ? e.endDateExclusive!.iso : null,
+            e.timezone,
+            e.providerEventId,
+            e.etag,
+            now,
+          ],
+        );
+      }
+    });
+    notifyListeners();
+  }
+
+  /// הסרת העותק המקומי של ספק (ניתוק). לא נוגע במקור.
+  void removeProviderData(String provider) {
+    _db.transaction(() {
+      _sql.execute('DELETE FROM events WHERE calendar_id IN (SELECT id FROM calendars WHERE provider = ?)', [provider]);
+      _sql.execute('DELETE FROM calendars WHERE provider = ?', [provider]);
+    });
+    _log('provider', provider, 'disconnect');
+    notifyListeners();
+  }
+
   // ---------- משימות ----------
   CalTask _taskFromRow(Row r) => CalTask(
         id: r['id'] as String,

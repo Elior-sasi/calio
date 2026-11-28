@@ -1,0 +1,214 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+
+import '../data/repositories.dart';
+import '../domain/hebrew_date.dart';
+import '../domain/models.dart';
+
+/// יומני המכשיר: EventKit באייפון (iCloud, Google ושאר החשבונות בהגדרות iOS),
+/// Calendar Provider באנדרואיד. סעיפים 5, 5.2.
+///
+/// מודל: מקור האמת הוא יומן המכשיר. Calio שומר עותק מטמון בחלון זמן, מעדכן אותו
+/// בפתיחה, בחזרה לאפליקציה ובכל שינוי ביומן, וכותב שינויים ישירות למכשיר.
+class DeviceCalendarService extends ChangeNotifier {
+  static const provider = 'device';
+  static const _channel = MethodChannel('calio/device_calendar');
+
+  final CalioRepository repo;
+  final CivilDate Function() today;
+
+  DeviceCalendarService(this.repo, {required this.today}) {
+    _channel.setMethodCallHandler((call) async {
+      if (call.method == 'changed') scheduleSync();
+      return null;
+    });
+  }
+
+  bool get connected => repo.setting('device.connected') == '1';
+  DateTime? get lastSync {
+    final v = repo.setting('device.lastSync');
+    return v == null ? null : DateTime.fromMillisecondsSinceEpoch(int.parse(v));
+  }
+
+  String? lastError;
+  bool syncing = false;
+
+  /// האם הפלטפורמה תומכת (ב-Web ובבדיקות ללא מוק - לא).
+  static bool get supportedPlatform =>
+      !kIsWeb && (defaultTargetPlatform == TargetPlatform.iOS || defaultTargetPlatform == TargetPlatform.android);
+
+  Future<String> status() async => await _channel.invokeMethod<String>('status') ?? 'unknown';
+
+  /// בקשת הרשאה וחיבור. מחזיר false אם המשתמש סירב.
+  Future<bool> connect() async {
+    final ok = await _channel.invokeMethod<bool>('requestAccess') ?? false;
+    if (!ok) {
+      lastError = 'אין הרשאה ליומן. אפשר לאשר בהגדרות המכשיר ← Calio ← יומנים.';
+      notifyListeners();
+      return false;
+    }
+    repo.setSetting('device.connected', '1');
+    await sync();
+    return true;
+  }
+
+  /// ניתוק: מסיר את העותק המקומי בלבד. לא נוגע ביומן המכשיר.
+  void disconnect() {
+    repo.setSetting('device.connected', '0');
+    repo.removeProviderData(provider);
+    notifyListeners();
+  }
+
+  Timer? _debounce;
+  void scheduleSync() {
+    if (!connected) return;
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 600), sync);
+  }
+
+  /// חלון המטמון: חודשיים אחורה, שנה וחודש קדימה.
+  (CivilDate, CivilDate) get window => (today().addDays(-62), today().addDays(400));
+
+  Future<void> sync() async {
+    if (!connected || syncing) return;
+    syncing = true;
+    notifyListeners();
+    try {
+      final rawCals = await _channel.invokeListMethod<Map<Object?, Object?>>('calendars') ?? const [];
+      final existing = {for (final c in repo.calendars()) c.id: c};
+      final calendars = <CalendarInfo>[];
+      var order = 100;
+      for (final m in rawCals) {
+        final id = '$provider:${m['id']}';
+        final prev = existing[id];
+        calendars.add(CalendarInfo(
+          id: id,
+          provider: provider,
+          accountId: m['source'] as String?,
+          displayName: prev?.displayName ?? (m['title'] as String? ?? ''),
+          color: prev?.color ?? (m['color'] as int? ?? 0xFF419CF5),
+          visible: prev?.visible ?? true,
+          writable: m['writable'] as bool? ?? false,
+          sortOrder: prev?.sortOrder ?? order++,
+        ));
+      }
+      final (from, to) = window;
+      final rawEvents = await _channel.invokeListMethod<Map<Object?, Object?>>('events', {
+            'from': from.toLocalDateTime().millisecondsSinceEpoch,
+            'to': to.toLocalDateTime().millisecondsSinceEpoch,
+            'calendarIds': const <String>[],
+          }) ??
+          const [];
+      final events = rawEvents.map(eventFromNative).whereType<CalEvent>().toList();
+      repo.replaceProviderWindow(provider, calendars, events, from, to);
+      repo.setSetting('device.lastSync', DateTime.now().millisecondsSinceEpoch.toString());
+      lastError = null;
+    } on PlatformException catch (e) {
+      lastError = e.message ?? e.code;
+    } on MissingPluginException {
+      lastError = 'יומני המכשיר אינם זמינים בפלטפורמה הזו';
+    } finally {
+      syncing = false;
+      notifyListeners();
+    }
+  }
+
+  /// המרת אירוע מהמכשיר. מזהה מקומי יציב לכל מופע: device:<id>:<start>.
+  static CalEvent? eventFromNative(Map<Object?, Object?> m) {
+    final nativeId = m['id'] as String?;
+    final start = m['start'] as int?;
+    final end = m['end'] as int?;
+    final calId = m['calendarId'] as String?;
+    if (nativeId == null || start == null || end == null || calId == null) return null;
+    final allDay = m['allDay'] as bool? ?? false;
+    final common = (
+      id: '$provider:$nativeId:$start',
+      calendarId: '$provider:$calId',
+      title: (m['title'] as String?)?.trim().isNotEmpty == true ? (m['title'] as String).trim() : '(ללא כותרת)',
+    );
+    final updated = DateTime.now().toUtc();
+    if (allDay) {
+      final s = civilFromAllDayMs(start, isEnd: false);
+      var e = civilFromAllDayMs(end, isEnd: true);
+      if (!e.isAfter(s)) e = s.addDays(1);
+      return CalEvent(
+        id: common.id,
+        calendarId: common.calendarId,
+        title: common.title,
+        description: m['notes'] as String?,
+        location: m['location'] as String?,
+        allDay: true,
+        startDate: s,
+        endDateExclusive: e,
+        timezone: (m['tz'] as String?) ?? 'Asia/Jerusalem',
+        providerEventId: nativeId,
+        etag: 'occ:$start',
+        updatedAt: updated,
+      );
+    }
+    return CalEvent(
+      id: common.id,
+      calendarId: common.calendarId,
+      title: common.title,
+      description: m['notes'] as String?,
+      location: m['location'] as String?,
+      allDay: false,
+      startUtc: DateTime.fromMillisecondsSinceEpoch(start, isUtc: true),
+      endUtc: DateTime.fromMillisecondsSinceEpoch(end < start ? start : end, isUtc: true),
+      timezone: (m['tz'] as String?) ?? 'Asia/Jerusalem',
+      providerEventId: nativeId,
+      etag: 'occ:$start',
+      updatedAt: updated,
+    );
+  }
+
+  /// אירוע יום שלם: באנדרואיד הוא בחצות UTC, ב-iOS בחצות מקומית (והסיום 23:59:59).
+  @visibleForTesting
+  static CivilDate civilFromAllDayMs(int ms, {required bool isEnd}) {
+    final utc = DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true);
+    if (utc.hour == 0 && utc.minute == 0 && utc.second == 0) return CivilDate(utc.year, utc.month, utc.day);
+    final local = DateTime.fromMillisecondsSinceEpoch(ms);
+    final d = CivilDate(local.year, local.month, local.day);
+    final atMidnight = local.hour == 0 && local.minute == 0 && local.second == 0;
+    return isEnd && !atMidnight ? d.addDays(1) : d;
+  }
+
+  /// כתיבה ליומן המכשיר (יצירה או עדכון), ואז רענון המטמון.
+  Future<void> saveToDevice(CalEvent e) async {
+    final nativeCal = e.calendarId.substring(provider.length + 1);
+    final occ = e.etag != null && e.etag!.startsWith('occ:') ? int.tryParse(e.etag!.substring(4)) : null;
+    final int start, end;
+    if (e.allDay) {
+      // אנדרואיד מחייב יום שלם בחצות UTC; iOS עובד בחצות מקומית.
+      final android = defaultTargetPlatform == TargetPlatform.android;
+      start = (android ? e.startDate!.toUtcMidnight() : e.startDate!.toLocalDateTime()).millisecondsSinceEpoch;
+      end = (android ? e.endDateExclusive!.toUtcMidnight() : e.endDateExclusive!.toLocalDateTime()).millisecondsSinceEpoch;
+    } else {
+      start = e.startUtc!.millisecondsSinceEpoch;
+      end = e.endUtc!.millisecondsSinceEpoch;
+    }
+    await _channel.invokeMethod<String>('saveEvent', {
+      if (e.providerEventId != null) 'id': e.providerEventId,
+      if (occ != null) 'occurrenceStart': occ,
+      'calendarId': nativeCal,
+      'title': e.title,
+      'notes': e.description,
+      'location': e.location,
+      'allDay': e.allDay,
+      'start': start,
+      'end': end,
+    });
+    await sync();
+  }
+
+  Future<void> deleteFromDevice(CalEvent e) async {
+    final occ = e.etag != null && e.etag!.startsWith('occ:') ? int.tryParse(e.etag!.substring(4)) : null;
+    await _channel.invokeMethod<bool>('deleteEvent', {
+      'id': e.providerEventId,
+      if (occ != null) 'occurrenceStart': occ,
+    });
+    await sync();
+  }
+}

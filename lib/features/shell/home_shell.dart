@@ -29,11 +29,29 @@ class HomeShell extends StatefulWidget {
   State<HomeShell> createState() => HomeShellState();
 }
 
-class HomeShellState extends State<HomeShell> {
+class HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   int tab = 0;
   bool _autoVisible = true;
   final _scaffoldKey = GlobalKey<ScaffoldState>();
   final _tasksKey = GlobalKey<TasksPageState>();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // רענון יומני המכשיר בחזרה לאפליקציה (סעיף 5.2).
+    if (state == AppLifecycleState.resumed) CalioScope.of(context).device.scheduleSync();
+  }
 
   void selectTab(int i) {
     setState(() {

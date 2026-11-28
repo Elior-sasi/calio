@@ -1,5 +1,163 @@
 package com.eliorsasi.calio
 
+import android.Manifest
+import android.content.ContentUris
+import android.content.ContentValues
+import android.content.pm.PackageManager
+import android.database.ContentObserver
+import android.os.Handler
+import android.os.Looper
+import android.provider.CalendarContract
 import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodCall
+import io.flutter.plugin.common.MethodChannel
+import java.util.TimeZone
 
-class MainActivity : FlutterActivity()
+/** גישה ליומני המכשיר דרך Calendar Provider (Google ושאר החשבונות במכשיר). ערוץ: calio/device_calendar */
+class MainActivity : FlutterActivity() {
+    private lateinit var channel: MethodChannel
+    private var pendingPermission: MethodChannel.Result? = null
+    private val permCode = 4711
+
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "calio/device_calendar")
+        channel.setMethodCallHandler { call, result ->
+            try {
+                handle(call, result)
+            } catch (e: Exception) {
+                result.error("native", e.message, null)
+            }
+        }
+    }
+
+    private var observerRegistered = false
+    private fun registerObserver() {
+        if (observerRegistered || !hasPermission()) return
+        contentResolver.registerContentObserver(
+            CalendarContract.Events.CONTENT_URI, true,
+            object : ContentObserver(Handler(Looper.getMainLooper())) {
+                override fun onChange(selfChange: Boolean) {
+                    channel.invokeMethod("changed", null)
+                }
+            })
+        observerRegistered = true
+    }
+
+    private fun hasPermission(): Boolean =
+        checkSelfPermission(Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED &&
+            checkSelfPermission(Manifest.permission.WRITE_CALENDAR) == PackageManager.PERMISSION_GRANTED
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == permCode) {
+            val ok = hasPermission()
+            if (ok) registerObserver()
+            pendingPermission?.success(ok)
+            pendingPermission = null
+        }
+    }
+
+    private fun handle(call: MethodCall, result: MethodChannel.Result) {
+        when (call.method) {
+            "status" -> result.success(if (hasPermission()) "full" else "notDetermined")
+            "requestAccess" -> {
+                if (hasPermission()) {
+                    registerObserver(); result.success(true)
+                } else {
+                    pendingPermission = result
+                    requestPermissions(
+                        arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR), permCode)
+                }
+            }
+            "calendars" -> {
+                registerObserver()
+                val out = ArrayList<Map<String, Any?>>()
+                val proj = arrayOf(
+                    CalendarContract.Calendars._ID,
+                    CalendarContract.Calendars.CALENDAR_DISPLAY_NAME,
+                    CalendarContract.Calendars.CALENDAR_COLOR,
+                    CalendarContract.Calendars.CALENDAR_ACCESS_LEVEL,
+                    CalendarContract.Calendars.ACCOUNT_NAME)
+                contentResolver.query(CalendarContract.Calendars.CONTENT_URI, proj, null, null, null)?.use { c ->
+                    while (c.moveToNext()) {
+                        out.add(mapOf(
+                            "id" to c.getLong(0).toString(),
+                            "title" to (c.getString(1) ?: ""),
+                            "color" to (c.getInt(2).toLong() or 0xFF000000L).toInt(),
+                            "writable" to (c.getInt(3) >= CalendarContract.Calendars.CAL_ACCESS_CONTRIBUTOR),
+                            "source" to (c.getString(4) ?: "")))
+                    }
+                }
+                result.success(out)
+            }
+            "events" -> {
+                val from = (call.argument<Number>("from"))!!.toLong()
+                val to = (call.argument<Number>("to"))!!.toLong()
+                val ids = call.argument<List<String>>("calendarIds") ?: emptyList()
+                val uri = CalendarContract.Instances.CONTENT_URI.buildUpon().also {
+                    ContentUris.appendId(it, from); ContentUris.appendId(it, to)
+                }.build()
+                val proj = arrayOf(
+                    CalendarContract.Instances.EVENT_ID,
+                    CalendarContract.Instances.CALENDAR_ID,
+                    CalendarContract.Instances.TITLE,
+                    CalendarContract.Instances.DESCRIPTION,
+                    CalendarContract.Instances.EVENT_LOCATION,
+                    CalendarContract.Instances.ALL_DAY,
+                    CalendarContract.Instances.BEGIN,
+                    CalendarContract.Instances.END,
+                    CalendarContract.Instances.EVENT_TIMEZONE,
+                    CalendarContract.Instances.RRULE)
+                val out = ArrayList<Map<String, Any?>>()
+                contentResolver.query(uri, proj, null, null, null)?.use { c ->
+                    while (c.moveToNext()) {
+                        val calId = c.getLong(1).toString()
+                        if (ids.isNotEmpty() && !ids.contains(calId)) continue
+                        out.add(mapOf(
+                            "id" to c.getLong(0).toString(),
+                            "calendarId" to calId,
+                            "title" to (c.getString(2) ?: ""),
+                            "notes" to c.getString(3),
+                            "location" to c.getString(4),
+                            "allDay" to (c.getInt(5) == 1),
+                            "start" to c.getLong(6),
+                            "end" to c.getLong(7),
+                            "tz" to c.getString(8),
+                            "recurring" to (c.getString(9) != null)))
+                    }
+                }
+                result.success(out)
+            }
+            "saveEvent" -> {
+                val v = ContentValues()
+                val allDay = call.argument<Boolean>("allDay") ?: false
+                call.argument<String>("calendarId")?.let { v.put(CalendarContract.Events.CALENDAR_ID, it.toLong()) }
+                v.put(CalendarContract.Events.TITLE, call.argument<String>("title") ?: "")
+                v.put(CalendarContract.Events.DESCRIPTION, call.argument<String>("notes"))
+                v.put(CalendarContract.Events.EVENT_LOCATION, call.argument<String>("location"))
+                v.put(CalendarContract.Events.ALL_DAY, if (allDay) 1 else 0)
+                v.put(CalendarContract.Events.DTSTART, (call.argument<Number>("start"))!!.toLong())
+                v.put(CalendarContract.Events.DTEND, (call.argument<Number>("end"))!!.toLong())
+                v.put(CalendarContract.Events.EVENT_TIMEZONE, if (allDay) "UTC" else TimeZone.getDefault().id)
+                val id = call.argument<String>("id")
+                if (id == null) {
+                    val uri = contentResolver.insert(CalendarContract.Events.CONTENT_URI, v)
+                    result.success(uri?.lastPathSegment)
+                } else {
+                    contentResolver.update(
+                        ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, id.toLong()), v, null, null)
+                    result.success(id)
+                }
+            }
+            "deleteEvent" -> {
+                val id = call.argument<String>("id")!!
+                val n = contentResolver.delete(
+                    ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, id.toLong()), null, null)
+                result.success(n > 0)
+            }
+            else -> result.notImplemented()
+        }
+    }
+}

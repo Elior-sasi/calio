@@ -70,7 +70,7 @@ class SideMenu extends StatelessWidget {
                         .saveCalendar(c.copyWith(visible: v ?? true)),
                     title: Text(c.displayName),
                     subtitle: Text(
-                        '${_providerLabel(c.provider)} · ${colorName(c.color)}'),
+                        '${c.accountId?.isNotEmpty == true ? c.accountId : _providerLabel(c.provider)} · ${colorName(c.color)}'),
                     secondary:
                         Icon(LucideIcons.calendar, color: Color(c.color)),
                     controlAffinity: ListTileControlAffinity.trailing,
@@ -98,6 +98,7 @@ class SideMenu extends StatelessWidget {
         'hebcal' => 'מחושב',
         'google' => 'Google',
         'eventkit' => 'Apple',
+        'device' => 'יומן המכשיר',
         _ => p,
       };
 

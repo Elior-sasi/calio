@@ -30,6 +30,7 @@ class _SettingsPageState extends State<SettingsPage> {
       SwitchListTile x => '${t(x.title)} ${t(x.subtitle)}',
       CheckboxListTile x => '${t(x.title)} ${t(x.subtitle)}',
       ListTile x => '${t(x.title)} ${t(x.subtitle)}',
+      DeviceCalendarTile _ => 'יומני המכשיר אייפון iCloud Google חיבור סנכרון',
       Padding x => t(x.child),
       _ => '',
     };
@@ -448,6 +449,93 @@ class _EnumChoice<T> extends StatelessWidget {
             ),
         ]),
       ]),
+    );
+  }
+}
+
+/// חיבור יומני המכשיר: מצב, חיבור, רענון וניתוק (סעיף 5.1 - ניהול חשבונות).
+class DeviceCalendarTile extends StatelessWidget {
+  const DeviceCalendarTile({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final services = CalioScope.of(context);
+    final device = services.device;
+    final scheme = Theme.of(context).colorScheme;
+    final ios = Theme.of(context).platform == TargetPlatform.iOS;
+    final name = ios ? 'יומני האייפון' : 'יומני המכשיר';
+    return ListenableBuilder(
+      listenable: device,
+      builder: (context, _) {
+        final last = device.lastSync;
+        final String status;
+        if (!device.connected) {
+          status = ios
+              ? 'iCloud, Google וכל חשבון שמחובר ליומן באייפון'
+              : 'Google וכל חשבון שמחובר ליומן במכשיר';
+        } else if (device.syncing) {
+          status = 'מסנכרן...';
+        } else if (device.lastError != null) {
+          status = 'שגיאה: ${device.lastError}';
+        } else if (last != null) {
+          status = 'מחובר · עודכן ${last.hour.toString().padLeft(2, '0')}:${last.minute.toString().padLeft(2, '0')}';
+        } else {
+          status = 'מחובר';
+        }
+        return Column(children: [
+          ListTile(
+            key: const ValueKey('device-calendar-tile'),
+            leading: Icon(LucideIcons.calendarSync, color: device.connected ? scheme.primary : null),
+            title: Text(name),
+            subtitle: Text(status,
+                style: device.lastError != null && device.connected ? TextStyle(color: scheme.error) : null),
+            trailing: device.connected
+                ? IconButton(
+                    tooltip: 'רענון',
+                    icon: const Icon(LucideIcons.refreshCw),
+                    onPressed: device.syncing ? null : device.sync,
+                  )
+                : FilledButton(
+                    key: const ValueKey('device-connect'),
+                    onPressed: () async {
+                      final ok = await device.connect();
+                      if (!ok && context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(device.lastError ?? 'החיבור נכשל')),
+                        );
+                      }
+                    },
+                    child: const Text('חיבור'),
+                  ),
+          ),
+          if (device.connected)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Padding(
+                padding: const EdgeInsetsDirectional.only(start: 16, bottom: 4),
+                child: TextButton.icon(
+                  onPressed: () async {
+                    final ok = await showDialog<bool>(
+                      context: context,
+                      builder: (c) => AlertDialog(
+                        title: Text('ניתוק $name'),
+                        content: const Text(
+                            'האירועים יוסרו מ-Calio בלבד. ביומן של המכשיר לא יימחק דבר.'),
+                        actions: [
+                          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('ביטול')),
+                          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('ניתוק')),
+                        ],
+                      ),
+                    );
+                    if (ok == true) device.disconnect();
+                  },
+                  icon: const Icon(LucideIcons.unlink),
+                  label: const Text('ניתוק'),
+                ),
+              ),
+            ),
+        ]);
+      },
     );
   }
 }

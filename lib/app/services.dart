@@ -4,6 +4,7 @@ import '../data/database.dart';
 import '../data/repositories.dart';
 import '../domain/hebrew_date.dart';
 import '../domain/jewish_day_service.dart';
+import '../integrations/device_calendar.dart';
 import 'settings.dart';
 
 /// מכלול השירותים של האפליקציה. נבנה פעם אחת ב-main או בבדיקה.
@@ -24,7 +25,9 @@ class AppServices {
         CalendarController(today: today, initialView: settings.lastView);
     repo.purgeTrash();
     if (settings.rollOverTasks) repo.rollOverOverdueTasks(cal.today);
-    return AppServices._(db, repo, settings, JewishDayService(), cal);
+    final device = DeviceCalendarService(repo, today: () => cal.today);
+    if (device.connected) device.scheduleSync();
+    return AppServices._(db, repo, settings, JewishDayService(), cal, device);
   }
 
   factory AppServices.inMemory({CivilDate? today}) =>

@@ -2,6 +2,12 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>Calio מציג ומעדכן את האירועים מיומני האייפון שלך (iCloud, Google ועוד) - רק ביומנים שתבחר.</string>
+	<key>NSCalendarsUsageDescription</key>
+	<string>Calio מציג ומעדכן את האירועים מיומני האייפון שלך - רק ביומנים שתבחר.</string>
+	<key>NSCalendarsWriteOnlyAccessUsageDescription</key>
+	<string>Calio מוסיף אירועים ליומן האייפון שתבחר.</string>
 	<key>CFBundleLocalizations</key>
 	<array>
 		<string>he</string>

@@ -5,6 +5,7 @@ import '../../app/format.dart';
 import '../../app/services.dart';
 import '../../domain/hebrew_date.dart';
 import '../../domain/models.dart';
+import '../../integrations/device_calendar.dart';
 
 /// יצירה ועריכה של אירוע. יצירה מהירה: כותרת בלבד ושמירה.
 class EventEditorPage extends StatefulWidget {
@@ -173,14 +174,69 @@ class _EventEditorPageState extends State<EventEditorPage> {
               clearColor: _color == null,
             );
     }
-    services.repo.saveEvent(e);
-    services.calendar.select(startD);
-    Navigator.of(context).pop();
+    _persist(e, base, startD);
   }
 
-  void _delete() {
+  static bool _isDevice(String calendarId) => calendarId.startsWith('${DeviceCalendarService.provider}:');
+
+  /// שמירה ליעד הנכון: מסד מקומי או יומן המכשיר, כולל העברה ביניהם.
+  Future<void> _persist(CalEvent e, CalEvent? base, CivilDate startD) async {
+    final services = CalioScope.of(context);
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final toDevice = _isDevice(e.calendarId);
+    final fromDevice = base != null && _isDevice(base.calendarId);
+    try {
+      if (toDevice) {
+        await services.device.saveToDevice(fromDevice ? e : _detached(e));
+        if (base != null && !fromDevice) services.repo.trashEvent(base.id);
+      } else {
+        if (fromDevice) {
+          services.repo.saveEvent(_detached(e));
+          await services.device.deleteFromDevice(base);
+        } else {
+          services.repo.saveEvent(e);
+        }
+      }
+      services.calendar.select(startD);
+      navigator.pop();
+    } catch (err) {
+      messenger.showSnackBar(SnackBar(content: Text('השמירה נכשלה: $err')));
+    }
+  }
+
+  /// עותק חדש בלי קשר למקור (מזהה חדש, בלי מזהה ספק).
+  CalEvent _detached(CalEvent e) => CalEvent(
+        id: newId(),
+        calendarId: e.calendarId,
+        title: e.title,
+        description: e.description,
+        location: e.location,
+        allDay: e.allDay,
+        startUtc: e.startUtc,
+        endUtc: e.endUtc,
+        startDate: e.startDate,
+        endDateExclusive: e.endDateExclusive,
+        timezone: e.timezone,
+        color: e.color,
+        updatedAt: DateTime.now().toUtc(),
+      );
+
+  Future<void> _delete() async {
     final services = CalioScope.of(context);
     final e = widget.existing!;
+    if (_isDevice(e.calendarId)) {
+      final navigator = Navigator.of(context);
+      final messenger = ScaffoldMessenger.of(context);
+      try {
+        await services.device.deleteFromDevice(e);
+        navigator.pop();
+        messenger.showSnackBar(SnackBar(content: Text('"${e.title}" נמחק מיומן המכשיר')));
+      } catch (err) {
+        messenger.showSnackBar(SnackBar(content: Text('המחיקה נכשלה: $err')));
+      }
+      return;
+    }
     services.repo.trashEvent(e.id);
     final messenger = ScaffoldMessenger.of(context);
     Navigator.of(context).pop();
@@ -211,7 +267,11 @@ class _EventEditorPageState extends State<EventEditorPage> {
             location: e.location,
             description: e.description,
             color: e.color);
-    services.repo.saveEvent(copy);
+    if (_isDevice(copy.calendarId)) {
+      services.device.saveToDevice(copy);
+    } else {
+      services.repo.saveEvent(copy);
+    }
     final messenger = ScaffoldMessenger.of(context);
     Navigator.of(context).pop();
     messenger.showSnackBar(const SnackBar(content: Text('האירוע שוכפל')));
@@ -223,6 +283,9 @@ class _EventEditorPageState extends State<EventEditorPage> {
     final scheme = Theme.of(context).colorScheme;
     final writable =
         services.repo.calendars().where((c) => c.writable).toList();
+    // אירוע מיומן לקריאה בלבד (למשל חגים מנויים ביומן האייפון) - צפייה בלבד.
+    final readOnly = widget.existing != null &&
+        !(services.repo.calendar(widget.existing!.calendarId)?.writable ?? true);
     final startD = CivilDate.fromDateTime(_start);
     final endD = CivilDate.fromDateTime(_end);
 
@@ -267,11 +330,12 @@ class _EventEditorPageState extends State<EventEditorPage> {
                 tooltip: 'שכפול',
                 icon: const Icon(LucideIcons.copy),
                 onPressed: _duplicate),
-          if (!_isNew)
+          if (!_isNew && !readOnly)
             IconButton(
                 tooltip: 'מחיקה',
                 icon: const Icon(LucideIcons.trash2),
                 onPressed: _delete),
+          if (!readOnly)
           Padding(
             padding: const EdgeInsetsDirectional.only(end: 8),
             child: FilledButton(
@@ -285,6 +349,12 @@ class _EventEditorPageState extends State<EventEditorPage> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            if (readOnly)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Text('יומן לקריאה בלבד - אי אפשר לערוך את האירוע הזה.',
+                    style: TextStyle(color: scheme.error, fontWeight: FontWeight.w600)),
+              ),
             TextField(
               key: const ValueKey('event-title'),
               controller: _title,

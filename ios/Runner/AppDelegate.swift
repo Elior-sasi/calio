@@ -1,3 +1,4 @@
+import EventKit
 import Flutter
 import UIKit
 
@@ -12,5 +13,172 @@ import UIKit
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "CalioDeviceCalendar") {
+      CalioDeviceCalendar.register(with: registrar)
+    }
+  }
+}
+
+/// גישה ליומני המכשיר דרך EventKit (iCloud, Google ושאר החשבונות שבהגדרות iOS) - סעיף 5.2.
+/// ערוץ: calio/device_calendar. אירוע ושינוי ביומן נשלחים כ-"changed".
+final class CalioDeviceCalendar: NSObject {
+  static var shared: CalioDeviceCalendar?
+  private let store = EKEventStore()
+  private let channel: FlutterMethodChannel
+
+  init(channel: FlutterMethodChannel) {
+    self.channel = channel
+    super.init()
+    NotificationCenter.default.addObserver(
+      self, selector: #selector(storeChanged), name: .EKEventStoreChanged, object: store)
+  }
+
+  static func register(with registrar: FlutterPluginRegistrar) {
+    let channel = FlutterMethodChannel(name: "calio/device_calendar", binaryMessenger: registrar.messenger())
+    let instance = CalioDeviceCalendar(channel: channel)
+    channel.setMethodCallHandler { call, result in instance.handle(call, result: result) }
+    shared = instance
+  }
+
+  @objc private func storeChanged() {
+    DispatchQueue.main.async { self.channel.invokeMethod("changed", arguments: nil) }
+  }
+
+  private func statusString() -> String {
+    let s = EKEventStore.authorizationStatus(for: .event)
+    if #available(iOS 17.0, *) {
+      switch s {
+      case .fullAccess: return "full"
+      case .writeOnly: return "writeOnly"
+      case .denied: return "denied"
+      case .restricted: return "restricted"
+      case .notDetermined: return "notDetermined"
+      @unknown default: return "unknown"
+      }
+    } else {
+      switch s {
+      case .authorized: return "full"
+      case .denied: return "denied"
+      case .restricted: return "restricted"
+      case .notDetermined: return "notDetermined"
+      default: return "unknown"
+      }
+    }
+  }
+
+  private func argb(_ cg: CGColor?) -> Int {
+    guard let cg = cg, let c = UIColor(cgColor: cg).cgColor.components, c.count >= 3 else { return 0xFF419CF5 }
+    let r = Int(c[0] * 255), g = Int(c[1] * 255), b = Int(c[2] * 255)
+    return (0xFF << 24) | (r << 16) | (g << 8) | b
+  }
+
+  private func ms(_ d: Date?) -> Int? { d.map { Int($0.timeIntervalSince1970 * 1000) } }
+
+  func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    let args = call.arguments as? [String: Any] ?? [:]
+    switch call.method {
+    case "status":
+      result(statusString())
+
+    case "requestAccess":
+      let done: (Bool, Error?) -> Void = { granted, _ in DispatchQueue.main.async { result(granted) } }
+      if #available(iOS 17.0, *) {
+        store.requestFullAccessToEvents(completion: done)
+      } else {
+        store.requestAccess(to: .event, completion: done)
+      }
+
+    case "calendars":
+      let cals = store.calendars(for: .event).map { c -> [String: Any] in
+        [
+          "id": c.calendarIdentifier,
+          "title": c.title,
+          "color": argb(c.cgColor),
+          "writable": c.allowsContentModifications,
+          "source": c.source?.title ?? "",
+        ]
+      }
+      result(cals)
+
+    case "events":
+      guard let from = args["from"] as? Int, let to = args["to"] as? Int else {
+        result(FlutterError(code: "args", message: "from/to", details: nil)); return
+      }
+      let ids = args["calendarIds"] as? [String] ?? []
+      let cals = store.calendars(for: .event).filter { ids.isEmpty || ids.contains($0.calendarIdentifier) }
+      if cals.isEmpty { result([]); return }
+      let pred = store.predicateForEvents(
+        withStart: Date(timeIntervalSince1970: Double(from) / 1000),
+        end: Date(timeIntervalSince1970: Double(to) / 1000),
+        calendars: cals)
+      let events = store.events(matching: pred).map { e -> [String: Any?] in
+        [
+          "id": e.eventIdentifier,
+          "calendarId": e.calendar.calendarIdentifier,
+          "title": e.title ?? "",
+          "notes": e.notes,
+          "location": e.location,
+          "allDay": e.isAllDay,
+          "start": ms(e.startDate),
+          "end": ms(e.endDate),
+          "tz": e.timeZone?.identifier,
+          "recurring": e.hasRecurrenceRules,
+          "modified": ms(e.lastModifiedDate),
+        ]
+      }
+      result(events)
+
+    case "saveEvent":
+      do {
+        var event: EKEvent
+        if let id = args["id"] as? String, let start = args["occurrenceStart"] as? Int,
+           let found = findOccurrence(id: id, startMs: start) {
+          event = found
+        } else if let id = args["id"] as? String, let found = store.event(withIdentifier: id) {
+          event = found
+        } else {
+          event = EKEvent(eventStore: store)
+        }
+        if let calId = args["calendarId"] as? String, let cal = store.calendar(withIdentifier: calId) {
+          event.calendar = cal
+        } else if event.calendar == nil {
+          event.calendar = store.defaultCalendarForNewEvents
+        }
+        event.title = args["title"] as? String ?? ""
+        event.notes = args["notes"] as? String
+        event.location = args["location"] as? String
+        event.isAllDay = args["allDay"] as? Bool ?? false
+        if let s = args["start"] as? Int { event.startDate = Date(timeIntervalSince1970: Double(s) / 1000) }
+        if let e = args["end"] as? Int { event.endDate = Date(timeIntervalSince1970: Double(e) / 1000) }
+        try store.save(event, span: .thisEvent, commit: true)
+        result(event.eventIdentifier)
+      } catch {
+        result(FlutterError(code: "save", message: error.localizedDescription, details: nil))
+      }
+
+    case "deleteEvent":
+      guard let id = args["id"] as? String else { result(false); return }
+      let ev: EKEvent?
+      if let start = args["occurrenceStart"] as? Int { ev = findOccurrence(id: id, startMs: start) } else { ev = store.event(withIdentifier: id) }
+      guard let e = ev else { result(false); return }
+      do {
+        try store.remove(e, span: .thisEvent, commit: true)
+        result(true)
+      } catch {
+        result(FlutterError(code: "delete", message: error.localizedDescription, details: nil))
+      }
+
+    default:
+      result(FlutterMethodNotImplemented)
+    }
+  }
+
+  /// מופע מסוים של אירוע חוזר, לפי מזהה ושעת התחלה.
+  private func findOccurrence(id: String, startMs: Int) -> EKEvent? {
+    guard let base = store.event(withIdentifier: id) else { return nil }
+    let start = Date(timeIntervalSince1970: Double(startMs) / 1000)
+    let pred = store.predicateForEvents(
+      withStart: start.addingTimeInterval(-60), end: start.addingTimeInterval(86400), calendars: [base.calendar])
+    return store.events(matching: pred).first { $0.eventIdentifier == id && abs($0.startDate.timeIntervalSince(start)) < 1 }
   }
 }
