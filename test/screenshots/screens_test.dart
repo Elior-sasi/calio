@@ -144,4 +144,85 @@ void main() {
     await t.pumpAndSettle();
     await _shot(t, '12_welcome');
   });
+  testWidgets('13 הגדרות בהיר טקסט גדול', (t) async {
+    await _app(t, theme: ThemeChoice.light, scale: 1.6);
+    await t.tap(find.text('הגדרות').last);
+    await t.pumpAndSettle();
+    await _shot(t, '13_settings_light_large');
+  });
+  testWidgets('14 עורך - תחתית', (t) async {
+    await _app(t);
+    await t.tap(find.byKey(const ValueKey('fab-plus')));
+    await t.pumpAndSettle();
+    await t.drag(find.byType(ListView).last, const Offset(0, -900));
+    await t.pumpAndSettle();
+    await _shot(t, '14_editor_bottom');
+  });
+  testWidgets('15 חיפוש', (t) async {
+    await _app(t);
+    await t.tap(find.byTooltip('חיפוש').first);
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField).first, 'פג');
+    await t.pumpAndSettle();
+    await _shot(t, '15_search');
+  });
+  testWidgets('16 בורר חודש', (t) async {
+    await _app(t);
+    await t.tap(find.byKey(const ValueKey('month-title')));
+    await t.pumpAndSettle();
+    await _shot(t, '16_month_picker');
+  });
+  testWidgets('17 שלושה ימים', (t) async {
+    final s = await _app(t);
+    s.calendar.setView(CalendarViewKind.threeDays);
+    await t.pumpAndSettle();
+    await _shot(t, '17_three_days');
+  });
+  testWidgets('18 סדר יום', (t) async {
+    final s = await _app(t);
+    s.calendar.setView(CalendarViewKind.agenda);
+    await t.pumpAndSettle();
+    await _shot(t, '18_agenda');
+  });
+  testWidgets('19 שנה', (t) async {
+    final s = await _app(t);
+    s.calendar.setView(CalendarViewKind.year);
+    await t.pumpAndSettle();
+    await _shot(t, '19_year');
+  });
+  testWidgets('20 ציר שעות טקסט גדול', (t) async {
+    final s = await _app(t, scale: 1.6);
+    s.calendar.setView(CalendarViewKind.day);
+    await t.pumpAndSettle();
+    await _shot(t, '20_day_large');
+  });
+  testWidgets('21 ניהול יומנים', (t) async {
+    await _app(t);
+    await t.tap(find.byKey(const ValueKey('menu-button')).first);
+    await t.pumpAndSettle();
+    await t.scrollUntilVisible(find.text('ניהול יומנים'), 200, scrollable: find.descendant(of: find.byType(Drawer), matching: find.byType(Scrollable)));
+    await t.tap(find.text('ניהול יומנים'));
+    await t.pumpAndSettle();
+    await _shot(t, '21_calendars');
+  });
+  testWidgets('22 שבועיים בהיר', (t) async {
+    final s = await _app(t, theme: ThemeChoice.light);
+    s.calendar.setView(CalendarViewKind.twoWeeks);
+    await t.pumpAndSettle();
+    await _shot(t, '22_two_weeks_light');
+  });
+  testWidgets('23 עריכת אירוע קיים', (t) async {
+    final s = await _app(t);
+    s.calendar.setView(CalendarViewKind.agenda);
+    await t.pumpAndSettle();
+    await t.tap(find.textContaining('פגישה עם דנה').first);
+    await t.pumpAndSettle();
+    await _shot(t, '23_edit_existing');
+  });
+  testWidgets('24 משימות טקסט גדול', (t) async {
+    await _app(t, scale: 1.8);
+    await t.tap(find.text('משימות').last);
+    await t.pumpAndSettle();
+    await _shot(t, '24_tasks_large');
+  });
 }
