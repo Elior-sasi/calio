@@ -151,6 +151,13 @@ class _SettingsPageState extends State<SettingsPage> {
           onChanged: (v) => s.update((x) => x.navBarMode = v),
         ),
       SwitchListTile(
+        secondary: const Icon(LucideIcons.mousePointerClick),
+        title: const Text('לחיצה על יום פותחת את ציר השעות'),
+        subtitle: const Text('כבוי: לחיצה מציגה את סדר היום מתחת לחודש'),
+        value: s.tapOpensDay,
+        onChanged: (v) => s.update((x) => x.tapOpensDay = v),
+      ),
+      SwitchListTile(
         secondary: const Icon(LucideIcons.calendarDays),
         title: const Text('תאריך עברי ומועדים'),
         value: s.showHebrewDate,

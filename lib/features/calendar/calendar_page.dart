@@ -12,6 +12,7 @@ import '../shell/home_shell.dart';
 import 'day_items.dart';
 import 'event_editor.dart';
 import 'month_grid.dart';
+import 'timeline_view.dart';
 
 class CalendarPage extends StatelessWidget {
   const CalendarPage({super.key});
@@ -99,11 +100,11 @@ class CalendarPage extends StatelessWidget {
         CalendarViewKind.twoWeeks =>
           MonthView(key: const ValueKey('view-2w'), weeks: 2),
         CalendarViewKind.week =>
-          DaysColumnsView(key: const ValueKey('view-week'), days: 7),
+          TimelineView(key: const ValueKey('view-week'), days: 7),
         CalendarViewKind.threeDays =>
-          DaysColumnsView(key: const ValueKey('view-3d'), days: 3),
+          TimelineView(key: const ValueKey('view-3d'), days: 3),
         CalendarViewKind.day =>
-          DaysColumnsView(key: const ValueKey('view-day'), days: 1),
+          TimelineView(key: const ValueKey('view-day'), days: 1),
         CalendarViewKind.agenda =>
           AgendaView(key: const ValueKey('view-agenda')),
         CalendarViewKind.year => YearView(key: const ValueKey('view-year')),
@@ -255,7 +256,10 @@ class _MonthViewState extends State<MonthView> {
               weeks: weeks,
               monthOfInterest: widget.weeks == null ? start.month : null,
               rowHeight: expand ? null : minRow,
-              onTapDay: cal.select,
+              onTapDay: (d) {
+                cal.select(d);
+                if (services.settings.tapOpensDay) cal.setView(CalendarViewKind.day);
+              },
               onDoubleTapDay: (d) {
                 cal.select(d);
                 cal.setView(CalendarViewKind.day);

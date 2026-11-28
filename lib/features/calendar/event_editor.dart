@@ -12,7 +12,8 @@ import '../../integrations/google_calendar.dart';
 class EventEditorPage extends StatefulWidget {
   final CalEvent? existing;
   final CivilDate? initialDate;
-  const EventEditorPage({super.key, this.existing, this.initialDate});
+  final DateTime? initialStart;
+  const EventEditorPage({super.key, this.existing, this.initialDate, this.initialStart});
 
   @override
   State<EventEditorPage> createState() => _EventEditorPageState();
@@ -50,6 +51,9 @@ class _EventEditorPageState extends State<EventEditorPage> {
     } else if (e != null) {
       _start = e.startUtc!.toLocal();
       _end = e.endUtc!.toLocal();
+    } else if (widget.initialStart != null) {
+      _start = widget.initialStart!;
+      _end = _start.add(const Duration(hours: 1));
     } else {
       final d = widget.initialDate ?? CivilDate.fromDateTime(DateTime.now());
       final now = DateTime.now();

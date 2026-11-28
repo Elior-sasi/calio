@@ -71,6 +71,7 @@ class AppSettings extends ChangeNotifier {
   bool showHebrewDate = true;
   bool showShabbatTimes = true;
   bool showZmanim = false;
+  bool tapOpensDay = false;
   Set<HolidayCategory> holidayCategories = HolidayCategory.values.toSet();
   int candleMinutes = 30;
   HavdalahMethod havdalahMethod = HavdalahMethod.degrees85;
@@ -92,6 +93,7 @@ class AppSettings extends ChangeNotifier {
     showHebrewDate = j['showHebrewDate'] as bool? ?? showHebrewDate;
     showShabbatTimes = j['showShabbatTimes'] as bool? ?? showShabbatTimes;
     showZmanim = j['showZmanim'] as bool? ?? showZmanim;
+    tapOpensDay = j['tapOpensDay'] as bool? ?? tapOpensDay;
     final cats = j['holidayCategories'];
     if (cats is List) {
       holidayCategories = cats
@@ -126,6 +128,7 @@ class AppSettings extends ChangeNotifier {
         'showHebrewDate': showHebrewDate,
         'showShabbatTimes': showShabbatTimes,
         'showZmanim': showZmanim,
+        'tapOpensDay': tapOpensDay,
         'holidayCategories': holidayCategories.map((c) => c.name).toList(),
         'knownCategories': HolidayCategory.values.map((c) => c.name).toList(),
         'candleMinutes': candleMinutes,

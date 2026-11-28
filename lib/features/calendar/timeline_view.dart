@@ -1,0 +1,473 @@
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
+import '../../app/app.dart';
+import '../../app/category_colors.dart';
+import '../../app/format.dart';
+import '../../app/services.dart';
+import '../../domain/hebrew_date.dart';
+import '../../domain/jewish_day_service.dart';
+import '../../domain/models.dart';
+import '../../widgets/brand.dart';
+import '../shell/home_shell.dart';
+import 'day_items.dart';
+import 'event_editor.dart';
+import 'month_grid.dart';
+
+/// תצוגת ציר שעות ליום / 3 ימים / שבוע (סעיף 3), כמו ביומן Google:
+/// אירועי יום שלם ומועדים למעלה, ואירועים לפי שעה בעמודות. ראשון מימין.
+class TimelineView extends StatefulWidget {
+  final int days;
+  const TimelineView({super.key, required this.days});
+  @override
+  State<TimelineView> createState() => _TimelineViewState();
+}
+
+class _TimelineViewState extends State<TimelineView> {
+  final _scroll = ScrollController();
+  Timer? _minuteTimer;
+  bool _scrolledInitially = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _minuteTimer = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _minuteTimer?.cancel();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  double _hourHeight(BuildContext context) => math.max(56, MediaQuery.textScalerOf(context).scale(14) * 4);
+
+  CivilDate _start(CalendarController cal) => widget.days == 7 ? weekStart(cal.selected) : cal.selected;
+
+  void _scrollToMorning(double hourH, CivilDate start, CivilDate today) {
+    if (_scrolledInitially) return;
+    _scrolledInitially = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_scroll.hasClients) return;
+      final inRange = !today.isBefore(start) && today.isBefore(start.addDays(widget.days));
+      final now = DateTime.now();
+      final hour = inRange ? math.max(0, now.hour - 1) : 7;
+      _scroll.jumpTo(math.min(hour * hourH, _scroll.position.maxScrollExtent));
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final services = CalioScope.of(context);
+    final cal = services.calendar;
+    final scheme = Theme.of(context).colorScheme;
+    final start = _start(cal);
+    final days = [for (var i = 0; i < widget.days; i++) start.addDays(i)];
+    final events = services.repo.eventsInRange(start, start.addDays(widget.days));
+    final cals = {for (final c in services.repo.calendars()) c.id: c};
+    final hourH = _hourHeight(context);
+    final labelW = MediaQuery.textScalerOf(context).scale(12) * 3.4 + 8;
+    _scrollToMorning(hourH, start, cal.today);
+
+    // פריטי ראש העמודה: אירועי יום שלם + מועדים + משימות
+    final top = <CivilDate, List<DayItem>>{};
+    final timed = <CivilDate, List<DayItem>>{};
+    for (final d in days) {
+      final items = itemsForDay(services, d, preloaded: events);
+      top[d] = items.where((i) => i is HolidayItem || (i is EventItem && i.event.allDay) || i is TaskItem).toList();
+      timed[d] = items.where((i) => i is ShabbatItem || (i is EventItem && !i.event.allDay)).toList();
+    }
+
+    void shift(int dir) => cal.jumpTo(cal.selected.addDays(dir * widget.days));
+
+    final header = Row(
+      children: [
+        SizedBox(
+          width: labelW,
+          child: IconButton(
+            tooltip: widget.days == 1 ? 'היום הקודם' : 'התקופה הקודמת',
+            icon: const Icon(LucideIcons.chevronRight),
+            onPressed: () => shift(-1),
+          ),
+        ),
+        for (final d in days)
+          Expanded(
+            child: Semantics(
+              button: true,
+              selected: d == cal.selected,
+              label: dayLongHe(d),
+              excludeSemantics: true,
+              child: InkWell(
+                onTap: () => cal.select(d),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    Text(weekdayLettersHe[d.weekday],
+                        style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant, fontWeight: FontWeight.w600)),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      decoration: d == cal.today
+                          ? BoxDecoration(color: scheme.primary, borderRadius: BorderRadius.circular(12))
+                          : null,
+                      child: Text('${d.day}',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                            color: d == cal.today ? scheme.onPrimary : scheme.onSurface,
+                          )),
+                    ),
+                    if (services.settings.showHebrewDate)
+                      Text(gematria(HebrewDate.fromCivil(d).day),
+                          style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant)),
+                  ]),
+                ),
+              ),
+            ),
+          ),
+        SizedBox(
+          width: 44,
+          child: IconButton(
+            tooltip: widget.days == 1 ? 'היום הבא' : 'התקופה הבאה',
+            icon: const Icon(LucideIcons.chevronLeft),
+            onPressed: () => shift(1),
+          ),
+        ),
+      ],
+    );
+
+    final allDayStrip = Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(width: labelW),
+        for (final d in days)
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 1),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [for (final i in top[d]!) _TopChip(item: i, date: d)],
+              ),
+            ),
+          ),
+        const SizedBox(width: 44),
+      ],
+    );
+
+    final grid = SizedBox(
+      height: hourH * 24,
+      child: LayoutBuilder(builder: (context, c) {
+        final colW = (c.maxWidth - labelW - 44) / widget.days;
+        final now = DateTime.now();
+        return Stack(
+          children: [
+            // קווי שעות ותוויות (התוויות בצד ימין - תחילת השורה ב-RTL)
+            for (var h = 0; h < 24; h++)
+              PositionedDirectional(
+                top: h * hourH,
+                start: 0,
+                end: 0,
+                height: hourH,
+                child: Row(children: [
+                  SizedBox(
+                    width: labelW,
+                    child: Align(
+                      alignment: AlignmentDirectional.topCenter,
+                      child: Transform.translate(
+                        offset: const Offset(0, -8),
+                        child: h == 0
+                            ? const SizedBox.shrink()
+                            : Text('${h.toString().padLeft(2, '0')}:00',
+                                style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant)),
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        border: Border(top: BorderSide(color: scheme.outline.withValues(alpha: 0.25), width: 0.5)),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 44),
+                ]),
+              ),
+            // עמודות ימים: לחיצה על משבצת פנויה יוצרת אירוע בשעה הזו
+            for (var i = 0; i < days.length; i++)
+              PositionedDirectional(
+                top: 0,
+                bottom: 0,
+                start: labelW + i * colW,
+                width: colW,
+                child: _DayColumn(
+                  date: days[i],
+                  items: timed[days[i]]!,
+                  calendars: cals,
+                  hourHeight: hourH,
+                  width: colW,
+                  isToday: days[i] == cal.today,
+                  now: now,
+                ),
+              ),
+          ],
+        );
+      }),
+    );
+
+    return GestureDetector(
+      onHorizontalDragEnd: (d) {
+        final v = d.primaryVelocity ?? 0;
+        if (v.abs() < 250) return;
+        shift(v > 0 ? 1 : -1); // RTL: החלקה ימינה = קדימה
+      },
+      child: Column(
+        children: [
+          header,
+          allDayStrip,
+          Divider(height: 1, color: scheme.outline.withValues(alpha: 0.3)),
+          Expanded(
+            child: SingleChildScrollView(
+              key: const ValueKey('timeline-scroll'),
+              controller: _scroll,
+              padding: EdgeInsets.only(bottom: contentBottomPadding(context)),
+              child: grid,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TopChip extends StatelessWidget {
+  final DayItem item;
+  final CivilDate date;
+  const _TopChip({required this.item, required this.date});
+
+  @override
+  Widget build(BuildContext context) {
+    final services = CalioScope.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final (Color bg, Color fg) = switch (item) {
+      EventItem e => (Color(e.color), CategoryColors.chipText),
+      HolidayItem h => (CategoryColors.holiday(h.category), CategoryColors.chipText),
+      _ => (scheme.surfaceContainerHighest, scheme.onSurface),
+    };
+    return Semantics(
+      button: item is EventItem || item is TaskItem,
+      label: itemTitle(item),
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: switch (item) {
+          EventItem(:final event) => () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => EventEditorPage(existing: event),
+                fullscreenDialog: true,
+              )),
+          TaskItem(:final task) => () => services.repo.setTaskDone(task, !task.done),
+          _ => null,
+        },
+        child: Container(
+          margin: const EdgeInsets.only(bottom: 2),
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+          decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(4)),
+          child: Text(
+            item is TaskItem ? '${(item as TaskItem).task.done ? '✓' : '○'} ${itemTitle(item)}' : chipLabel(item),
+            maxLines: 2,
+            overflow: TextOverflow.clip,
+            style: TextStyle(fontSize: 11, color: fg, fontWeight: FontWeight.w600, height: 1.15),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// עמודת יום: אירועים לפי שעה, אירועים חופפים זה לצד זה.
+class _DayColumn extends StatelessWidget {
+  final CivilDate date;
+  final List<DayItem> items;
+  final Map<String, CalendarInfo> calendars;
+  final double hourHeight;
+  final double width;
+  final bool isToday;
+  final DateTime now;
+
+  const _DayColumn({
+    required this.date,
+    required this.items,
+    required this.calendars,
+    required this.hourHeight,
+    required this.width,
+    required this.isToday,
+    required this.now,
+  });
+
+  double _y(DateTime t) {
+    final dayStart = date.toLocalDateTime();
+    final minutes = t.difference(dayStart).inMinutes.clamp(0, 24 * 60);
+    return minutes / 60 * hourHeight;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    // פריסת חפיפות: קבוצות של אירועים חופפים, כל אחד בעמודה משלו.
+    final blocks = <({DayItem item, double top, double bottom})>[];
+    for (final i in items) {
+      switch (i) {
+        case EventItem(:final event):
+          final s = event.startUtc!.toLocal(), e = event.endUtc!.toLocal();
+          final top = _y(s);
+          final bottom = math.max(_y(e), top + hourHeight / 2);
+          blocks.add((item: i, top: top, bottom: bottom));
+        case ShabbatItem(:final time):
+          final top = _y(time.time.toLocal());
+          blocks.add((item: i, top: top, bottom: top + hourHeight / 2));
+        default:
+          break;
+      }
+    }
+    blocks.sort((a, b) => a.top.compareTo(b.top));
+    final lane = <int>[];
+    final laneCount = <int>[];
+    var groupStart = 0;
+    var groupBottom = -1.0;
+    final laneEnds = <double>[];
+    for (var k = 0; k < blocks.length; k++) {
+      final b = blocks[k];
+      if (b.top >= groupBottom) {
+        for (var j = groupStart; j < k; j++) {
+          laneCount[j] = laneEnds.length;
+        }
+        groupStart = k;
+        laneEnds.clear();
+      }
+      var l = laneEnds.indexWhere((end) => end <= b.top);
+      if (l == -1) {
+        laneEnds.add(b.bottom);
+        l = laneEnds.length - 1;
+      } else {
+        laneEnds[l] = b.bottom;
+      }
+      lane.add(l);
+      laneCount.add(0);
+      groupBottom = math.max(groupBottom, b.bottom);
+    }
+    for (var j = groupStart; j < blocks.length; j++) {
+      laneCount[j] = laneEnds.length;
+    }
+
+    return Stack(
+      children: [
+        // משבצות ריקות ליצירה
+        Positioned.fill(
+          child: GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onTapUp: (d) {
+              final hour = (d.localPosition.dy / hourHeight).floor().clamp(0, 23);
+              final start = DateTime(date.year, date.month, date.day, hour);
+              Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => EventEditorPage(initialDate: date, initialStart: start),
+                fullscreenDialog: true,
+              ));
+            },
+          ),
+        ),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            border: BorderDirectional(start: BorderSide(color: scheme.outline.withValues(alpha: 0.2), width: 0.5)),
+          ),
+          child: const SizedBox.expand(),
+        ),
+        for (var k = 0; k < blocks.length; k++)
+          PositionedDirectional(
+            top: blocks[k].top,
+            height: blocks[k].bottom - blocks[k].top,
+            start: width * lane[k] / laneCount[k] + 1,
+            width: width / laneCount[k] - 2,
+            child: _Block(item: blocks[k].item, calendars: calendars),
+          ),
+        if (isToday)
+          PositionedDirectional(
+            top: _y(now) - 1,
+            start: 0,
+            end: 0,
+            height: 2,
+            child: Semantics(
+              label: 'השעה עכשיו ${hhmm(now)}',
+              child: ColoredBox(color: scheme.error),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _Block extends StatelessWidget {
+  final DayItem item;
+  final Map<String, CalendarInfo> calendars;
+  const _Block({required this.item, required this.calendars});
+
+  @override
+  Widget build(BuildContext context) {
+    switch (item) {
+      case EventItem(:final event):
+        final color = Color((item as EventItem).color);
+        final s = event.startUtc!.toLocal(), e = event.endUtc!.toLocal();
+        return Semantics(
+          button: true,
+          label: '${event.title}, ${hhmm(s)} עד ${hhmm(e)}',
+          excludeSemantics: true,
+          child: GestureDetector(
+            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => EventEditorPage(existing: event),
+              fullscreenDialog: true,
+            )),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+              decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(6)),
+              clipBehavior: Clip.hardEdge,
+              child: Text(
+                '${event.title}\n${hhmm(s)}',
+                overflow: TextOverflow.clip,
+                style: const TextStyle(fontSize: 12, color: CategoryColors.chipText, fontWeight: FontWeight.w600, height: 1.2),
+              ),
+            ),
+          ),
+        );
+      case ShabbatItem(:final time):
+        final c = CategoryColors.shabbat(time.kind);
+        return Semantics(
+          label: '${time.title} ${hhmm(time.time)}',
+          excludeSemantics: true,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+            decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(6)),
+            clipBehavior: Clip.hardEdge,
+            child: Row(children: [
+              time.kind == ShabbatTimeKind.havdalah
+                  ? const HavdalahStarsIcon(size: 14, color: CategoryColors.chipText)
+                  : const ShabbatCandlesIcon(size: 14, color: CategoryColors.chipText),
+              const SizedBox(width: 3),
+              Expanded(
+                child: Text('${time.title} ${hhmm(time.time)}',
+                    overflow: TextOverflow.clip,
+                    maxLines: 2,
+                    style: const TextStyle(fontSize: 12, color: CategoryColors.chipText, fontWeight: FontWeight.w600)),
+              ),
+            ]),
+          ),
+        );
+      default:
+        return const SizedBox.shrink();
+    }
+  }
+}
+
+/// לשימוש בבדיקות: האם התצוגה מפחיתה תנועה.
+bool timelineReduceMotion(BuildContext context) => reduceMotionOf(context);
