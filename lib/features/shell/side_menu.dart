@@ -30,10 +30,17 @@ class SideMenu extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
                   child: Row(children: [
-                    const CalioLogo(size: 36),
-                    const SizedBox(width: 10),
-                    const CalioWordmark(fontSize: 24),
-                    const Spacer(),
+                    const Expanded(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Row(children: [
+                          CalioLogo(size: 36),
+                          SizedBox(width: 10),
+                          CalioWordmark(fontSize: 24),
+                        ]),
+                      ),
+                    ),
                     // הגדרות למעלה, כמו בסמסונג
                     TextButton.icon(
                       key: const ValueKey('menu-settings'),

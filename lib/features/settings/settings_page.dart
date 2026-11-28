@@ -146,7 +146,7 @@ class _SettingsPageState extends State<SettingsPage> {
           value: m,
           group: s.navBarMode,
           title: m.label,
-          subtitle: m == NavBarMode.fixed
+          subtitle: m == NavBarMode.hidden
               ? '${m.description} (ברירת מחדל)'
               : m.description,
           onChanged: (v) => s.update((x) => x.navBarMode = v),
@@ -341,8 +341,9 @@ class _SettingsPageState extends State<SettingsPage> {
       ),
       const ListTile(
         leading: Icon(LucideIcons.lock),
-        title: Text('הנתונים נשמרים במכשיר בלבד'),
-        subtitle: Text('חיבור Google ו-Apple עדיין לא זמין בגרסה זו'),
+        title: Text('פרטיות'),
+        subtitle: Text(
+            'אירועים מקומיים נשמרים רק במכשיר. יומני Google ו-Apple מסתנכרנים ישירות מול החשבון שלך, בלי שרת ביניים'),
       ),
       const SizedBox(height: 16),
       const Center(child: CalioLogo(size: 56)),
@@ -559,7 +560,7 @@ class DeviceCalendarTile extends StatelessWidget {
     final device = services.device;
     final scheme = Theme.of(context).colorScheme;
     final ios = Theme.of(context).platform == TargetPlatform.iOS;
-    final name = ios ? 'יומני האייפון' : 'יומני המכשיר';
+    final name = ios ? 'Apple - יומני האייפון' : 'יומני המכשיר (Samsung)';
     return ListenableBuilder(
       listenable: device,
       builder: (context, _) {

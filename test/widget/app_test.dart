@@ -251,7 +251,9 @@ void main() {
     expect(find.byType(FloatingCapsuleNav), findsNothing);
     await tester.tap(find.byKey(const ValueKey('welcome-skip')));
     await tester.pumpAndSettle();
-    expect(find.byType(FloatingCapsuleNav), findsOneWidget);
+    // ברירת מחדל: בלי סרגל תחתון, ניווט בתפריט הצד
+    expect(find.byKey(const ValueKey('month-pager')), findsOneWidget);
+    expect(find.byType(FloatingCapsuleNav), findsNothing);
     expect(services.repo.setting('onboarded'), '1');
   });
 
