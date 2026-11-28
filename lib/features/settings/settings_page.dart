@@ -498,7 +498,7 @@ class DeviceCalendarTile extends StatelessWidget {
         if (!device.connected) {
           status = ios
               ? 'iCloud, Google וכל חשבון שמחובר ליומן באייפון'
-              : 'Google וכל חשבון שמחובר ליומן במכשיר';
+              : 'סמסונג, Google וכל חשבון שמחובר ליומן במכשיר';
         } else if (device.syncing) {
           status = 'מסנכרן...';
         } else if (device.lastError != null) {

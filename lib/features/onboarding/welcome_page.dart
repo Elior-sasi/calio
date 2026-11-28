@@ -68,7 +68,7 @@ class _WelcomePageState extends State<WelcomePage> {
               icon: LucideIcons.calendarSync,
               text: ios
                   ? 'אפשר לחבר את יומני האייפון - iCloud, Google וכל חשבון אחר שכבר מחובר ליומן.'
-                  : 'אפשר לחבר את יומני המכשיר - Google וכל חשבון אחר שמחובר ליומן.',
+                  : 'אפשר לחבר את יומני המכשיר - סמסונג, Google וכל חשבון אחר שמחובר ליומן.',
             ),
             const _Point(
                 icon: LucideIcons.lock,
