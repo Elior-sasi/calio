@@ -316,6 +316,14 @@ String? chipShortLabel(DayItem item) {
   if (item case EventItem(:final event) when event.sticker != null) {
     return event.title;
   }
+  // כותרת שמתחילה באימוג׳י (למשל מאפליקציה אחרת): בלי האימוג׳י כשאין מקום
+  if (item case EventItem(:final event)) {
+    final m = RegExp(r'^[^\p{L}\p{N}]+\s+', unicode: true)
+        .firstMatch(event.title);
+    if (m != null && m.end < event.title.length) {
+      return event.title.substring(m.end);
+    }
+  }
   if (item case HolidayItem(:final title)) {
     if (title.startsWith('ראש חודש ')) return 'ר״ח';
     if (title.startsWith('חנוכה: נר ')) return 'נר ${title.substring(10)}';
