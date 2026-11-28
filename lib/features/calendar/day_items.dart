@@ -70,7 +70,8 @@ List<DayItem> itemsForDay(AppServices s, CivilDate d,
 }
 
 String itemTitle(DayItem i) => switch (i) {
-      EventItem(:final event) => event.sticker == null ? event.title : '${event.sticker} ${event.title}',
+      EventItem(:final event) =>
+        event.sticker == null ? event.title : '${event.sticker} ${event.title}',
       TaskItem(:final task) => task.title,
       HolidayItem(:final title) => title,
       ShabbatItem(:final time) => '${time.title} ${hhmm(time.time)}',
@@ -146,7 +147,8 @@ class DayItemTile extends StatelessWidget {
           subtitle: Text([
             time,
             if (event.isRecurring) Recurrence.decode(event.rrule)!.describe(),
-            if (event.countdown) countdownText(event.occurrenceDate, services.calendar.today),
+            if (event.countdown)
+              countdownText(event.occurrenceDate, services.calendar.today),
             if (calendar != null) calendar.displayName,
             if (event.location != null && event.location!.isNotEmpty)
               event.location!

@@ -187,9 +187,11 @@ class CalioRepository extends ChangeNotifier {
       final rec = Recurrence.decode(s.rrule);
       if (rec == null) continue;
       final start = s.occurrenceDate;
-      final span = s.allDay ? s.endDateExclusive!.fixed - s.startDate!.fixed : 1;
+      final span =
+          s.allDay ? s.endDateExclusive!.fixed - s.startDate!.fixed : 1;
       final ex = s.exdates.map(CivilDate.parse).toSet();
-      for (final d in rec.occurrences(start, from.addDays(-span), toExclusive, exceptions: ex)) {
+      for (final d in rec.occurrences(start, from.addDays(-span), toExclusive,
+          exceptions: ex)) {
         final occ = s.occurrenceOn(d);
         if (_overlaps(occ, from, toExclusive)) out.add(occ);
       }
@@ -205,7 +207,9 @@ class CalioRepository extends ChangeNotifier {
   }
 
   static bool _overlaps(CalEvent e, CivilDate from, CivilDate toExclusive) {
-    if (e.allDay) return e.startDate!.isBefore(toExclusive) && e.endDateExclusive!.isAfter(from);
+    if (e.allDay)
+      return e.startDate!.isBefore(toExclusive) &&
+          e.endDateExclusive!.isAfter(from);
     final f = from.toLocalDateTime(), t = toExclusive.toLocalDateTime();
     final s = e.startUtc!.toLocal(), en = e.endUtc!.toLocal();
     return s.isBefore(t) && (en.isAfter(f) || (en == s && !s.isBefore(f)));
@@ -227,7 +231,9 @@ class CalioRepository extends ChangeNotifier {
     if (until.isBefore(s.occurrenceDate)) {
       trashEvent(seriesId);
     } else {
-      saveEvent(s.copyWith(rrule: Recurrence(rec.freq, interval: rec.interval, until: until).encode()));
+      saveEvent(s.copyWith(
+          rrule: Recurrence(rec.freq, interval: rec.interval, until: until)
+              .encode()));
     }
   }
 

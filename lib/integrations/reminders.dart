@@ -15,7 +15,8 @@ import '../domain/models.dart';
 class ReminderScheduler {
   final CalioRepository repo;
   final CivilDate Function() today;
-  final FlutterLocalNotificationsPlugin _plugin = FlutterLocalNotificationsPlugin();
+  final FlutterLocalNotificationsPlugin _plugin =
+      FlutterLocalNotificationsPlugin();
   bool _ready = false;
   bool _asked = false;
   Timer? _debounce;
@@ -25,7 +26,9 @@ class ReminderScheduler {
   }
 
   static bool get supported =>
-      !kIsWeb && (defaultTargetPlatform == TargetPlatform.iOS || defaultTargetPlatform == TargetPlatform.android);
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.iOS ||
+          defaultTargetPlatform == TargetPlatform.android);
 
   Future<void> _init() async {
     if (_ready) return;
@@ -46,27 +49,35 @@ class ReminderScheduler {
     if (_asked) return;
     _asked = true;
     await _plugin
-        .resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>()
+        .resolvePlatformSpecificImplementation<
+            IOSFlutterLocalNotificationsPlugin>()
         ?.requestPermissions(alert: true, badge: false, sound: true);
     await _plugin
-        .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
+        .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin>()
         ?.requestNotificationsPermission();
   }
 
   void schedule() {
     if (!supported) return;
     _debounce?.cancel();
-    _debounce = Timer(const Duration(seconds: 1), () => _reschedule().catchError((Object _) {}));
+    _debounce = Timer(const Duration(seconds: 1),
+        () => _reschedule().catchError((Object _) {}));
   }
 
   /// מועדי ההתראה הקרובים (ללא תלות בפלטפורמה - נבדק בבדיקות).
-  static List<({DateTime at, CalEvent event})> upcoming(List<CalEvent> events, DateTime now, {int max = 60}) {
+  static List<({DateTime at, CalEvent event})> upcoming(
+      List<CalEvent> events, DateTime now,
+      {int max = 60}) {
     final out = <({DateTime at, CalEvent event})>[];
     for (final e in events) {
       if (e.reminders.isEmpty) continue;
-      final start = e.allDay ? e.startDate!.toLocalDateTime().add(const Duration(hours: 9)) : e.startUtc!.toLocal();
+      final start = e.allDay
+          ? e.startDate!.toLocalDateTime().add(const Duration(hours: 9))
+          : e.startUtc!.toLocal();
       for (final m in e.reminders) {
-        final at = e.allDay && m == 0 ? start : start.subtract(Duration(minutes: m));
+        final at =
+            e.allDay && m == 0 ? start : start.subtract(Duration(minutes: m));
         if (at.isAfter(now)) out.add((at: at, event: e));
       }
     }
@@ -87,14 +98,18 @@ class ReminderScheduler {
     await _askPermission();
     const details = NotificationDetails(
       android: AndroidNotificationDetails('calio_reminders', 'תזכורות',
-          channelDescription: 'תזכורות לאירועים ב-Calio', importance: Importance.high, priority: Priority.high),
+          channelDescription: 'תזכורות לאירועים ב-Calio',
+          importance: Importance.high,
+          priority: Priority.high),
       iOS: DarwinNotificationDetails(),
     );
     var id = 1;
     for (final r in list) {
       final e = r.event;
       final when = e.allDay
-          ? (e.startDate == CivilDate.fromDateTime(r.at) ? 'היום' : dayLongHe(e.startDate!))
+          ? (e.startDate == CivilDate.fromDateTime(r.at)
+              ? 'היום'
+              : dayLongHe(e.startDate!))
           : '${CivilDate.fromDateTime(e.startUtc!.toLocal()) == CivilDate.fromDateTime(r.at) ? 'היום' : dayLongHe(CivilDate.fromDateTime(e.startUtc!.toLocal()))} בשעה ${hhmm(e.startUtc!.toLocal())}';
       await _plugin.zonedSchedule(
         id: id++,

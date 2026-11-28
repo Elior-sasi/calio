@@ -50,20 +50,23 @@ class Recurrence {
 
   String describe() {
     final base = interval == 1 ? freq.label : '${freq.label} (כל $interval)';
-    if (until != null) return '$base עד ${until!.day}.${until!.month}.${until!.year}';
+    if (until != null)
+      return '$base עד ${until!.day}.${until!.month}.${until!.year}';
     if (count != null) return '$base, $count פעמים';
     return base;
   }
 
   /// תאריכי המופעים (לפי תאריך ההתחלה של המופע) בטווח [from, toExclusive).
-  Iterable<CivilDate> occurrences(CivilDate start, CivilDate from, CivilDate toExclusive,
+  Iterable<CivilDate> occurrences(
+      CivilDate start, CivilDate from, CivilDate toExclusive,
       {Set<CivilDate> exceptions = const {}}) sync* {
     var n = 0;
     final startHeb = HebrewDate.fromCivil(start);
     for (var k = 0; k < 100000; k++) {
       final d = _nth(start, startHeb, k);
       if (d == null) {
-        if (freq == RepeatFreq.monthly || freq == RepeatFreq.yearly) continue; // חודש בלי היום הזה
+        if (freq == RepeatFreq.monthly || freq == RepeatFreq.yearly)
+          continue; // חודש בלי היום הזה
         break;
       }
       if (!d.isBefore(toExclusive)) return;
@@ -95,7 +98,8 @@ class Recurrence {
         return s.day <= last ? CivilDate(y, m, s.day) : null;
       case RepeatFreq.yearly:
         final y = s.year + i;
-        if (s.month == 2 && s.day == 29 && DateTime.utc(y, 3, 0).day != 29) return null;
+        if (s.month == 2 && s.day == 29 && DateTime.utc(y, 3, 0).day != 29)
+          return null;
         return CivilDate(y, s.month, s.day);
       case RepeatFreq.hebrewYearly:
         return hebrewAnniversary(h, h.year + i).toCivil();
@@ -124,8 +128,11 @@ class Recurrence {
 HebrewDate hebrewAnniversary(HebrewDate orig, int year) {
   var m = orig.month;
   final leapTarget = HebrewDate.isLeapYear(year);
-  if (!orig.isLeap && m == HebrewMonth.adar && leapTarget) m = HebrewMonth.adar2;
-  if (orig.isLeap && (m == HebrewMonth.adar || m == HebrewMonth.adar2) && !leapTarget) m = HebrewMonth.adar;
+  if (!orig.isLeap && m == HebrewMonth.adar && leapTarget)
+    m = HebrewMonth.adar2;
+  if (orig.isLeap &&
+      (m == HebrewMonth.adar || m == HebrewMonth.adar2) &&
+      !leapTarget) m = HebrewMonth.adar;
   final last = HebrewDate.daysInMonth(year, m);
   return HebrewDate(year, m, orig.day > last ? last : orig.day);
 }

@@ -258,7 +258,11 @@ class CalEvent {
     return _occ(d, startUtc: ns.toUtc(), endUtc: ns.add(dur).toUtc());
   }
 
-  CalEvent _occ(CivilDate d, {DateTime? startUtc, DateTime? endUtc, CivilDate? startDate, CivilDate? endDateExclusive}) =>
+  CalEvent _occ(CivilDate d,
+          {DateTime? startUtc,
+          DateTime? endUtc,
+          CivilDate? startDate,
+          CivilDate? endDateExclusive}) =>
       CalEvent(
         id: '$id@${d.iso}',
         calendarId: calendarId,
@@ -283,7 +287,8 @@ class CalEvent {
       );
 
   /// תאריך המופע (למופע של סדרה).
-  CivilDate get occurrenceDate => allDay ? startDate! : CivilDate.fromDateTime(startUtc!.toLocal());
+  CivilDate get occurrenceDate =>
+      allDay ? startDate! : CivilDate.fromDateTime(startUtc!.toLocal());
 }
 
 class CalTask {

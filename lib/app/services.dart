@@ -23,7 +23,8 @@ class AppServices {
   AppServices._(this.database, this.repo, this.settings, this.jewish,
       this.calendar, this.device, this.google, this.reminders);
 
-  factory AppServices(CalioDatabase db, {CivilDate? today, bool reminders = true}) {
+  factory AppServices(CalioDatabase db,
+      {CivilDate? today, bool reminders = true}) {
     final repo = CalioRepository(db);
     final settings = AppSettings(repo);
     final cal =
@@ -35,7 +36,9 @@ class AppServices {
     final google = GoogleCalendarService(repo, today: () => cal.today);
     if (google.connected)
       Future<void>.delayed(const Duration(seconds: 1), google.sync);
-    final rem = reminders ? (ReminderScheduler(repo, today: () => cal.today)..schedule()) : null;
+    final rem = reminders
+        ? (ReminderScheduler(repo, today: () => cal.today)..schedule())
+        : null;
     return AppServices._(
         db, repo, settings, JewishDayService(), cal, device, google, rem);
   }

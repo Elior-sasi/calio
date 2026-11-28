@@ -193,7 +193,9 @@ class _EventEditorPageState extends State<EventEditorPage> {
     }
     final local = _remote(_calendarId) == null;
     final withExtras = e.copyWith(
-      rrule: local && _repeat != null ? Recurrence(_repeat!, until: _until).encode() : null,
+      rrule: local && _repeat != null
+          ? Recurrence(_repeat!, until: _until).encode()
+          : null,
       clearRrule: !local || _repeat == null,
       reminders: (_reminders.toList()..sort()),
       sticker: _sticker,
@@ -208,7 +210,8 @@ class _EventEditorPageState extends State<EventEditorPage> {
   }
 
   /// עריכת מופע של אירוע חוזר: רק המופע הזה או כל הסדרה.
-  Future<void> _saveOccurrence(CalEvent edited, CalEvent occ, CivilDate startD) async {
+  Future<void> _saveOccurrence(
+      CalEvent edited, CalEvent occ, CivilDate startD) async {
     final services = CalioScope.of(context);
     final navigator = Navigator.of(context);
     final scope = await showDialog<String>(
@@ -216,8 +219,12 @@ class _EventEditorPageState extends State<EventEditorPage> {
       builder: (c) => SimpleDialog(
         title: const Text('אירוע חוזר'),
         children: [
-          SimpleDialogOption(onPressed: () => Navigator.pop(c, 'one'), child: const Text('רק המופע הזה')),
-          SimpleDialogOption(onPressed: () => Navigator.pop(c, 'all'), child: const Text('כל הסדרה')),
+          SimpleDialogOption(
+              onPressed: () => Navigator.pop(c, 'one'),
+              child: const Text('רק המופע הזה')),
+          SimpleDialogOption(
+              onPressed: () => Navigator.pop(c, 'all'),
+              child: const Text('כל הסדרה')),
         ],
       ),
     );
@@ -233,13 +240,20 @@ class _EventEditorPageState extends State<EventEditorPage> {
       if (edited.allDay) {
         final delta = edited.startDate!.fixed - occ.startDate!.fixed;
         final span = edited.endDateExclusive!.fixed - edited.startDate!.fixed;
-        final ns = (series.allDay ? series.startDate! : series.occurrenceDate).addDays(delta);
-        updated = series.copyWith(allDay: true, startDate: ns, endDateExclusive: ns.addDays(span));
+        final ns = (series.allDay ? series.startDate! : series.occurrenceDate)
+            .addDays(delta);
+        updated = series.copyWith(
+            allDay: true, startDate: ns, endDateExclusive: ns.addDays(span));
       } else {
         final delta = edited.startUtc!.difference(occ.startUtc!);
         final dur = edited.endUtc!.difference(edited.startUtc!);
-        final base = series.allDay ? series.startDate!.toLocalDateTime().toUtc() : series.startUtc!;
-        updated = series.copyWith(allDay: false, startUtc: base.add(delta), endUtc: base.add(delta).add(dur));
+        final base = series.allDay
+            ? series.startDate!.toLocalDateTime().toUtc()
+            : series.startUtc!;
+        updated = series.copyWith(
+            allDay: false,
+            startUtc: base.add(delta),
+            endUtc: base.add(delta).add(dur));
       }
       services.repo.saveEvent(updated.copyWith(
         title: edited.title,
@@ -342,9 +356,15 @@ class _EventEditorPageState extends State<EventEditorPage> {
         builder: (c) => SimpleDialog(
           title: const Text('מחיקת אירוע חוזר'),
           children: [
-            SimpleDialogOption(onPressed: () => Navigator.pop(c, 'one'), child: const Text('רק המופע הזה')),
-            SimpleDialogOption(onPressed: () => Navigator.pop(c, 'next'), child: const Text('המופע הזה והבאים')),
-            SimpleDialogOption(onPressed: () => Navigator.pop(c, 'all'), child: const Text('כל הסדרה')),
+            SimpleDialogOption(
+                onPressed: () => Navigator.pop(c, 'one'),
+                child: const Text('רק המופע הזה')),
+            SimpleDialogOption(
+                onPressed: () => Navigator.pop(c, 'next'),
+                child: const Text('המופע הזה והבאים')),
+            SimpleDialogOption(
+                onPressed: () => Navigator.pop(c, 'all'),
+                child: const Text('כל הסדרה')),
           ],
         ),
       );
@@ -562,31 +582,43 @@ class _EventEditorPageState extends State<EventEditorPage> {
               DropdownButtonFormField<RepeatFreq?>(
                 key: const ValueKey('repeat'),
                 initialValue: _repeat,
-                decoration: const InputDecoration(labelText: 'חזרה', prefixIcon: Icon(LucideIcons.repeat)),
+                decoration: const InputDecoration(
+                    labelText: 'חזרה', prefixIcon: Icon(LucideIcons.repeat)),
                 items: [
-                  const DropdownMenuItem<RepeatFreq?>(value: null, child: Text('ללא')),
-                  for (final f in RepeatFreq.values) DropdownMenuItem<RepeatFreq?>(value: f, child: Text(f.label)),
+                  const DropdownMenuItem<RepeatFreq?>(
+                      value: null, child: Text('ללא')),
+                  for (final f in RepeatFreq.values)
+                    DropdownMenuItem<RepeatFreq?>(
+                        value: f, child: Text(f.label)),
                 ],
                 onChanged: (v) => setState(() => _repeat = v),
               ),
               if (_repeat != null)
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: Text(_until == null ? 'ללא תאריך סיום' : 'עד ${dayLongHe(_until!)}'),
+                  title: Text(_until == null
+                      ? 'ללא תאריך סיום'
+                      : 'עד ${dayLongHe(_until!)}'),
                   trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                     if (_until != null)
-                      IconButton(tooltip: 'בלי סיום', icon: const Icon(LucideIcons.x), onPressed: () => setState(() => _until = null)),
+                      IconButton(
+                          tooltip: 'בלי סיום',
+                          icon: const Icon(LucideIcons.x),
+                          onPressed: () => setState(() => _until = null)),
                     IconButton(
                       tooltip: 'בחירת תאריך סיום',
                       icon: const Icon(LucideIcons.calendarX),
                       onPressed: () async {
                         final d = await showDatePicker(
                           context: context,
-                          initialDate: (_until ?? CivilDate.fromDateTime(_start).addDays(30)).toLocalDateTime(),
+                          initialDate: (_until ??
+                                  CivilDate.fromDateTime(_start).addDays(30))
+                              .toLocalDateTime(),
                           firstDate: _start,
                           lastDate: DateTime(2200),
                         );
-                        if (d != null) setState(() => _until = CivilDate.fromDateTime(d));
+                        if (d != null)
+                          setState(() => _until = CivilDate.fromDateTime(d));
                       },
                     ),
                   ]),
@@ -596,12 +628,15 @@ class _EventEditorPageState extends State<EventEditorPage> {
             Text('תזכורות', style: Theme.of(context).textTheme.labelLarge),
             const SizedBox(height: 8),
             Wrap(spacing: 8, runSpacing: 8, children: [
-              for (final m in _allDay ? const [0, 1440, 2880, 10080] : const [0, 10, 30, 60, 1440])
+              for (final m in _allDay
+                  ? const [0, 1440, 2880, 10080]
+                  : const [0, 10, 30, 60, 1440])
                 FilterChip(
                   label: Text(_reminderLabel(m, _allDay)),
                   selected: _reminders.contains(m),
                   selectedColor: scheme.primary.withValues(alpha: 0.14),
-                  onSelected: (v) => setState(() => v ? _reminders.add(m) : _reminders.remove(m)),
+                  onSelected: (v) => setState(
+                      () => v ? _reminders.add(m) : _reminders.remove(m)),
                 ),
             ]),
             const SizedBox(height: 16),
@@ -615,7 +650,9 @@ class _EventEditorPageState extends State<EventEditorPage> {
               ),
               for (final (emoji, name) in stickers)
                 ChoiceChip(
-                  label: Text(emoji, style: const TextStyle(fontSize: 20), semanticsLabel: name),
+                  label: Text(emoji,
+                      style: const TextStyle(fontSize: 20),
+                      semanticsLabel: name),
                   tooltip: name,
                   selected: _sticker == emoji,
                   selectedColor: scheme.primary.withValues(alpha: 0.14),
@@ -654,14 +691,38 @@ class _EventEditorPageState extends State<EventEditorPage> {
 
 /// מדבקות: אימוג׳י ושם נגיש.
 const stickers = <(String, String)>[
-  ('🎂', 'יום הולדת'), ('🎉', 'חגיגה'), ('❤️', 'לב'), ('💼', 'עבודה'), ('📚', 'לימודים'),
-  ('🏥', 'רפואה'), ('✈️', 'טיסה'), ('🚗', 'נסיעה'), ('🍽️', 'ארוחה'), ('🛒', 'קניות'),
-  ('⚽', 'ספורט'), ('🎬', 'סרט'), ('🎵', 'מוזיקה'), ('🕯️', 'נרות'), ('⭐', 'חשוב'), ('📌', 'נעוץ'),
+  ('🎂', 'יום הולדת'),
+  ('🎉', 'חגיגה'),
+  ('❤️', 'לב'),
+  ('💼', 'עבודה'),
+  ('📚', 'לימודים'),
+  ('🏥', 'רפואה'),
+  ('✈️', 'טיסה'),
+  ('🚗', 'נסיעה'),
+  ('🍽️', 'ארוחה'),
+  ('🛒', 'קניות'),
+  ('⚽', 'ספורט'),
+  ('🎬', 'סרט'),
+  ('🎵', 'מוזיקה'),
+  ('🕯️', 'נרות'),
+  ('⭐', 'חשוב'),
+  ('📌', 'נעוץ'),
 ];
 
 String _reminderLabel(int m, bool allDay) {
   if (allDay) {
-    return switch (m) { 0 => 'ביום עצמו 9:00', 1440 => 'יום לפני', 2880 => 'יומיים לפני', 10080 => 'שבוע לפני', _ => '$m דק׳' };
+    return switch (m) {
+      0 => 'ביום עצמו 9:00',
+      1440 => 'יום לפני',
+      2880 => 'יומיים לפני',
+      10080 => 'שבוע לפני',
+      _ => '$m דק׳'
+    };
   }
-  return switch (m) { 0 => 'בזמן האירוע', 60 => 'שעה לפני', 1440 => 'יום לפני', _ => '$m דקות לפני' };
+  return switch (m) {
+    0 => 'בזמן האירוע',
+    60 => 'שעה לפני',
+    1440 => 'יום לפני',
+    _ => '$m דקות לפני'
+  };
 }
