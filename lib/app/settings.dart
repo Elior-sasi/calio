@@ -70,6 +70,7 @@ class AppSettings extends ChangeNotifier {
   CalendarViewKind lastView = CalendarViewKind.month;
   bool showHebrewDate = true;
   bool showShabbatTimes = true;
+  bool showZmanim = false;
   Set<HolidayCategory> holidayCategories = HolidayCategory.values.toSet();
   int candleMinutes = 30;
   HavdalahMethod havdalahMethod = HavdalahMethod.degrees85;
@@ -90,12 +91,19 @@ class AppSettings extends ChangeNotifier {
         CalendarViewKind.values, j['lastView'] as String?, lastView);
     showHebrewDate = j['showHebrewDate'] as bool? ?? showHebrewDate;
     showShabbatTimes = j['showShabbatTimes'] as bool? ?? showShabbatTimes;
+    showZmanim = j['showZmanim'] as bool? ?? showZmanim;
     final cats = j['holidayCategories'];
     if (cats is List) {
       holidayCategories = cats
           .map((n) => _enumByName(
               HolidayCategory.values, n as String, HolidayCategory.major))
           .toSet();
+    }
+    // קטגוריות חדשות שנוספו אחרי שההגדרות נשמרו - מופעלות כברירת מחדל.
+    final known = (j['knownCategories'] as List?)?.cast<String>().toSet();
+    for (final c in HolidayCategory.values) {
+      if (known != null && !known.contains(c.name)) holidayCategories.add(c);
+      if (known == null && (c == HolidayCategory.parasha || c == HolidayCategory.omer)) holidayCategories.add(c);
     }
     candleMinutes = j['candleMinutes'] as int? ?? candleMinutes;
     havdalahMethod = _enumByName(
@@ -115,7 +123,9 @@ class AppSettings extends ChangeNotifier {
         'lastView': lastView.name,
         'showHebrewDate': showHebrewDate,
         'showShabbatTimes': showShabbatTimes,
+        'showZmanim': showZmanim,
         'holidayCategories': holidayCategories.map((c) => c.name).toList(),
+        'knownCategories': HolidayCategory.values.map((c) => c.name).toList(),
         'candleMinutes': candleMinutes,
         'havdalahMethod': havdalahMethod.name,
         'location': location.toJson(),

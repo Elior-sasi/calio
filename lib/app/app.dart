@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import '../features/onboarding/welcome_page.dart';
 import '../features/shell/home_shell.dart';
 import 'services.dart';
 import 'settings.dart';
@@ -48,7 +49,7 @@ class CalioApp extends StatelessWidget {
                     textDirection: TextDirection.rtl, child: child!),
               );
             },
-            home: const HomeShell(),
+            home: const _Root(),
           );
         },
       ),
@@ -84,3 +85,19 @@ bool reduceMotionOf(BuildContext context) =>
 
 Duration motion(BuildContext context, Duration d) =>
     reduceMotionOf(context) ? Duration.zero : d;
+
+/// מסך פתיחה בהפעלה הראשונה בלבד; אחר כך ישר ליומן.
+class _Root extends StatefulWidget {
+  const _Root();
+  @override
+  State<_Root> createState() => _RootState();
+}
+
+class _RootState extends State<_Root> {
+  @override
+  Widget build(BuildContext context) {
+    final onboarded = CalioScope.of(context).repo.setting('onboarded') == '1';
+    if (onboarded) return const HomeShell();
+    return WelcomePage(onDone: () => setState(() {}));
+  }
+}

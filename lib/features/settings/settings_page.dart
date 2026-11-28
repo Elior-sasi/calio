@@ -178,6 +178,12 @@ class _SettingsPageState extends State<SettingsPage> {
         value: s.showShabbatTimes,
         onChanged: (v) => s.update((x) => x.showShabbatTimes = v),
       ),
+      SwitchListTile(
+        title: const Text('זמני היום'),
+        subtitle: const Text('זריחה, סוף זמן ק״ש, חצות, שקיעה ועוד - מתחת לכל יום'),
+        value: s.showZmanim,
+        onChanged: (v) => s.update((x) => x.showZmanim = v),
+      ),
       if (s.showShabbatTimes) ...[
         ListTile(
           leading: const Icon(LucideIcons.mapPin),

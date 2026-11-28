@@ -8,6 +8,7 @@ import '../../domain/hebrew_date.dart';
 import '../../domain/holidays.dart';
 import '../../domain/jewish_day_service.dart';
 import '../../domain/models.dart';
+import '../../domain/zmanim.dart';
 import '../../widgets/brand.dart';
 import 'event_editor.dart';
 
@@ -116,6 +117,7 @@ class DayItemsList extends StatelessWidget {
                 style: TextStyle(color: scheme.onSurfaceVariant)),
           ),
         for (final i in items) DayItemTile(item: i, date: date),
+        if (services.settings.showZmanim) ZmanimTile(date: date),
       ],
     );
   }
@@ -196,6 +198,8 @@ IconData _holidayIcon(HolidayCategory c) => switch (c) {
       HolidayCategory.fast => LucideIcons.utensilsCrossed,
       HolidayCategory.roshChodesh => LucideIcons.moon,
       HolidayCategory.modern => LucideIcons.flag,
+      HolidayCategory.parasha => LucideIcons.bookOpen,
+      HolidayCategory.omer => LucideIcons.wheat,
       _ => LucideIcons.star,
     };
 
@@ -217,4 +221,43 @@ class _Badge extends StatelessWidget {
           child: ExcludeSemantics(child: child),
         ),
       );
+}
+
+/// זמני היום ליום נתון, בהרחבה (סגור כברירת מחדל - בלי עומס חזותי).
+class ZmanimTile extends StatelessWidget {
+  final CivilDate date;
+  const ZmanimTile({super.key, required this.date});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = CalioScope.of(context).settings;
+    final z = Zmanim(s.location);
+    final rows = <(String, DateTime?)>[
+      ('עלות השחר', z.alotHashachar(date)),
+      ('משיכיר', z.misheyakir(date)),
+      ('זריחה', z.sunrise(date)),
+      ('סוף זמן ק״ש (מג״א)', z.sofZmanShmaMga(date)),
+      ('סוף זמן ק״ש (גר״א)', z.sofZmanShmaGra(date)),
+      ('סוף זמן תפילה (גר״א)', z.sofZmanTfillaGra(date)),
+      ('חצות', z.chatzot(date)),
+      ('מנחה גדולה', z.minchaGedola(date)),
+      ('מנחה קטנה', z.minchaKetana(date)),
+      ('פלג המנחה', z.plagHamincha(date)),
+      ('שקיעה', z.sunset(date)),
+      ('צאת הכוכבים', z.tzeit(date)),
+    ];
+    return ExpansionTile(
+      leading: const Icon(LucideIcons.sunrise),
+      title: const Text('זמני היום'),
+      subtitle: Text(s.location.name),
+      children: [
+        for (final (name, t) in rows)
+          ListTile(
+            dense: true,
+            title: Text(name),
+            trailing: Text(t == null ? 'אין' : hhmm(t), style: const TextStyle(fontWeight: FontWeight.w600)),
+          ),
+      ],
+    );
+  }
 }

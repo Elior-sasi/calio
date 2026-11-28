@@ -26,6 +26,7 @@ Future<AppServices> pumpApp(
       FakeViewPadding(top: padding.top * 3, bottom: padding.bottom * 3);
   addTearDown(tester.view.reset);
   final services = AppServices.inMemory(today: today);
+  services.repo.setSetting('onboarded', '1');
   services.settings.update((s) {
     s.navBarMode = mode;
     s.textScale = textScale;
@@ -240,6 +241,25 @@ void main() {
     final t = tester.widget<Text>(find.text('נובמבר'));
     expect(t.overflow, isNot(TextOverflow.ellipsis));
     expect(t.maxLines, 2);
+  });
+
+  testWidgets('מסך פתיחה בהפעלה ראשונה, ואחרי "המשך" - היומן', (tester) async {
+    final services = AppServices.inMemory(today: today);
+    await tester.pumpWidget(CalioApp(services: services));
+    await tester.pumpAndSettle();
+    expect(find.text('יומן עברי נגיש'), findsOneWidget);
+    expect(find.byType(FloatingCapsuleNav), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('welcome-skip')));
+    await tester.pumpAndSettle();
+    expect(find.byType(FloatingCapsuleNav), findsOneWidget);
+    expect(services.repo.setting('onboarded'), '1');
+  });
+
+  testWidgets('פרשת השבוע מוצגת בשבת', (tester) async {
+    final s = await pumpApp(tester);
+    s.calendar.select(const CivilDate(2026, 12, 5));
+    await tester.pumpAndSettle();
+    expect(find.text('פרשת וישב'), findsWidgets);
   });
 }
 

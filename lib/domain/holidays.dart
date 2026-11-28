@@ -2,6 +2,7 @@
 library;
 
 import 'hebrew_date.dart';
+import 'parasha.dart';
 
 enum HolidayCategory {
   major('חגי ישראל'),
@@ -10,7 +11,9 @@ enum HolidayCategory {
   minor('מועדים'),
   fast('צומות'),
   modern('מועדים מודרניים'),
-  roshChodesh('ראשי חודשים');
+  roshChodesh('ראשי חודשים'),
+  parasha('פרשת השבוע'),
+  omer('ספירת העומר');
 
   final String label;
   const HolidayCategory(this.label);
@@ -30,9 +33,14 @@ class Holiday {
 
 class HolidayCalendar {
   /// כל המועדים בתאריך אזרחי נתון.
+  final ParashaCalendar _parasha = ParashaCalendar();
+
   List<Holiday> holidaysOn(CivilDate date) {
     final h = HebrewDate.fromCivil(date);
-    return _forHebrew(h, date.weekday);
+    final out = _forHebrew(h, date.weekday);
+    final p = _parasha.parashaOn(date);
+    if (p != null) out.insert(0, Holiday('פרשת $p', HolidayCategory.parasha));
+    return out;
   }
 
   /// האם התאריך הוא שבת או יום טוב (בישראל).
@@ -128,6 +136,15 @@ class HolidayCalendar {
       default:
         break;
     }
+    // ספירת העומר: יום 1 ב-ט״ז ניסן ... יום 49 ב-ה׳ סיוון (נספר בערב שלפני).
+    final omerDay = m == HebrewMonth.nisan && d >= 16
+        ? d - 15
+        : m == HebrewMonth.iyar
+            ? d + 15
+            : m == HebrewMonth.sivan && d <= 5
+                ? d + 44
+                : 0;
+    if (omerDay > 0) add('ספירת העומר: יום $omerDay', HolidayCategory.omer);
     return out;
   }
 
