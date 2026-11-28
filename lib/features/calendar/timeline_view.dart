@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/app.dart';
@@ -14,6 +15,7 @@ import '../../domain/models.dart';
 import '../../widgets/brand.dart';
 import '../shell/home_shell.dart';
 import 'day_items.dart';
+import 'event_actions.dart';
 import 'event_editor.dart';
 import 'month_grid.dart';
 
@@ -407,6 +409,8 @@ class _DayColumn extends StatelessWidget {
     }
 
     return Stack(
+      // אירוע נגרר יכול לצאת מהעמודה (מעבר ליום אחר)
+      clipBehavior: Clip.none,
       children: [
         // משבצות ריקות ליצירה
         Positioned.fill(
@@ -438,7 +442,11 @@ class _DayColumn extends StatelessWidget {
             height: blocks[k].bottom - blocks[k].top,
             start: width * lane[k] / laneCount[k] + 1,
             width: width / laneCount[k] - 2,
-            child: _Block(item: blocks[k].item, calendars: calendars),
+            child: _Block(
+                item: blocks[k].item,
+                calendars: calendars,
+                hourHeight: hourHeight,
+                dayWidth: width),
           ),
         if (isToday)
           PositionedDirectional(
@@ -459,11 +467,23 @@ class _DayColumn extends StatelessWidget {
 class _Block extends StatelessWidget {
   final DayItem item;
   final Map<String, CalendarInfo> calendars;
-  const _Block({required this.item, required this.calendars});
+  final double hourHeight;
+  final double dayWidth;
+  const _Block(
+      {required this.item,
+      required this.calendars,
+      required this.hourHeight,
+      required this.dayWidth});
 
   @override
   Widget build(BuildContext context) {
     switch (item) {
+      case EventItem(:final event)
+          when EventActions.canMove(event, calendars[event.calendarId]):
+        return _DraggableEvent(
+            item: item as EventItem,
+            hourHeight: hourHeight,
+            dayWidth: dayWidth);
       case EventItem(:final event):
         final color = Color((item as EventItem).color);
         final s = event.startUtc!.toLocal(), e = event.endUtc!.toLocal();
@@ -544,3 +564,183 @@ class _Block extends StatelessWidget {
 
 /// לשימוש בבדיקות: האם התצוגה מפחיתה תנועה.
 bool timelineReduceMotion(BuildContext context) => reduceMotionOf(context);
+
+
+/// אירוע בציר השעות שאפשר להזיז (לחיצה ארוכה וגרירה) ולשנות את משכו
+/// (גרירת הידית בתחתית). קפיצות של 15 דקות; גרירה לצד מעבירה יום.
+/// חלופה נגישה: פעולות "הקדמה/דחייה ב-15 דקות" ו"הארכה/קיצור" בקורא המסך.
+class _DraggableEvent extends StatefulWidget {
+  final EventItem item;
+  final double hourHeight;
+  final double dayWidth;
+  const _DraggableEvent(
+      {required this.item, required this.hourHeight, required this.dayWidth});
+
+  @override
+  State<_DraggableEvent> createState() => _DraggableEventState();
+}
+
+class _DraggableEventState extends State<_DraggableEvent> {
+  Offset _move = Offset.zero;
+  double _resize = 0;
+  bool _dragging = false;
+
+  int _snapMinutes(double dy) =>
+      ((dy / widget.hourHeight * 60) / 15).round() * 15;
+
+  int _dayShift(BuildContext context) {
+    if (widget.dayWidth <= 0) return 0;
+    final d = (_move.dx / widget.dayWidth).round();
+    // RTL: גרירה שמאלה = יום הבא
+    return Directionality.of(context) == TextDirection.rtl ? -d : d;
+  }
+
+  Future<void> _commitMove() async {
+    final mins = _snapMinutes(_move.dy) + _dayShift(context) * 24 * 60;
+    setState(() {
+      _dragging = false;
+      _move = Offset.zero;
+    });
+    if (mins == 0) return;
+    final delta = Duration(minutes: mins);
+    await EventActions.shift(context, widget.item.event,
+        start: delta, end: delta);
+  }
+
+  Future<void> _commitResize() async {
+    final mins = _snapMinutes(_resize);
+    setState(() {
+      _dragging = false;
+      _resize = 0;
+    });
+    if (mins == 0) return;
+    await EventActions.shift(context, widget.item.event,
+        end: Duration(minutes: mins));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final event = widget.item.event;
+    final color = Color(widget.item.color);
+    final s = event.startUtc!.toLocal(), e = event.endUtc!.toLocal();
+    final previewStart =
+        s.add(Duration(minutes: _snapMinutes(_move.dy)));
+    final previewEnd = e
+        .add(Duration(minutes: _snapMinutes(_move.dy)))
+        .add(Duration(minutes: _snapMinutes(_resize)));
+    final scheme = Theme.of(context).colorScheme;
+    Future<void> nudge(int startMin, int endMin) =>
+        EventActions.shift(context, event,
+            start: Duration(minutes: startMin),
+            end: Duration(minutes: endMin));
+    return Semantics(
+      button: true,
+      label: '${event.title}, ${hhmm(s)} עד ${hhmm(e)}',
+      hint: 'לחיצה ארוכה וגרירה להזזה',
+      excludeSemantics: true,
+      customSemanticsActions: {
+        const CustomSemanticsAction(label: 'הקדמה ב-15 דקות'): () =>
+            nudge(-15, -15),
+        const CustomSemanticsAction(label: 'דחייה ב-15 דקות'): () =>
+            nudge(15, 15),
+        const CustomSemanticsAction(label: 'הארכה ב-15 דקות'): () =>
+            nudge(0, 15),
+        const CustomSemanticsAction(label: 'קיצור ב-15 דקות'): () =>
+            nudge(0, -15),
+      },
+      child: Transform.translate(
+        offset: Offset(_move.dx, _move.dy),
+        child: GestureDetector(
+          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => EventEditorPage(existing: event),
+            fullscreenDialog: true,
+          )),
+          onLongPressStart: (_) {
+            HapticFeedback.mediumImpact();
+            setState(() => _dragging = true);
+          },
+          onLongPressMoveUpdate: (d) =>
+              setState(() => _move = d.offsetFromOrigin),
+          onLongPressEnd: (_) => _commitMove(),
+          onLongPressCancel: () => setState(() {
+            _dragging = false;
+            _move = Offset.zero;
+          }),
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned.fill(
+                bottom: -_resize,
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: color,
+                    borderRadius: BorderRadius.circular(6),
+                    border: _dragging
+                        ? Border.all(color: scheme.onSurface, width: 2)
+                        : null,
+                  ),
+                  clipBehavior: Clip.hardEdge,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Flexible(
+                        child: Text(event.title,
+                            overflow: TextOverflow.clip,
+                            style: const TextStyle(
+                                fontSize: 12,
+                                color: CategoryColors.chipText,
+                                fontWeight: FontWeight.w600,
+                                height: 1.2)),
+                      ),
+                      Text(
+                          _dragging || _resize != 0
+                              ? '${hhmm(previewStart)}-${hhmm(previewEnd)}'
+                              : hhmm(s),
+                          maxLines: 1,
+                          softWrap: false,
+                          overflow: TextOverflow.clip,
+                          style: const TextStyle(
+                              fontSize: 11,
+                              color: CategoryColors.chipText,
+                              fontWeight: FontWeight.w700,
+                              height: 1.2)),
+                    ],
+                  ),
+                ),
+              ),
+              // ידית לשינוי משך: אזור מגע גבוה בתחתית האירוע
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: -_resize - 8,
+                height: 22,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onVerticalDragStart: (_) {
+                    HapticFeedback.selectionClick();
+                    setState(() => _dragging = true);
+                  },
+                  onVerticalDragUpdate: (d) =>
+                      setState(() => _resize += d.delta.dy),
+                  onVerticalDragEnd: (_) => _commitResize(),
+                  child: Center(
+                    child: Container(
+                      width: 28,
+                      height: 4,
+                      decoration: BoxDecoration(
+                          color: CategoryColors.chipText
+                              .withValues(alpha: 0.55),
+                          borderRadius: BorderRadius.circular(2)),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

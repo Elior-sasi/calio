@@ -305,6 +305,33 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('גרירת אירוע בציר השעות מזיזה אותו', (tester) async {
+    final s = await pumpApp(tester);
+    final ev = CalEvent.timed(
+        calendarId: 'local-personal',
+        title: 'לגרור',
+        start: DateTime(2026, 11, 28, 9),
+        end: DateTime(2026, 11, 28, 10));
+    s.repo.saveEvent(ev);
+    s.calendar.setView(CalendarViewKind.day);
+    await tester.pumpAndSettle();
+    final block = find.textContaining('לגרור');
+    final gesture = await tester.startGesture(tester.getCenter(block));
+    await tester.pump(const Duration(milliseconds: 700));
+    // שעה אחת למטה בגובה שעה של הציר
+    final hourH = tester.getTopLeft(find.text('11:00')).dy -
+        tester.getTopLeft(find.text('10:00')).dy;
+    for (var i = 0; i < 10; i++) {
+      await gesture.moveBy(Offset(0, hourH / 10));
+      await tester.pump();
+    }
+    await gesture.up();
+    await tester.pumpAndSettle();
+    final moved = s.repo.event(ev.id)!;
+    expect(moved.startUtc!.toLocal(), DateTime(2026, 11, 28, 10));
+    expect(moved.endUtc!.toLocal(), DateTime(2026, 11, 28, 11));
+  });
+
   testWidgets('אירוע חוזר נוצר מהעורך', (tester) async {
     final s = await pumpApp(tester);
     await tester.tap(find.byKey(const ValueKey('fab-plus')));
