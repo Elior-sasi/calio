@@ -14,9 +14,10 @@ class AppServices {
   final AppSettings settings;
   final JewishDayService jewish;
   final CalendarController calendar;
+  final DeviceCalendarService device;
 
-  AppServices._(
-      this.database, this.repo, this.settings, this.jewish, this.calendar);
+  AppServices._(this.database, this.repo, this.settings, this.jewish,
+      this.calendar, this.device);
 
   factory AppServices(CalioDatabase db, {CivilDate? today}) {
     final repo = CalioRepository(db);

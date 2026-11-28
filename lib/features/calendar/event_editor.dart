@@ -112,7 +112,6 @@ class _EventEditorPageState extends State<EventEditorPage> {
   }
 
   void _save() {
-    final services = CalioScope.of(context);
     final title = _title.text.trim();
     if (title.isEmpty) {
       setState(() => _error = 'נא להזין כותרת');
