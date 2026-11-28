@@ -231,26 +231,36 @@ class _DayCell extends StatelessWidget {
                     final scaler = MediaQuery.textScalerOf(context);
                     final chipH = scaler.scale(10) * 1.25 + 3;
                     final fit = (c.maxHeight / (chipH + 1)).floor().clamp(0, 8);
-                    final visible = items.length <= fit
-                        ? items
-                        : items.take(fit > 0 ? fit - 1 : 0).toList();
+                    // תמיד לפחות צ׳יפ אחד; המונה "+N" מוצג בפינה ולא תופס שורה.
+                    final visible = items.take(fit < 1 ? 1 : fit).toList();
                     final hidden = items.length - visible.length;
-                    // גלילה מנוטרלת: צ׳יפ שיורד לשתי שורות לא גורם לגלישה, רק נחתך בתחתית התא.
-                    return SingleChildScrollView(
-                      physics: const NeverScrollableScrollPhysics(),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          for (final i in visible)
-                            _Chip(item: i, minHeight: chipH),
-                          if (hidden > 0 && fit > 0)
-                            Text('+$hidden',
-                                maxLines: 1,
-                                style: TextStyle(
-                                    fontSize: 10,
-                                    color: scheme.onSurfaceVariant)),
-                        ],
-                      ),
+                    return Stack(
+                      children: [
+                        Positioned.fill(
+                          child: SingleChildScrollView(
+                            physics: const NeverScrollableScrollPhysics(),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [for (final i in visible) _Chip(item: i, minHeight: chipH)],
+                            ),
+                          ),
+                        ),
+                        if (hidden > 0)
+                          PositionedDirectional(
+                            bottom: 0,
+                            end: 0,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 3),
+                              decoration: BoxDecoration(
+                                color: scheme.surface,
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text('+$hidden',
+                                  maxLines: 1,
+                                  style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: scheme.onSurface)),
+                            ),
+                          ),
+                      ],
                     );
                   }),
                 ),
@@ -311,24 +321,22 @@ class _Chip extends StatelessWidget {
       decoration:
           BoxDecoration(color: bg, borderRadius: BorderRadius.circular(3)),
       clipBehavior: Clip.hardEdge,
-      child: Row(
+      child: LayoutBuilder(builder: (context, c) => Row(
         children: [
-          if (icon != null) ...[icon, const SizedBox(width: 1)],
+          // סמל רק כשיש מקום; שעה לעולם לא נשברת לשתי שורות
+          if (icon != null && c.maxWidth >= scaler.scale(10) * 4.2) ...[icon, const SizedBox(width: 1)],
           Expanded(
             child: Text(
               chipLabel(item),
-              maxLines: 2,
+              softWrap: item is! ShabbatItem,
+              maxLines: item is ShabbatItem ? 1 : 2,
               overflow: TextOverflow.clip,
               textAlign: TextAlign.start,
-              style: TextStyle(
-                  fontSize: 10,
-                  color: fg,
-                  height: 1.15,
-                  fontWeight: FontWeight.w600),
+                            style: const TextStyle(fontSize: 10, height: 1.15, fontWeight: FontWeight.w600).copyWith(color: fg),
             ),
           ),
         ],
-      ),
+      )),
     );
   }
 }

@@ -474,14 +474,22 @@ class _Block extends StatelessWidget {
               decoration: BoxDecoration(
                   color: color, borderRadius: BorderRadius.circular(6)),
               clipBehavior: Clip.hardEdge,
-              child: Text(
-                '${event.title}\n${hhmm(s)}',
-                overflow: TextOverflow.clip,
-                style: const TextStyle(
-                    fontSize: 12,
-                    color: CategoryColors.chipText,
-                    fontWeight: FontWeight.w600,
-                    height: 1.2),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Flexible(
+                    child: Text(event.title,
+                        overflow: TextOverflow.clip,
+                        style: const TextStyle(
+                            fontSize: 12, color: CategoryColors.chipText, fontWeight: FontWeight.w600, height: 1.2)),
+                  ),
+                  // השעה בשורה אחת, לא נשברת
+                  Text(hhmm(s),
+                      maxLines: 1,
+                      softWrap: false,
+                      overflow: TextOverflow.clip,
+                      style: const TextStyle(fontSize: 11, color: CategoryColors.chipText, height: 1.2)),
+                ],
               ),
             ),
           ),
