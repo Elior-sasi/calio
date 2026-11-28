@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/services.dart';
 import '../../app/settings.dart';
+import '../../domain/holidays.dart';
 import '../../domain/models.dart';
 import '../../widgets/brand.dart';
 import '../calendar/calendars_page.dart';
@@ -82,7 +83,11 @@ class SideMenu extends StatelessWidget {
                 const Divider(),
                 _SectionTitle('יומנים'),
                 // מקובץ לפי חשבון: כותרת אחת לכל חשבון, ומתחתיה רק שמות היומנים.
-                for (final g in _groups(calendars).entries) ...[
+                // הלוח העברי המחושב מופיע בנפרד, ב"לוחות משניים".
+                for (final g in _groups(calendars
+                        .where((c) => c.provider != 'hebcal')
+                        .toList())
+                    .entries) ...[
                   Padding(
                     padding: const EdgeInsetsDirectional.fromSTEB(20, 8, 20, 0),
                     child: Text(
@@ -116,12 +121,46 @@ class SideMenu extends StatelessWidget {
                         ),
                         title: Text(
                           c.displayName,
-                          maxLines: 1,
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
                     ),
                 ],
+                const Divider(),
+                // לוחות משניים: כל אחד מופעל ומכובה בנפרד (כמו "לוחות חלופיים" בסמסונג)
+                _SectionTitle('לוחות משניים'),
+                ListenableBuilder(
+                  listenable: services.settings,
+                  builder: (context, _) {
+                    final st = services.settings;
+                    Widget toggle(String label, bool value,
+                            ValueChanged<bool> onChanged, {Key? key}) =>
+                        SwitchListTile(
+                          key: key,
+                          dense: true,
+                          visualDensity: VisualDensity.compact,
+                          contentPadding: const EdgeInsetsDirectional.only(
+                              start: 20, end: 12),
+                          title: Text(label),
+                          value: value,
+                          onChanged: onChanged,
+                        );
+                    return Column(children: [
+                      toggle('תאריך עברי', st.showHebrewDate,
+                          (v) => st.update((x) => x.showHebrewDate = v),
+                          key: const ValueKey('alt-hebrew-date')),
+                      toggle('זמני שבת וחג', st.showShabbatTimes,
+                          (v) => st.update((x) => x.showShabbatTimes = v)),
+                      for (final c in HolidayCategory.values)
+                        toggle(c.label, st.holidayCategories.contains(c),
+                            (v) => st.update((x) => v
+                                ? x.holidayCategories.add(c)
+                                : x.holidayCategories.remove(c)),
+                            key: ValueKey('alt-${c.name}')),
+                    ]);
+                  },
+                ),
                 ListTile(
                   leading: Icon(LucideIcons.slidersHorizontal,
                       color: scheme.onSurfaceVariant),

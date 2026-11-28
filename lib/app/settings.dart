@@ -88,7 +88,10 @@ class AppSettings extends ChangeNotifier {
   int? dailySummaryHour; // null = כבוי
   bool taskReminders = true;
   bool muteOnShabbat = true;
-  Set<HolidayCategory> holidayCategories = HolidayCategory.values.toSet();
+  // דף יומי כבוי כברירת מחדל (לוח משני שמפעילים בתפריט)
+  Set<HolidayCategory> holidayCategories = HolidayCategory.values
+      .where((c) => c != HolidayCategory.dafYomi)
+      .toSet();
   int candleMinutes = 30;
   HavdalahMethod havdalahMethod = HavdalahMethod.degrees85;
   GeoLocation location = builtInLocations.first;
@@ -138,7 +141,9 @@ class AppSettings extends ChangeNotifier {
     // קטגוריות חדשות שנוספו אחרי שההגדרות נשמרו - מופעלות כברירת מחדל.
     final known = (j['knownCategories'] as List?)?.cast<String>().toSet();
     for (final c in HolidayCategory.values) {
-      if (known != null && !known.contains(c.name)) holidayCategories.add(c);
+      if (known != null &&
+          !known.contains(c.name) &&
+          c != HolidayCategory.dafYomi) holidayCategories.add(c);
       if (known == null &&
           (c == HolidayCategory.parasha || c == HolidayCategory.omer))
         holidayCategories.add(c);

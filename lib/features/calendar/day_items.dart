@@ -208,6 +208,7 @@ IconData _holidayIcon(HolidayCategory c) => switch (c) {
       HolidayCategory.modern => LucideIcons.flag,
       HolidayCategory.parasha => LucideIcons.bookOpen,
       HolidayCategory.omer => LucideIcons.wheat,
+      HolidayCategory.dafYomi => LucideIcons.bookMarked,
       _ => LucideIcons.star,
     };
 

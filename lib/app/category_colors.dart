@@ -19,6 +19,7 @@ class CategoryColors {
         HolidayCategory.roshChodesh => const Color(0xFFC8A6FF),
         HolidayCategory.parasha => const Color(0xFF9BD1F5),
         HolidayCategory.omer => const Color(0xFFD9C3A5),
+        HolidayCategory.dafYomi => const Color(0xFFA8D5A2),
       };
 
   static const candles = Color(0xFFFFB547);

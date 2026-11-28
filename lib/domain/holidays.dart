@@ -2,6 +2,7 @@
 library;
 
 import 'hebrew_date.dart';
+import 'daf_yomi.dart';
 import 'parasha.dart';
 
 enum HolidayCategory {
@@ -13,7 +14,8 @@ enum HolidayCategory {
   modern('מועדים מודרניים'),
   roshChodesh('ראשי חודשים'),
   parasha('פרשת השבוע'),
-  omer('ספירת העומר');
+  omer('ספירת העומר'),
+  dafYomi('דף יומי');
 
   final String label;
   const HolidayCategory(this.label);
@@ -40,6 +42,7 @@ class HolidayCalendar {
     final out = _forHebrew(h, date.weekday);
     final p = _parasha.parashaOn(date);
     if (p != null) out.insert(0, Holiday('פרשת $p', HolidayCategory.parasha));
+    out.add(Holiday(DafYomi.title(date), HolidayCategory.dafYomi));
     return out;
   }
 

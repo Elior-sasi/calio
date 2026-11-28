@@ -328,6 +328,7 @@ String chipLabel(DayItem item) {
       if (title.startsWith('פרשת ')) return title.substring(5);
       if (title.startsWith('ספירת העומר: יום '))
         return 'עומר ${title.substring(17)}';
+      if (title.startsWith('דף יומי: ')) return title.substring(9);
       return title;
     case ShabbatItem(:final time):
       return hhmm(time.time);
