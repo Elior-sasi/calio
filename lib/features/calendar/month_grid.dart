@@ -185,7 +185,7 @@ class _DayCell extends StatelessWidget {
               color: selected || isToday
                   ? scheme.primary
                   : scheme.outline.withValues(alpha: 0.15),
-              width: 2,
+              width: 1.5,
               strokeAlign: BorderSide.strokeAlignInside,
             ),
             borderRadius: BorderRadius.circular(8),
@@ -202,15 +202,19 @@ class _DayCell extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.baseline,
                     textBaseline: TextBaseline.alphabetic,
                     children: [
-                      Text(
+                      Flexible(
+  child: Text(
                         '${date.day}',
                         maxLines: 1,
+ softWrap: false,
+ overflow: TextOverflow.clip,
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w800,
                           color: isToday ? scheme.primary : fg,
                         ),
                       ),
+),
                       if (showHeb) ...[
                         const SizedBox(width: 3),
                         Flexible(
