@@ -150,17 +150,16 @@ class _MenuTile extends StatelessWidget {
         selected: selected,
         child: ListTile(
           leading: icon,
-          title: Text(label,
-              style: TextStyle(
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w400)),
+          title: Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
           selected: selected,
           selectedColor: scheme.primary,
           selectedTileColor: scheme.primary.withValues(alpha: 0.14),
           shape: const StadiumBorder(),
-          trailing: selected
-              ? Icon(LucideIcons.check,
-                  color: scheme.primary, semanticLabel: 'נבחר')
-              : null,
+          // מקום שמור לסימון - אין קפיצה של הטקסט בבחירה
+          trailing: SizedBox(
+            width: 24,
+            child: selected ? Icon(LucideIcons.check, color: scheme.primary, semanticLabel: 'נבחר') : null,
+          ),
           onTap: onTap,
         ),
       ),

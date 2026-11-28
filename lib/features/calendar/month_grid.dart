@@ -179,11 +179,13 @@ class _DayCell extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(2, 3, 2, 2),
           decoration: BoxDecoration(
             color: selected ? scheme.primary.withValues(alpha: 0.14) : null,
+            // רוחב מסגרת קבוע - הבחירה לא משנה את גודל התוכן.
             border: Border.all(
               color: selected
                   ? scheme.primary
                   : scheme.outline.withValues(alpha: 0.15),
-              width: selected ? 2 : 0.5,
+              width: 2,
+              strokeAlign: BorderSide.strokeAlignInside,
             ),
             borderRadius: BorderRadius.circular(8),
           ),
@@ -209,9 +211,7 @@ class _DayCell extends StatelessWidget {
                         maxLines: 1,
                         style: TextStyle(
                           fontSize: 13,
-                          fontWeight: isToday || selected
-                              ? FontWeight.w800
-                              : FontWeight.w600,
+                          fontWeight: FontWeight.w700,
                           color: isToday ? scheme.onPrimary : fg,
                         ),
                       ),

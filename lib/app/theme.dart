@@ -98,6 +98,15 @@ ThemeData buildTheme(AppSettings s, Brightness brightness) {
       shape: const CircleBorder(),
     ),
     listTileTheme: const ListTileThemeData(minVerticalPadding: 10),
+    // צ׳יפים בלי סימן V שמגדיל את הצ׳יפ בלחיצה; בחירה = מסגרת עבה + רקע (לא רק צבע)
+    chipTheme: ChipThemeData(
+      showCheckmark: false,
+      side: WidgetStateBorderSide.resolveWith((states) => states.contains(WidgetState.selected)
+          ? BorderSide(color: accent, width: 2, strokeAlign: BorderSide.strokeAlignInside)
+          : BorderSide(color: scheme.outline, width: 2, strokeAlign: BorderSide.strokeAlignInside)
+              .copyWith(color: scheme.outline.withValues(alpha: 0.5))),
+      selectedColor: accent.withValues(alpha: CalioTokens.selectionBgAlpha),
+    ),
     switchTheme: SwitchThemeData(
       thumbIcon: WidgetStateProperty.resolveWith(
         (states) => states.contains(WidgetState.selected)

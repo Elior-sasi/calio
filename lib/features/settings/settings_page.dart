@@ -435,7 +435,7 @@ class _RadioTile<T> extends StatelessWidget {
             color: selected ? scheme.primary : scheme.onSurfaceVariant),
         title: Text(title,
             style: TextStyle(
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w400)),
+                fontWeight: FontWeight.w600)),
         subtitle: Text(subtitle),
         selected: selected,
         selectedColor: scheme.primary,
