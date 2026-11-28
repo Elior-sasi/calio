@@ -251,8 +251,11 @@ class _DayCell extends StatelessWidget {
                     final fit = (c.maxHeight / chipH).floor().clamp(0, 8);
                     // אם לא הכול נכנס: שורה אחרונה למונה "+N"; בתא צר מאוד - המונה בפינה.
                     final overflow = items.length > fit;
-                    final take =
-                        !overflow ? items.length : (fit >= 1 ? fit : 1);
+                    // כשיש יותר מדי: שורה אחרונה היא "+N" נפרד (לא בתוך צ׳יפ);
+                    // רק בתא שנכנס בו צ׳יפ אחד המונה מצטרף לצ׳יפ.
+                    final take = !overflow
+                        ? items.length
+                        : (fit >= 2 ? fit - 1 : 1);
                     final visible = items.take(take).toList();
                     final hidden = items.length - visible.length;
 
@@ -268,9 +271,28 @@ class _DayCell extends StatelessWidget {
                                   _Chip(
                                       item: i,
                                       minHeight: chipH,
-                                      suffix: hidden > 0 && i == visible.last
+                                      suffix: hidden > 0 &&
+                                              fit < 2 &&
+                                              i == visible.last
                                           ? ' \u2066+$hidden\u2069'
-                                          : null)
+                                          : null),
+                                if (hidden > 0 && fit >= 2)
+                                  SizedBox(
+                                    height: chipH,
+                                    child: Align(
+                                      alignment:
+                                          AlignmentDirectional.centerStart,
+                                      child: Text(
+                                        '\u2066+$hidden\u2069 עוד',
+                                        maxLines: 1,
+                                        style: TextStyle(
+                                            fontSize: 10,
+                                            height: 1.15,
+                                            fontWeight: FontWeight.w700,
+                                            color: scheme.onSurfaceVariant),
+                                      ),
+                                    ),
+                                  ),
                               ],
                             ),
                           ),
