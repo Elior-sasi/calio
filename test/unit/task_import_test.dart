@@ -49,6 +49,8 @@ void main() {
     expect(t!.id, 'samsung:c:7');
     expect(t.dueDate, const CivilDate(2026, 12, 3));
     expect(t.done, isFalse);
-    expect(TaskImportService.samsungTask({'_id': 1, 'deleted': 1, 'subject': 'x'}), isNull);
+    expect(
+        TaskImportService.samsungTask({'_id': 1, 'deleted': 1, 'subject': 'x'}),
+        isNull);
   });
 }

@@ -59,8 +59,7 @@ class TaskImportService extends ChangeNotifier {
   }
 
   Future<void> _syncSamsung() async {
-    final res = await _channel
-        .invokeMapMethod<String, dynamic>('samsungTasks');
+    final res = await _channel.invokeMapMethod<String, dynamic>('samsungTasks');
     final rows = ((res?['rows'] as List?) ?? const [])
         .map((r) => (r as Map).cast<String, dynamic>())
         .toList();
@@ -73,7 +72,8 @@ class TaskImportService extends ChangeNotifier {
     samsungReport = 'נמצאו ${tasks.length} משימות'
         '${errors.isEmpty ? '' : ' · לא נגיש: ${errors.length} מקורות'}';
     if (tasks.isEmpty && errors.isNotEmpty) {
-      lastError = 'סמסונג לא מאפשרת גישה למשימות במכשיר הזה. אפשר לסנכרן את התזכורות של סמסונג עם Google Tasks ולייבא משם';
+      lastError =
+          'סמסונג לא מאפשרת גישה למשימות במכשיר הזה. אפשר לסנכרן את התזכורות של סמסונג עם Google Tasks ולייבא משם';
     }
     repo.replaceProviderTasks(samsungPrefix, tasks);
   }
@@ -95,9 +95,13 @@ class TaskImportService extends ChangeNotifier {
     final id = pick<int>(['_id', 'id'])?.toString() ??
         pick<String>(['uuid', 'id', '_id']) ??
         title;
-    final dueMs = pick<int>(['due_date', 'utc_due_date', 'dueDate', 'due_time', 'time']);
-    final done = (pick<int>(['complete', 'completed', 'is_completed', 'status']) ?? 0) == 1;
-    final src = (r['_source'] as String?)?.contains('reminder') == true ? 'r' : 'c';
+    final dueMs =
+        pick<int>(['due_date', 'utc_due_date', 'dueDate', 'due_time', 'time']);
+    final done =
+        (pick<int>(['complete', 'completed', 'is_completed', 'status']) ?? 0) ==
+            1;
+    final src =
+        (r['_source'] as String?)?.contains('reminder') == true ? 'r' : 'c';
     return CalTask(
       id: '$samsungPrefix:$src:$id',
       title: title,
@@ -109,6 +113,7 @@ class TaskImportService extends ChangeNotifier {
       updatedAt: DateTime.now().toUtc(),
     );
   }
+
   bool syncing = false;
   bool _needsConsent = false;
   String? lastError;
