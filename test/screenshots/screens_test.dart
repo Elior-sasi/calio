@@ -1,5 +1,6 @@
 // צילומי מסך לבדיקה חזותית (לא חלק מהבדיקות הרגילות).
 // רץ ב-CI: flutter test --update-goldens test/screenshots ; התמונות עולות כ-artifact.
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:calio/app/app.dart';
@@ -63,6 +64,17 @@ void main() {
     // DejaVu Sans מכיל עברית ולטינית - במקום גופן הבדיקה (ריבועים)
     await _loadFont('Roboto', ['/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf']);
     await _loadFont('Outfit', ['assets/fonts/Outfit-SemiBold.ttf']);
+    // גופני סמלים (Lucide, Material) מתוך FontManifest
+    final manifest = jsonDecode(await rootBundle.loadString('FontManifest.json')) as List<dynamic>;
+    for (final f in manifest.cast<Map<String, dynamic>>()) {
+      final family = f['family'] as String;
+      if (family == 'Outfit' || family == 'Roboto') continue;
+      final loader = FontLoader(family);
+      for (final a in (f['fonts'] as List).cast<Map<String, dynamic>>()) {
+        loader.addFont(rootBundle.load(a['asset'] as String));
+      }
+      await loader.load();
+    }
   });
 
   testWidgets('01 חודש כהה', (t) async {
