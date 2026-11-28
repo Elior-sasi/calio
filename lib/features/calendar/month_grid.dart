@@ -221,7 +221,8 @@ class _DayCell extends StatelessWidget {
                         ),
                     ]),
                     maxLines: 1,
-                    softWrap: true, // שורה ראשונה בלבד - תחילת הטקסט תמיד נראית (RTL)
+                    softWrap:
+                        true, // שורה ראשונה בלבד - תחילת הטקסט תמיד נראית (RTL)
                     overflow: TextOverflow.clip,
                     textDirection: TextDirection.rtl,
                   ),
@@ -348,7 +349,8 @@ class _Chip extends StatelessWidget {
                     child: Text(
                       chipLabel(item),
                       // שורה אחת לכל צ׳יפ - גובה צפוי, בלי צ׳יפ חתוך בתחתית התא
-                      softWrap: true, // שורה ראשונה בלבד - תחילת הטקסט תמיד נראית (RTL)
+                      softWrap:
+                          true, // שורה ראשונה בלבד - תחילת הטקסט תמיד נראית (RTL)
                       maxLines: 1,
                       overflow: TextOverflow.clip,
                       textAlign: TextAlign.start,
