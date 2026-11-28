@@ -103,6 +103,13 @@ void main() {
     await tester.tap(find.descendant(
         of: find.byType(Drawer), matching: find.text('הגדרות')));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('navmode-hidden')), 200,
+        scrollable: find
+            .ancestor(
+                of: find.text('חשבונות ויומנים'),
+                matching: find.byType(Scrollable))
+            .first);
     expect(find.byKey(const ValueKey('navmode-hidden')), findsOneWidget);
   });
 
@@ -129,6 +136,13 @@ void main() {
     await tester.tap(find.descendant(
         of: find.byType(Drawer), matching: find.text('הגדרות')));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('navmode-fixed')), 200,
+        scrollable: find
+            .ancestor(
+                of: find.text('חשבונות ויומנים'),
+                matching: find.byType(Scrollable))
+            .first);
     await tester.tap(find.byKey(const ValueKey('navmode-fixed')));
     await tester.pumpAndSettle();
     expect(s.settings.navBarMode, NavBarMode.fixed);
