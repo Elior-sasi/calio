@@ -255,7 +255,8 @@ class ZmanimTile extends StatelessWidget {
           ListTile(
             dense: true,
             title: Text(name),
-            trailing: Text(t == null ? 'אין' : hhmm(t), style: const TextStyle(fontWeight: FontWeight.w600)),
+            trailing: Text(t == null ? 'אין' : hhmm(t),
+                style: const TextStyle(fontWeight: FontWeight.w600)),
           ),
       ],
     );

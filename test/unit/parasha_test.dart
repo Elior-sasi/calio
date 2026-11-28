@@ -12,7 +12,9 @@ void main() {
     expect(cal.parashaOn(const CivilDate(2026, 12, 4)), isNull); // יום שישי
   });
 
-  test('התאמה ל-Hebcal ב-${parashaFixture.length} שבתות (כולל צירופים וחגים) 1940-2140', () {
+  test(
+      'התאמה ל-Hebcal ב-${parashaFixture.length} שבתות (כולל צירופים וחגים) 1940-2140',
+      () {
     var bad = 0;
     for (final (iso, expected) in parashaFixture) {
       final got = cal.parashaOn(CivilDate.parse(iso));

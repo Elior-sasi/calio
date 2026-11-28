@@ -180,7 +180,8 @@ class _SettingsPageState extends State<SettingsPage> {
       ),
       SwitchListTile(
         title: const Text('זמני היום'),
-        subtitle: const Text('זריחה, סוף זמן ק״ש, חצות, שקיעה ועוד - מתחת לכל יום'),
+        subtitle:
+            const Text('זריחה, סוף זמן ק״ש, חצות, שקיעה ועוד - מתחת לכל יום'),
         value: s.showZmanim,
         onChanged: (v) => s.update((x) => x.showZmanim = v),
       ),

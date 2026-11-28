@@ -103,7 +103,9 @@ class AppSettings extends ChangeNotifier {
     final known = (j['knownCategories'] as List?)?.cast<String>().toSet();
     for (final c in HolidayCategory.values) {
       if (known != null && !known.contains(c.name)) holidayCategories.add(c);
-      if (known == null && (c == HolidayCategory.parasha || c == HolidayCategory.omer)) holidayCategories.add(c);
+      if (known == null &&
+          (c == HolidayCategory.parasha || c == HolidayCategory.omer))
+        holidayCategories.add(c);
     }
     candleMinutes = j['candleMinutes'] as int? ?? candleMinutes;
     havdalahMethod = _enumByName(

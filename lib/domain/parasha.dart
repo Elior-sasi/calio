@@ -7,16 +7,25 @@ library;
 import 'hebrew_date.dart';
 
 const parshiyot = [
-  'בראשית', 'נח', 'לך לך', 'וירא', 'חיי שרה', 'תולדות', 'ויצא', 'וישלח', 'וישב', 'מקץ', //
-  'ויגש', 'ויחי', 'שמות', 'וארא', 'בא', 'בשלח', 'יתרו', 'משפטים', 'תרומה', 'תצוה', //
-  'כי תשא', 'ויקהל', 'פקודי', 'ויקרא', 'צו', 'שמיני', 'תזריע', 'מצורע', 'אחרי מות', 'קדושים', //
-  'אמור', 'בהר', 'בחוקותי', 'במדבר', 'נשא', 'בהעלותך', 'שלח', 'קורח', 'חוקת', 'בלק', //
-  'פינחס', 'מטות', 'מסעי', 'דברים', 'ואתחנן', 'עקב', 'ראה', 'שופטים', 'כי תצא', 'כי תבוא', //
+  'בראשית', 'נח', 'לך לך', 'וירא', 'חיי שרה', 'תולדות', 'ויצא', 'וישלח', 'וישב',
+  'מקץ', //
+  'ויגש', 'ויחי', 'שמות', 'וארא', 'בא', 'בשלח', 'יתרו', 'משפטים', 'תרומה',
+  'תצוה', //
+  'כי תשא', 'ויקהל', 'פקודי', 'ויקרא', 'צו', 'שמיני', 'תזריע', 'מצורע',
+  'אחרי מות', 'קדושים', //
+  'אמור', 'בהר', 'בחוקותי', 'במדבר', 'נשא', 'בהעלותך', 'שלח', 'קורח', 'חוקת',
+  'בלק', //
+  'פינחס', 'מטות', 'מסעי', 'דברים', 'ואתחנן', 'עקב', 'ראה', 'שופטים', 'כי תצא',
+  'כי תבוא', //
   'נצבים', 'וילך', 'האזינו',
 ];
 
 const _vayakhel = 21, _tzav = 24, _tazria = 26, _achrei = 28, _behar = 31;
-const _chukat = 38, _matot = 41, _devarim = 43, _vaetchanan = 44, _nitzavim = 50;
+const _chukat = 38,
+    _matot = 41,
+    _devarim = 43,
+    _vaetchanan = 44,
+    _nitzavim = 50;
 
 const _orderLeap = [_matot, _vayakhel, _tazria, _achrei, _behar, _chukat];
 const _orderRegular = [_vayakhel, _tazria, _achrei, _matot, _behar, _chukat];
@@ -38,7 +47,8 @@ class ParashaCalendar {
   static bool _holyOrMoed(int rd) {
     final h = HebrewDate.fromFixed(rd);
     final m = h.month, d = h.day;
-    if (m == HebrewMonth.tishrei && (d == 1 || d == 2 || d == 10 || (d >= 15 && d <= 22))) return true;
+    if (m == HebrewMonth.tishrei &&
+        (d == 1 || d == 2 || d == 10 || (d >= 15 && d <= 22))) return true;
     if (m == HebrewMonth.nisan && d >= 15 && d <= 21) return true;
     if (m == HebrewMonth.sivan && d == 6) return true;
     return false;
@@ -57,7 +67,8 @@ class ParashaCalendar {
   }
 
   /// מחלק פרשות לשבתות עם צירופים לפי הרשימה. null אם אין התאמה.
-  static List<String>? _assign(int first, int lastExclusive, int slots, Set<int> joins) {
+  static List<String>? _assign(
+      int first, int lastExclusive, int slots, Set<int> joins) {
     final out = <String>[];
     var i = first;
     while (i < lastExclusive) {
@@ -72,7 +83,8 @@ class ParashaCalendar {
     return out.length == slots ? out : null;
   }
 
-  static Iterable<List<int>> _combinations(List<int> items, int k, [int start = 0]) sync* {
+  static Iterable<List<int>> _combinations(List<int> items, int k,
+      [int start = 0]) sync* {
     if (k == 0) {
       yield const [];
       return;
@@ -111,8 +123,9 @@ class ParashaCalendar {
     }
     res[dev] = parshiyot[_devarim];
     final slotsB = all.where((s) => s > dev).toList();
-    final b = _assign(_vaetchanan, parshiyot.length, slotsB.length, {_nitzavim}) ??
-        _assign(_vaetchanan, parshiyot.length, slotsB.length, const {});
+    final b =
+        _assign(_vaetchanan, parshiyot.length, slotsB.length, {_nitzavim}) ??
+            _assign(_vaetchanan, parshiyot.length, slotsB.length, const {});
     if (b != null) res.addAll(Map.fromIterables(slotsB, b));
     return res;
   }

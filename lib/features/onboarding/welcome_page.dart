@@ -26,7 +26,8 @@ class _WelcomePageState extends State<WelcomePage> {
     setState(() => _busy = false);
     if (!ok) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(services.device.lastError ?? 'לא התקבלה הרשאה. אפשר לחבר מאוחר יותר בהגדרות.'),
+        content: Text(services.device.lastError ??
+            'לא התקבלה הרשאה. אפשר לחבר מאוחר יותר בהגדרות.'),
       ));
     }
     _finish();
@@ -56,7 +57,10 @@ class _WelcomePageState extends State<WelcomePage> {
               child: Text(
                 'יומן עברי נגיש',
                 textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+                style: Theme.of(context)
+                    .textTheme
+                    .titleLarge
+                    ?.copyWith(fontWeight: FontWeight.w700),
               ),
             ),
             const SizedBox(height: 24),
@@ -66,8 +70,12 @@ class _WelcomePageState extends State<WelcomePage> {
                   ? 'אפשר לחבר את יומני האייפון - iCloud, Google וכל חשבון אחר שכבר מחובר ליומן.'
                   : 'אפשר לחבר את יומני המכשיר - Google וכל חשבון אחר שמחובר ליומן.',
             ),
-            const _Point(icon: LucideIcons.lock, text: 'הכול נשמר במכשיר. אין שרת, אין מעקב, ואין צורך בסיסמה.'),
-            const _Point(icon: LucideIcons.star, text: 'תאריך עברי, חגים, פרשת השבוע וזמני שבת לפי המיקום שלך.'),
+            const _Point(
+                icon: LucideIcons.lock,
+                text: 'הכול נשמר במכשיר. אין שרת, אין מעקב, ואין צורך בסיסמה.'),
+            const _Point(
+                icon: LucideIcons.star,
+                text: 'תאריך עברי, חגים, פרשת השבוע וזמני שבת לפי המיקום שלך.'),
             const SizedBox(height: 28),
             if (supported)
               FilledButton.icon(
@@ -76,7 +84,8 @@ class _WelcomePageState extends State<WelcomePage> {
                 icon: const Icon(LucideIcons.calendarSync),
                 label: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 14),
-                  child: Text(ios ? 'חיבור יומני האייפון' : 'חיבור יומני המכשיר'),
+                  child:
+                      Text(ios ? 'חיבור יומני האייפון' : 'חיבור יומני המכשיר'),
                 ),
               ),
             const SizedBox(height: 12),
@@ -114,7 +123,9 @@ class _Point extends StatelessWidget {
           children: [
             Icon(icon, color: Theme.of(context).colorScheme.primary),
             const SizedBox(width: 12),
-            Expanded(child: Text(text, style: Theme.of(context).textTheme.bodyLarge)),
+            Expanded(
+                child:
+                    Text(text, style: Theme.of(context).textTheme.bodyLarge)),
           ],
         ),
       );
