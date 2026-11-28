@@ -246,7 +246,8 @@ class _DayCell extends StatelessWidget {
                       textDirection: TextDirection.rtl,
                       textScaler: scaler,
                     )..layout();
-                    final chipH = tp.height + 1; // פס דק (כמו בסמסונג) + שוליים 1
+                    final chipH =
+                        tp.height + 1; // פס דק (כמו בסמסונג) + שוליים 1
                     tp.dispose();
                     final fit = (c.maxHeight / chipH).floor().clamp(0, 8);
                     // אם לא הכול נכנס: שורה אחרונה למונה "+N"; בתא צר מאוד - המונה בפינה.
@@ -288,8 +289,7 @@ class _DayCell extends StatelessWidget {
                                     // צבע ניטרלי משלו - לא נראה כמו אירוע
                                     decoration: BoxDecoration(
                                         color: scheme.surfaceContainerHighest,
-                                        borderRadius:
-                                            BorderRadius.circular(2)),
+                                        borderRadius: BorderRadius.circular(2)),
                                     child: Align(
                                       alignment:
                                           AlignmentDirectional.centerStart,
