@@ -239,7 +239,8 @@ class CalioRepository extends ChangeNotifier {
 
   /// כל האירועים המקומיים השמורים (סדרות כאירוע אחד) - לייצוא.
   List<CalEvent> allLocalEvents() => _sql
-      .select('''SELECT e.* FROM events e JOIN calendars c ON c.id = e.calendar_id
+      .select(
+          '''SELECT e.* FROM events e JOIN calendars c ON c.id = e.calendar_id
                  WHERE e.deleted_at IS NULL AND c.provider = 'local' ''')
       .map(_eventFromRow)
       .toList();

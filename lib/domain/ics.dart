@@ -5,8 +5,12 @@ import 'hebrew_date.dart';
 import 'models.dart';
 import 'recurrence.dart';
 
-String _esc(String s) =>
-    s.replaceAll(r'\', r'\\').replaceAll(';', r'\;').replaceAll(',', r'\,').replaceAll('\r\n', r'\n').replaceAll('\n', r'\n');
+String _esc(String s) => s
+    .replaceAll(r'\', r'\\')
+    .replaceAll(';', r'\;')
+    .replaceAll(',', r'\,')
+    .replaceAll('\r\n', r'\n')
+    .replaceAll('\n', r'\n');
 
 String _utc(DateTime d) {
   final u = d.toUtc();
@@ -22,7 +26,13 @@ String _fold(String line) {
   var bytes = 0;
   for (final rune in line.runes) {
     final ch = String.fromCharCode(rune);
-    final len = rune < 0x80 ? 1 : rune < 0x800 ? 2 : rune < 0x10000 ? 3 : 4;
+    final len = rune < 0x80
+        ? 1
+        : rune < 0x800
+            ? 2
+            : rune < 0x10000
+                ? 3
+                : 4;
     if (bytes + len > 75) {
       out.write('\r\n ');
       bytes = 1;
@@ -66,26 +76,37 @@ List<String> _vevent(CalEvent e, DateTime now) {
       'DTEND:${_utc(e.endUtc!)}',
     ],
     'SUMMARY:${_esc(e.sticker == null ? e.title : '${e.sticker} ${e.title}')}',
-    if (e.description != null && e.description!.isNotEmpty) 'DESCRIPTION:${_esc(e.description!)}',
-    if (e.location != null && e.location!.isNotEmpty) 'LOCATION:${_esc(e.location!)}',
+    if (e.description != null && e.description!.isNotEmpty)
+      'DESCRIPTION:${_esc(e.description!)}',
+    if (e.location != null && e.location!.isNotEmpty)
+      'LOCATION:${_esc(e.location!)}',
   ];
   final rr = _rrule(e.rrule);
   if (rr != null) {
     lines.add('RRULE:$rr');
     for (final x in e.exdates) {
       final d = CivilDate.parse(x);
-      lines.add(e.allDay ? 'EXDATE;VALUE=DATE:${_date(d)}' : 'EXDATE:${_utc(e.occurrenceOn(d).startUtc!)}');
+      lines.add(e.allDay
+          ? 'EXDATE;VALUE=DATE:${_date(d)}'
+          : 'EXDATE:${_utc(e.occurrenceOn(d).startUtc!)}');
     }
   }
   for (final m in e.reminders) {
-    lines.addAll(['BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:${_esc(e.title)}', 'TRIGGER:-PT${m}M', 'END:VALARM']);
+    lines.addAll([
+      'BEGIN:VALARM',
+      'ACTION:DISPLAY',
+      'DESCRIPTION:${_esc(e.title)}',
+      'TRIGGER:-PT${m}M',
+      'END:VALARM'
+    ]);
   }
   lines.add('END:VEVENT');
   return lines;
 }
 
 /// קובץ ICS לאירועים. אירוע עם חזרה עברית נפרש למופעים בטווח [from, to).
-String buildIcs(List<CalEvent> events, {DateTime? now, List<CalEvent> expandedHebrew = const []}) {
+String buildIcs(List<CalEvent> events,
+    {DateTime? now, List<CalEvent> expandedHebrew = const []}) {
   final t = now ?? DateTime.now();
   final lines = <String>[
     'BEGIN:VCALENDAR',
@@ -100,7 +121,8 @@ String buildIcs(List<CalEvent> events, {DateTime? now, List<CalEvent> expandedHe
 }
 
 /// טקסט לשיתוף (וואטסאפ ודומיו).
-String shareText(CalEvent e, String Function(CivilDate) dayLong, String Function(DateTime) hhmm) {
+String shareText(CalEvent e, String Function(CivilDate) dayLong,
+    String Function(DateTime) hhmm) {
   final title = e.sticker == null ? e.title : '${e.sticker} ${e.title}';
   final when = e.allDay
       ? (e.endDateExclusive!.fixed - e.startDate!.fixed > 1

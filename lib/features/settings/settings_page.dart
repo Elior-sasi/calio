@@ -258,7 +258,9 @@ class _SettingsPageState extends State<SettingsPage> {
         leading: const Icon(LucideIcons.share2),
         title: const Text('ייצוא האירועים לקובץ יומן (ICS)'),
         subtitle: const Text('כל האירועים המקומיים, לגיבוי או ליומן אחר'),
-        onTap: () => ShareService.shareIcs(CalioScope.of(context).repo.allLocalEvents(), name: 'calio-export'),
+        onTap: () => ShareService.shareIcs(
+            CalioScope.of(context).repo.allLocalEvents(),
+            name: 'calio-export'),
       ),
       ListTile(
         leading: const Icon(LucideIcons.trash2),

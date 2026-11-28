@@ -15,10 +15,12 @@ class ShareService {
 
   static String buildShareText(CalEvent e) => shareText(e, dayLongHe, hhmm);
 
-  static Future<void> shareIcs(List<CalEvent> events, {String name = 'calio'}) async {
+  static Future<void> shareIcs(List<CalEvent> events,
+      {String name = 'calio'}) async {
     final dir = await getTemporaryDirectory();
     final file = File(p.join(dir.path, '$name.ics'));
     await file.writeAsString(buildIcs(events));
-    await SharePlus.instance.share(ShareParams(files: [XFile(file.path, mimeType: 'text/calendar')]));
+    await SharePlus.instance.share(
+        ShareParams(files: [XFile(file.path, mimeType: 'text/calendar')]));
   }
 }

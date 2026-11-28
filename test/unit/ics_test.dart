@@ -13,8 +13,15 @@ void main() {
       start: DateTime.utc(2026, 12, 1, 8),
       end: DateTime.utc(2026, 12, 1, 9),
       location: 'תל אביב',
-    ).copyWith(rrule: const Recurrence(RepeatFreq.weekly, until: CivilDate(2027, 1, 1)).encode(), reminders: [30]);
-    final b = CalEvent.allDayEvent(id: 'b', calendarId: 'local-personal', title: 'חופש', start: const CivilDate(2026, 12, 3));
+    ).copyWith(
+        rrule: const Recurrence(RepeatFreq.weekly, until: CivilDate(2027, 1, 1))
+            .encode(),
+        reminders: [30]);
+    final b = CalEvent.allDayEvent(
+        id: 'b',
+        calendarId: 'local-personal',
+        title: 'חופש',
+        start: const CivilDate(2026, 12, 3));
     final ics = buildIcs([a, b], now: DateTime.utc(2026, 11, 28));
     expect(ics, startsWith('BEGIN:VCALENDAR\r\n'));
     expect(ics, contains('DTSTART:20261201T080000Z'));
@@ -29,7 +36,12 @@ void main() {
   });
 
   test('טקסט לשיתוף', () {
-    final e = CalEvent.allDayEvent(id: 'x', calendarId: 'c', title: 'טיול', start: const CivilDate(2026, 12, 3), location: 'גליל')
+    final e = CalEvent.allDayEvent(
+            id: 'x',
+            calendarId: 'c',
+            title: 'טיול',
+            start: const CivilDate(2026, 12, 3),
+            location: 'גליל')
         .copyWith(sticker: '🚗');
     final t = shareText(e, (d) => '${d.day}.${d.month}', (t) => '');
     expect(t, '📅 🚗 טיול\n3.12\n📍 גליל');

@@ -526,10 +526,14 @@ class _EventEditorPageState extends State<EventEditorPage> {
               icon: const Icon(LucideIcons.ellipsisVertical),
               onSelected: _more,
               itemBuilder: (_) => [
-                const PopupMenuItem(value: 'text', child: Text('שיתוף (וואטסאפ ועוד)')),
-                const PopupMenuItem(value: 'ics', child: Text('שיתוף כקובץ יומן (ICS)')),
-                if (_remote(widget.existing!.calendarId) == null && widget.existing!.seriesId == null)
-                  const PopupMenuItem(value: 'task', child: Text('המרה למשימה')),
+                const PopupMenuItem(
+                    value: 'text', child: Text('שיתוף (וואטסאפ ועוד)')),
+                const PopupMenuItem(
+                    value: 'ics', child: Text('שיתוף כקובץ יומן (ICS)')),
+                if (_remote(widget.existing!.calendarId) == null &&
+                    widget.existing!.seriesId == null)
+                  const PopupMenuItem(
+                      value: 'task', child: Text('המרה למשימה')),
               ],
             ),
           if (!_isNew)
