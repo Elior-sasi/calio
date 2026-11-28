@@ -548,8 +548,8 @@ class _MiniMonth extends StatelessWidget {
                       inMonth ? '${d.day}' : '',
                       maxLines: 1,
                       softWrap: false,
-                      textScaler: MediaQuery.textScalerOf(context).clamp(
-                          minScaleFactor: 1.0, maxScaleFactor: 1.2),
+                      textScaler: MediaQuery.textScalerOf(context)
+                          .clamp(minScaleFactor: 1.0, maxScaleFactor: 1.2),
                       style: TextStyle(
                           fontSize: 10,
                           color: isToday ? scheme.onPrimary : scheme.onSurface),

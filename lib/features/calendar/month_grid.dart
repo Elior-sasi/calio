@@ -396,7 +396,10 @@ class _Chip extends StatelessWidget {
                   ],
                   Expanded(
                     child: Text(
-                      _fit(context, c.maxWidth - (suffix == null ? 0 : scaler.scale(10) * 2.2)),
+                      _fit(
+                          context,
+                          c.maxWidth -
+                              (suffix == null ? 0 : scaler.scale(10) * 2.2)),
                       // שורה אחת לכל צ׳יפ - גובה צפוי, בלי צ׳יפ חתוך בתחתית התא
                       softWrap:
                           true, // שורה ראשונה בלבד - תחילת הטקסט תמיד נראית (RTL)
