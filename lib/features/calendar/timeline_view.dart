@@ -481,14 +481,20 @@ class _Block extends StatelessWidget {
                     child: Text(event.title,
                         overflow: TextOverflow.clip,
                         style: const TextStyle(
-                            fontSize: 12, color: CategoryColors.chipText, fontWeight: FontWeight.w600, height: 1.2)),
+                            fontSize: 12,
+                            color: CategoryColors.chipText,
+                            fontWeight: FontWeight.w600,
+                            height: 1.2)),
                   ),
                   // השעה בשורה אחת, לא נשברת
                   Text(hhmm(s),
                       maxLines: 1,
                       softWrap: false,
                       overflow: TextOverflow.clip,
-                      style: const TextStyle(fontSize: 11, color: CategoryColors.chipText, height: 1.2)),
+                      style: const TextStyle(
+                          fontSize: 11,
+                          color: CategoryColors.chipText,
+                          height: 1.2)),
                 ],
               ),
             ),

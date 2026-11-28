@@ -241,7 +241,10 @@ class _DayCell extends StatelessWidget {
                             physics: const NeverScrollableScrollPhysics(),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [for (final i in visible) _Chip(item: i, minHeight: chipH)],
+                              children: [
+                                for (final i in visible)
+                                  _Chip(item: i, minHeight: chipH)
+                              ],
                             ),
                           ),
                         ),
@@ -250,14 +253,18 @@ class _DayCell extends StatelessWidget {
                             bottom: 0,
                             end: 0,
                             child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 3),
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 3),
                               decoration: BoxDecoration(
                                 color: scheme.surface,
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text('+$hidden',
                                   maxLines: 1,
-                                  style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: scheme.onSurface)),
+                                  style: TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w700,
+                                      color: scheme.onSurface)),
                             ),
                           ),
                       ],
@@ -321,22 +328,30 @@ class _Chip extends StatelessWidget {
       decoration:
           BoxDecoration(color: bg, borderRadius: BorderRadius.circular(3)),
       clipBehavior: Clip.hardEdge,
-      child: LayoutBuilder(builder: (context, c) => Row(
-        children: [
-          // סמל רק כשיש מקום; שעה לעולם לא נשברת לשתי שורות
-          if (icon != null && c.maxWidth >= scaler.scale(10) * 4.2) ...[icon, const SizedBox(width: 1)],
-          Expanded(
-            child: Text(
-              chipLabel(item),
-              softWrap: item is! ShabbatItem,
-              maxLines: item is ShabbatItem ? 1 : 2,
-              overflow: TextOverflow.clip,
-              textAlign: TextAlign.start,
-                            style: const TextStyle(fontSize: 10, height: 1.15, fontWeight: FontWeight.w600).copyWith(color: fg),
-            ),
-          ),
-        ],
-      )),
+      child: LayoutBuilder(
+          builder: (context, c) => Row(
+                children: [
+                  // סמל רק כשיש מקום; שעה לעולם לא נשברת לשתי שורות
+                  if (icon != null && c.maxWidth >= scaler.scale(10) * 4.2) ...[
+                    icon,
+                    const SizedBox(width: 1)
+                  ],
+                  Expanded(
+                    child: Text(
+                      chipLabel(item),
+                      softWrap: item is! ShabbatItem,
+                      maxLines: item is ShabbatItem ? 1 : 2,
+                      overflow: TextOverflow.clip,
+                      textAlign: TextAlign.start,
+                      style: const TextStyle(
+                              fontSize: 10,
+                              height: 1.15,
+                              fontWeight: FontWeight.w600)
+                          .copyWith(color: fg),
+                    ),
+                  ),
+                ],
+              )),
     );
   }
 }
