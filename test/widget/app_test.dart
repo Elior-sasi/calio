@@ -323,11 +323,11 @@ void main() {
     await pumpApp(tester);
     final dayNum = find.descendant(
         of: find.byKey(const ValueKey('day-2026-11-12')),
-        matching: find.text('12'));
-    final before = tester.getRect(dayNum);
+        matching: find.textContaining('12', findRichText: true));
+    final before = tester.getRect(dayNum.first);
     await tester.tap(find.byKey(const ValueKey('day-2026-11-12')));
     await tester.pumpAndSettle();
-    expect(tester.getRect(dayNum), before);
+    expect(tester.getRect(dayNum.first), before);
 
     final navLabel = find.descendant(
         of: find.byType(FloatingCapsuleNav), matching: find.text('משימות'));

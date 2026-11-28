@@ -360,13 +360,17 @@ class _Chip extends StatelessWidget {
                     ),
                   ),
                   if (suffix != null)
-                    Text(suffix!,
-                        maxLines: 1,
-                        style: TextStyle(
-                            fontSize: 10,
-                            height: 1.15,
-                            fontWeight: FontWeight.w800,
-                            color: fg)),
+                    Flexible(
+                      child: Text(suffix!,
+                          maxLines: 1,
+                          softWrap: false,
+                          overflow: TextOverflow.clip,
+                          style: TextStyle(
+                              fontSize: 10,
+                              height: 1.15,
+                              fontWeight: FontWeight.w800,
+                              color: fg)),
+                    ),
                 ],
               )),
     );
