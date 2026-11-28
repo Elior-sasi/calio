@@ -154,3 +154,61 @@ jobs:
           gh release create latest build/ipa/Calio.ipa build/Calio.apk -R "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" --title "Calio - גרסה אחרונה" \
             --notes "נבנה אוטומטית מ-${GITHUB_SHA::7}. אייפון: Calio.ipa דרך Sideloadly. אנדרואיד: Calio.apk."
+
+  ios-simulator:
+    name: צילומים בסימולטור אייפון
+    needs: android
+    runs-on: macos-latest
+    timeout-minutes: 60
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: יצירת תיקיות פלטפורמה אם חסרות
+        run: |
+          if [ ! -d ios ]; then
+            flutter create --org com.eliorsasi --project-name calio --platforms=ios .
+            rm -f test/widget_test.dart
+            bash tool/patch_platforms.sh
+          fi
+
+      - run: flutter pub get
+
+      - name: הפעלת סימולטור אייפון
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          d=json.load(sys.stdin)['devices']
+          ks=sorted([k for k in d if 'iOS' in k])
+          for k in reversed(ks):
+              ph=[x for x in d[k] if x['name'].startswith('iPhone') and 'Pro' in x['name'] and 'Max' not in x['name']] or [x for x in d[k] if x['name'].startswith('iPhone')]
+              if ph:
+                  print(ph[0]['udid']); break
+          ")
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+
+      - name: צילום - טקסט רגיל
+        run: |
+          xcrun simctl ui "$UDID" content_size large
+          SHOTS_DIR=ios_shots/normal flutter drive --driver=test_driver/integration_test.dart --target=integration_test/screens_test.dart -d "$UDID"
+
+      - name: צילום - טקסט מוגדל (נגישות)
+        run: |
+          xcrun simctl ui "$UDID" content_size accessibility-large
+          SHOTS_DIR=ios_shots/large flutter drive --driver=test_driver/integration_test.dart --target=integration_test/screens_test.dart -d "$UDID"
+
+      - name: פרסום לענף screenshots-ios
+        if: always() && github.event_name == 'push'
+        run: |
+          cd ios_shots && git init -q -b screenshots-ios && git add -A
+          git -c user.name=calio-ci -c user.email=calio-ci@users.noreply.github.com commit -qm "ios screenshots ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" screenshots-ios
