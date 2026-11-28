@@ -105,6 +105,9 @@ jobs:
 
       - run: flutter pub get
 
+      - name: יעד הווידג׳ט (WidgetKit)
+        run: ruby tool/add_widget_target.rb
+
       - name: build ios --no-codesign
         run: flutter build ios --release --no-codesign
 
