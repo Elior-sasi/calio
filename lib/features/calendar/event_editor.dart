@@ -8,6 +8,7 @@ import '../../domain/models.dart';
 import '../../domain/recurrence.dart';
 import '../../integrations/device_calendar.dart';
 import '../../integrations/google_calendar.dart';
+import '../../integrations/share.dart';
 
 /// יצירה ועריכה של אירוע. יצירה מהירה: כותרת בלבד ושמירה.
 class EventEditorPage extends StatefulWidget {
@@ -404,6 +405,40 @@ class _EventEditorPageState extends State<EventEditorPage> {
     ));
   }
 
+  Future<void> _more(String action) async {
+    final services = CalioScope.of(context);
+    final e = widget.existing!;
+    switch (action) {
+      case 'text':
+        await ShareService.shareText(e);
+      case 'ics':
+        await ShareService.shareIcs([e], name: 'event');
+      case 'task':
+        final navigator = Navigator.of(context);
+        final messenger = ScaffoldMessenger.of(context);
+        final task = CalTask(
+          id: newId(),
+          title: e.sticker == null ? e.title : '${e.sticker} ${e.title}',
+          notes: e.description,
+          dueDate: e.occurrenceDate,
+          updatedAt: DateTime.now().toUtc(),
+        );
+        services.repo.saveTask(task);
+        services.repo.trashEvent(e.id);
+        navigator.pop();
+        messenger.showSnackBar(SnackBar(
+          content: Text('"${e.title}" הומר למשימה'),
+          action: SnackBarAction(
+            label: 'ביטול',
+            onPressed: () {
+              services.repo.trashTask(task.id);
+              services.repo.restoreEvent(e.id);
+            },
+          ),
+        ));
+    }
+  }
+
   void _duplicate() {
     final services = CalioScope.of(context);
     final e = widget.existing!;
@@ -484,6 +519,19 @@ class _EventEditorPageState extends State<EventEditorPage> {
         ),
         title: Text(_isNew ? 'אירוע חדש' : 'עריכת אירוע'),
         actions: [
+          if (!_isNew)
+            PopupMenuButton<String>(
+              key: const ValueKey('event-more'),
+              tooltip: 'עוד',
+              icon: const Icon(LucideIcons.ellipsisVertical),
+              onSelected: _more,
+              itemBuilder: (_) => [
+                const PopupMenuItem(value: 'text', child: Text('שיתוף (וואטסאפ ועוד)')),
+                const PopupMenuItem(value: 'ics', child: Text('שיתוף כקובץ יומן (ICS)')),
+                if (_remote(widget.existing!.calendarId) == null && widget.existing!.seriesId == null)
+                  const PopupMenuItem(value: 'task', child: Text('המרה למשימה')),
+              ],
+            ),
           if (!_isNew)
             IconButton(
                 tooltip: 'שכפול',

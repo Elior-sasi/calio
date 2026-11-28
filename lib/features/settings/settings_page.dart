@@ -6,6 +6,7 @@ import '../../app/settings.dart';
 import '../../domain/holidays.dart';
 import '../../domain/zmanim.dart';
 import '../../integrations/google_calendar.dart';
+import '../../integrations/share.dart';
 import '../../widgets/brand.dart';
 import '../../widgets/page_header.dart';
 import '../shell/home_shell.dart';
@@ -253,6 +254,12 @@ class _SettingsPageState extends State<SettingsPage> {
         onChanged: (v) => s.update((x) => x.reduceMotion = v),
       ),
       const _Section('נתונים', LucideIcons.database),
+      ListTile(
+        leading: const Icon(LucideIcons.share2),
+        title: const Text('ייצוא האירועים לקובץ יומן (ICS)'),
+        subtitle: const Text('כל האירועים המקומיים, לגיבוי או ליומן אחר'),
+        onTap: () => ShareService.shareIcs(CalioScope.of(context).repo.allLocalEvents(), name: 'calio-export'),
+      ),
       ListTile(
         leading: const Icon(LucideIcons.trash2),
         title: const Text('סל מחזור'),

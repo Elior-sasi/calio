@@ -6,6 +6,7 @@ import '../../app/services.dart';
 import '../../domain/hebrew_date.dart';
 import '../../domain/models.dart';
 import '../../widgets/page_header.dart';
+import '../calendar/event_editor.dart';
 import '../shell/home_shell.dart';
 
 class TasksPage extends StatefulWidget {
@@ -49,6 +50,23 @@ class TasksPageState extends State<TasksPage> {
     );
     if (d != null)
       services.repo.saveTask(t.copyWith(dueDate: CivilDate.fromDateTime(d)));
+  }
+
+  /// המרת משימה לאירוע יום שלם בתאריך היעד, ופתיחתו לעריכה.
+  void _toEvent(CalTask t) {
+    final services = CalioScope.of(context);
+    final e = CalEvent.allDayEvent(
+      calendarId: 'local-personal',
+      title: t.title,
+      start: t.dueDate ?? services.calendar.today,
+      description: t.notes,
+    );
+    services.repo.saveEvent(e);
+    services.repo.trashTask(t.id);
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => EventEditorPage(existing: e),
+      fullscreenDialog: true,
+    ));
   }
 
   @override
@@ -164,6 +182,8 @@ class TasksPageState extends State<TasksPage> {
                                     _pickDue(t);
                                   case 'delete':
                                     services.repo.trashTask(t.id);
+                                  case 'event':
+                                    _toEvent(t);
                                 }
                               },
                               itemBuilder: (_) => const [
@@ -172,6 +192,8 @@ class TasksPageState extends State<TasksPage> {
                                     child: Text('דחייה למחר')),
                                 PopupMenuItem(
                                     value: 'date', child: Text('בחירת תאריך')),
+                                PopupMenuItem(
+                                    value: 'event', child: Text('המרה לאירוע')),
                                 PopupMenuItem(
                                     value: 'delete', child: Text('מחיקה')),
                               ],
