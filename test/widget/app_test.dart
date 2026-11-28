@@ -222,11 +222,13 @@ void main() {
 
   testWidgets('חיפוש בהגדרות מסנן לפי טקסט', (tester) async {
     await pumpApp(tester);
-    await tester.tap(find.descendant(of: find.byType(FloatingCapsuleNav), matching: find.text('הגדרות')));
+    await tester.tap(find.descendant(
+        of: find.byType(FloatingCapsuleNav), matching: find.text('הגדרות')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('settings-search')));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(const ValueKey('settings-search-field')), 'ניגודיות');
+    await tester.enterText(
+        find.byKey(const ValueKey('settings-search-field')), 'ניגודיות');
     await tester.pumpAndSettle();
     expect(find.text('ניגודיות גבוהה'), findsOneWidget);
     expect(find.text('ערכת נושא'), findsNothing);

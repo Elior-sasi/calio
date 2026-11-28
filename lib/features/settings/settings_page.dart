@@ -117,142 +117,139 @@ class _SettingsPageState extends State<SettingsPage> {
 
   List<Widget> _settingsItems(BuildContext context, AppSettings s) {
     final items = <Widget>[
-                const _Section('מראה', LucideIcons.palette),
-                _EnumChoice<ThemeChoice>(
-                  title: 'ערכת נושא',
-                  values: ThemeChoice.values,
-                  current: s.theme,
-                  label: (v) => v.label,
-                  onChanged: (v) => s.update((x) => x.theme = v),
-                ),
-                _EnumChoice<AccentChoice>(
-                  title: 'צבע בחירה',
-                  values: AccentChoice.values,
-                  current: s.accent,
-                  label: (v) => v.label,
-                  onChanged: (v) => s.update((x) => x.accent = v),
-                ),
-                const _Section('תצוגה וניווט', LucideIcons.panelBottom),
-                for (final m in NavBarMode.values)
-                  _RadioTile<NavBarMode>(
-                    key: ValueKey('navmode-${m.name}'),
-                    value: m,
-                    group: s.navBarMode,
-                    title: m.label,
-                    subtitle: m == NavBarMode.fixed
-                        ? '${m.description} (ברירת מחדל)'
-                        : m.description,
-                    onChanged: (v) => s.update((x) => x.navBarMode = v),
-                  ),
-                SwitchListTile(
-                  secondary: const Icon(LucideIcons.calendarDays),
-                  title: const Text('תאריך עברי ומועדים'),
-                  value: s.showHebrewDate,
-                  onChanged: (v) => s.update((x) => x.showHebrewDate = v),
-                ),
-                SwitchListTile(
-                  secondary: const Icon(LucideIcons.listChecks),
-                  title: const Text('העברת משימות פתוחות להיום'),
-                  subtitle: const Text(
-                      'משימה שעבר מועדה ולא הושלמה עוברת להיום בפתיחה'),
-                  value: s.rollOverTasks,
-                  onChanged: (v) => s.update((x) => x.rollOverTasks = v),
-                ),
-                if (s.showHebrewDate) ...[
-                  const _Section('לוח עברי', LucideIcons.star),
-                  for (final c in HolidayCategory.values)
-                    CheckboxListTile(
-                      title: Text(c.label),
-                      value: s.holidayCategories.contains(c),
-                      onChanged: (v) => s.update((x) {
-                        final set = {...x.holidayCategories};
-                        v == true ? set.add(c) : set.remove(c);
-                        x.holidayCategories = set;
-                      }),
-                    ),
-                ],
-                _Section('זמני שבת וחג', null,
-                    custom: const ShabbatCandlesIcon(size: 20)),
-                SwitchListTile(
-                  title: const Text('הצגת הדלקת נרות והבדלה'),
-                  value: s.showShabbatTimes,
-                  onChanged: (v) => s.update((x) => x.showShabbatTimes = v),
-                ),
-                if (s.showShabbatTimes) ...[
-                  ListTile(
-                    leading: const Icon(LucideIcons.mapPin),
-                    title: const Text('מיקום לחישוב'),
-                    subtitle: Text(
-                        '${s.location.name} (${s.location.latitude.toStringAsFixed(4)}, ${s.location.longitude.toStringAsFixed(4)})'),
-                    onTap: () => _pickLocation(context),
-                  ),
-                  _EnumChoice<int>(
-                    title: 'הדלקת נרות לפני השקיעה',
-                    values: const [18, 20, 22, 30, 40],
-                    current: s.candleMinutes,
-                    label: (v) => '$v דקות',
-                    onChanged: (v) => s.update((x) => x.candleMinutes = v),
-                  ),
-                  _EnumChoice<HavdalahMethod>(
-                    title: 'שיטת הבדלה',
-                    values: HavdalahMethod.values,
-                    current: s.havdalahMethod,
-                    label: (v) => v.label,
-                    onChanged: (v) => s.update((x) => x.havdalahMethod = v),
-                  ),
-                  const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                    child: Text(
-                        'מנהג הדלקה אינו נקבע אוטומטית לפי המיקום. הזמנים מחושבים מקומית ואינם פסיקה הלכתית.'),
-                  ),
-                ],
-                const _Section('נגישות', LucideIcons.accessibility),
-                ListTile(
-                  title: const Text('גודל טקסט'),
-                  subtitle: Semantics(
-                    label: 'גודל טקסט',
-                    child: Slider(
-                      value: s.textScale,
-                      min: 0.9,
-                      max: 2.0,
-                      divisions: 11,
-                      label: '${(s.textScale * 100).round()}%',
-                      semanticFormatterCallback: (v) =>
-                          '${(v * 100).round()} אחוז',
-                      onChanged: (v) => s.update((x) => x.textScale = v),
-                    ),
-                  ),
-                ),
-                SwitchListTile(
-                  title: const Text('ניגודיות גבוהה'),
-                  subtitle: const Text('גם מבטל שקיפות בסרגל'),
-                  value: s.highContrast,
-                  onChanged: (v) => s.update((x) => x.highContrast = v),
-                ),
-                SwitchListTile(
-                  title: const Text('הפחתת תנועה'),
-                  value: s.reduceMotion,
-                  onChanged: (v) => s.update((x) => x.reduceMotion = v),
-                ),
-                const _Section('נתונים', LucideIcons.database),
-                ListTile(
-                  leading: const Icon(LucideIcons.trash2),
-                  title: const Text('סל מחזור'),
-                  subtitle: const Text('פריטים נשמרים 30 יום'),
-                  onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                          builder: (_) => const TrashPage())),
-                ),
-                const ListTile(
-                  leading: Icon(LucideIcons.lock),
-                  title: Text('הנתונים נשמרים במכשיר בלבד'),
-                  subtitle: Text('חיבור Google ו-Apple עדיין לא זמין בגרסה זו'),
-                ),
-                const SizedBox(height: 16),
-                const Center(child: CalioLogo(size: 56)),
-                const SizedBox(height: 8),
-                const Center(child: CalioWordmark(fontSize: 20)),
-                const Center(child: Text('גרסה 0.1.0')),
+      const _Section('מראה', LucideIcons.palette),
+      _EnumChoice<ThemeChoice>(
+        title: 'ערכת נושא',
+        values: ThemeChoice.values,
+        current: s.theme,
+        label: (v) => v.label,
+        onChanged: (v) => s.update((x) => x.theme = v),
+      ),
+      _EnumChoice<AccentChoice>(
+        title: 'צבע בחירה',
+        values: AccentChoice.values,
+        current: s.accent,
+        label: (v) => v.label,
+        onChanged: (v) => s.update((x) => x.accent = v),
+      ),
+      const _Section('תצוגה וניווט', LucideIcons.panelBottom),
+      for (final m in NavBarMode.values)
+        _RadioTile<NavBarMode>(
+          key: ValueKey('navmode-${m.name}'),
+          value: m,
+          group: s.navBarMode,
+          title: m.label,
+          subtitle: m == NavBarMode.fixed
+              ? '${m.description} (ברירת מחדל)'
+              : m.description,
+          onChanged: (v) => s.update((x) => x.navBarMode = v),
+        ),
+      SwitchListTile(
+        secondary: const Icon(LucideIcons.calendarDays),
+        title: const Text('תאריך עברי ומועדים'),
+        value: s.showHebrewDate,
+        onChanged: (v) => s.update((x) => x.showHebrewDate = v),
+      ),
+      SwitchListTile(
+        secondary: const Icon(LucideIcons.listChecks),
+        title: const Text('העברת משימות פתוחות להיום'),
+        subtitle: const Text('משימה שעבר מועדה ולא הושלמה עוברת להיום בפתיחה'),
+        value: s.rollOverTasks,
+        onChanged: (v) => s.update((x) => x.rollOverTasks = v),
+      ),
+      if (s.showHebrewDate) ...[
+        const _Section('לוח עברי', LucideIcons.star),
+        for (final c in HolidayCategory.values)
+          CheckboxListTile(
+            title: Text(c.label),
+            value: s.holidayCategories.contains(c),
+            onChanged: (v) => s.update((x) {
+              final set = {...x.holidayCategories};
+              v == true ? set.add(c) : set.remove(c);
+              x.holidayCategories = set;
+            }),
+          ),
+      ],
+      _Section('זמני שבת וחג', null,
+          custom: const ShabbatCandlesIcon(size: 20)),
+      SwitchListTile(
+        title: const Text('הצגת הדלקת נרות והבדלה'),
+        value: s.showShabbatTimes,
+        onChanged: (v) => s.update((x) => x.showShabbatTimes = v),
+      ),
+      if (s.showShabbatTimes) ...[
+        ListTile(
+          leading: const Icon(LucideIcons.mapPin),
+          title: const Text('מיקום לחישוב'),
+          subtitle: Text(
+              '${s.location.name} (${s.location.latitude.toStringAsFixed(4)}, ${s.location.longitude.toStringAsFixed(4)})'),
+          onTap: () => _pickLocation(context),
+        ),
+        _EnumChoice<int>(
+          title: 'הדלקת נרות לפני השקיעה',
+          values: const [18, 20, 22, 30, 40],
+          current: s.candleMinutes,
+          label: (v) => '$v דקות',
+          onChanged: (v) => s.update((x) => x.candleMinutes = v),
+        ),
+        _EnumChoice<HavdalahMethod>(
+          title: 'שיטת הבדלה',
+          values: HavdalahMethod.values,
+          current: s.havdalahMethod,
+          label: (v) => v.label,
+          onChanged: (v) => s.update((x) => x.havdalahMethod = v),
+        ),
+        const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          child: Text(
+              'מנהג הדלקה אינו נקבע אוטומטית לפי המיקום. הזמנים מחושבים מקומית ואינם פסיקה הלכתית.'),
+        ),
+      ],
+      const _Section('נגישות', LucideIcons.accessibility),
+      ListTile(
+        title: const Text('גודל טקסט'),
+        subtitle: Semantics(
+          label: 'גודל טקסט',
+          child: Slider(
+            value: s.textScale,
+            min: 0.9,
+            max: 2.0,
+            divisions: 11,
+            label: '${(s.textScale * 100).round()}%',
+            semanticFormatterCallback: (v) => '${(v * 100).round()} אחוז',
+            onChanged: (v) => s.update((x) => x.textScale = v),
+          ),
+        ),
+      ),
+      SwitchListTile(
+        title: const Text('ניגודיות גבוהה'),
+        subtitle: const Text('גם מבטל שקיפות בסרגל'),
+        value: s.highContrast,
+        onChanged: (v) => s.update((x) => x.highContrast = v),
+      ),
+      SwitchListTile(
+        title: const Text('הפחתת תנועה'),
+        value: s.reduceMotion,
+        onChanged: (v) => s.update((x) => x.reduceMotion = v),
+      ),
+      const _Section('נתונים', LucideIcons.database),
+      ListTile(
+        leading: const Icon(LucideIcons.trash2),
+        title: const Text('סל מחזור'),
+        subtitle: const Text('פריטים נשמרים 30 יום'),
+        onTap: () => Navigator.of(context)
+            .push(MaterialPageRoute<void>(builder: (_) => const TrashPage())),
+      ),
+      const ListTile(
+        leading: Icon(LucideIcons.lock),
+        title: Text('הנתונים נשמרים במכשיר בלבד'),
+        subtitle: Text('חיבור Google ו-Apple עדיין לא זמין בגרסה זו'),
+      ),
+      const SizedBox(height: 16),
+      const Center(child: CalioLogo(size: 56)),
+      const SizedBox(height: 8),
+      const Center(child: CalioWordmark(fontSize: 20)),
+      const Center(child: Text('גרסה 0.1.0')),
     ];
     if (_query.trim().isEmpty) return items;
     final found = _filter(items);

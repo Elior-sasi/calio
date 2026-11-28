@@ -24,7 +24,10 @@ class _SearchPageState extends State<SearchPage> {
         : services.repo.searchEvents(_q.trim());
     final tasks = _q.trim().length < 2
         ? const <CalTask>[]
-        : services.repo.tasks().where((t) => t.title.contains(_q.trim())).toList();
+        : services.repo
+            .tasks()
+            .where((t) => t.title.contains(_q.trim()))
+            .toList();
     return Scaffold(
       appBar: AppBar(
         title: TextField(
@@ -59,7 +62,9 @@ class _SearchPageState extends State<SearchPage> {
                 setState(() {});
               },
               title: Text(t.title),
-              subtitle: Text(t.dueDate == null ? 'משימה' : 'משימה · ${dayLongHe(t.dueDate!)}'),
+              subtitle: Text(t.dueDate == null
+                  ? 'משימה'
+                  : 'משימה · ${dayLongHe(t.dueDate!)}'),
               controlAffinity: ListTileControlAffinity.leading,
             ),
         ],
