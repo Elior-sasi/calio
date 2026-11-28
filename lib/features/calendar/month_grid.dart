@@ -203,18 +203,18 @@ class _DayCell extends StatelessWidget {
                     textBaseline: TextBaseline.alphabetic,
                     children: [
                       Flexible(
-  child: Text(
-                        '${date.day}',
-                        maxLines: 1,
- softWrap: false,
- overflow: TextOverflow.clip,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w800,
-                          color: isToday ? scheme.primary : fg,
+                        child: Text(
+                          '${date.day}',
+                          maxLines: 1,
+                          softWrap: false,
+                          overflow: TextOverflow.clip,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                            color: isToday ? scheme.primary : fg,
+                          ),
                         ),
                       ),
-),
                       if (showHeb) ...[
                         const SizedBox(width: 3),
                         Flexible(
