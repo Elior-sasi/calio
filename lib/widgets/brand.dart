@@ -13,9 +13,19 @@ class CalioLogo extends StatelessWidget {
     return Semantics(
       label: 'לוגו Calio',
       image: true,
-      child: CustomPaint(
-          size: Size.square(size),
-          painter: CalioLogoPainter(dark: b == Brightness.dark)),
+      // אותו אייקון כמו של האפליקציה (בלי שוליים), בגרסה כהה או בהירה לפי מצב התצוגה
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(size * 0.225),
+        child: Image.asset(
+          b == Brightness.dark
+              ? 'assets/brand/calio_icon_dark_1024.png'
+              : 'assets/brand/calio_icon_light_1024.png',
+          width: size,
+          height: size,
+          filterQuality: FilterQuality.medium,
+          excludeFromSemantics: true,
+        ),
+      ),
     );
   }
 }
