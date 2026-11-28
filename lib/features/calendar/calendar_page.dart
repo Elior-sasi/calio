@@ -26,6 +26,7 @@ class CalendarPage extends StatelessWidget {
         final cal = services.calendar;
         final sel = cal.selected;
         final showHeb = services.settings.showHebrewDate;
+        // התצוגה נבנית מחדש (לא const) כדי שתתעדכן עם שינויי נתונים ובחירה.
         return Column(
           children: [
             PageHeader(
@@ -88,18 +89,18 @@ class CalendarPage extends StatelessWidget {
   }
 
   Widget _viewFor(CalendarViewKind v) => switch (v) {
-        CalendarViewKind.month => const MonthView(key: ValueKey('view-month')),
+        CalendarViewKind.month => MonthView(key: const ValueKey('view-month')),
         CalendarViewKind.twoWeeks =>
-          const MonthView(key: ValueKey('view-2w'), weeks: 2),
+          MonthView(key: const ValueKey('view-2w'), weeks: 2),
         CalendarViewKind.week =>
-          const DaysColumnsView(key: ValueKey('view-week'), days: 7),
+          DaysColumnsView(key: const ValueKey('view-week'), days: 7),
         CalendarViewKind.threeDays =>
-          const DaysColumnsView(key: ValueKey('view-3d'), days: 3),
+          DaysColumnsView(key: const ValueKey('view-3d'), days: 3),
         CalendarViewKind.day =>
-          const DaysColumnsView(key: ValueKey('view-day'), days: 1),
+          DaysColumnsView(key: const ValueKey('view-day'), days: 1),
         CalendarViewKind.agenda =>
-          const AgendaView(key: ValueKey('view-agenda')),
-        CalendarViewKind.year => const YearView(key: ValueKey('view-year')),
+          AgendaView(key: const ValueKey('view-agenda')),
+        CalendarViewKind.year => YearView(key: const ValueKey('view-year')),
       };
 
   Future<void> _pickMonth(BuildContext context) async {
