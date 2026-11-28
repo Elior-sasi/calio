@@ -257,6 +257,10 @@ class _DayCell extends StatelessWidget {
                         !overflow ? items.length : (fit >= 2 ? fit - 1 : 1);
                     final visible = items.take(take).toList();
                     final hidden = items.length - visible.length;
+                    // מקום פנוי בתא מנוצל לשם האירוע: עד 3 שורות לכל צ׳יפ
+                    final lines = hidden > 0 || visible.isEmpty
+                        ? 1
+                        : (fit ~/ visible.length).clamp(1, 3);
 
                     return Stack(
                       children: [
@@ -270,6 +274,7 @@ class _DayCell extends StatelessWidget {
                                   _Chip(
                                       item: i,
                                       minHeight: chipH,
+                                      lines: lines,
                                       suffix: hidden > 0 &&
                                               fit < 2 &&
                                               i == visible.last
@@ -353,7 +358,12 @@ class _Chip extends StatelessWidget {
   final DayItem item;
   final double minHeight;
   final String? suffix;
-  const _Chip({required this.item, required this.minHeight, this.suffix});
+  final int lines;
+  const _Chip(
+      {required this.item,
+      required this.minHeight,
+      this.suffix,
+      this.lines = 1});
 
   /// התווית המלאה אם נכנסת, אחרת החלופה הקצרה (אם יש).
   String _fit(BuildContext context, double width) {
@@ -370,7 +380,7 @@ class _Chip extends StatelessWidget {
       textScaler: MediaQuery.textScalerOf(context),
       maxLines: 1,
     )..layout();
-    final fits = tp.width <= width - 1;
+    final fits = tp.width <= (width - 1) * lines * 0.9;
     tp.dispose();
     return fits ? full : short;
   }
@@ -431,9 +441,9 @@ class _Chip extends StatelessWidget {
                                         ? 0
                                         : scaler.scale(10) * 2.2)),
                             // שורה אחת לכל צ׳יפ - גובה צפוי, בלי צ׳יפ חתוך בתחתית התא
-                            softWrap:
-                                true, // שורה ראשונה בלבד - תחילת הטקסט תמיד נראית (RTL)
-                            maxLines: 1,
+                            // כמה שורות שיש מקום בתא; תחילת הטקסט תמיד נראית (RTL)
+                            softWrap: true,
+                            maxLines: lines,
                             overflow: TextOverflow.clip,
                             textAlign: TextAlign.start,
                             style: const TextStyle(
