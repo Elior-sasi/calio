@@ -92,20 +92,37 @@ private func nextMidnight(after d: Date) -> Date {
 
 struct DateEntry: TimelineEntry {
   let date: Date
+  var shabbat: ShabbatEntry? = nil
+  var parasha: String? = nil
 }
 
-struct DateProvider: TimelineProvider {
+/// ווידג׳ט התאריך משתמש באותה הגדרה כמו ווידג׳ט השבת (יישוב ודקות לפני השקיעה).
+struct DateProvider: AppIntentTimelineProvider {
   func placeholder(in context: Context) -> DateEntry { DateEntry(date: Date()) }
-  func getSnapshot(in context: Context, completion: @escaping (DateEntry) -> Void) { completion(DateEntry(date: Date())) }
-  func getTimeline(in context: Context, completion: @escaping (Timeline<DateEntry>) -> Void) {
+  func snapshot(for configuration: ShabbatConfig, in context: Context) async -> DateEntry {
+    make(configuration, Date())
+  }
+  func timeline(for configuration: ShabbatConfig, in context: Context) async -> Timeline<DateEntry> {
     let now = Date()
-    completion(Timeline(entries: [DateEntry(date: now)], policy: .after(nextMidnight(after: now))))
+    let e = make(configuration, now)
+    // רענון בחצות, ואחרי הדלקת הנרות / ההבדלה (כדי להחליף את השעה המוצגת)
+    var next = nextMidnight(after: now)
+    for t in [e.shabbat?.candle, e.shabbat?.havdalah].compactMap({ $0 }) where t > now && t < next {
+      next = t.addingTimeInterval(60)
+    }
+    return Timeline(entries: [e], policy: .after(next))
+  }
+  func make(_ c: ShabbatConfig, _ now: Date) -> DateEntry {
+    let sh = ShabbatProvider().entry(c, now: now)
+    return DateEntry(date: now, shabbat: sh, parasha: sh.havdalah.flatMap { Parasha.on($0) })
   }
 }
 
 struct HebrewDateView: View {
   @Environment(\.widgetFamily) var family
   let entry: DateEntry
+  let tz = TimeZone(identifier: "Asia/Jerusalem")!
+
   var body: some View {
     switch family {
     case .accessoryInline:
@@ -116,35 +133,72 @@ struct HebrewDateView: View {
         Text(weekdayGregorian(entry.date)).font(.caption)
       }
     case .systemMedium:
-      // רחב: לוח צבעוני עם התאריך + לוח חודש מיני (סגנון ג׳)
-      HStack(spacing: 12) {
-        dateBlock
-          .padding(12)
-          .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-          .background(RoundedRectangle(cornerRadius: 16).fill(periwinkle))
-        MiniMonth(today: entry.date)
+      // רחב: תאריך | שבת (פרשה, הדלקה והבדלה)
+      HStack(alignment: .top, spacing: 14) {
+        VStack(alignment: .leading, spacing: 2) {
+          Text(weekdayName(entry.date)).font(.subheadline).bold().foregroundStyle(periwinkle)
+          Text(dayNumber(entry.date))
+            .font(.system(size: 44, weight: .semibold, design: .rounded)).minimumScaleFactor(0.6)
+          Text(gregorianMonth(entry.date)).font(.caption).foregroundStyle(.secondary)
+          Spacer(minLength: 0)
+          Text(hebrewDate(entry.date)).font(.subheadline).bold().foregroundStyle(periwinkle)
+            .lineLimit(1).minimumScaleFactor(0.7)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        VStack(alignment: .leading, spacing: 6) {
+          if let p = entry.parasha {
+            Text("פרשת \(p)").font(.subheadline).bold().lineLimit(1).minimumScaleFactor(0.7)
+          }
+          if let sh = entry.shabbat {
+            Text("\(sh.city)").font(.caption).foregroundStyle(.secondary)
+            timeChip("הדלקה", sh.candle, candleColor, "flame.fill")
+            timeChip("הבדלה", sh.havdalah, havdalahColor, "sparkles")
+          }
+          Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
       }
       .environment(\.layoutDirection, .rightToLeft)
     default:
-      // קטן: סגנון "צבעוני"
-      dateBlock
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .environment(\.layoutDirection, .rightToLeft)
+      // קטן: כהה עם הדגשה (4) + שבת (3)
+      VStack(alignment: .leading, spacing: 2) {
+        Text("\(weekdayName(entry.date)) · \(hebrewDayMonth(entry.date))")
+          .font(.caption).bold().foregroundStyle(periwinkle).lineLimit(1).minimumScaleFactor(0.7)
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+          Text(dayNumber(entry.date))
+            .font(.system(size: 38, weight: .semibold, design: .rounded)).minimumScaleFactor(0.6)
+          Text(gregorianMonth(entry.date)).font(.caption).foregroundStyle(.secondary)
+            .lineLimit(1).minimumScaleFactor(0.7)
+        }
+        Spacer(minLength: 0)
+        if let sh = entry.shabbat {
+          // לפני כניסת שבת: הדלקה; בשבת עצמה: הבדלה
+          if let c = sh.candle, entry.date < c {
+            timeChip("הדלקה", c, candleColor, "flame.fill")
+          } else {
+            timeChip("הבדלה", sh.havdalah, havdalahColor, "sparkles")
+          }
+        }
+        if let p = entry.parasha {
+          Text("פרשת \(p)").font(.caption).bold().lineLimit(1).minimumScaleFactor(0.7)
+            .padding(.top, 2)
+        }
+      }
+      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+      .environment(\.layoutDirection, .rightToLeft)
     }
   }
 
-  /// יום בשבוע וחודש לועזי, מספר גדול, ותאריך עברי מלא - בלי כפילות.
-  var dateBlock: some View {
-    VStack(alignment: .leading, spacing: 2) {
-      Text("\(weekdayName(entry.date)) · \(gregorianMonth(entry.date))")
-        .font(.caption).bold().lineLimit(1).minimumScaleFactor(0.8)
-      Text(dayNumber(entry.date))
-        .font(.system(size: 46, weight: .semibold, design: .rounded))
-        .minimumScaleFactor(0.6)
-      Spacer(minLength: 0)
-      Text(hebrewDate(entry.date)).font(.caption).bold().lineLimit(1).minimumScaleFactor(0.7)
+  func timeChip(_ label: String, _ t: Date?, _ color: Color, _ icon: String) -> some View {
+    HStack(spacing: 4) {
+      Image(systemName: icon).font(.caption2)
+      Text(label).font(.caption).bold()
+      Spacer(minLength: 2)
+      Text(t.map { hhmm($0, tz) } ?? "-").font(.subheadline).bold()
     }
     .foregroundStyle(chipText)
+    .padding(.horizontal, 8).padding(.vertical, 4)
+    .background(RoundedRectangle(cornerRadius: 8).fill(color))
     .accessibilityElement(children: .combine)
   }
 }
@@ -158,12 +212,122 @@ private func gregorianMonth(_ d: Date) -> String {
 
 struct HebrewDateWidget: Widget {
   var body: some WidgetConfiguration {
-    StaticConfiguration(kind: "CalioHebrewDate", provider: DateProvider()) { entry in
-      HebrewDateView(entry: entry).containerBackground(for: .widget) { DateWidgetBg() }
+    AppIntentConfiguration(kind: "CalioHebrewDate", intent: ShabbatConfig.self, provider: DateProvider()) { entry in
+      HebrewDateView(entry: entry).containerBackground(for: .widget) { WidgetBg() }
     }
-    .configurationDisplayName("תאריך עברי")
-    .description("התאריך העברי והלועזי של היום.")
+    .configurationDisplayName("תאריך עברי ושבת")
+    .description("התאריך העברי, פרשת השבוע וזמני השבת. לחיצה ארוכה ← עריכה לבחירת יישוב.")
     .supportedFamilies([.systemSmall, .systemMedium, .accessoryInline, .accessoryRectangular])
+  }
+}
+
+/// פרשת השבוע (מנהג ארץ ישראל) - אותו אלגוריתם כמו lib/domain/parasha.dart.
+/// כל התאריכים העבריים מחושבים יחסית לראש השנה (חודש תשרי בלוח העברי של iOS),
+/// כך שאין תלות במספור חודשי אדר.
+enum Parasha {
+  static let names = ["בראשית", "נח", "לך לך", "וירא", "חיי שרה", "תולדות", "ויצא", "וישלח", "וישב", "מקץ",
+    "ויגש", "ויחי", "שמות", "וארא", "בא", "בשלח", "יתרו", "משפטים", "תרומה", "תצוה",
+    "כי תשא", "ויקהל", "פקודי", "ויקרא", "צו", "שמיני", "תזריע", "מצורע", "אחרי מות", "קדושים",
+    "אמור", "בהר", "בחוקותי", "במדבר", "נשא", "בהעלותך", "שלח", "קורח", "חוקת", "בלק",
+    "פינחס", "מטות", "מסעי", "דברים", "ואתחנן", "עקב", "ראה", "שופטים", "כי תצא", "כי תבוא",
+    "נצבים", "וילך", "האזינו"]
+  static let vayakhel = 21, tzav = 24, tazria = 26, achrei = 28, behar = 31, chukat = 38,
+    matot = 41, devarim = 43, vaetchanan = 44, nitzavim = 50
+  static let orderLeap = [matot, vayakhel, tazria, achrei, behar, chukat]
+  static let orderRegular = [vayakhel, tazria, achrei, matot, behar, chukat]
+
+  static var heb: Calendar { var c = Calendar(identifier: .hebrew); c.timeZone = TimeZone(identifier: "UTC")!; return c }
+  /// מספר יום (ימים מ-1970, לפי תאריך מקומי בישראל)
+  static func dayNo(_ d: Date) -> Int {
+    var g = Calendar(identifier: .gregorian); g.timeZone = TimeZone(identifier: "Asia/Jerusalem")!
+    let c = g.dateComponents([.year, .month, .day], from: d)
+    var u = Calendar(identifier: .gregorian); u.timeZone = TimeZone(identifier: "UTC")!
+    let x = u.date(from: DateComponents(year: c.year, month: c.month, day: c.day, hour: 12))!
+    return Int((x.timeIntervalSince1970 / 86400).rounded(.down))
+  }
+  static func isShabbat(_ n: Int) -> Bool { (n + 4) % 7 == 6 } // 1.1.1970 = חמישי
+  static func hebYear(_ n: Int) -> Int {
+    heb.component(.year, from: Date(timeIntervalSince1970: Double(n) * 86400 + 43200))
+  }
+  /// ראש השנה של שנה עברית
+  static func rh(_ y: Int) -> Int {
+    var comps = heb.dateComponents([.era], from: Date())
+    comps.year = y; comps.month = 1; comps.day = 1; comps.hour = 12
+    let d = heb.date(from: comps)!
+    return Int((d.timeIntervalSince1970 / 86400).rounded(.down))
+  }
+
+  static func holyOrMoed(_ n: Int) -> Bool {
+    let y = hebYear(n)
+    let r = rh(y), next = rh(y + 1)
+    let t = n - r
+    if t == 0 || t == 1 || t == 9 || (t >= 14 && t <= 21) { return true }
+    let pesach = next - 163
+    if n >= pesach && n <= pesach + 6 { return true }
+    if n == next - 113 { return true } // שבועות
+    return false
+  }
+
+  nonisolated(unsafe) static var cache: [Int: [Int: String]] = [:]
+
+  static func on(_ date: Date) -> String? {
+    let n = dayNo(date)
+    guard isShabbat(n) else { return nil }
+    let y = hebYear(n)
+    let cy = n >= rh(y) + 22 ? y : y - 1
+    if cache[cy] == nil { cache[cy] = cycle(cy) }
+    return cache[cy]?[n]
+  }
+
+  static func assign(_ first: Int, _ last: Int, _ slots: Int, _ joins: Set<Int>) -> [String]? {
+    var out: [String] = []; var i = first
+    while i < last {
+      if joins.contains(i) { out.append("\(names[i])-\(names[i + 1])"); i += 2 }
+      else { out.append(names[i]); i += 1 }
+    }
+    return out.count == slots ? out : nil
+  }
+
+  static func combos(_ items: [Int], _ k: Int, _ start: Int = 0) -> [[Int]] {
+    if k == 0 { return [[]] }
+    var res: [[Int]] = []
+    if start > items.count - k { return res }
+    for i in start...(items.count - k) {
+      for rest in combos(items, k - 1, i + 1) { res.append([items[i]] + rest) }
+    }
+    return res
+  }
+
+  static func cycle(_ y: Int) -> [Int: String] {
+    let start = rh(y) + 22, end = rh(y + 1) + 22
+    let leap = rh(y + 1) - rh(y) > 380
+    let pesach = rh(y + 1) - 163
+    var tisha = rh(y + 1) - 51
+    if isShabbat(tisha) { tisha += 1 }
+    var all: [Int] = []
+    var r = start
+    while !isShabbat(r) { r += 1 }
+    while r < end { if !holyOrMoed(r) { all.append(r) }; r += 7 }
+    guard let dev = all.last(where: { $0 < tisha }), let prePesach = all.last(where: { $0 < pesach }) else { return [:] }
+    var res: [Int: String] = [:]
+    let slotsA = all.filter { $0 < dev }
+    let k = devarim - slotsA.count
+    let order = leap ? orderLeap : orderRegular
+    if k >= 0 && k <= order.count {
+      for combo in combos(order, k) {
+        guard let a = assign(0, devarim, slotsA.count, Set(combo)) else { continue }
+        let m = Dictionary(uniqueKeysWithValues: zip(slotsA, a))
+        if !leap && m[prePesach] != names[tzav] { continue }
+        res.merge(m) { $1 }
+        break
+      }
+    }
+    res[dev] = names[devarim]
+    let slotsB = all.filter { $0 > dev }
+    if let b = assign(vaetchanan, names.count, slotsB.count, [nitzavim]) ?? assign(vaetchanan, names.count, slotsB.count, []) {
+      res.merge(Dictionary(uniqueKeysWithValues: zip(slotsB, b))) { $1 }
+    }
+    return res
   }
 }
 
@@ -419,15 +583,6 @@ struct EventsView: View {
       Spacer(minLength: 0)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
-  }
-}
-
-/// קטן: כולו בצבע ההדגשה; רחב: רקע רגיל ועליו לוח צבעוני.
-private struct DateWidgetBg: View {
-  @Environment(\.widgetFamily) var family
-  @Environment(\.colorScheme) var scheme
-  var body: some View {
-    if family == .systemMedium { widgetBg(scheme) } else { periwinkle }
   }
 }
 
