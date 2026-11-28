@@ -45,7 +45,12 @@ class CalendarPage extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(monthYearHe(sel.year, sel.month),
+                        // השנה מוצגת רק כשהיא לא השנה הנוכחית - חוסך מקום בטקסט גדול
+                        // (תווית הנגישות תמיד כוללת את השנה).
+                        Text(
+                            sel.year == cal.today.year
+                                ? gregorianMonthsHe[sel.month - 1]
+                                : monthYearHe(sel.year, sel.month),
                             maxLines: 2,
                             style: Theme.of(context)
                                 .textTheme

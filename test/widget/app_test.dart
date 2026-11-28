@@ -237,7 +237,7 @@ void main() {
 
   testWidgets('כותרת החודש לא נחתכת בטקסט גדול', (tester) async {
     await pumpApp(tester, textScale: 1.6, size: const Size(375, 812));
-    final t = tester.widget<Text>(find.text('נובמבר 2026'));
+    final t = tester.widget<Text>(find.text('נובמבר'));
     expect(t.overflow, isNot(TextOverflow.ellipsis));
     expect(t.maxLines, 2);
   });
