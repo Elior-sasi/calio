@@ -33,7 +33,8 @@ class ReminderScheduler {
   bool _asked = false;
   Timer? _debounce;
 
-  ReminderScheduler(this.repo, {required this.today, this.settings, this.dayInfo}) {
+  ReminderScheduler(this.repo,
+      {required this.today, this.settings, this.dayInfo}) {
     repo.addListener(schedule);
     settings?.addListener(schedule);
   }
@@ -49,14 +50,18 @@ class ReminderScheduler {
         .toList();
     for (final r in upcoming(events, now, max: 200)) {
       final e = r.event;
-      out.add(PlannedNotification(r.at, e.sticker == null ? e.title : '${e.sticker} ${e.title}', _when(e, r.at)));
+      out.add(PlannedNotification(
+          r.at,
+          e.sticker == null ? e.title : '${e.sticker} ${e.title}',
+          _when(e, r.at)));
     }
     if (s == null || s.taskReminders) {
       for (final task in repo.tasks(includeCompleted: false)) {
         final due = task.dueDate;
         if (due == null) continue;
         final at = due.toLocalDateTime().add(const Duration(hours: 9));
-        if (at.isAfter(now)) out.add(PlannedNotification(at, 'משימה: ${task.title}', 'להיום'));
+        if (at.isAfter(now))
+          out.add(PlannedNotification(at, 'משימה: ${task.title}', 'להיום'));
       }
     }
     final holy = <(DateTime, DateTime)>[];
@@ -70,7 +75,10 @@ class ReminderScheduler {
             if (s.candleReminder > 0) {
               final at = st.time.subtract(Duration(minutes: s.candleReminder));
               if (at.isAfter(now)) {
-                out.add(PlannedNotification(at, 'הדלקת נרות בעוד ${s.candleReminder} דקות', 'הדלקה ב-${hhmm(st.time)} · ${s.location.name}'));
+                out.add(PlannedNotification(
+                    at,
+                    'הדלקת נרות בעוד ${s.candleReminder} דקות',
+                    'הדלקה ב-${hhmm(st.time)} · ${s.location.name}'));
               }
             }
           } else if (st.kind == ShabbatTimeKind.havdalah && enter != null) {
@@ -82,14 +90,18 @@ class ReminderScheduler {
       if (s.dailySummaryHour != null) {
         for (var i = 0; i < 14; i++) {
           final d = t.addDays(i);
-          final at = d.toLocalDateTime().add(Duration(hours: s.dailySummaryHour!));
+          final at =
+              d.toLocalDateTime().add(Duration(hours: s.dailySummaryHour!));
           if (!at.isAfter(now)) continue;
           final dayEvents = repo.eventsInRange(d, d.addDays(1));
           final tasks = repo.tasksDueOn(d).where((x) => !x.done).length;
           final body = dayEvents.isEmpty && tasks == 0
               ? 'אין אירועים היום'
               : [
-                  for (final e in dayEvents.take(4)) e.allDay ? e.title : '${hhmm(e.startUtc!.toLocal())} ${e.title}',
+                  for (final e in dayEvents.take(4))
+                    e.allDay
+                        ? e.title
+                        : '${hhmm(e.startUtc!.toLocal())} ${e.title}',
                   if (dayEvents.length > 4) 'ועוד ${dayEvents.length - 4}',
                   if (tasks > 0) '$tasks משימות',
                 ].join(' · ');
@@ -100,14 +112,19 @@ class ReminderScheduler {
     // השתקה בשבת ובחג (סעיף 14): לא מתזמנים התראות בין הדלקת הנרות להבדלה.
     final muted = s?.muteOnShabbat ?? false;
     final filtered = muted
-        ? out.where((n) => !holy.any((w) => !n.at.isBefore(w.$1) && n.at.isBefore(w.$2))).toList()
+        ? out
+            .where((n) =>
+                !holy.any((w) => !n.at.isBefore(w.$1) && n.at.isBefore(w.$2)))
+            .toList()
         : out;
     filtered.sort((a, b) => a.at.compareTo(b.at));
     return filtered.take(60).toList();
   }
 
   static String _when(CalEvent e, DateTime at) => e.allDay
-      ? (e.startDate == CivilDate.fromDateTime(at) ? 'היום' : dayLongHe(e.startDate!))
+      ? (e.startDate == CivilDate.fromDateTime(at)
+          ? 'היום'
+          : dayLongHe(e.startDate!))
       : '${CivilDate.fromDateTime(e.startUtc!.toLocal()) == CivilDate.fromDateTime(at) ? 'היום' : dayLongHe(CivilDate.fromDateTime(e.startUtc!.toLocal()))} בשעה ${hhmm(e.startUtc!.toLocal())}';
 
   static bool get supported =>
@@ -178,7 +195,9 @@ class ReminderScheduler {
     await _askPermission();
     const details = NotificationDetails(
       android: AndroidNotificationDetails('calio_reminders', 'תזכורות',
-          channelDescription: 'תזכורות לאירועים ב-Calio', importance: Importance.high, priority: Priority.high),
+          channelDescription: 'תזכורות לאירועים ב-Calio',
+          importance: Importance.high,
+          priority: Priority.high),
       iOS: DarwinNotificationDetails(),
     );
     var id = 1;

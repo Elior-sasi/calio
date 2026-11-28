@@ -99,7 +99,9 @@ class AppSettings extends ChangeNotifier {
     showZmanim = j['showZmanim'] as bool? ?? showZmanim;
     tapOpensDay = j['tapOpensDay'] as bool? ?? tapOpensDay;
     candleReminder = j['candleReminder'] as int? ?? candleReminder;
-    dailySummaryHour = j.containsKey('dailySummaryHour') ? j['dailySummaryHour'] as int? : dailySummaryHour;
+    dailySummaryHour = j.containsKey('dailySummaryHour')
+        ? j['dailySummaryHour'] as int?
+        : dailySummaryHour;
     taskReminders = j['taskReminders'] as bool? ?? taskReminders;
     muteOnShabbat = j['muteOnShabbat'] as bool? ?? muteOnShabbat;
     final cats = j['holidayCategories'];

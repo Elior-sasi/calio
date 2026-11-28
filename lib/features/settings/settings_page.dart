@@ -237,7 +237,9 @@ class _SettingsPageState extends State<SettingsPage> {
         title: 'תזכורת לפני הדלקת נרות',
         values: const [0, 15, 30, 60, 120],
         current: s.candleReminder,
-        label: (v) => v == 0 ? 'כבוי' : (v < 60 ? '$v דקות' : (v == 60 ? 'שעה' : 'שעתיים')),
+        label: (v) => v == 0
+            ? 'כבוי'
+            : (v < 60 ? '$v דקות' : (v == 60 ? 'שעה' : 'שעתיים')),
         onChanged: (v) => s.update((x) => x.candleReminder = v),
       ),
       _EnumChoice<int>(
@@ -245,11 +247,13 @@ class _SettingsPageState extends State<SettingsPage> {
         values: const [-1, 6, 7, 8, 9],
         current: s.dailySummaryHour ?? -1,
         label: (v) => v < 0 ? 'כבוי' : '$v:00',
-        onChanged: (v) => s.update((x) => x.dailySummaryHour = v < 0 ? null : v),
+        onChanged: (v) =>
+            s.update((x) => x.dailySummaryHour = v < 0 ? null : v),
       ),
       SwitchListTile(
         title: const Text('השתקה בשבת ובחג'),
-        subtitle: const Text('התראות של Calio לא יופיעו מהדלקת הנרות ועד ההבדלה'),
+        subtitle:
+            const Text('התראות של Calio לא יופיעו מהדלקת הנרות ועד ההבדלה'),
         value: s.muteOnShabbat,
         onChanged: (v) => s.update((x) => x.muteOnShabbat = v),
       ),

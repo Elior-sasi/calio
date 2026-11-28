@@ -45,10 +45,11 @@ class AppServices {
         categories: const {},
         withTimes: true);
     final rem = reminders
-        ? (ReminderScheduler(repo, today: () => cal.today, settings: settings, dayInfo: jewishDayInfo)..schedule())
+        ? (ReminderScheduler(repo,
+            today: () => cal.today, settings: settings, dayInfo: jewishDayInfo)
+          ..schedule())
         : null;
-    return AppServices._(
-        db, repo, settings, jewish, cal, device, google, rem);
+    return AppServices._(db, repo, settings, jewish, cal, device, google, rem);
   }
 
   factory AppServices.inMemory({CivilDate? today}) =>

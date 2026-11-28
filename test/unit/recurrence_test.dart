@@ -137,7 +137,10 @@ void main() {
     repo.saveTask(CalTask.create('משימה', due: const CivilDate(2026, 12, 4)));
     // אירוע בשבת בצהריים עם תזכורת - צריך להיות מושתק
     repo.saveEvent(CalEvent.timed(
-            calendarId: 'local-personal', title: 'בשבת', start: DateTime(2026, 12, 5, 12), end: DateTime(2026, 12, 5, 13))
+            calendarId: 'local-personal',
+            title: 'בשבת',
+            start: DateTime(2026, 12, 5, 12),
+            end: DateTime(2026, 12, 5, 13))
         .copyWith(reminders: [0]));
     final plan = sched.plan(DateTime(2026, 12, 3, 8));
     expect(plan.any((n) => n.title == 'משימה: משימה'), isTrue);
@@ -145,6 +148,9 @@ void main() {
     expect(plan.where((n) => n.title == 'היום ב-Calio').length, greaterThan(5));
     expect(plan.any((n) => n.title == 'בשבת'), isFalse);
     // תקציר של שבת מושתק
-    expect(plan.any((n) => n.title == 'היום ב-Calio' && n.at == DateTime(2026, 12, 5, 7)), isFalse);
+    expect(
+        plan.any((n) =>
+            n.title == 'היום ב-Calio' && n.at == DateTime(2026, 12, 5, 7)),
+        isFalse);
   });
 }
