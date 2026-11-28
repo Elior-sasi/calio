@@ -135,6 +135,7 @@ void main() {
     await t.enterText(find.byType(TextField).first, 'פג');
     await shot(t, 'search');
 
-    binding.reportData = {'truncated': truncated};
+    // לא לדרוס את הצילומים ש-takeScreenshot שומר באותו מקום
+    (binding.reportData ??= <String, dynamic>{})['truncated'] = truncated;
   });
 }
