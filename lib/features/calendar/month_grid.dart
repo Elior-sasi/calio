@@ -198,44 +198,40 @@ class _DayCell extends StatelessWidget {
                 // - יותר מקום לאירועים. התאריך המלא מוקרא בקורא המסך.
                 MediaQuery.withClampedTextScaling(
                   maxScaleFactor: 1.35,
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.baseline,
-                    textBaseline: TextBaseline.alphabetic,
-                    children: [
-                      Flexible(
-                        child: Text(
-                          '${date.day}',
-                          maxLines: 1,
-                          softWrap: false,
-                          overflow: TextOverflow.clip,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w800,
-                            color: isToday ? scheme.primary : fg,
-                          ),
+                  // טקסט אחד: המספר מימין והתאריך העברי אחריו. אם אין מקום -
+                  // נחתך התאריך העברי (משמאל), המספר תמיד שלם.
+                  child: Text.rich(
+                    TextSpan(children: [
+                      TextSpan(
+                        text: '${date.day}',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                          color: isToday ? scheme.primary : fg,
                         ),
                       ),
-                      if (showHeb) ...[
-                        const SizedBox(width: 3),
-                        Flexible(
-                          child: Text(
-                            gematria(heb.day),
-                            maxLines: 1,
-                            softWrap: false,
-                            overflow: TextOverflow.clip,
-                            style: TextStyle(
-                                fontSize: 9,
-                                color: isToday
-                                    ? scheme.primary
-                                    : scheme.onSurfaceVariant),
-                          ),
+                      if (showHeb)
+                        TextSpan(
+                          text: ' ${gematria(heb.day)}',
+                          style: TextStyle(
+                              fontSize: 9,
+                              color: isToday
+                                  ? scheme.primary
+                                  : scheme.onSurfaceVariant),
                         ),
-                      ],
-                    ],
+                    ]),
+                    maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.clip,
+                    textDirection: TextDirection.rtl,
                   ),
                 ),
                 const SizedBox(height: 2),
                 Expanded(
+                  // צ׳יפים מוגבלים לפי 1.5 בהגדלת טקסט: יותר אירועים נכנסים בתא,
+                  // והפרטים המלאים בגודל מלא בסדר היום שמתחת ללוח.
+                  child: MediaQuery.withClampedTextScaling(
+                  maxScaleFactor: 1.5,
                   child: LayoutBuilder(builder: (context, c) {
                     // גובה צ׳יפ נמדד בפועל (גופן המערכת וגודל הטקסט), לא הערכה.
                     final scaler = MediaQuery.textScalerOf(context);
@@ -254,11 +250,10 @@ class _DayCell extends StatelessWidget {
                     final fit = (c.maxHeight / chipH).floor().clamp(0, 8);
                     // אם לא הכול נכנס: שורה אחרונה למונה "+N"; בתא צר מאוד - המונה בפינה.
                     final overflow = items.length > fit;
-                    final take =
-                        !overflow ? items.length : (fit >= 2 ? fit - 1 : 1);
+                    final take = !overflow ? items.length : (fit >= 1 ? fit : 1);
                     final visible = items.take(take).toList();
                     final hidden = items.length - visible.length;
-                    final counterInline = hidden > 0 && fit >= 2;
+                    
                     return Stack(
                       children: [
                         Positioned.fill(
@@ -271,10 +266,8 @@ class _DayCell extends StatelessWidget {
                                   _Chip(
                                       item: i,
                                       minHeight: chipH,
-                                      suffix: !counterInline &&
-                                              hidden > 0 &&
-                                              i == visible.last
-                                          ? ' +$hidden'
+                                      suffix: hidden > 0 && i == visible.last
+                                          ? ' \u2066+$hidden\u2069'
                                           : null)
                               ],
                             ),
@@ -283,7 +276,7 @@ class _DayCell extends StatelessWidget {
                       ],
                     );
                   }),
-                ),
+                )),
               ],
             ),
           ),
