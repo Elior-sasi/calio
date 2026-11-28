@@ -138,7 +138,7 @@ class AppSettings extends ChangeNotifier {
         'showZmanim': showZmanim,
         'tapOpensDay': tapOpensDay,
         'candleReminder': candleReminder,
-        'dailySummaryHour': ?dailySummaryHour,
+        if (dailySummaryHour != null) 'dailySummaryHour': dailySummaryHour!,
         'taskReminders': taskReminders,
         'muteOnShabbat': muteOnShabbat,
         'holidayCategories': holidayCategories.map((c) => c.name).toList(),
