@@ -26,6 +26,7 @@ class TaskImportService extends ChangeNotifier {
   bool get appleEnabled => repo.setting('tasks.apple') == '1';
   bool get googleEnabled => repo.setting('tasks.google') == '1';
   bool syncing = false;
+  bool _needsConsent = false;
   String? lastError;
   DateTime? lastSync;
 
@@ -57,6 +58,10 @@ class TaskImportService extends ChangeNotifier {
     }
     repo.setSetting('tasks.google', '1');
     await sync();
+    if (_needsConsent) {
+      // החשבון חובר לפני שנוספה הרשאת המשימות - אישור מחדש פעם אחת
+      if (await google.connect()) await sync();
+    }
     return lastError == null;
   }
 
@@ -76,12 +81,14 @@ class TaskImportService extends ChangeNotifier {
     if (syncing) return;
     syncing = true;
     lastError = null;
+    _needsConsent = false;
     notifyListeners();
     try {
       if (appleEnabled && appleSupported) await _syncApple();
       if (googleEnabled && google.connected) await _syncGoogle();
       lastSync = DateTime.now();
     } on GoogleApiException catch (e) {
+      _needsConsent = e.status == 403 && e.body.contains('insufficient');
       lastError = e.status == 403
           ? 'צריך להתחבר שוב ל-Google כדי לאשר גישה למשימות'
           : 'Google Tasks: שגיאה ${e.status}';
