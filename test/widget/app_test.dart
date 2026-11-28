@@ -312,7 +312,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('כל שבוע').last);
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text('🎂'), 200, scrollable: find.byType(Scrollable).last);
+    await tester.scrollUntilVisible(find.text('🎂'), 200,
+        scrollable: find.byType(Scrollable).last);
     await tester.tap(find.text('🎂'));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('save-event')));
