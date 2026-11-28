@@ -197,7 +197,7 @@ class _DayCell extends StatelessWidget {
                 // מספר ותאריך עברי בשורה אחת, קטנים ומוגבלים בהגדלה (עד פי 1.35)
                 // - יותר מקום לאירועים. התאריך המלא מוקרא בקורא המסך.
                 MediaQuery.withClampedTextScaling(
-                  maxScaleFactor: 1.15,
+                  maxScaleFactor: 1.3,
                   // טקסט אחד: המספר מימין והתאריך העברי אחריו. אם אין מקום -
                   // נחתך התאריך העברי (משמאל), המספר תמיד שלם.
                   child: Text.rich(
@@ -205,7 +205,7 @@ class _DayCell extends StatelessWidget {
                       TextSpan(
                         text: '${date.day}',
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: 14,
                           fontWeight: FontWeight.w800,
                           color: isToday ? scheme.primary : fg,
                         ),
@@ -214,7 +214,7 @@ class _DayCell extends StatelessWidget {
                         TextSpan(
                           text: ' ${gematria(heb.day)}',
                           style: TextStyle(
-                              fontSize: 9,
+                              fontSize: 10,
                               color: isToday
                                   ? scheme.primary
                                   : scheme.onSurfaceVariant),
@@ -246,7 +246,7 @@ class _DayCell extends StatelessWidget {
                       textDirection: TextDirection.rtl,
                       textScaler: scaler,
                     )..layout();
-                    final chipH = tp.height + 3; // ריפוד אנכי 2 + שוליים 1
+                    final chipH = tp.height + 1; // פס דק (כמו בסמסונג) + שוליים 1
                     tp.dispose();
                     final fit = (c.maxHeight / chipH).floor().clamp(0, 8);
                     // אם לא הכול נכנס: שורה אחרונה למונה "+N"; בתא צר מאוד - המונה בפינה.
@@ -281,8 +281,15 @@ class _DayCell extends StatelessWidget {
                                           ? ' \u2066+$hidden\u2069'
                                           : null),
                                 if (hidden > 0 && fit >= 2)
-                                  SizedBox(
-                                    height: chipH,
+                                  Container(
+                                    height: chipH - 1,
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 3),
+                                    // צבע ניטרלי משלו - לא נראה כמו אירוע
+                                    decoration: BoxDecoration(
+                                        color: scheme.surfaceContainerHighest,
+                                        borderRadius:
+                                            BorderRadius.circular(2)),
                                     child: Align(
                                       alignment:
                                           AlignmentDirectional.centerStart,
@@ -407,9 +414,9 @@ class _Chip extends StatelessWidget {
     return Container(
       constraints: BoxConstraints(minHeight: minHeight),
       margin: const EdgeInsets.only(bottom: 1),
-      padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 1),
+      padding: const EdgeInsets.symmetric(horizontal: 2),
       decoration:
-          BoxDecoration(color: bg, borderRadius: BorderRadius.circular(3)),
+          BoxDecoration(color: bg, borderRadius: BorderRadius.circular(2)),
       clipBehavior: Clip.hardEdge,
       child: LayoutBuilder(
           builder: (context, c) => Row(

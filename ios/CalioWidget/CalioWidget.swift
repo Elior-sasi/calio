@@ -94,6 +94,7 @@ struct DateEntry: TimelineEntry {
   let date: Date
   var shabbat: ShabbatEntry? = nil
   var parasha: String? = nil
+  var theme: ThemeOption = .system
 }
 
 /// ווידג׳ט התאריך משתמש באותה הגדרה כמו ווידג׳ט השבת (יישוב ודקות לפני השקיעה).
@@ -113,8 +114,9 @@ struct DateProvider: AppIntentTimelineProvider {
     return Timeline(entries: [e], policy: .after(next))
   }
   func make(_ c: ShabbatConfig, _ now: Date) -> DateEntry {
+    guard c.showShabbat else { return DateEntry(date: now, theme: c.theme) }
     let sh = ShabbatProvider().entry(c, now: now)
-    return DateEntry(date: now, shabbat: sh, parasha: sh.havdalah.flatMap { Parasha.on($0) })
+    return DateEntry(date: now, shabbat: sh, parasha: sh.havdalah.flatMap { Parasha.on($0) }, theme: c.theme)
   }
 }
 
@@ -213,7 +215,8 @@ private func gregorianMonth(_ d: Date) -> String {
 struct HebrewDateWidget: Widget {
   var body: some WidgetConfiguration {
     AppIntentConfiguration(kind: "CalioHebrewDate", intent: ShabbatConfig.self, provider: DateProvider()) { entry in
-      HebrewDateView(entry: entry).containerBackground(for: .widget) { WidgetBg() }
+      HebrewDateView(entry: entry).themed(entry.theme)
+        .containerBackground(for: .widget) { ThemedBg(theme: entry.theme) }
     }
     .configurationDisplayName("תאריך עברי ושבת")
     .description("התאריך העברי, פרשת השבוע וזמני השבת. לחיצה ארוכה ← עריכה לבחירת יישוב.")
@@ -365,6 +368,67 @@ struct ShabbatConfig: WidgetConfigurationIntent {
   static var title: LocalizedStringResource = "זמני שבת"
   @Parameter(title: "יישוב", default: .jerusalem) var city: CityOption
   @Parameter(title: "דקות לפני השקיעה", default: 30) var minutes: Int
+  @Parameter(title: "ערכת צבעים", default: .system) var theme: ThemeOption
+  @Parameter(title: "להציג פרשה וזמני שבת", default: true) var showShabbat: Bool
+}
+
+/// ערכת צבעים לכל ווידג׳ט (iOS לא מאפשר רקע שקוף - רק כהה/בהיר/צבעוני).
+enum ThemeOption: String, AppEnum {
+  case system, dark, light, accent
+  static var typeDisplayRepresentation: TypeDisplayRepresentation = "ערכת צבעים"
+  static var caseDisplayRepresentations: [ThemeOption: DisplayRepresentation] = [
+    .system: "לפי הטלפון", .dark: "כהה", .light: "בהיר", .accent: "צבעוני",
+  ]
+}
+
+/// רקע וצבע טקסט לפי ערכת הצבעים שנבחרה.
+struct ThemedBg: View {
+  let theme: ThemeOption
+  @Environment(\.colorScheme) var scheme
+  var body: some View {
+    switch theme {
+    case .system: widgetBg(scheme)
+    case .dark: widgetBg(.dark)
+    case .light: widgetBg(.light)
+    case .accent: periwinkle
+    }
+  }
+}
+
+extension View {
+  /// כופה מצב כהה/בהיר על התוכן כדי שהטקסט יהיה קריא על הרקע שנבחר.
+  @ViewBuilder func themed(_ t: ThemeOption) -> some View {
+    switch t {
+    case .system: self
+    case .dark: self.environment(\.colorScheme, .dark)
+    case .light, .accent: self.environment(\.colorScheme, .light)
+    }
+  }
+}
+
+/// יומן מהאייפון לבחירה בהגדרות ווידג׳ט האירועים.
+struct CalendarEntity: AppEntity {
+  let id: String
+  let title: String
+  static var typeDisplayRepresentation: TypeDisplayRepresentation = "יומן"
+  var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(title)") }
+  static var defaultQuery = CalendarQuery()
+}
+
+struct CalendarQuery: EntityQuery {
+  func all() -> [CalendarEntity] {
+    EKEventStore().calendars(for: .event).map { CalendarEntity(id: $0.calendarIdentifier, title: $0.title) }
+  }
+  func entities(for identifiers: [String]) async throws -> [CalendarEntity] {
+    all().filter { identifiers.contains($0.id) }
+  }
+  func suggestedEntities() async throws -> [CalendarEntity] { all() }
+}
+
+struct EventsConfig: WidgetConfigurationIntent {
+  static var title: LocalizedStringResource = "האירועים הבאים"
+  @Parameter(title: "ערכת צבעים", default: .system) var theme: ThemeOption
+  @Parameter(title: "יומנים (ריק = כולם)") var calendars: [CalendarEntity]?
 }
 
 /// NOAA - אותו אלגוריתם כמו lib/domain/zmanim.dart. מחזיר דקות UTC מחצות UTC.
@@ -408,6 +472,7 @@ enum Noaa {
 }
 
 struct ShabbatEntry: TimelineEntry {
+  var theme: ThemeOption = .system
   let date: Date
   let city: String
   let candle: Date?
@@ -447,7 +512,9 @@ struct ShabbatProvider: AppIntentTimelineProvider {
     let candle = sunset.map { $0.addingTimeInterval(Double(-c.minutes * 60)) }
     // הבדלה מעוגלת כלפי מעלה לדקה
     let hav = tzeit.map { Date(timeIntervalSince1970: (($0.timeIntervalSince1970 / 60).rounded(.up)) * 60) }
-    return ShabbatEntry(date: now, city: c.city.name, candle: candle, havdalah: hav)
+    var e = ShabbatEntry(date: now, city: c.city.name, candle: candle, havdalah: hav)
+    e.theme = c.theme
+    return e
   }
 }
 
@@ -500,7 +567,8 @@ struct ShabbatView: View {
 struct ShabbatWidget: Widget {
   var body: some WidgetConfiguration {
     AppIntentConfiguration(kind: "CalioShabbat", intent: ShabbatConfig.self, provider: ShabbatProvider()) { entry in
-      ShabbatView(entry: entry).containerBackground(for: .widget) { WidgetBg() }
+      ShabbatView(entry: entry).themed(entry.theme)
+        .containerBackground(for: .widget) { ThemedBg(theme: entry.theme) }
     }
     .configurationDisplayName("זמני שבת")
     .description("הדלקת נרות והבדלה לשבת הקרובה. לחיצה ארוכה ← עריכה לבחירת יישוב.")
@@ -514,30 +582,32 @@ struct EventsEntry: TimelineEntry {
   let date: Date
   let events: [(title: String, start: Date, allDay: Bool, color: CGColor?)]
   let authorized: Bool
+  var theme: ThemeOption = .system
 }
 
-struct EventsProvider: TimelineProvider {
+struct EventsProvider: AppIntentTimelineProvider {
   func placeholder(in context: Context) -> EventsEntry { EventsEntry(date: Date(), events: [], authorized: true) }
-  func getSnapshot(in context: Context, completion: @escaping (EventsEntry) -> Void) { completion(load()) }
-  func getTimeline(in context: Context, completion: @escaping (Timeline<EventsEntry>) -> Void) {
-    let e = load()
-    let next = Date().addingTimeInterval(30 * 60)
-    completion(Timeline(entries: [e], policy: .after(next)))
+  func snapshot(for configuration: EventsConfig, in context: Context) async -> EventsEntry { load(configuration) }
+  func timeline(for configuration: EventsConfig, in context: Context) async -> Timeline<EventsEntry> {
+    Timeline(entries: [load(configuration)], policy: .after(Date().addingTimeInterval(30 * 60)))
   }
 
-  func load() -> EventsEntry {
+  func load(_ c: EventsConfig) -> EventsEntry {
     let now = Date()
     let status = EKEventStore.authorizationStatus(for: .event)
-    guard status == .fullAccess else { return EventsEntry(date: now, events: [], authorized: false) }
+    guard status == .fullAccess else { return EventsEntry(date: now, events: [], authorized: false, theme: c.theme) }
     let store = EKEventStore()
     let end = now.addingTimeInterval(2 * 86400)
-    let pred = store.predicateForEvents(withStart: now, end: end, calendars: nil)
+    // יומנים שנבחרו בהגדרות הווידג׳ט (ריק = כולם)
+    let ids = Set((c.calendars ?? []).map { $0.id })
+    let cals = ids.isEmpty ? nil : store.calendars(for: .event).filter { ids.contains($0.calendarIdentifier) }
+    let pred = store.predicateForEvents(withStart: now, end: end, calendars: cals)
     let evs = store.events(matching: pred)
       .filter { $0.endDate > now }
       .sorted { $0.startDate < $1.startDate }
       .prefix(4)
       .map { (title: $0.title ?? "", start: $0.startDate!, allDay: $0.isAllDay, color: $0.calendar.cgColor) }
-    return EventsEntry(date: now, events: Array(evs), authorized: true)
+    return EventsEntry(date: now, events: Array(evs), authorized: true, theme: c.theme)
   }
 }
 
@@ -626,8 +696,9 @@ private struct MiniMonth: View {
 
 struct NextEventsWidget: Widget {
   var body: some WidgetConfiguration {
-    StaticConfiguration(kind: "CalioNextEvents", provider: EventsProvider()) { entry in
-      EventsView(entry: entry).containerBackground(for: .widget) { WidgetBg() }
+    AppIntentConfiguration(kind: "CalioNextEvents", intent: EventsConfig.self, provider: EventsProvider()) { entry in
+      EventsView(entry: entry).themed(entry.theme)
+        .containerBackground(for: .widget) { ThemedBg(theme: entry.theme) }
     }
     .configurationDisplayName("האירועים הבאים")
     .description("האירועים הקרובים מיומני האייפון.")

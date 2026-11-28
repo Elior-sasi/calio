@@ -259,7 +259,7 @@ class _MonthViewState extends State<MonthView> {
 
     return LayoutBuilder(builder: (context, c) {
       final scaler = MediaQuery.textScalerOf(context);
-      final minRow = math.min(scaler.scale(12), 12 * 1.15) * 1.3 +
+      final minRow = math.min(scaler.scale(14), 14 * 1.3) * 1.3 +
           scaler.scale(10) * 1.25 * 2 +
           18;
       final weeksShown = widget.weeks ?? 6;
