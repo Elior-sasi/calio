@@ -111,6 +111,23 @@ class _DayCell extends StatelessWidget {
     required this.onLongPress,
   });
 
+  // הקשה מיידית בוחרת את היום (בלי השהיית double-tap); הקשה שנייה על אותו יום
+  // תוך 350ms פותחת תצוגת יום.
+  static CivilDate? _lastTapDate;
+  static DateTime _lastTapAt = DateTime.fromMillisecondsSinceEpoch(0);
+
+  void _handleTap() {
+    final now = DateTime.now();
+    final isDouble = _lastTapDate == date && now.difference(_lastTapAt) < const Duration(milliseconds: 350);
+    _lastTapDate = date;
+    _lastTapAt = now;
+    if (isDouble) {
+      onDoubleTap(date);
+    } else {
+      onTap(date);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final services = CalioScope.of(context);
@@ -141,8 +158,7 @@ class _DayCell extends StatelessWidget {
       child: GestureDetector(
         key: ValueKey('day-${date.iso}'),
         behavior: HitTestBehavior.opaque,
-        onTap: () => onTap(date),
-        onDoubleTap: () => onDoubleTap(date),
+        onTap: () => _handleTap(),
         onLongPress: () => onLongPress(date),
         child: Container(
           margin: const EdgeInsets.all(1),
@@ -161,12 +177,14 @@ class _DayCell extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                // Wrap ולא Row: בטקסט מוגדל התאריך העברי יורד שורה במקום לגלוש.
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 5, vertical: 1),
+                          horizontal: 3, vertical: 1),
                       decoration: isToday
                           ? BoxDecoration(
                               color: scheme.primary,
@@ -185,14 +203,11 @@ class _DayCell extends StatelessWidget {
                       ),
                     ),
                     if (showHeb)
-                      Flexible(
-                        child: Text(
-                          gematria(heb.day),
-                          maxLines: 1,
-                          overflow: TextOverflow.clip,
-                          style: TextStyle(
-                              fontSize: 10, color: scheme.onSurfaceVariant),
-                        ),
+                      Text(
+                        gematria(heb.day),
+                        maxLines: 1,
+                        style: TextStyle(
+                            fontSize: 10, color: scheme.onSurfaceVariant),
                       ),
                   ],
                 ),

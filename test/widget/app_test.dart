@@ -1,6 +1,7 @@
 import 'package:calio/app/app.dart';
 import 'package:calio/app/services.dart';
 import 'package:calio/app/settings.dart';
+import 'package:calio/features/calendar/event_editor.dart';
 import 'package:calio/domain/hebrew_date.dart';
 import 'package:calio/domain/models.dart';
 import 'package:calio/widgets/floating_nav_bar.dart';
@@ -151,7 +152,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(s.repo.eventsInRange(today, today.addDays(1)).single.title,
         'ארוחת שישי');
-    expect(find.text('ארוחת שישי'), findsWidgets);
+    expect(find.byType(EventEditorPage), findsNothing, reason: 'העורך נסגר');
+    expect(find.text('ארוחת שישי', skipOffstage: false), findsWidgets, reason: 'קיים בעץ');
+    expect(find.text('ארוחת שישי'), findsWidgets, reason: 'גלוי');
   });
 
   testWidgets('לחיצה על יום בוחרת אותו בלי לצאת מהחודש', (tester) async {
