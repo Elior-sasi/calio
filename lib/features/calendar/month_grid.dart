@@ -8,6 +8,9 @@ import 'day_items.dart';
 /// תחילת השבוע (יום ראשון) של תאריך.
 CivilDate weekStart(CivilDate d) => d.addDays(-d.weekday);
 
+/// גובה שורת שמות הימים (שורה אחת, כולל ריפוד).
+double weekdayHeaderHeight(BuildContext context) => MediaQuery.textScalerOf(context).scale(13) * 1.4 + 12;
+
 /// גריד שבועות. ראשון מימין ושבת משמאל - נובע מ-Directionality RTL של Row.
 class WeeksGrid extends StatelessWidget {
   final CivilDate firstDay; // תמיד יום ראשון
@@ -50,6 +53,9 @@ class WeeksGrid extends StatelessWidget {
                 child: Text(
                   weekdayLettersHe[i],
                   key: ValueKey('weekday-$i'),
+                  maxLines: 1,
+                  softWrap: false,
+                  overflow: TextOverflow.clip,
                   textAlign: TextAlign.center,
                   style: TextStyle(
                       color: scheme.onSurfaceVariant,
@@ -83,7 +89,7 @@ class WeeksGrid extends StatelessWidget {
 
     return Column(
       children: [
-        header,
+        if (rowHeight == null) header else SizedBox(height: weekdayHeaderHeight(context), child: header),
         for (var w = 0; w < weeks; w++)
           if (rowHeight == null)
             Expanded(child: row(w))

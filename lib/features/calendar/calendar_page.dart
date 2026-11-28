@@ -224,7 +224,7 @@ class _MonthViewState extends State<MonthView> {
       final rowH = (gridH - 30) / weeksShown;
       final expand = rowH >= minRow;
       final gridHeight =
-          expand ? gridH : minRow * weeksShown + scaler.scale(13) * 1.3 + 14;
+          expand ? gridH : minRow * weeksShown + weekdayHeaderHeight(context);
 
       final grid = SizedBox(
         height: gridHeight,
