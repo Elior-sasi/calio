@@ -196,8 +196,8 @@ class _TimelineViewState extends State<TimelineView> {
                 start: labelW,
                 end: 44,
                 height: 1,
-                child: ColoredBox(
-                    color: scheme.outline.withValues(alpha: 0.45)),
+                child:
+                    ColoredBox(color: scheme.outline.withValues(alpha: 0.45)),
               ),
             ],
             for (var h = 0; h < 24; h++)
@@ -206,8 +206,8 @@ class _TimelineViewState extends State<TimelineView> {
                 start: labelW,
                 end: 44,
                 height: 1,
-                child: ColoredBox(
-                    color: scheme.outline.withValues(alpha: 0.16)),
+                child:
+                    ColoredBox(color: scheme.outline.withValues(alpha: 0.16)),
               ),
             // תווית השעה ממורכזת על הקו שלה
             for (var h = 1; h < 24; h++)

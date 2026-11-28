@@ -273,65 +273,65 @@ class _MonthViewState extends State<MonthView> {
           expand ? gridH : minRow * weeksShown + weekdayHeaderHeight(context);
 
       final grid = Listener(
-        onPointerDown: (e) => _pointers[e.pointer] = e.position,
-        onPointerMove: (e) {
-          if (!_pointers.containsKey(e.pointer)) return;
-          _pointers[e.pointer] = e.position;
-          if (_pointers.length != 2) return;
-          final pts = _pointers.values.toList();
-          final dist = (pts[0] - pts[1]).distance;
-          if (_pinchStart == null) {
-            _pinchStart = dist;
-            _zoomStart = services.settings.monthZoom;
-            return;
-          }
-          final z = (_zoomStart * dist / _pinchStart!).clamp(1.0, 2.2);
-          if ((z - services.settings.monthZoom).abs() > 0.03) {
-            services.settings.update((s) => s.monthZoom = z);
-          }
-        },
-        onPointerUp: _endPointer,
-        onPointerCancel: _endPointer,
-        child: SizedBox(
-        height: gridHeight,
-        child: PageView.builder(
-          key: const ValueKey('month-pager'),
-          controller: _pages,
-          onPageChanged: (p) {
-            final start = _pageStart(p);
-            final sel = cal.selected;
-            final inRange = widget.weeks == null
-                ? (sel.year == start.year && sel.month == start.month)
-                : (!sel.isBefore(start) &&
-                    sel.isBefore(start.addDays(7 * widget.weeks!)));
-            if (!inRange) cal.select(start);
+          onPointerDown: (e) => _pointers[e.pointer] = e.position,
+          onPointerMove: (e) {
+            if (!_pointers.containsKey(e.pointer)) return;
+            _pointers[e.pointer] = e.position;
+            if (_pointers.length != 2) return;
+            final pts = _pointers.values.toList();
+            final dist = (pts[0] - pts[1]).distance;
+            if (_pinchStart == null) {
+              _pinchStart = dist;
+              _zoomStart = services.settings.monthZoom;
+              return;
+            }
+            final z = (_zoomStart * dist / _pinchStart!).clamp(1.0, 2.2);
+            if ((z - services.settings.monthZoom).abs() > 0.03) {
+              services.settings.update((s) => s.monthZoom = z);
+            }
           },
-          itemBuilder: (context, p) {
-            final start = _pageStart(p);
-            final first = widget.weeks == null ? weekStart(start) : start;
-            final weeks = widget.weeks ?? 6;
-            return WeeksGrid(
-              firstDay: first,
-              weeks: weeks,
-              monthOfInterest: widget.weeks == null ? start.month : null,
-              rowHeight: expand ? null : minRow,
-              onTapDay: (d) {
-                cal.select(d);
-                if (services.settings.tapOpensDay)
-                  cal.setView(CalendarViewKind.day);
+          onPointerUp: _endPointer,
+          onPointerCancel: _endPointer,
+          child: SizedBox(
+            height: gridHeight,
+            child: PageView.builder(
+              key: const ValueKey('month-pager'),
+              controller: _pages,
+              onPageChanged: (p) {
+                final start = _pageStart(p);
+                final sel = cal.selected;
+                final inRange = widget.weeks == null
+                    ? (sel.year == start.year && sel.month == start.month)
+                    : (!sel.isBefore(start) &&
+                        sel.isBefore(start.addDays(7 * widget.weeks!)));
+                if (!inRange) cal.select(start);
               },
-              onDoubleTapDay: (d) {
-                cal.select(d);
-                cal.setView(CalendarViewKind.day);
+              itemBuilder: (context, p) {
+                final start = _pageStart(p);
+                final first = widget.weeks == null ? weekStart(start) : start;
+                final weeks = widget.weeks ?? 6;
+                return WeeksGrid(
+                  firstDay: first,
+                  weeks: weeks,
+                  monthOfInterest: widget.weeks == null ? start.month : null,
+                  rowHeight: expand ? null : minRow,
+                  onTapDay: (d) {
+                    cal.select(d);
+                    if (services.settings.tapOpensDay)
+                      cal.setView(CalendarViewKind.day);
+                  },
+                  onDoubleTapDay: (d) {
+                    cal.select(d);
+                    cal.setView(CalendarViewKind.day);
+                  },
+                  onLongPressDay: (d) {
+                    cal.select(d);
+                    openNewEvent(context, d);
+                  },
+                );
               },
-              onLongPressDay: (d) {
-                cal.select(d);
-                openNewEvent(context, d);
-              },
-            );
-          },
-        ),
-      ));
+            ),
+          ));
 
       return CustomScrollView(
         slivers: [

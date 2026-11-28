@@ -152,7 +152,8 @@ class AppSettings extends ChangeNotifier {
     highContrast = j['highContrast'] as bool? ?? highContrast;
     reduceMotion = j['reduceMotion'] as bool? ?? reduceMotion;
     rollOverTasks = j['rollOverTasks'] as bool? ?? rollOverTasks;
-    monthZoom = ((j['monthZoom'] as num?)?.toDouble() ?? monthZoom).clamp(1.0, 2.2);
+    monthZoom =
+        ((j['monthZoom'] as num?)?.toDouble() ?? monthZoom).clamp(1.0, 2.2);
     transitEnabled = j['transitEnabled'] as bool? ?? transitEnabled;
     navApp = _enumByName(NavApp.values, j['navApp'] as String?, navApp);
     leaveReminder = j['leaveReminder'] as bool? ?? leaveReminder;
