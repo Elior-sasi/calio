@@ -241,11 +241,14 @@ class _DayCell extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          for (final i in visible) _Chip(item: i, minHeight: chipH),
+                          for (final i in visible)
+                            _Chip(item: i, minHeight: chipH),
                           if (hidden > 0 && fit > 0)
                             Text('+$hidden',
                                 maxLines: 1,
-                                style: TextStyle(fontSize: 10, color: scheme.onSurfaceVariant)),
+                                style: TextStyle(
+                                    fontSize: 10,
+                                    color: scheme.onSurfaceVariant)),
                         ],
                       ),
                     );
@@ -267,7 +270,8 @@ String chipLabel(DayItem item) {
       if (title.startsWith('ראש חודש ')) return 'ר״ח ${title.substring(9)}';
       if (title.startsWith('חנוכה: נר ')) return 'חנוכה ${title.substring(10)}';
       if (title.startsWith('פרשת ')) return title.substring(5);
-      if (title.startsWith('ספירת העומר: יום ')) return 'עומר ${title.substring(17)}';
+      if (title.startsWith('ספירת העומר: יום '))
+        return 'עומר ${title.substring(17)}';
       return title;
     case ShabbatItem(:final time):
       return hhmm(time.time);
@@ -291,7 +295,8 @@ class _Chip extends StatelessWidget {
       ShabbatItem s => CategoryColors.shabbat(s.time.kind),
       TaskItem _ => scheme.surfaceContainerHighest,
     };
-    final Color fg = item is TaskItem ? scheme.onSurface : CategoryColors.chipText;
+    final Color fg =
+        item is TaskItem ? scheme.onSurface : CategoryColors.chipText;
     final scaler = MediaQuery.textScalerOf(context);
     final icon = switch (item) {
       ShabbatItem s => s.time.kind == ShabbatTimeKind.havdalah
@@ -303,7 +308,8 @@ class _Chip extends StatelessWidget {
       constraints: BoxConstraints(minHeight: minHeight),
       margin: const EdgeInsets.only(bottom: 1),
       padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 1),
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(3)),
+      decoration:
+          BoxDecoration(color: bg, borderRadius: BorderRadius.circular(3)),
       clipBehavior: Clip.hardEdge,
       child: Row(
         children: [
@@ -314,7 +320,11 @@ class _Chip extends StatelessWidget {
               maxLines: 2,
               overflow: TextOverflow.clip,
               textAlign: TextAlign.start,
-              style: TextStyle(fontSize: 10, color: fg, height: 1.15, fontWeight: FontWeight.w600),
+              style: TextStyle(
+                  fontSize: 10,
+                  color: fg,
+                  height: 1.15,
+                  fontWeight: FontWeight.w600),
             ),
           ),
         ],
