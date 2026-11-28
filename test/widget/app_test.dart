@@ -153,7 +153,8 @@ void main() {
     expect(s.repo.eventsInRange(today, today.addDays(1)).single.title,
         'ארוחת שישי');
     expect(find.byType(EventEditorPage), findsNothing, reason: 'העורך נסגר');
-    expect(find.text('ארוחת שישי', skipOffstage: false), findsWidgets, reason: 'קיים בעץ');
+    expect(find.text('ארוחת שישי', skipOffstage: false), findsWidgets,
+        reason: 'קיים בעץ');
     expect(find.text('ארוחת שישי'), findsWidgets, reason: 'גלוי');
   });
 

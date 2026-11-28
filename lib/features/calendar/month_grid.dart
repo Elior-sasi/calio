@@ -118,7 +118,8 @@ class _DayCell extends StatelessWidget {
 
   void _handleTap() {
     final now = DateTime.now();
-    final isDouble = _lastTapDate == date && now.difference(_lastTapAt) < const Duration(milliseconds: 350);
+    final isDouble = _lastTapDate == date &&
+        now.difference(_lastTapAt) < const Duration(milliseconds: 350);
     _lastTapDate = date;
     _lastTapAt = now;
     if (isDouble) {
