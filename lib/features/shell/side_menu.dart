@@ -63,18 +63,45 @@ class SideMenu extends StatelessWidget {
                   ),
                 const Divider(),
                 _SectionTitle('יומנים'),
-                for (final c in calendars)
-                  CheckboxListTile(
-                    value: c.visible,
-                    onChanged: (v) => services.repo
-                        .saveCalendar(c.copyWith(visible: v ?? true)),
-                    title: Text(c.displayName),
-                    subtitle: Text(
-                        '${c.accountId?.isNotEmpty == true ? c.accountId : _providerLabel(c.provider)} · ${colorName(c.color)}'),
-                    secondary:
-                        Icon(LucideIcons.calendar, color: Color(c.color)),
-                    controlAffinity: ListTileControlAffinity.trailing,
+                // מקובץ לפי חשבון: כותרת אחת לכל חשבון, ומתחתיה רק שמות היומנים.
+                for (final g in _groups(calendars).entries) ...[
+                  Padding(
+                    padding: const EdgeInsetsDirectional.fromSTEB(20, 8, 20, 0),
+                    child: Text(
+                      g.key,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                          color: scheme.onSurfaceVariant),
+                    ),
                   ),
+                  for (final c in g.value)
+                    MergeSemantics(
+                      child: SwitchListTile(
+                        dense: true,
+                        visualDensity: VisualDensity.compact,
+                        contentPadding:
+                            const EdgeInsetsDirectional.only(start: 20, end: 12),
+                        value: c.visible,
+                        onChanged: (v) =>
+                            services.repo.saveCalendar(c.copyWith(visible: v)),
+                        secondary: Semantics(
+                          label: 'צבע ${colorName(c.color)}',
+                          child: Container(
+                            width: 14,
+                            height: 14,
+                            decoration: BoxDecoration(
+                                color: Color(c.color), shape: BoxShape.circle),
+                          ),
+                        ),
+                        title: Text(
+                          c.displayName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ),
+                ],
                 ListTile(
                   leading: Icon(LucideIcons.slidersHorizontal,
                       color: scheme.onSurfaceVariant),
@@ -91,6 +118,19 @@ class SideMenu extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  static Map<String, List<CalendarInfo>> _groups(List<CalendarInfo> all) {
+    final out = <String, List<CalendarInfo>>{};
+    for (final c in all) {
+      final key = c.provider == 'local' || c.provider == 'hebcal'
+          ? 'ב-Calio'
+          : (c.accountId?.isNotEmpty == true
+              ? c.accountId!
+              : _providerLabel(c.provider));
+      (out[key] ??= []).add(c);
+    }
+    return out;
   }
 
   static String _providerLabel(String p) => switch (p) {

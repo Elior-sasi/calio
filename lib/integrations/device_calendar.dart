@@ -94,7 +94,7 @@ class DeviceCalendarService extends ChangeNotifier {
           provider: provider,
           accountId: m['source'] as String?,
           displayName: prev?.displayName ?? (m['title'] as String? ?? ''),
-          color: prev?.color ?? (m['color'] as int? ?? 0xFF419CF5),
+          color: snapToPalette(prev?.color ?? (m['color'] as int? ?? 0xFF419CF5)),
           visible: prev?.visible ?? true,
           writable: m['writable'] as bool? ?? false,
           sortOrder: prev?.sortOrder ?? order++,

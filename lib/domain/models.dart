@@ -29,6 +29,26 @@ const eventPalette = <NamedColor>[
   NamedColor('אפור', 0xFF8A93A6),
 ];
 
+/// צבע חיצוני (Google, יומן המכשיר) מומר לצבע הקרוב ביותר בפלטה של Calio,
+/// כדי שכל היומנים ייראו אחידים ויקבלו שם צבע לקורא המסך.
+int snapToPalette(int argb) {
+  int ch(int v, int s) => (v >> s) & 0xFF;
+  var best = eventPalette.first.value;
+  var bestD = 1 << 62;
+  for (final c in eventPalette) {
+    final dr = ch(argb, 16) - ch(c.value, 16);
+    final dg = ch(argb, 8) - ch(c.value, 8);
+    final db = ch(argb, 0) - ch(c.value, 0);
+    // משקלים לפי רגישות העין
+    final d = 3 * dr * dr + 4 * dg * dg + 2 * db * db;
+    if (d < bestD) {
+      bestD = d;
+      best = c.value;
+    }
+  }
+  return best;
+}
+
 String colorName(int value) => eventPalette
     .firstWhere((c) => c.value == value,
         orElse: () => const NamedColor('מותאם', 0))

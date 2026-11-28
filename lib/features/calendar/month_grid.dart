@@ -178,10 +178,11 @@ class _DayCell extends StatelessWidget {
           margin: const EdgeInsets.all(1),
           padding: const EdgeInsets.fromLTRB(2, 3, 2, 2),
           decoration: BoxDecoration(
-            color: selected ? scheme.primary.withValues(alpha: 0.14) : null,
+            // נבחר = רקע צבוע + מסגרת; היום = מסגרת בלבד (ומספר בצבע הדגשה).
+            color: selected ? scheme.primary.withValues(alpha: 0.18) : null,
             // רוחב מסגרת קבוע - הבחירה לא משנה את גודל התוכן.
             border: Border.all(
-              color: selected
+              color: selected || isToday
                   ? scheme.primary
                   : scheme.outline.withValues(alpha: 0.15),
               width: 2,
@@ -193,41 +194,42 @@ class _DayCell extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // כותרת התא קטנה ומוגבלת בהגדלה (עד פי 1.35) - יותר מקום לאירועים.
-                // התאריך המלא מוקרא בקורא המסך ומוצג בסדר היום.
+                // מספר ותאריך עברי בשורה אחת, קטנים ומוגבלים בהגדלה (עד פי 1.35)
+                // - יותר מקום לאירועים. התאריך המלא מוקרא בקורא המסך.
                 MediaQuery.withClampedTextScaling(
-                    maxScaleFactor: 1.35,
-                    child: Wrap(
-                      alignment: WrapAlignment.spaceBetween,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 3, vertical: 0),
-                          decoration: isToday
-                              ? BoxDecoration(
-                                  color: scheme.primary,
-                                  borderRadius: BorderRadius.circular(10))
-                              : null,
-                          child: Text(
-                            '${date.day}',
-                            maxLines: 1,
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              color: isToday ? scheme.onPrimary : fg,
-                            ),
-                          ),
+                  maxScaleFactor: 1.35,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
+                    children: [
+                      Text(
+                        '${date.day}',
+                        maxLines: 1,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                          color: isToday ? scheme.primary : fg,
                         ),
-                        if (showHeb)
-                          Text(
+                      ),
+                      if (showHeb) ...[
+                        const SizedBox(width: 3),
+                        Flexible(
+                          child: Text(
                             gematria(heb.day),
                             maxLines: 1,
+                            softWrap: false,
+                            overflow: TextOverflow.clip,
                             style: TextStyle(
-                                fontSize: 9, color: scheme.onSurfaceVariant),
+                                fontSize: 9,
+                                color: isToday
+                                    ? scheme.primary
+                                    : scheme.onSurfaceVariant),
                           ),
+                        ),
                       ],
-                    )),
+                    ],
+                  ),
+                ),
                 const SizedBox(height: 2),
                 Expanded(
                   child: LayoutBuilder(builder: (context, c) {

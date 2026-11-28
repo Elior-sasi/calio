@@ -234,7 +234,8 @@ class GoogleCalendarService extends ChangeNotifier {
           accountId: account,
           displayName: prev?.displayName ??
               (m['summaryOverride'] ?? m['summary'] ?? '') as String,
-          color: prev?.color ?? _hexColor(m['backgroundColor'] as String?),
+          color: snapToPalette(
+              prev?.color ?? _hexColor(m['backgroundColor'] as String?)),
           visible: prev?.visible ?? (m['selected'] as bool? ?? true),
           writable: role == 'owner' || role == 'writer',
           sortOrder: prev?.sortOrder ?? order++,
