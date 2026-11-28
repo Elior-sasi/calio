@@ -124,6 +124,8 @@ struct HebrewDateView: View {
   @Environment(\.widgetFamily) var family
   let entry: DateEntry
   let tz = TimeZone(identifier: "Asia/Jerusalem")!
+  /// צבע ההדגשה; על רקע צבעוני - טקסט כהה
+  var accent: Color { entry.theme == .accent ? chipText : periwinkle }
 
   var body: some View {
     switch family {
@@ -138,12 +140,12 @@ struct HebrewDateView: View {
       // רחב: תאריך | שבת (פרשה, הדלקה והבדלה)
       HStack(alignment: .top, spacing: 14) {
         VStack(alignment: .leading, spacing: 2) {
-          Text(weekdayName(entry.date)).font(.subheadline).bold().foregroundStyle(periwinkle)
+          Text(weekdayName(entry.date)).font(.subheadline).bold().foregroundStyle(accent)
           Text(dayNumber(entry.date))
             .font(.system(size: 44, weight: .semibold, design: .rounded)).minimumScaleFactor(0.6)
           Text(gregorianMonth(entry.date)).font(.caption).foregroundStyle(.secondary)
           Spacer(minLength: 0)
-          Text(hebrewDate(entry.date)).font(.subheadline).bold().foregroundStyle(periwinkle)
+          Text(hebrewDate(entry.date)).font(.subheadline).bold().foregroundStyle(accent)
             .lineLimit(1).minimumScaleFactor(0.7)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -165,7 +167,7 @@ struct HebrewDateView: View {
       // קטן: כהה עם הדגשה (4) + שבת (3)
       VStack(alignment: .leading, spacing: 2) {
         Text("\(weekdayName(entry.date)) · \(hebrewDayMonth(entry.date))")
-          .font(.caption).bold().foregroundStyle(periwinkle).lineLimit(1).minimumScaleFactor(0.7)
+          .font(.caption).bold().foregroundStyle(accent).lineLimit(1).minimumScaleFactor(0.7)
         HStack(alignment: .firstTextBaseline, spacing: 6) {
           Text(dayNumber(entry.date))
             .font(.system(size: 38, weight: .semibold, design: .rounded)).minimumScaleFactor(0.6)
@@ -628,7 +630,7 @@ struct EventsView: View {
     } else if family == .systemMedium {
       // סגנון "חודש מיני": לוח החודש לצד האירועים
       HStack(alignment: .top, spacing: 12) {
-        MiniMonth(today: entry.date)
+        MiniMonth(today: entry.date, accent: entry.theme == .accent ? chipText : periwinkle)
         eventChips(max: 4)
       }
       .environment(\.layoutDirection, .rightToLeft)
@@ -664,6 +666,7 @@ private struct WidgetBg: View {
 /// לוח חודש קטן: ראשון מימין, היום מסומן.
 private struct MiniMonth: View {
   let today: Date
+  var accent: Color = periwinkle
   var body: some View {
     let cal = Calendar(identifier: .gregorian)
     let comps = cal.dateComponents([.year, .month], from: today)
@@ -677,14 +680,14 @@ private struct MiniMonth: View {
     }()
     VStack(alignment: .leading, spacing: 3) {
       Text("\(f.string(from: today)) · \(hebrewDayMonth(today))")
-        .font(.caption2).bold().foregroundStyle(periwinkle).lineLimit(1).minimumScaleFactor(0.7)
+        .font(.caption2).bold().foregroundStyle(accent).lineLimit(1).minimumScaleFactor(0.7)
       LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 1), count: 7), spacing: 1) {
         ForEach(Array(cells.enumerated()), id: \.offset) { _, n in
           Text(n == 0 ? "" : "\(n)")
             .font(.system(size: 9, weight: n == todayNum ? .bold : .regular))
             .frame(maxWidth: .infinity, minHeight: 11)
             .foregroundStyle(n == todayNum ? chipText : .primary)
-            .background(Circle().fill(n == todayNum ? periwinkle : .clear))
+            .background(Circle().fill(n == todayNum ? (accent == chipText ? Color.white : periwinkle) : .clear))
         }
       }
     }
