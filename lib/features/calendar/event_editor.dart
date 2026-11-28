@@ -413,6 +413,10 @@ class _EventEditorPageState extends State<EventEditorPage> {
         await ShareService.shareText(e);
       case 'ics':
         await ShareService.shareIcs([e], name: 'event');
+      case 'dup':
+        _duplicate();
+      case 'delete':
+        await _delete();
       case 'task':
         final navigator = Navigator.of(context);
         final messenger = ScaffoldMessenger.of(context);
@@ -526,6 +530,8 @@ class _EventEditorPageState extends State<EventEditorPage> {
               icon: const Icon(LucideIcons.ellipsisVertical),
               onSelected: _more,
               itemBuilder: (_) => [
+                const PopupMenuItem(value: 'dup', child: Text('שכפול')),
+                if (!readOnly) const PopupMenuItem(value: 'delete', child: Text('מחיקה')),
                 const PopupMenuItem(
                     value: 'text', child: Text('שיתוף (וואטסאפ ועוד)')),
                 const PopupMenuItem(
@@ -536,16 +542,6 @@ class _EventEditorPageState extends State<EventEditorPage> {
                       value: 'task', child: Text('המרה למשימה')),
               ],
             ),
-          if (!_isNew)
-            IconButton(
-                tooltip: 'שכפול',
-                icon: const Icon(LucideIcons.copy),
-                onPressed: _duplicate),
-          if (!_isNew && !readOnly)
-            IconButton(
-                tooltip: 'מחיקה',
-                icon: const Icon(LucideIcons.trash2),
-                onPressed: _delete),
           if (!readOnly)
             Padding(
               padding: const EdgeInsetsDirectional.only(end: 8),

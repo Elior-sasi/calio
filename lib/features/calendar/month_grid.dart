@@ -193,14 +193,17 @@ class _DayCell extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Wrap ולא Row: בטקסט מוגדל התאריך העברי יורד שורה במקום לגלוש.
-                Wrap(
+                // כותרת התא קטנה ומוגבלת בהגדלה (עד פי 1.35) - יותר מקום לאירועים.
+                // התאריך המלא מוקרא בקורא המסך ומוצג בסדר היום.
+                MediaQuery.withClampedTextScaling(
+                  maxScaleFactor: 1.35,
+                  child: Wrap(
                   alignment: WrapAlignment.spaceBetween,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 3, vertical: 1),
+                          horizontal: 3, vertical: 0),
                       decoration: isToday
                           ? BoxDecoration(
                               color: scheme.primary,
@@ -210,7 +213,7 @@ class _DayCell extends StatelessWidget {
                         '${date.day}',
                         maxLines: 1,
                         style: TextStyle(
-                          fontSize: 13,
+                          fontSize: 12,
                           fontWeight: FontWeight.w700,
                           color: isToday ? scheme.onPrimary : fg,
                         ),
@@ -221,10 +224,10 @@ class _DayCell extends StatelessWidget {
                         gematria(heb.day),
                         maxLines: 1,
                         style: TextStyle(
-                            fontSize: 10, color: scheme.onSurfaceVariant),
+                            fontSize: 9, color: scheme.onSurfaceVariant),
                       ),
                   ],
-                ),
+                )),
                 const SizedBox(height: 2),
                 Expanded(
                   child: LayoutBuilder(builder: (context, c) {
@@ -259,30 +262,11 @@ class _DayCell extends StatelessWidget {
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
                                 for (final i in visible)
-                                  _Chip(item: i, minHeight: chipH)
+                                  _Chip(item: i, minHeight: chipH, suffix: !counterInline && hidden > 0 && i == visible.last ? ' +$hidden' : null)
                               ],
                             ),
                           ),
                         ),
-                        if (hidden > 0 && !counterInline)
-                          PositionedDirectional(
-                            bottom: 0,
-                            end: 0,
-                            child: Container(
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 3),
-                              decoration: BoxDecoration(
-                                color: scheme.surface,
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: Text('+$hidden',
-                                  maxLines: 1,
-                                  style: TextStyle(
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w700,
-                                      color: scheme.onSurface)),
-                            ),
-                          ),
                       ],
                     );
                   }),
@@ -316,7 +300,8 @@ String chipLabel(DayItem item) {
 class _Chip extends StatelessWidget {
   final DayItem item;
   final double minHeight;
-  const _Chip({required this.item, required this.minHeight});
+  final String? suffix;
+  const _Chip({required this.item, required this.minHeight, this.suffix});
 
   @override
   Widget build(BuildContext context) {
@@ -355,8 +340,9 @@ class _Chip extends StatelessWidget {
                   Expanded(
                     child: Text(
                       chipLabel(item),
-                      softWrap: item is! ShabbatItem,
-                      maxLines: item is ShabbatItem ? 1 : 2,
+                      // שורה אחת לכל צ׳יפ - גובה צפוי, בלי צ׳יפ חתוך בתחתית התא
+                      softWrap: false,
+                      maxLines: 1,
                       overflow: TextOverflow.clip,
                       textAlign: TextAlign.start,
                       style: const TextStyle(
@@ -366,6 +352,10 @@ class _Chip extends StatelessWidget {
                           .copyWith(color: fg),
                     ),
                   ),
+                  if (suffix != null)
+                    Text(suffix!,
+                        maxLines: 1,
+                        style: TextStyle(fontSize: 10, height: 1.15, fontWeight: FontWeight.w800, color: fg)),
                 ],
               )),
     );

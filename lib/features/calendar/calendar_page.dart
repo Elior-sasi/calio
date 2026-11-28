@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -224,7 +226,7 @@ class _MonthViewState extends State<MonthView> {
 
     return LayoutBuilder(builder: (context, c) {
       final scaler = MediaQuery.textScalerOf(context);
-      final minRow = scaler.scale(13) * 1.3 + scaler.scale(10) * 1.25 * 2 + 18;
+      final minRow = math.min(scaler.scale(12), 12 * 1.35) * 1.3 + scaler.scale(10) * 1.25 * 2 + 18;
       final weeksShown = widget.weeks ?? 6;
       final gridH = (c.maxHeight * (widget.weeks == null ? 0.58 : 0.34))
           .clamp(minRow * weeksShown * 0.6, 900.0);
