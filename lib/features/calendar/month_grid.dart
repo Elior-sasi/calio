@@ -196,38 +196,38 @@ class _DayCell extends StatelessWidget {
                 // כותרת התא קטנה ומוגבלת בהגדלה (עד פי 1.35) - יותר מקום לאירועים.
                 // התאריך המלא מוקרא בקורא המסך ומוצג בסדר היום.
                 MediaQuery.withClampedTextScaling(
-                  maxScaleFactor: 1.35,
-                  child: Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 3, vertical: 0),
-                      decoration: isToday
-                          ? BoxDecoration(
-                              color: scheme.primary,
-                              borderRadius: BorderRadius.circular(10))
-                          : null,
-                      child: Text(
-                        '${date.day}',
-                        maxLines: 1,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: isToday ? scheme.onPrimary : fg,
+                    maxScaleFactor: 1.35,
+                    child: Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 3, vertical: 0),
+                          decoration: isToday
+                              ? BoxDecoration(
+                                  color: scheme.primary,
+                                  borderRadius: BorderRadius.circular(10))
+                              : null,
+                          child: Text(
+                            '${date.day}',
+                            maxLines: 1,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: isToday ? scheme.onPrimary : fg,
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
-                    if (showHeb)
-                      Text(
-                        gematria(heb.day),
-                        maxLines: 1,
-                        style: TextStyle(
-                            fontSize: 9, color: scheme.onSurfaceVariant),
-                      ),
-                  ],
-                )),
+                        if (showHeb)
+                          Text(
+                            gematria(heb.day),
+                            maxLines: 1,
+                            style: TextStyle(
+                                fontSize: 9, color: scheme.onSurfaceVariant),
+                          ),
+                      ],
+                    )),
                 const SizedBox(height: 2),
                 Expanded(
                   child: LayoutBuilder(builder: (context, c) {
@@ -262,7 +262,14 @@ class _DayCell extends StatelessWidget {
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
                                 for (final i in visible)
-                                  _Chip(item: i, minHeight: chipH, suffix: !counterInline && hidden > 0 && i == visible.last ? ' +$hidden' : null)
+                                  _Chip(
+                                      item: i,
+                                      minHeight: chipH,
+                                      suffix: !counterInline &&
+                                              hidden > 0 &&
+                                              i == visible.last
+                                          ? ' +$hidden'
+                                          : null)
                               ],
                             ),
                           ),
@@ -355,7 +362,11 @@ class _Chip extends StatelessWidget {
                   if (suffix != null)
                     Text(suffix!,
                         maxLines: 1,
-                        style: TextStyle(fontSize: 10, height: 1.15, fontWeight: FontWeight.w800, color: fg)),
+                        style: TextStyle(
+                            fontSize: 10,
+                            height: 1.15,
+                            fontWeight: FontWeight.w800,
+                            color: fg)),
                 ],
               )),
     );

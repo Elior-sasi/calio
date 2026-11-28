@@ -531,7 +531,8 @@ class _EventEditorPageState extends State<EventEditorPage> {
               onSelected: _more,
               itemBuilder: (_) => [
                 const PopupMenuItem(value: 'dup', child: Text('שכפול')),
-                if (!readOnly) const PopupMenuItem(value: 'delete', child: Text('מחיקה')),
+                if (!readOnly)
+                  const PopupMenuItem(value: 'delete', child: Text('מחיקה')),
                 const PopupMenuItem(
                     value: 'text', child: Text('שיתוף (וואטסאפ ועוד)')),
                 const PopupMenuItem(
