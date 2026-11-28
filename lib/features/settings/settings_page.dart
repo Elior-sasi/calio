@@ -226,6 +226,33 @@ class _SettingsPageState extends State<SettingsPage> {
               'מנהג הדלקה אינו נקבע אוטומטית לפי המיקום. הזמנים מחושבים מקומית ואינם פסיקה הלכתית.'),
         ),
       ],
+      const _Section('התראות', LucideIcons.bell),
+      SwitchListTile(
+        title: const Text('תזכורת למשימות'),
+        subtitle: const Text('ב-9:00 ביום היעד'),
+        value: s.taskReminders,
+        onChanged: (v) => s.update((x) => x.taskReminders = v),
+      ),
+      _EnumChoice<int>(
+        title: 'תזכורת לפני הדלקת נרות',
+        values: const [0, 15, 30, 60, 120],
+        current: s.candleReminder,
+        label: (v) => v == 0 ? 'כבוי' : (v < 60 ? '$v דקות' : (v == 60 ? 'שעה' : 'שעתיים')),
+        onChanged: (v) => s.update((x) => x.candleReminder = v),
+      ),
+      _EnumChoice<int>(
+        title: 'תקציר יומי בבוקר',
+        values: const [-1, 6, 7, 8, 9],
+        current: s.dailySummaryHour ?? -1,
+        label: (v) => v < 0 ? 'כבוי' : '$v:00',
+        onChanged: (v) => s.update((x) => x.dailySummaryHour = v < 0 ? null : v),
+      ),
+      SwitchListTile(
+        title: const Text('השתקה בשבת ובחג'),
+        subtitle: const Text('התראות של Calio לא יופיעו מהדלקת הנרות ועד ההבדלה'),
+        value: s.muteOnShabbat,
+        onChanged: (v) => s.update((x) => x.muteOnShabbat = v),
+      ),
       const _Section('נגישות', LucideIcons.accessibility),
       ListTile(
         title: const Text('גודל טקסט'),

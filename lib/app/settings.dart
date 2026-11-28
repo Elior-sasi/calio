@@ -72,6 +72,10 @@ class AppSettings extends ChangeNotifier {
   bool showShabbatTimes = true;
   bool showZmanim = false;
   bool tapOpensDay = false;
+  int candleReminder = 0; // דקות לפני הדלקת נרות, 0 = כבוי
+  int? dailySummaryHour; // null = כבוי
+  bool taskReminders = true;
+  bool muteOnShabbat = true;
   Set<HolidayCategory> holidayCategories = HolidayCategory.values.toSet();
   int candleMinutes = 30;
   HavdalahMethod havdalahMethod = HavdalahMethod.degrees85;
@@ -94,6 +98,10 @@ class AppSettings extends ChangeNotifier {
     showShabbatTimes = j['showShabbatTimes'] as bool? ?? showShabbatTimes;
     showZmanim = j['showZmanim'] as bool? ?? showZmanim;
     tapOpensDay = j['tapOpensDay'] as bool? ?? tapOpensDay;
+    candleReminder = j['candleReminder'] as int? ?? candleReminder;
+    dailySummaryHour = j.containsKey('dailySummaryHour') ? j['dailySummaryHour'] as int? : dailySummaryHour;
+    taskReminders = j['taskReminders'] as bool? ?? taskReminders;
+    muteOnShabbat = j['muteOnShabbat'] as bool? ?? muteOnShabbat;
     final cats = j['holidayCategories'];
     if (cats is List) {
       holidayCategories = cats
@@ -129,6 +137,10 @@ class AppSettings extends ChangeNotifier {
         'showShabbatTimes': showShabbatTimes,
         'showZmanim': showZmanim,
         'tapOpensDay': tapOpensDay,
+        'candleReminder': candleReminder,
+        'dailySummaryHour': ?dailySummaryHour,
+        'taskReminders': taskReminders,
+        'muteOnShabbat': muteOnShabbat,
         'holidayCategories': holidayCategories.map((c) => c.name).toList(),
         'knownCategories': HolidayCategory.values.map((c) => c.name).toList(),
         'candleMinutes': candleMinutes,

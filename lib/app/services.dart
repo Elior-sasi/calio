@@ -36,11 +36,19 @@ class AppServices {
     final google = GoogleCalendarService(repo, today: () => cal.today);
     if (google.connected)
       Future<void>.delayed(const Duration(seconds: 1), google.sync);
+    final jewish = JewishDayService();
+    final reminderJewish = JewishDayService(); // מטמון נפרד מהתצוגה
+    JewishDayInfo jewishDayInfo(CivilDate d) => reminderJewish.dayInfo(d,
+        location: settings.location,
+        candleMinutes: settings.candleMinutes,
+        havdalah: settings.havdalahMethod,
+        categories: const {},
+        withTimes: true);
     final rem = reminders
-        ? (ReminderScheduler(repo, today: () => cal.today)..schedule())
+        ? (ReminderScheduler(repo, today: () => cal.today, settings: settings, dayInfo: jewishDayInfo)..schedule())
         : null;
     return AppServices._(
-        db, repo, settings, JewishDayService(), cal, device, google, rem);
+        db, repo, settings, jewish, cal, device, google, rem);
   }
 
   factory AppServices.inMemory({CivilDate? today}) =>

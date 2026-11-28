@@ -1,4 +1,7 @@
+import 'package:calio/app/settings.dart';
 import 'package:calio/data/database.dart';
+import 'package:calio/domain/jewish_day_service.dart';
+import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:calio/data/repositories.dart';
 import 'package:calio/domain/hebrew_date.dart';
 import 'package:calio/domain/models.dart';
@@ -112,5 +115,36 @@ void main() {
     expect(up.map((r) => r.at).toList(),
         [DateTime(2026, 12, 1, 13, 50), DateTime(2026, 12, 2, 9)]);
     expect(ReminderScheduler.upcoming([a, b], now, max: 1).length, 1);
+  });
+
+  test('תכנון התראות: משימה, הדלקת נרות, תקציר, השתקה בשבת', () {
+    tzdata.initializeTimeZones();
+    final repo = CalioRepository(CalioDatabase.inMemory());
+    final settings = AppSettings(repo)
+      ..candleReminder = 60
+      ..dailySummaryHour = 7
+      ..muteOnShabbat = true;
+    final jewish = JewishDayService();
+    final sched = ReminderScheduler(repo,
+        today: () => const CivilDate(2026, 12, 3),
+        settings: settings,
+        dayInfo: (d) => jewish.dayInfo(d,
+            location: settings.location,
+            candleMinutes: settings.candleMinutes,
+            havdalah: settings.havdalahMethod,
+            categories: const {},
+            withTimes: true));
+    repo.saveTask(CalTask.create('משימה', due: const CivilDate(2026, 12, 4)));
+    // אירוע בשבת בצהריים עם תזכורת - צריך להיות מושתק
+    repo.saveEvent(CalEvent.timed(
+            calendarId: 'local-personal', title: 'בשבת', start: DateTime(2026, 12, 5, 12), end: DateTime(2026, 12, 5, 13))
+        .copyWith(reminders: [0]));
+    final plan = sched.plan(DateTime(2026, 12, 3, 8));
+    expect(plan.any((n) => n.title == 'משימה: משימה'), isTrue);
+    expect(plan.any((n) => n.title.startsWith('הדלקת נרות בעוד 60')), isTrue);
+    expect(plan.where((n) => n.title == 'היום ב-Calio').length, greaterThan(5));
+    expect(plan.any((n) => n.title == 'בשבת'), isFalse);
+    // תקציר של שבת מושתק
+    expect(plan.any((n) => n.title == 'היום ב-Calio' && n.at == DateTime(2026, 12, 5, 7)), isFalse);
   });
 }

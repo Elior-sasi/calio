@@ -5,6 +5,8 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 import '../app/format.dart';
+import '../app/settings.dart';
+import '../domain/jewish_day_service.dart';
 import '../data/repositories.dart';
 import '../domain/hebrew_date.dart';
 import '../domain/models.dart';
@@ -12,18 +14,101 @@ import '../domain/models.dart';
 /// תזכורות מקומיות לאירועים של Calio (סעיף 9). יומני האייפון ו-Google
 /// מתריעים בעצמם, לכן כאן רק אירועים מקומיים - בלי כפילות.
 /// iOS מגביל ל-64 התראות ממתינות, לכן נקבעות רק 60 הקרובות, ומחושבות מחדש בכל שינוי.
+/// התראה מתוכננת (לא תלוי פלטפורמה - נבדק בבדיקות).
+class PlannedNotification {
+  final DateTime at;
+  final String title;
+  final String body;
+  const PlannedNotification(this.at, this.title, this.body);
+}
+
 class ReminderScheduler {
   final CalioRepository repo;
   final CivilDate Function() today;
+  final AppSettings? settings;
+  final JewishDayInfo Function(CivilDate)? dayInfo;
   final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
   bool _ready = false;
   bool _asked = false;
   Timer? _debounce;
 
-  ReminderScheduler(this.repo, {required this.today}) {
+  ReminderScheduler(this.repo, {required this.today, this.settings, this.dayInfo}) {
     repo.addListener(schedule);
+    settings?.addListener(schedule);
   }
+
+  /// כל ההתראות לחודש הקרוב: אירועים, משימות, הדלקת נרות, תקציר יומי - ובלי שבת וחג.
+  List<PlannedNotification> plan(DateTime now) {
+    final t = today();
+    final s = settings;
+    final out = <PlannedNotification>[];
+    final events = repo
+        .eventsInRange(t, t.addDays(31))
+        .where((e) => repo.calendar(e.calendarId)?.provider == 'local')
+        .toList();
+    for (final r in upcoming(events, now, max: 200)) {
+      final e = r.event;
+      out.add(PlannedNotification(r.at, e.sticker == null ? e.title : '${e.sticker} ${e.title}', _when(e, r.at)));
+    }
+    if (s == null || s.taskReminders) {
+      for (final task in repo.tasks(includeCompleted: false)) {
+        final due = task.dueDate;
+        if (due == null) continue;
+        final at = due.toLocalDateTime().add(const Duration(hours: 9));
+        if (at.isAfter(now)) out.add(PlannedNotification(at, 'משימה: ${task.title}', 'להיום'));
+      }
+    }
+    final holy = <(DateTime, DateTime)>[];
+    if (s != null && dayInfo != null) {
+      DateTime? enter;
+      for (var i = 0; i < 31; i++) {
+        final d = t.addDays(i);
+        for (final st in dayInfo!(d).times) {
+          if (st.kind == ShabbatTimeKind.candleLighting) {
+            enter = st.time;
+            if (s.candleReminder > 0) {
+              final at = st.time.subtract(Duration(minutes: s.candleReminder));
+              if (at.isAfter(now)) {
+                out.add(PlannedNotification(at, 'הדלקת נרות בעוד ${s.candleReminder} דקות', 'הדלקה ב-${hhmm(st.time)} · ${s.location.name}'));
+              }
+            }
+          } else if (st.kind == ShabbatTimeKind.havdalah && enter != null) {
+            holy.add((enter, st.time));
+            enter = null;
+          }
+        }
+      }
+      if (s.dailySummaryHour != null) {
+        for (var i = 0; i < 14; i++) {
+          final d = t.addDays(i);
+          final at = d.toLocalDateTime().add(Duration(hours: s.dailySummaryHour!));
+          if (!at.isAfter(now)) continue;
+          final dayEvents = repo.eventsInRange(d, d.addDays(1));
+          final tasks = repo.tasksDueOn(d).where((x) => !x.done).length;
+          final body = dayEvents.isEmpty && tasks == 0
+              ? 'אין אירועים היום'
+              : [
+                  for (final e in dayEvents.take(4)) e.allDay ? e.title : '${hhmm(e.startUtc!.toLocal())} ${e.title}',
+                  if (dayEvents.length > 4) 'ועוד ${dayEvents.length - 4}',
+                  if (tasks > 0) '$tasks משימות',
+                ].join(' · ');
+          out.add(PlannedNotification(at, 'היום ב-Calio', body));
+        }
+      }
+    }
+    // השתקה בשבת ובחג (סעיף 14): לא מתזמנים התראות בין הדלקת הנרות להבדלה.
+    final muted = s?.muteOnShabbat ?? false;
+    final filtered = muted
+        ? out.where((n) => !holy.any((w) => !n.at.isBefore(w.$1) && n.at.isBefore(w.$2))).toList()
+        : out;
+    filtered.sort((a, b) => a.at.compareTo(b.at));
+    return filtered.take(60).toList();
+  }
+
+  static String _when(CalEvent e, DateTime at) => e.allDay
+      ? (e.startDate == CivilDate.fromDateTime(at) ? 'היום' : dayLongHe(e.startDate!))
+      : '${CivilDate.fromDateTime(e.startUtc!.toLocal()) == CivilDate.fromDateTime(at) ? 'היום' : dayLongHe(CivilDate.fromDateTime(e.startUtc!.toLocal()))} בשעה ${hhmm(e.startUtc!.toLocal())}';
 
   static bool get supported =>
       !kIsWeb &&
@@ -86,38 +171,25 @@ class ReminderScheduler {
   }
 
   Future<void> _reschedule() async {
-    final t = today();
-    final events = repo
-        .eventsInRange(t, t.addDays(31))
-        .where((e) => repo.calendar(e.calendarId)?.provider == 'local')
-        .toList();
-    final list = upcoming(events, DateTime.now());
+    final list = plan(DateTime.now());
     await _init();
     await _plugin.cancelAll();
     if (list.isEmpty) return;
     await _askPermission();
     const details = NotificationDetails(
       android: AndroidNotificationDetails('calio_reminders', 'תזכורות',
-          channelDescription: 'תזכורות לאירועים ב-Calio',
-          importance: Importance.high,
-          priority: Priority.high),
+          channelDescription: 'תזכורות לאירועים ב-Calio', importance: Importance.high, priority: Priority.high),
       iOS: DarwinNotificationDetails(),
     );
     var id = 1;
-    for (final r in list) {
-      final e = r.event;
-      final when = e.allDay
-          ? (e.startDate == CivilDate.fromDateTime(r.at)
-              ? 'היום'
-              : dayLongHe(e.startDate!))
-          : '${CivilDate.fromDateTime(e.startUtc!.toLocal()) == CivilDate.fromDateTime(r.at) ? 'היום' : dayLongHe(CivilDate.fromDateTime(e.startUtc!.toLocal()))} בשעה ${hhmm(e.startUtc!.toLocal())}';
+    for (final n in list) {
       await _plugin.zonedSchedule(
         id: id++,
-        scheduledDate: tz.TZDateTime.from(r.at, tz.local),
+        scheduledDate: tz.TZDateTime.from(n.at, tz.local),
         notificationDetails: details,
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-        title: e.sticker == null ? e.title : '${e.sticker} ${e.title}',
-        body: when,
+        title: n.title,
+        body: n.body,
       );
     }
   }
