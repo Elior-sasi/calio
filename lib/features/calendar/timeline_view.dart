@@ -122,8 +122,47 @@ class _TimelineViewState extends State<TimelineView> {
               child: InkWell(
                 onTap: () => cal.select(d),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 6),
-                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  padding: const EdgeInsets.symmetric(vertical: 3),
+                  // יום בודד: שורה אחת קומפקטית (כמו גוגל וסמסונג)
+                  child: widget.days == 1
+                      ? Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 8, vertical: 1),
+                              decoration: d == cal.today
+                                  ? BoxDecoration(
+                                      color: scheme.primary,
+                                      borderRadius: BorderRadius.circular(12))
+                                  : null,
+                              child: Text('${d.day}',
+                                  style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w800,
+                                      color: d == cal.today
+                                          ? scheme.onPrimary
+                                          : scheme.onSurface)),
+                            ),
+                            const SizedBox(width: 8),
+                            Flexible(
+                              child: Text(
+                                [
+                                  weekdayNamesHe[d.weekday],
+                                  if (services.settings.showHebrewDate)
+                                    hebrewDayMonthHe(d),
+                                ].join(' · '),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                    fontSize: 13,
+                                    color: scheme.onSurfaceVariant,
+                                    fontWeight: FontWeight.w600),
+                              ),
+                            ),
+                          ],
+                        )
+                      : Column(mainAxisSize: MainAxisSize.min, children: [
                     Text(weekdayLettersHe[d.weekday],
                         style: TextStyle(
                             fontSize: 12,
@@ -139,7 +178,7 @@ class _TimelineViewState extends State<TimelineView> {
                           : null,
                       child: Text('${d.day}',
                           style: TextStyle(
-                            fontSize: 18,
+                            fontSize: 16,
                             fontWeight: FontWeight.w800,
                             color: d == cal.today
                                 ? scheme.onPrimary
@@ -261,7 +300,9 @@ class _TimelineViewState extends State<TimelineView> {
       },
       child: Column(
         children: [
-          header,
+          // כותרת הימים מוגבלת בהגדלה (פי 1.3) - יותר מקום לשעות
+          MediaQuery.withClampedTextScaling(
+              maxScaleFactor: 1.3, child: header),
           allDayStrip,
           Divider(height: 1, color: scheme.outline.withValues(alpha: 0.3)),
           Expanded(

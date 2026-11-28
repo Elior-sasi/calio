@@ -40,3 +40,9 @@ String hebrewMonthRange(int year, int month) {
     return '${first.monthName}-${last.monthName} ${gematriaYear(last.year)}';
   return '${first.monthName} ${gematriaYear(first.year)}-${last.monthName} ${gematriaYear(last.year)}';
 }
+
+/// תאריך עברי קצר: "י״ח כסלו"
+String hebrewDayMonthHe(CivilDate d) {
+  final h = HebrewDate.fromCivil(d);
+  return '${gematria(h.day)} ${h.monthName}';
+}
