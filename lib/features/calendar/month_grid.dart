@@ -271,7 +271,8 @@ class _Chip extends StatelessWidget {
       ShabbatItem s => CategoryColors.shabbat(s.time.kind),
       TaskItem _ => scheme.surfaceContainerHighest,
     };
-    final Color fg = item is TaskItem ? scheme.onSurface : CategoryColors.chipText;
+    final Color fg =
+        item is TaskItem ? scheme.onSurface : CategoryColors.chipText;
     return Container(
       height: height,
       margin: const EdgeInsets.only(bottom: 1),

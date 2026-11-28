@@ -137,7 +137,8 @@ class DayItemTile extends StatelessWidget {
             ? 'כל היום'
             : '${hhmm(event.startUtc!.toLocal())}-${hhmm(event.endUtc!.toLocal())}';
         return ListTile(
-          leading: _Badge(color: color, child: const Icon(LucideIcons.calendarDays)),
+          leading:
+              _Badge(color: color, child: const Icon(LucideIcons.calendarDays)),
           title: Text(event.title),
           subtitle: Text([
             time,
@@ -209,7 +210,8 @@ class _Badge extends StatelessWidget {
         width: 40,
         height: 40,
         alignment: Alignment.center,
-        decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(12)),
+        decoration: BoxDecoration(
+            color: color, borderRadius: BorderRadius.circular(12)),
         child: IconTheme(
           data: const IconThemeData(color: CategoryColors.chipText, size: 22),
           child: ExcludeSemantics(child: child),

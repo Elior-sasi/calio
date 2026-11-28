@@ -207,7 +207,8 @@ class HavdalahStarsIcon extends StatelessWidget {
   final double? size;
   final Color? color;
   final String? semanticLabel;
-  const HavdalahStarsIcon({super.key, this.size, this.color, this.semanticLabel});
+  const HavdalahStarsIcon(
+      {super.key, this.size, this.color, this.semanticLabel});
 
   @override
   Widget build(BuildContext context) {

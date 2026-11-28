@@ -45,8 +45,13 @@ void main() {
   });
 
   test('צבעי קטגוריות ואירועים: טקסט כהה בניגודיות 4.5:1 לפחות', () {
-    for (final c in [...CategoryColors.all, ...eventPalette.map((p) => Color(p.value))]) {
-      expect(CalioTokens.contrast(CategoryColors.chipText, c), greaterThanOrEqualTo(4.5), reason: '$c');
+    for (final c in [
+      ...CategoryColors.all,
+      ...eventPalette.map((p) => Color(p.value))
+    ]) {
+      expect(CalioTokens.contrast(CategoryColors.chipText, c),
+          greaterThanOrEqualTo(4.5),
+          reason: '$c');
     }
   });
 }

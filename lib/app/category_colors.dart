@@ -22,7 +22,8 @@ class CategoryColors {
   static const candles = Color(0xFFFFB547);
   static const havdalah = Color(0xFF8E9BFF);
 
-  static Color shabbat(ShabbatTimeKind k) => k == ShabbatTimeKind.havdalah ? havdalah : candles;
+  static Color shabbat(ShabbatTimeKind k) =>
+      k == ShabbatTimeKind.havdalah ? havdalah : candles;
 
   static const all = <Color>[
     Color(0xFFF2C14E),

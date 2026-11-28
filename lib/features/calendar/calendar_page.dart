@@ -48,7 +48,13 @@ class CalendarPage extends StatelessWidget {
                         Text(monthYearHe(sel.year, sel.month),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.primary)),
+                            style: Theme.of(context)
+                                .textTheme
+                                .titleLarge
+                                ?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                    color:
+                                        Theme.of(context).colorScheme.primary)),
                         if (showHeb)
                           Text(hebrewMonthRange(sel.year, sel.month),
                               maxLines: 1,
