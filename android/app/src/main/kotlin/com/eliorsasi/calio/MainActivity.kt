@@ -62,6 +62,38 @@ class MainActivity : FlutterActivity() {
     private fun handle(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
             "status" -> result.success(if (hasPermission()) "full" else "notDetermined")
+            // משימות סמסונג: טבלאות המשימות של ספק היומן של סמסונג, ואפליקציית
+            // Samsung Reminder. לא מתועד - מנסים כל מקור, ומחזירים את מה שנקרא בהצלחה.
+            "samsungTasks" -> {
+                val out = ArrayList<Map<String, Any?>>()
+                val sources = listOf(
+                    "content://com.android.calendar/syncTasks",
+                    "content://com.samsung.android.app.reminder/open/reminder",
+                )
+                val errors = ArrayList<String>()
+                for (src in sources) {
+                    try {
+                        contentResolver.query(android.net.Uri.parse(src), null, null, null, null)?.use { c ->
+                            while (c.moveToNext()) {
+                                val row = HashMap<String, Any?>()
+                                row["_source"] = src
+                                for (i in 0 until c.columnCount) {
+                                    row[c.getColumnName(i)] = when (c.getType(i)) {
+                                        android.database.Cursor.FIELD_TYPE_INTEGER -> c.getLong(i)
+                                        android.database.Cursor.FIELD_TYPE_FLOAT -> c.getDouble(i)
+                                        android.database.Cursor.FIELD_TYPE_STRING -> c.getString(i)
+                                        else -> null
+                                    }
+                                }
+                                out.add(row)
+                            }
+                        }
+                    } catch (e: Exception) {
+                        errors.add("$src: ${e.javaClass.simpleName}")
+                    }
+                }
+                result.success(mapOf("rows" to out, "errors" to errors))
+            }
             "requestAccess" -> {
                 if (hasPermission()) {
                     registerObserver(); result.success(true)

@@ -16,6 +16,7 @@ import 'google_calendar.dart';
 class TaskImportService extends ChangeNotifier {
   static const applePrefix = 'reminder';
   static const googlePrefix = 'gtask';
+  static const samsungPrefix = 'samsung';
   static const _channel = MethodChannel('calio/device_calendar');
   static const _tasksApi = 'https://tasks.googleapis.com/tasks/v1';
 
@@ -25,6 +26,89 @@ class TaskImportService extends ChangeNotifier {
 
   bool get appleEnabled => repo.setting('tasks.apple') == '1';
   bool get googleEnabled => repo.setting('tasks.google') == '1';
+  bool get samsungEnabled => repo.setting('tasks.samsung') == '1';
+
+  static bool get samsungSupported =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+
+  /// מה נמצא בניסיון האחרון לקרוא משימות מסמסונג (לאבחון במכשיר אמיתי).
+  String? samsungReport;
+
+  Future<bool> enableSamsung() async {
+    try {
+      final ok = await _channel.invokeMethod<bool>('requestAccess') ?? false;
+      if (!ok) {
+        lastError = 'צריך הרשאת יומן כדי לקרוא משימות מסמסונג';
+        notifyListeners();
+        return false;
+      }
+      repo.setSetting('tasks.samsung', '1');
+      await sync();
+      return true;
+    } on PlatformException catch (e) {
+      lastError = e.message;
+      notifyListeners();
+      return false;
+    }
+  }
+
+  void disableSamsung() {
+    repo.setSetting('tasks.samsung', '0');
+    repo.replaceProviderTasks(samsungPrefix, const []);
+    notifyListeners();
+  }
+
+  Future<void> _syncSamsung() async {
+    final res = await _channel
+        .invokeMapMethod<String, dynamic>('samsungTasks');
+    final rows = ((res?['rows'] as List?) ?? const [])
+        .map((r) => (r as Map).cast<String, dynamic>())
+        .toList();
+    final errors = ((res?['errors'] as List?) ?? const []).cast<String>();
+    final tasks = <CalTask>[];
+    for (final r in rows) {
+      final t = samsungTask(r);
+      if (t != null) tasks.add(t);
+    }
+    samsungReport = 'נמצאו ${tasks.length} משימות'
+        '${errors.isEmpty ? '' : ' · לא נגיש: ${errors.length} מקורות'}';
+    if (tasks.isEmpty && errors.isNotEmpty) {
+      lastError = 'סמסונג לא מאפשרת גישה למשימות במכשיר הזה. אפשר לסנכרן את התזכורות של סמסונג עם Google Tasks ולייבא משם';
+    }
+    repo.replaceProviderTasks(samsungPrefix, tasks);
+  }
+
+  /// מיפוי שורה ממקור של סמסונג. שמות העמודות לא מתועדים - בודקים כמה אפשרויות.
+  @visibleForTesting
+  static CalTask? samsungTask(Map<String, dynamic> r) {
+    T? pick<T>(List<String> keys) {
+      for (final k in keys) {
+        final v = r[k];
+        if (v is T) return v;
+      }
+      return null;
+    }
+
+    if ((pick<int>(['deleted', 'is_deleted']) ?? 0) == 1) return null;
+    final title = pick<String>(['subject', 'title', 'text', 'name'])?.trim();
+    if (title == null || title.isEmpty) return null;
+    final id = pick<int>(['_id', 'id'])?.toString() ??
+        pick<String>(['uuid', 'id', '_id']) ??
+        title;
+    final dueMs = pick<int>(['due_date', 'utc_due_date', 'dueDate', 'due_time', 'time']);
+    final done = (pick<int>(['complete', 'completed', 'is_completed', 'status']) ?? 0) == 1;
+    final src = (r['_source'] as String?)?.contains('reminder') == true ? 'r' : 'c';
+    return CalTask(
+      id: '$samsungPrefix:$src:$id',
+      title: title,
+      notes: pick<String>(['body', 'notes', 'description']),
+      dueDate: dueMs == null || dueMs <= 0
+          ? null
+          : CivilDate.fromDateTime(DateTime.fromMillisecondsSinceEpoch(dueMs)),
+      completedAt: done ? DateTime.now().toUtc() : null,
+      updatedAt: DateTime.now().toUtc(),
+    );
+  }
   bool syncing = false;
   bool _needsConsent = false;
   String? lastError;
@@ -86,6 +170,7 @@ class TaskImportService extends ChangeNotifier {
     try {
       if (appleEnabled && appleSupported) await _syncApple();
       if (googleEnabled && google.connected) await _syncGoogle();
+      if (samsungEnabled && samsungSupported) await _syncSamsung();
       lastSync = DateTime.now();
     } on GoogleApiException catch (e) {
       _needsConsent = e.status == 403 && e.body.contains('insufficient');

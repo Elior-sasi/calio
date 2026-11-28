@@ -36,4 +36,19 @@ void main() {
     repo.replaceProviderTasks('gtask', const []);
     expect(repo.tasks(), isEmpty);
   });
+
+  test('מיפוי משימה מסמסונג לפי שמות עמודות אפשריים', () {
+    final t = TaskImportService.samsungTask({
+      '_source': 'content://com.android.calendar/syncTasks',
+      '_id': 7,
+      'subject': 'לשלם חשבון',
+      'due_date': DateTime(2026, 12, 3, 12).millisecondsSinceEpoch,
+      'complete': 0,
+      'deleted': 0,
+    });
+    expect(t!.id, 'samsung:c:7');
+    expect(t.dueDate, const CivilDate(2026, 12, 3));
+    expect(t.done, isFalse);
+    expect(TaskImportService.samsungTask({'_id': 1, 'deleted': 1, 'subject': 'x'}), isNull);
+  });
 }

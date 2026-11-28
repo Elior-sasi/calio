@@ -752,6 +752,16 @@ class TaskImportTile extends StatelessWidget {
               value: t.appleEnabled,
               onChanged: (v) => v ? t.enableApple() : t.disableApple(),
             ),
+          if (TaskImportService.samsungSupported)
+            SwitchListTile(
+              key: const ValueKey('tasks-samsung'),
+              secondary: const Icon(LucideIcons.listChecks),
+              title: const Text('משימות מסמסונג (ניסיוני)'),
+              subtitle: Text(t.samsungReport ??
+                  'קריאה בלבד. אם סמסונג חוסמת - אפשר דרך Google Tasks'),
+              value: t.samsungEnabled,
+              onChanged: (v) => v ? t.enableSamsung() : t.disableSamsung(),
+            ),
           if (GoogleConfig.configured)
             SwitchListTile(
               key: const ValueKey('tasks-google'),
