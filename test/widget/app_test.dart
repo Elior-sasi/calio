@@ -340,7 +340,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const ValueKey('event-title')), 'חוג');
     await tester.scrollUntilVisible(find.byKey(const ValueKey('repeat')), 200,
-        scrollable: find.byType(Scrollable).last);
+        scrollable: find
+            .ancestor(
+                of: find.byKey(const ValueKey('event-title')),
+                matching: find.byType(Scrollable))
+            .first);
     await tester.tap(find.byKey(const ValueKey('repeat')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('כל שבוע').last);
