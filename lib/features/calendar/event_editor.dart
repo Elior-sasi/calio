@@ -510,15 +510,33 @@ class _EventEditorPageState extends State<EventEditorPage> {
     Widget dateRow(String label, DateTime value, CivilDate d, bool start) =>
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Row(children: [
-            SizedBox(width: 56, child: Text(label)),
+          // התווית מעל הכפתורים - לא נשברת בטקסט גדול
+          child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+            Text(label,
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant)),
+            const SizedBox(height: 4),
+            Row(children: [
             Expanded(
               child: OutlinedButton(
                 key: ValueKey(start ? 'start-date' : 'end-date'),
                 onPressed: () => _pickDate(start: start),
-                child: Text(
-                  '${dayShortHe(d)}${services.settings.showHebrewDate ? ' · ${HebrewDate.fromCivil(d).format(withYear: false)}' : ''}',
-                  semanticsLabel: '$label: ${dayLongHe(d)}',
+                style: OutlinedButton.styleFrom(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 8)),
+                // לועזי בשורה אחת, עברי בשורה שנייה - בכוונה, לא שבירה
+                child: Semantics(
+                  label: '$label: ${dayLongHe(d)}',
+                  excludeSemantics: true,
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    Text(dayShortHe(d), maxLines: 1),
+                    if (services.settings.showHebrewDate)
+                      Text(HebrewDate.fromCivil(d).format(withYear: false),
+                          maxLines: 1,
+                          style: const TextStyle(fontSize: 12)),
+                  ]),
                 ),
               ),
             ),
@@ -528,9 +546,11 @@ class _EventEditorPageState extends State<EventEditorPage> {
                 key: ValueKey(start ? 'start-time' : 'end-time'),
                 onPressed: () => _pickTime(start: start),
                 child: Text(hhmm(value),
+                    maxLines: 1,
                     semanticsLabel: 'שעת $label ${hhmm(value)}'),
               ),
             ],
+          ]),
           ]),
         );
 
@@ -541,7 +561,12 @@ class _EventEditorPageState extends State<EventEditorPage> {
           icon: const Icon(LucideIcons.x),
           onPressed: () => Navigator.of(context).pop(),
         ),
-        title: Text(_isNew ? 'אירוע חדש' : 'עריכת אירוע'),
+        // כותרת מוקטנת אם צריך - לא נחתכת ל"עריכ..."
+        title: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: AlignmentDirectional.centerStart,
+          child: Text(_isNew ? 'אירוע חדש' : 'עריכת אירוע'),
+        ),
         actions: [
           if (!_isNew)
             PopupMenuButton<String>(
@@ -832,7 +857,8 @@ class _EventEditorPageState extends State<EventEditorPage> {
                 keyboardType: TextInputType.url,
                 textDirection: TextDirection.ltr,
                 decoration: InputDecoration(
-                  labelText: 'קישור לפגישה (Zoom, Meet, Teams)',
+                  labelText: 'קישור לפגישה',
+                  hintText: 'Zoom, Meet, Teams',
                   prefixIcon: const Icon(LucideIcons.video),
                   suffixIcon: url.isEmpty
                       ? null

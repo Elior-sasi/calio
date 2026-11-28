@@ -81,7 +81,7 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         continue-on-error: true
         run: |
-          rm -rf /tmp/shots && mkdir -p /tmp/shots && cp test/screenshots/out/*.png /tmp/shots/
+          rm -rf /tmp/shots && mkdir -p /tmp/shots && cp test/screenshots/out/*.png /tmp/shots/ && cp test/screenshots/out/*.txt /tmp/shots/ 2>/dev/null || true
           cd /tmp/shots && git init -q -b screenshots && git add -A
           git -c user.name=calio-ci -c user.email=calio-ci@users.noreply.github.com commit -qm "screenshots ${GITHUB_SHA::7}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" screenshots

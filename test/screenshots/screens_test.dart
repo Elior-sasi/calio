@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 // צילומי מסך לבדיקה חזותית (לא חלק מהבדיקות הרגילות).
 // רץ ב-CI: flutter test --update-goldens test/screenshots ; התמונות עולות כ-artifact.
 import 'dart:convert';
@@ -54,11 +55,27 @@ Future<AppServices> _app(WidgetTester tester, {ThemeChoice theme = ThemeChoice.d
   return s;
 }
 
+final _truncated = <String>[];
+
 Future<void> _shot(WidgetTester tester, String name) async {
   await expectLater(find.byKey(const ValueKey('shot')), matchesGoldenFile('out/$name.png'));
+  // ביקורת אוטומטית: כל טקסט שנחתך (חרג משורות או רחב מהמקום שלו)
+  for (final r in tester.allRenderObjects.whereType<RenderParagraph>()) {
+    if (!r.hasSize || r.size.width < 1) continue;
+    final text = r.text.toPlainText().replaceAll('\n', ' ');
+    if (text.trim().isEmpty) continue;
+    final exceeded = r.didExceedMaxLines;
+    final wide = !r.softWrap && r.getMaxIntrinsicWidth(double.infinity) > r.size.width + 1;
+    if (exceeded || wide) _truncated.add('$name\t${exceeded ? 'שורות' : 'רוחב'}\t$text');
+  }
 }
 
 void main() {
+  tearDownAll(() {
+    File('test/screenshots/out/truncated.txt')
+      ..createSync(recursive: true)
+      ..writeAsStringSync(_truncated.join('\n'));
+  });
   setUpAll(() async {
     tzdata.initializeTimeZones();
     // DejaVu Sans מכיל עברית ולטינית - במקום גופן הבדיקה (ריבועים)
@@ -224,5 +241,99 @@ void main() {
     await t.tap(find.text('משימות').last);
     await t.pumpAndSettle();
     await _shot(t, '24_tasks_large');
+  });
+
+  // ===== טקסט גדול (פי 1.8) - כל המסכים, לאיתור טקסט נחתך =====
+  Future<AppServices> big(WidgetTester t) async {
+    final s = await _app(t, scale: 1.8, nav: NavBarMode.hidden);
+    s.repo.saveEvent(CalEvent.timed(
+        calendarId: 'local-work', title: 'National Day long English title', start: DateTime(2026, 11, 27, 9), end: DateTime(2026, 11, 27, 10)));
+    s.repo.saveEvent(CalEvent.allDayEvent(calendarId: 'local-personal', title: 'יער פרא - הקרנה', start: const CivilDate(2026, 11, 26)));
+    await t.pumpAndSettle();
+    return s;
+  }
+  for (final v in [CalendarViewKind.month, CalendarViewKind.week, CalendarViewKind.threeDays, CalendarViewKind.day, CalendarViewKind.agenda, CalendarViewKind.year, CalendarViewKind.twoWeeks]) {
+    testWidgets('L ${v.name}', (t) async {
+      final s = await big(t);
+      s.calendar.setView(v);
+      await t.pumpAndSettle();
+      await _shot(t, 'L_${v.name}');
+    });
+  }
+  testWidgets('L editor', (t) async {
+    final s = await big(t);
+    s.calendar.setView(CalendarViewKind.agenda);
+    await t.pumpAndSettle();
+    await t.tap(find.textContaining('פגישה עם דנה').first);
+    await t.pumpAndSettle();
+    await _shot(t, 'L_editor_1');
+    for (var i = 2; i <= 5; i++) {
+      await t.drag(find.byType(ListView).last, const Offset(0, -600));
+      await t.pumpAndSettle();
+      await _shot(t, 'L_editor_$i');
+    }
+  });
+  testWidgets('L drawer', (t) async {
+    await big(t);
+    await t.tap(find.byKey(const ValueKey('menu-button')).first);
+    await t.pumpAndSettle();
+    await _shot(t, 'L_drawer_1');
+    await t.drag(find.descendant(of: find.byType(Drawer), matching: find.byType(Scrollable)).first, const Offset(0, -700));
+    await t.pumpAndSettle();
+    await _shot(t, 'L_drawer_2');
+  });
+  testWidgets('L settings', (t) async {
+    await big(t);
+    await t.tap(find.byKey(const ValueKey('menu-button')).first);
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const ValueKey('menu-settings')));
+    await t.pumpAndSettle();
+    await _shot(t, 'L_settings_1');
+    for (var i = 2; i <= 9; i++) {
+      await t.drag(find.byType(ListView).last, const Offset(0, -650));
+      await t.pumpAndSettle();
+      await _shot(t, 'L_settings_$i');
+    }
+  });
+  testWidgets('L tasks', (t) async {
+    await big(t);
+    await t.tap(find.byKey(const ValueKey('menu-button')).first);
+    await t.pumpAndSettle();
+    await t.tap(find.descendant(of: find.byType(Drawer), matching: find.text('משימות')));
+    await t.pumpAndSettle();
+    await _shot(t, 'L_tasks');
+  });
+  testWidgets('L search', (t) async {
+    await big(t);
+    await t.tap(find.byTooltip('חיפוש').first);
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField).first, 'פג');
+    await t.pumpAndSettle();
+    await _shot(t, 'L_search');
+  });
+  testWidgets('L month picker', (t) async {
+    await big(t);
+    await t.tap(find.byKey(const ValueKey('month-title')));
+    await t.pumpAndSettle();
+    await _shot(t, 'L_month_picker');
+  });
+  testWidgets('L calendars', (t) async {
+    await big(t);
+    await t.tap(find.byKey(const ValueKey('menu-button')).first);
+    await t.pumpAndSettle();
+    await t.scrollUntilVisible(find.text('ניהול יומנים'), 200, scrollable: find.descendant(of: find.byType(Drawer), matching: find.byType(Scrollable)));
+    await t.tap(find.text('ניהול יומנים'));
+    await t.pumpAndSettle();
+    await _shot(t, 'L_calendars');
+  });
+  testWidgets('L welcome', (t) async {
+    t.view.physicalSize = const Size(390 * 3, 844 * 3);
+    t.view.devicePixelRatio = 3;
+    addTearDown(t.view.reset);
+    final s = AppServices.inMemory(today: today);
+    s.settings.update((x) => x.textScale = 1.8);
+    await t.pumpWidget(RepaintBoundary(key: const ValueKey('shot'), child: CalioApp(services: s)));
+    await t.pumpAndSettle();
+    await _shot(t, 'L_welcome');
   });
 }
