@@ -231,7 +231,12 @@ class _DayCell extends StatelessWidget {
                     // גובה צ׳יפ נמדד בפועל (גופן המערכת וגודל הטקסט), לא הערכה.
                     final scaler = MediaQuery.textScalerOf(context);
                     final tp = TextPainter(
-                      text: const TextSpan(text: 'אב 12', style: TextStyle(fontSize: 10, height: 1.15, fontWeight: FontWeight.w600)),
+                      text: const TextSpan(
+                          text: 'אב 12',
+                          style: TextStyle(
+                              fontSize: 10,
+                              height: 1.15,
+                              fontWeight: FontWeight.w600)),
                       textDirection: TextDirection.rtl,
                       textScaler: scaler,
                     )..layout();
@@ -240,7 +245,8 @@ class _DayCell extends StatelessWidget {
                     final fit = (c.maxHeight / chipH).floor().clamp(0, 8);
                     // אם לא הכול נכנס: שורה אחרונה למונה "+N"; בתא צר מאוד - המונה בפינה.
                     final overflow = items.length > fit;
-                    final take = !overflow ? items.length : (fit >= 2 ? fit - 1 : 1);
+                    final take =
+                        !overflow ? items.length : (fit >= 2 ? fit - 1 : 1);
                     final visible = items.take(take).toList();
                     final hidden = items.length - visible.length;
                     final counterInline = hidden > 0 && fit >= 2;
