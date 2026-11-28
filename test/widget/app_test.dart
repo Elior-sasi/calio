@@ -261,6 +261,15 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('פרשת וישב'), findsWidgets);
   });
+
+  testWidgets('בהגדרות יש חיבור ליומני המכשיר', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.descendant(of: find.byType(FloatingCapsuleNav), matching: find.text('הגדרות')));
+    await tester.pumpAndSettle();
+    expect(find.text('חשבונות ויומנים'), findsOneWidget);
+    expect(find.byKey(const ValueKey('device-calendar-tile')), findsOneWidget);
+    expect(find.byKey(const ValueKey('device-connect')), findsOneWidget);
+  });
 }
 
 class CalioScopeTestHelper {

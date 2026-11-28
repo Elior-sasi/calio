@@ -5,6 +5,7 @@ import '../../app/services.dart';
 import '../../app/settings.dart';
 import '../../domain/holidays.dart';
 import '../../domain/zmanim.dart';
+import '../../integrations/google_calendar.dart';
 import '../../widgets/brand.dart';
 import '../../widgets/page_header.dart';
 import '../shell/home_shell.dart';
@@ -31,6 +32,7 @@ class _SettingsPageState extends State<SettingsPage> {
       CheckboxListTile x => '${t(x.title)} ${t(x.subtitle)}',
       ListTile x => '${t(x.title)} ${t(x.subtitle)}',
       DeviceCalendarTile _ => 'יומני המכשיר אייפון iCloud Google חיבור סנכרון',
+      GoogleCalendarTile _ => 'Google יומן גוגל חשבון חיבור סנכרון',
       Padding x => t(x.child),
       _ => '',
     };
@@ -118,6 +120,9 @@ class _SettingsPageState extends State<SettingsPage> {
 
   List<Widget> _settingsItems(BuildContext context, AppSettings s) {
     final items = <Widget>[
+      const _Section('חשבונות ויומנים', LucideIcons.refreshCw),
+      const DeviceCalendarTile(),
+      if (GoogleConfig.configured) const GoogleCalendarTile(),
       const _Section('מראה', LucideIcons.palette),
       _EnumChoice<ThemeChoice>(
         title: 'ערכת נושא',
@@ -544,6 +549,74 @@ class DeviceCalendarTile extends StatelessWidget {
                       ),
                     );
                     if (ok == true) device.disconnect();
+                  },
+                  icon: const Icon(LucideIcons.unlink),
+                  label: const Text('ניתוק'),
+                ),
+              ),
+            ),
+        ]);
+      },
+    );
+  }
+}
+
+/// חשבון Google: התחברות דרך דפדפן המערכת, מצב, רענון וניתוק.
+class GoogleCalendarTile extends StatelessWidget {
+  const GoogleCalendarTile({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final g = CalioScope.of(context).google;
+    final scheme = Theme.of(context).colorScheme;
+    return ListenableBuilder(
+      listenable: g,
+      builder: (context, _) {
+        final last = g.lastSync;
+        final status = !g.connected
+            ? 'יומני Google ישירות, גם בלי יומן האייפון'
+            : g.syncing
+                ? 'מסנכרן...'
+                : g.lastError != null
+                    ? 'שגיאה: ${g.lastError}'
+                    : '${g.account ?? 'מחובר'}${last == null ? '' : ' · עודכן ${last.hour.toString().padLeft(2, '0')}:${last.minute.toString().padLeft(2, '0')}'}';
+        return Column(children: [
+          ListTile(
+            key: const ValueKey('google-tile'),
+            leading: Icon(LucideIcons.calendarDays, color: g.connected ? scheme.primary : null),
+            title: const Text('Google Calendar'),
+            subtitle: Text(status, style: g.lastError != null && g.connected ? TextStyle(color: scheme.error) : null),
+            trailing: g.connected
+                ? IconButton(tooltip: 'רענון', icon: const Icon(LucideIcons.refreshCw), onPressed: g.syncing ? null : g.sync)
+                : FilledButton(
+                    onPressed: () async {
+                      final ok = await g.connect();
+                      if (!ok && g.lastError != null && context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(g.lastError!)));
+                      }
+                    },
+                    child: const Text('התחברות'),
+                  ),
+          ),
+          if (g.connected)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Padding(
+                padding: const EdgeInsetsDirectional.only(start: 16, bottom: 4),
+                child: TextButton.icon(
+                  onPressed: () async {
+                    final ok = await showDialog<bool>(
+                      context: context,
+                      builder: (c) => AlertDialog(
+                        title: const Text('ניתוק Google'),
+                        content: const Text('האירועים יוסרו מ-Calio בלבד. ב-Google לא יימחק דבר.'),
+                        actions: [
+                          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('ביטול')),
+                          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('ניתוק')),
+                        ],
+                      ),
+                    );
+                    if (ok == true) await g.disconnect();
                   },
                   icon: const Icon(LucideIcons.unlink),
                   label: const Text('ניתוק'),

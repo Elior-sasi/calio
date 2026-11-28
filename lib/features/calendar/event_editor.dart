@@ -6,6 +6,7 @@ import '../../app/services.dart';
 import '../../domain/hebrew_date.dart';
 import '../../domain/models.dart';
 import '../../integrations/device_calendar.dart';
+import '../../integrations/google_calendar.dart';
 
 /// יצירה ועריכה של אירוע. יצירה מהירה: כותרת בלבד ושמירה.
 class EventEditorPage extends StatefulWidget {
@@ -176,27 +177,43 @@ class _EventEditorPageState extends State<EventEditorPage> {
     _persist(e, base, startD);
   }
 
-  static bool _isDevice(String calendarId) =>
-      calendarId.startsWith('${DeviceCalendarService.provider}:');
+  /// הספק החיצוני של יומן (device / google), או null ליומן מקומי.
+  static String? _remote(String calendarId) {
+    for (final p in [DeviceCalendarService.provider, GoogleCalendarService.provider]) {
+      if (calendarId.startsWith('$p:')) return p;
+    }
+    return null;
+  }
 
-  /// שמירה ליעד הנכון: מסד מקומי או יומן המכשיר, כולל העברה ביניהם.
+  Future<void> _saveRemote(String provider, CalEvent e) {
+    final s = CalioScope.of(context);
+    return provider == GoogleCalendarService.provider ? s.google.saveToGoogle(e) : s.device.saveToDevice(e);
+  }
+
+  Future<void> _deleteRemote(CalEvent e) {
+    final s = CalioScope.of(context);
+    return _remote(e.calendarId) == GoogleCalendarService.provider
+        ? s.google.deleteFromGoogle(e)
+        : s.device.deleteFromDevice(e);
+  }
+
+  /// שמירה ליעד הנכון: מסד מקומי, יומן המכשיר או Google, כולל העברה ביניהם.
   Future<void> _persist(CalEvent e, CalEvent? base, CivilDate startD) async {
     final services = CalioScope.of(context);
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
-    final toDevice = _isDevice(e.calendarId);
-    final fromDevice = base != null && _isDevice(base.calendarId);
+    final to = _remote(e.calendarId);
+    final from = base == null ? null : _remote(base.calendarId);
     try {
-      if (toDevice) {
-        await services.device.saveToDevice(fromDevice ? e : _detached(e));
-        if (base != null && !fromDevice) services.repo.trashEvent(base.id);
+      if (to != null) {
+        await _saveRemote(to, from == to ? e : _detached(e));
+        if (base != null && from == null) services.repo.trashEvent(base.id);
+        if (base != null && from != null && from != to) await _deleteRemote(base);
+      } else if (from != null) {
+        services.repo.saveEvent(_detached(e));
+        await _deleteRemote(base!);
       } else {
-        if (fromDevice) {
-          services.repo.saveEvent(_detached(e));
-          await services.device.deleteFromDevice(base);
-        } else {
-          services.repo.saveEvent(e);
-        }
+        services.repo.saveEvent(e);
       }
       services.calendar.select(startD);
       navigator.pop();
@@ -225,14 +242,14 @@ class _EventEditorPageState extends State<EventEditorPage> {
   Future<void> _delete() async {
     final services = CalioScope.of(context);
     final e = widget.existing!;
-    if (_isDevice(e.calendarId)) {
+    if (_remote(e.calendarId) != null) {
       final navigator = Navigator.of(context);
       final messenger = ScaffoldMessenger.of(context);
       try {
-        await services.device.deleteFromDevice(e);
+        await _deleteRemote(e);
         navigator.pop();
         messenger.showSnackBar(
-            SnackBar(content: Text('"${e.title}" נמחק מיומן המכשיר')));
+            SnackBar(content: Text('"${e.title}" נמחק')));
       } catch (err) {
         messenger.showSnackBar(SnackBar(content: Text('המחיקה נכשלה: $err')));
       }
@@ -268,8 +285,9 @@ class _EventEditorPageState extends State<EventEditorPage> {
             location: e.location,
             description: e.description,
             color: e.color);
-    if (_isDevice(copy.calendarId)) {
-      services.device.saveToDevice(copy);
+    final remote = _remote(copy.calendarId);
+    if (remote != null) {
+      _saveRemote(remote, copy);
     } else {
       services.repo.saveEvent(copy);
     }
