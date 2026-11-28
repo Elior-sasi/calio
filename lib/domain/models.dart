@@ -20,12 +20,16 @@ class NamedColor {
 
 const eventPalette = <NamedColor>[
   NamedColor('כחול', 0xFF419CF5),
+  NamedColor('תכלת', 0xFF4CC3E0),
   NamedColor('סגול', 0xFF9675ED),
-  NamedColor('מנטה', 0xFF38C9A5),
-  NamedColor('צהוב', 0xFFF2C14E),
-  NamedColor('כתום', 0xFFF08A4B),
-  NamedColor('אדום', 0xFFE5534B),
   NamedColor('ורוד', 0xFFE86BB0),
+  NamedColor('אדום', 0xFFE5534B),
+  NamedColor('כתום', 0xFFF08A4B),
+  NamedColor('צהוב', 0xFFF2C14E),
+  NamedColor('ליים', 0xFFB5D33D),
+  NamedColor('ירוק', 0xFF5BBF5E),
+  NamedColor('מנטה', 0xFF38C9A5),
+  NamedColor('חום', 0xFFB08968),
   NamedColor('אפור', 0xFF8A93A6),
 ];
 
