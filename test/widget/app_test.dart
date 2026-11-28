@@ -316,6 +316,8 @@ void main() {
     s.calendar.setView(CalendarViewKind.day);
     await tester.pumpAndSettle();
     final block = find.textContaining('לגרור');
+    await tester.ensureVisible(block);
+    await tester.pumpAndSettle();
     final gesture = await tester.startGesture(tester.getCenter(block));
     await tester.pump(const Duration(milliseconds: 700));
     // שעה אחת למטה בגובה שעה של הציר
