@@ -84,9 +84,8 @@ class SideMenu extends StatelessWidget {
                 _SectionTitle('יומנים'),
                 // מקובץ לפי חשבון: כותרת אחת לכל חשבון, ומתחתיה רק שמות היומנים.
                 // הלוח העברי המחושב מופיע בנפרד, ב"לוחות משניים".
-                for (final g in _groups(calendars
-                        .where((c) => c.provider != 'hebcal')
-                        .toList())
+                for (final g in _groups(
+                        calendars.where((c) => c.provider != 'hebcal').toList())
                     .entries) ...[
                   Padding(
                     padding: const EdgeInsetsDirectional.fromSTEB(20, 8, 20, 0),
@@ -135,7 +134,8 @@ class SideMenu extends StatelessWidget {
                   builder: (context, _) {
                     final st = services.settings;
                     Widget toggle(String label, bool value,
-                            ValueChanged<bool> onChanged, {Key? key}) =>
+                            ValueChanged<bool> onChanged,
+                            {Key? key}) =>
                         SwitchListTile(
                           key: key,
                           dense: true,
@@ -153,7 +153,9 @@ class SideMenu extends StatelessWidget {
                       toggle('זמני שבת וחג', st.showShabbatTimes,
                           (v) => st.update((x) => x.showShabbatTimes = v)),
                       for (final c in HolidayCategory.values)
-                        toggle(c.label, st.holidayCategories.contains(c),
+                        toggle(
+                            c.label,
+                            st.holidayCategories.contains(c),
                             (v) => st.update((x) => v
                                 ? x.holidayCategories.add(c)
                                 : x.holidayCategories.remove(c)),

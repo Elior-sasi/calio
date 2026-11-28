@@ -89,9 +89,8 @@ class AppSettings extends ChangeNotifier {
   bool taskReminders = true;
   bool muteOnShabbat = true;
   // דף יומי כבוי כברירת מחדל (לוח משני שמפעילים בתפריט)
-  Set<HolidayCategory> holidayCategories = HolidayCategory.values
-      .where((c) => c != HolidayCategory.dafYomi)
-      .toSet();
+  Set<HolidayCategory> holidayCategories =
+      HolidayCategory.values.where((c) => c != HolidayCategory.dafYomi).toSet();
   int candleMinutes = 30;
   HavdalahMethod havdalahMethod = HavdalahMethod.degrees85;
   GeoLocation location = builtInLocations.first;
