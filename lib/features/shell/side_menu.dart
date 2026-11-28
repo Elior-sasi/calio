@@ -6,7 +6,6 @@ import '../../app/settings.dart';
 import '../../domain/models.dart';
 import '../../widgets/brand.dart';
 import '../calendar/calendars_page.dart';
-import 'home_shell.dart';
 
 /// תפריט צד מימין: תצוגות (כולל משימות), יומנים, והגדרות למעלה. בלי סרגל תחתון כברירת מחדל.
 class SideMenu extends StatelessWidget {
