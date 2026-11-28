@@ -437,6 +437,34 @@ class CalioRepository extends ChangeNotifier {
       .map(_taskFromRow)
       .toList();
 
+  /// החלפת כל המשימות המיובאות מספק (מזהה שמתחיל ב-"prefix:") ברשימה חדשה.
+  void replaceProviderTasks(String prefix, List<CalTask> tasks) {
+    _sql.execute('BEGIN');
+    try {
+      _sql.execute("DELETE FROM tasks WHERE id LIKE ?", ['$prefix:%']);
+      for (final t in tasks) {
+        _sql.execute(
+          '''INSERT INTO tasks(id, title, notes, due_date, completed_at, priority, updated_at)
+             VALUES (?,?,?,?,?,?,?)''',
+          [
+            t.id,
+            t.title.trim().isEmpty ? '(ללא כותרת)' : t.title,
+            t.notes,
+            t.dueDate?.iso,
+            t.completedAt?.millisecondsSinceEpoch,
+            t.priority,
+            t.updatedAt.millisecondsSinceEpoch,
+          ],
+        );
+      }
+      _sql.execute('COMMIT');
+    } catch (_) {
+      _sql.execute('ROLLBACK');
+      rethrow;
+    }
+    notifyListeners();
+  }
+
   void setTaskDone(CalTask t, bool done) => saveTask(done
       ? t.copyWith(completedAt: DateTime.now().toUtc())
       : t.copyWith(clearCompleted: true));

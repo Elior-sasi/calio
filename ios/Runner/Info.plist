@@ -23,6 +23,10 @@
 	</array>
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>Calio מציג ומעדכן את האירועים מיומני האייפון שלך (iCloud, Google ועוד) - רק ביומנים שתבחר.</string>
+	<key>NSRemindersFullAccessUsageDescription</key>
+	<string>Calio מייבא את התזכורות שלך מאפליקציית התזכורות כמשימות, ומסמן אותן כבוצעו כשתסמן ב-Calio.</string>
+	<key>NSRemindersUsageDescription</key>
+	<string>Calio מייבא את התזכורות שלך כמשימות.</string>
 	<key>NSCalendarsUsageDescription</key>
 	<string>Calio מציג ומעדכן את האירועים מיומני האייפון שלך - רק ביומנים שתבחר.</string>
 	<key>NSCalendarsWriteOnlyAccessUsageDescription</key>

@@ -78,6 +78,7 @@ class HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       final s = CalioScope.of(context);
       s.device.scheduleSync();
       if (s.google.connected) s.google.sync();
+      s.tasks.sync();
     }
   }
 

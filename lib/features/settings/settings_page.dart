@@ -6,6 +6,7 @@ import '../../app/settings.dart';
 import '../../domain/holidays.dart';
 import '../../domain/zmanim.dart';
 import '../../integrations/google_calendar.dart';
+import '../../integrations/task_import.dart';
 import '../../integrations/share.dart';
 import '../../widgets/brand.dart';
 import '../../widgets/page_header.dart';
@@ -124,6 +125,7 @@ class _SettingsPageState extends State<SettingsPage> {
       const _Section('חשבונות ויומנים', LucideIcons.refreshCw),
       const DeviceCalendarTile(),
       if (GoogleConfig.configured) const GoogleCalendarTile(),
+      const TaskImportTile(),
       const _Section('מראה', LucideIcons.palette),
       _EnumChoice<ThemeChoice>(
         title: 'ערכת נושא',
@@ -723,6 +725,56 @@ class GoogleCalendarTile extends StatelessWidget {
             ),
         ]);
       },
+    );
+  }
+}
+
+
+/// ייבוא משימות: תזכורות של Apple ו-Google Tasks (סמסונג - דרך Google).
+class TaskImportTile extends StatelessWidget {
+  const TaskImportTile({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = CalioScope.of(context).tasks;
+    final scheme = Theme.of(context).colorScheme;
+    return ListenableBuilder(
+      listenable: t,
+      builder: (context, _) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (TaskImportService.appleSupported)
+            SwitchListTile(
+              key: const ValueKey('tasks-apple'),
+              secondary: const Icon(LucideIcons.listChecks),
+              title: const Text('משימות מהתזכורות של Apple'),
+              subtitle: const Text('כולל רשימות iCloud. סימון "בוצע" מתעדכן גם שם'),
+              value: t.appleEnabled,
+              onChanged: (v) => v ? t.enableApple() : t.disableApple(),
+            ),
+          if (GoogleConfig.configured)
+            SwitchListTile(
+              key: const ValueKey('tasks-google'),
+              secondary: const Icon(LucideIcons.listTodo),
+              title: const Text('משימות מ-Google Tasks'),
+              subtitle: Text(TaskImportService.appleSupported
+                  ? 'כל הרשימות בחשבון Google'
+                  : 'כל הרשימות בחשבון Google. גם הדרך לייבא משימות מסמסונג: לסנכרן את התזכורות של סמסונג עם Google'),
+              value: t.googleEnabled,
+              onChanged: (v) => v ? t.enableGoogle() : t.disableGoogle(),
+            ),
+          if (t.syncing)
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16),
+              child: LinearProgressIndicator(),
+            ),
+          if (t.lastError != null)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              child: Text(t.lastError!, style: TextStyle(color: scheme.error)),
+            ),
+        ],
+      ),
     );
   }
 }

@@ -27,7 +27,9 @@ class GoogleConfig {
   static const scopes = [
     'openid',
     'email',
-    'https://www.googleapis.com/auth/calendar'
+    'https://www.googleapis.com/auth/calendar',
+    // ייבוא משימות מ-Google Tasks
+    'https://www.googleapis.com/auth/tasks'
   ];
   static const discovery =
       'https://accounts.google.com/.well-known/openid-configuration';
@@ -174,12 +176,18 @@ class GoogleCalendarService extends ChangeNotifier {
   }
 
   /// קריאת API עם ניסיון חוזר מתון (backoff) על 429/5xx.
+  /// קריאה ל-API אחר של Google באותה התחברות (למשל Google Tasks).
+  Future<Map<String, dynamic>> callApi(String method, String url,
+          {Map<String, String>? query, Object? body}) =>
+      _call(method, '', query: query, body: body, base: url);
+
   Future<Map<String, dynamic>> _call(String method, String path,
-      {Map<String, String>? query, Object? body}) async {
+      {Map<String, String>? query, Object? body, String? base}) async {
     var delay = const Duration(milliseconds: 500);
     for (var attempt = 0;; attempt++) {
       final token = await _token();
-      final uri = Uri.parse('$_api$path').replace(queryParameters: query);
+      final uri =
+          Uri.parse('${base ?? _api}$path').replace(queryParameters: query);
       final headers = {
         'Authorization': 'Bearer $token',
         'Content-Type': 'application/json'

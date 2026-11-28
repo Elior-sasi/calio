@@ -7,6 +7,7 @@ import '../domain/jewish_day_service.dart';
 import '../integrations/device_calendar.dart';
 import '../integrations/google_calendar.dart';
 import '../integrations/reminders.dart';
+import '../integrations/task_import.dart';
 import 'settings.dart';
 
 /// מכלול השירותים של האפליקציה. נבנה פעם אחת ב-main או בבדיקה.
@@ -19,9 +20,10 @@ class AppServices {
   final DeviceCalendarService device;
   final GoogleCalendarService google;
   final ReminderScheduler? reminders;
+  final TaskImportService tasks;
 
   AppServices._(this.database, this.repo, this.settings, this.jewish,
-      this.calendar, this.device, this.google, this.reminders);
+      this.calendar, this.device, this.google, this.reminders, this.tasks);
 
   factory AppServices(CalioDatabase db,
       {CivilDate? today, bool reminders = true}) {
@@ -49,7 +51,11 @@ class AppServices {
             today: () => cal.today, settings: settings, dayInfo: jewishDayInfo)
           ..schedule())
         : null;
-    return AppServices._(db, repo, settings, jewish, cal, device, google, rem);
+    final tasks = TaskImportService(repo, google);
+    if (tasks.appleEnabled || tasks.googleEnabled)
+      Future<void>.delayed(const Duration(seconds: 2), tasks.sync);
+    return AppServices._(
+        db, repo, settings, jewish, cal, device, google, rem, tasks);
   }
 
   factory AppServices.inMemory({CivilDate? today}) =>

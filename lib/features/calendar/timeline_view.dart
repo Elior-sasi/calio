@@ -349,7 +349,7 @@ class _TopChip extends StatelessWidget {
                 fullscreenDialog: true,
               )),
           TaskItem(:final task) => () =>
-              services.repo.setTaskDone(task, !task.done),
+              services.tasks.setDone(task, !task.done),
           _ => null,
         },
         child: Container(

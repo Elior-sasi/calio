@@ -164,7 +164,7 @@ class DayItemTile extends StatelessWidget {
       case TaskItem(:final task):
         return CheckboxListTile(
           value: task.done,
-          onChanged: (v) => services.repo.setTaskDone(task, v ?? false),
+          onChanged: (v) => services.tasks.setDone(task, v ?? false),
           title: Text(
             task.title,
             style: task.done

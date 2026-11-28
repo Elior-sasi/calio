@@ -58,7 +58,7 @@ class _SearchPageState extends State<SearchPage> {
             CheckboxListTile(
               value: t.done,
               onChanged: (v) {
-                services.repo.setTaskDone(t, v ?? false);
+                services.tasks.setDone(t, v ?? false);
                 setState(() {});
               },
               title: Text(t.title),

@@ -170,6 +170,60 @@ final class CalioDeviceCalendar: NSObject {
         result(FlutterError(code: "delete", message: error.localizedDescription, details: nil))
       }
 
+    // ===== תזכורות (Apple Reminders) - ייבוא משימות =====
+    case "remindersRequest":
+      let done: (Bool, Error?) -> Void = { granted, _ in DispatchQueue.main.async { result(granted) } }
+      if #available(iOS 17.0, *) {
+        store.requestFullAccessToReminders(completion: done)
+      } else {
+        store.requestAccess(to: .reminder, completion: done)
+      }
+
+    case "remindersStatus":
+      let st = EKEventStore.authorizationStatus(for: .reminder)
+      if #available(iOS 17.0, *) {
+        result(st == .fullAccess ? "granted" : (st == .notDetermined ? "notDetermined" : "denied"))
+      } else {
+        result(st == .authorized ? "granted" : (st == .notDetermined ? "notDetermined" : "denied"))
+      }
+
+    case "reminders":
+      let pred = store.predicateForReminders(in: nil)
+      store.fetchReminders(matching: pred) { items in
+        let cal = Calendar.current
+        let out = (items ?? []).map { r -> [String: Any?] in
+          var due: String? = nil
+          if let c = r.dueDateComponents, let y = c.year, let m = c.month, let d = c.day {
+            due = String(format: "%04d-%02d-%02d", y, m, d)
+          }
+          _ = cal
+          return [
+            "id": r.calendarItemIdentifier,
+            "title": r.title ?? "",
+            "notes": r.notes,
+            "due": due,
+            "completed": r.isCompleted,
+            "completedAt": self.ms(r.completionDate),
+            "list": r.calendar?.title ?? "",
+            "priority": r.priority,
+          ]
+        }
+        DispatchQueue.main.async { result(out) }
+      }
+
+    case "reminderSetDone":
+      guard let id = args["id"] as? String, let done = args["done"] as? Bool,
+            let r = store.calendarItem(withIdentifier: id) as? EKReminder else {
+        result(FlutterError(code: "args", message: "reminder not found", details: nil)); return
+      }
+      r.isCompleted = done
+      do {
+        try store.save(r, commit: true)
+        result(true)
+      } catch {
+        result(FlutterError(code: "save", message: error.localizedDescription, details: nil))
+      }
+
     default:
       result(FlutterMethodNotImplemented)
     }
