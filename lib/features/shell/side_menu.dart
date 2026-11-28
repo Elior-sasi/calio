@@ -71,8 +71,10 @@ class SideMenu extends StatelessWidget {
                       g.key,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                          color: scheme.onSurfaceVariant),
+                      style: Theme.of(context)
+                          .textTheme
+                          .labelMedium
+                          ?.copyWith(color: scheme.onSurfaceVariant),
                     ),
                   ),
                   for (final c in g.value)
@@ -80,8 +82,8 @@ class SideMenu extends StatelessWidget {
                       child: SwitchListTile(
                         dense: true,
                         visualDensity: VisualDensity.compact,
-                        contentPadding:
-                            const EdgeInsetsDirectional.only(start: 20, end: 12),
+                        contentPadding: const EdgeInsetsDirectional.only(
+                            start: 20, end: 12),
                         value: c.visible,
                         onChanged: (v) =>
                             services.repo.saveCalendar(c.copyWith(visible: v)),
