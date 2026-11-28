@@ -1,0 +1,134 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
+import '../../app/app.dart';
+import '../../app/services.dart';
+import '../../app/settings.dart';
+import '../../widgets/floating_nav_bar.dart';
+import '../calendar/calendar_page.dart';
+import '../calendar/event_editor.dart';
+import '../settings/settings_page.dart';
+import '../tasks/tasks_page.dart';
+import 'side_menu.dart';
+
+/// ריווח תחתון לתוכן גליל: safe area (כולל גובה הסרגל, כש-Scaffold.extendBody פעיל)
+/// ועוד מקום לכפתור הפלוס הצף כדי שהפריט האחרון לא יוסתר.
+double contentBottomPadding(BuildContext context) => MediaQuery.paddingOf(context).bottom + 88;
+
+const tabDestinations = [
+  NavDestinationData(LucideIcons.calendarDays, 'יומן'),
+  NavDestinationData(LucideIcons.listChecks, 'משימות'),
+  NavDestinationData(LucideIcons.settings, 'הגדרות'),
+];
+
+class HomeShell extends StatefulWidget {
+  const HomeShell({super.key});
+  @override
+  State<HomeShell> createState() => HomeShellState();
+}
+
+class HomeShellState extends State<HomeShell> {
+  int tab = 0;
+  bool _autoVisible = true;
+  final _scaffoldKey = GlobalKey<ScaffoldState>();
+  final _tasksKey = GlobalKey<TasksPageState>();
+
+  void selectTab(int i) {
+    setState(() {
+      tab = i;
+      _autoVisible = true;
+    });
+  }
+
+  bool _onScroll(UserScrollNotification n) {
+    final mode = CalioScope.of(context).settings.navBarMode;
+    if (mode != NavBarMode.autoHide || n.metrics.axis != Axis.vertical) return false;
+    if (n.direction == ScrollDirection.reverse && _autoVisible && n.metrics.pixels > 24) {
+      setState(() => _autoVisible = false);
+    } else if (n.direction == ScrollDirection.forward && !_autoVisible) {
+      setState(() => _autoVisible = true);
+    }
+    return false;
+  }
+
+  Future<void> _onPlus() async {
+    final services = CalioScope.of(context);
+    if (tab == 1) {
+      _tasksKey.currentState?.focusQuickAdd();
+      return;
+    }
+    await Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => EventEditorPage(initialDate: services.calendar.selected),
+      fullscreenDialog: true,
+    ));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final services = CalioScope.of(context);
+    return ListenableBuilder(
+      listenable: services.settings,
+      builder: (context, _) {
+        final mode = services.settings.navBarMode;
+        final compact = mode == NavBarMode.compact;
+        final showBar = switch (mode) {
+          NavBarMode.fixed || NavBarMode.compact => true,
+          NavBarMode.hidden => false,
+          NavBarMode.autoHide => true,
+        };
+        Widget? bottomBar;
+        if (showBar) {
+          final nav = FloatingCapsuleNav(
+            key: const ValueKey('floating-nav'),
+            destinations: tabDestinations,
+            selectedIndex: tab,
+            onSelected: selectTab,
+            compact: compact,
+          );
+          bottomBar = SafeArea(
+            top: false,
+            child: mode == NavBarMode.autoHide
+                ? AnimatedSlide(
+                    offset: _autoVisible ? Offset.zero : const Offset(0, 1.6),
+                    duration: motion(context, const Duration(milliseconds: 220)),
+                    curve: Curves.easeOutCubic,
+                    child: ExcludeSemantics(excluding: !_autoVisible, child: nav),
+                  )
+                : nav,
+          );
+        }
+
+        final pages = [
+          const CalendarPage(),
+          TasksPage(key: _tasksKey),
+          const SettingsPage(),
+        ];
+
+        return Scaffold(
+          key: _scaffoldKey,
+          extendBody: true,
+          drawer: SideMenu(currentTab: tab, onSelectTab: selectTab),
+          body: NotificationListener<UserScrollNotification>(
+            onNotification: _onScroll,
+            child: IndexedStack(index: tab, children: pages),
+          ),
+          floatingActionButton: tab == 2
+              ? null
+              : FloatingActionButton(
+                  key: const ValueKey('fab-plus'),
+                  tooltip: tab == 1 ? 'משימה חדשה' : 'אירוע חדש',
+                  onPressed: _onPlus,
+                  child: const Icon(LucideIcons.plus, size: 28),
+                ),
+          // ב-RTL "end" הוא צד שמאל: הפלוס צף משמאל ואינו תופס שורה.
+          floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
+          bottomNavigationBar: bottomBar,
+        );
+      },
+    );
+  }
+}
+
+/// פתיחת התפריט הצדדי מכל מסך.
+void openSideMenu(BuildContext context) => Scaffold.of(context).openDrawer();

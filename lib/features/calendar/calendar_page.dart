@@ -1,0 +1,483 @@
+import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
+import '../../app/app.dart';
+import '../../app/format.dart';
+import '../../app/services.dart';
+import '../../app/settings.dart';
+import '../../domain/hebrew_date.dart';
+import '../../widgets/page_header.dart';
+import '../search/search_page.dart';
+import '../shell/home_shell.dart';
+import 'day_items.dart';
+import 'event_editor.dart';
+import 'month_grid.dart';
+
+class CalendarPage extends StatelessWidget {
+  const CalendarPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final services = CalioScope.of(context);
+    return ListenableBuilder(
+      listenable: Listenable.merge([services.calendar, services.repo, services.settings]),
+      builder: (context, _) {
+        final cal = services.calendar;
+        final sel = cal.selected;
+        final showHeb = services.settings.showHebrewDate;
+        return Column(
+          children: [
+            PageHeader(
+              title: Semantics(
+                button: true,
+                label: 'בחירת חודש ושנה, ${monthYearHe(sel.year, sel.month)}',
+                excludeSemantics: true,
+                child: InkWell(
+                  key: const ValueKey('month-title'),
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: () => _pickMonth(context),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(monthYearHe(sel.year, sel.month),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+                        if (showHeb)
+                          Text(hebrewMonthRange(sel.year, sel.month),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              actions: [
+                IconButton(
+                  tooltip: 'חיפוש',
+                  icon: const Icon(LucideIcons.search),
+                  onPressed: () =>
+                      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SearchPage())),
+                ),
+                IconButton(
+                  key: const ValueKey('today-button'),
+                  tooltip: 'היום',
+                  onPressed: cal.goToday,
+                  icon: _TodayIcon(day: cal.today.day),
+                ),
+              ],
+            ),
+            Expanded(child: _viewFor(cal.view)),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _viewFor(CalendarViewKind v) => switch (v) {
+        CalendarViewKind.month => const MonthView(key: ValueKey('view-month')),
+        CalendarViewKind.twoWeeks => const MonthView(key: ValueKey('view-2w'), weeks: 2),
+        CalendarViewKind.week => const DaysColumnsView(key: ValueKey('view-week'), days: 7),
+        CalendarViewKind.threeDays => const DaysColumnsView(key: ValueKey('view-3d'), days: 3),
+        CalendarViewKind.day => const DaysColumnsView(key: ValueKey('view-day'), days: 1),
+        CalendarViewKind.agenda => const AgendaView(key: ValueKey('view-agenda')),
+        CalendarViewKind.year => const YearView(key: ValueKey('view-year')),
+      };
+
+  Future<void> _pickMonth(BuildContext context) async {
+    final cal = CalioScope.of(context).calendar;
+    final picked = await showDialog<CivilDate>(
+      context: context,
+      builder: (_) => MonthYearPicker(initial: cal.selected),
+    );
+    if (picked != null) cal.jumpTo(picked);
+  }
+}
+
+class _TodayIcon extends StatelessWidget {
+  final int day;
+  const _TodayIcon({required this.day});
+  @override
+  Widget build(BuildContext context) {
+    final c = IconTheme.of(context).color;
+    return Stack(alignment: Alignment.center, children: [
+      const Icon(LucideIcons.calendar),
+      Padding(
+        padding: const EdgeInsets.only(top: 5),
+        child: Text('$day', textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 9, fontWeight: FontWeight.w800, color: c)),
+      ),
+    ]);
+  }
+}
+
+Future<void> openNewEvent(BuildContext context, CivilDate d) => Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => EventEditorPage(initialDate: d),
+      fullscreenDialog: true,
+    ));
+
+/// תצוגת חודש (או שבועיים): גריד + סדר יום של היום הנבחר מתחת, בלי לצאת מהחודש.
+class MonthView extends StatefulWidget {
+  final int? weeks; // null = חודש מלא
+  const MonthView({super.key, this.weeks});
+  @override
+  State<MonthView> createState() => _MonthViewState();
+}
+
+class _MonthViewState extends State<MonthView> {
+  static const _base = 6000;
+  late PageController _pages;
+  late CivilDate _anchor; // החודש/שבוע של עמוד הבסיס
+  int _lastJump = -1;
+
+  @override
+  void initState() {
+    super.initState();
+    _pages = PageController(initialPage: _base);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final cal = CalioScope.of(context).calendar;
+    if (_lastJump == -1) {
+      _anchor = _periodStart(cal.selected);
+      _lastJump = cal.jumpSerial;
+    }
+  }
+
+  CivilDate _periodStart(CivilDate d) =>
+      widget.weeks == null ? CivilDate(d.year, d.month, 1) : weekStart(d);
+
+  CivilDate _pageStart(int page) {
+    final off = page - _base;
+    if (widget.weeks == null) {
+      final m = _anchor.month - 1 + off;
+      final y = _anchor.year + (m >= 0 ? m ~/ 12 : -((-m + 11) ~/ 12));
+      final mm = ((m % 12) + 12) % 12 + 1;
+      return CivilDate(y, mm, 1);
+    }
+    return _anchor.addDays(off * 7 * widget.weeks!);
+  }
+
+  int _pageOf(CivilDate d) {
+    if (widget.weeks == null) {
+      return _base + (d.year - _anchor.year) * 12 + (d.month - _anchor.month);
+    }
+    return _base + ((weekStart(d).fixed - _anchor.fixed) / (7 * widget.weeks!)).floor();
+  }
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final services = CalioScope.of(context);
+    final cal = services.calendar;
+    if (cal.jumpSerial != _lastJump) {
+      _lastJump = cal.jumpSerial;
+      final target = _pageOf(cal.selected);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!_pages.hasClients) return;
+        if (reduceMotionOf(context)) {
+          _pages.jumpToPage(target);
+        } else {
+          _pages.animateToPage(target, duration: const Duration(milliseconds: 250), curve: Curves.easeOutCubic);
+        }
+      });
+    }
+
+    return LayoutBuilder(builder: (context, c) {
+      final scaler = MediaQuery.textScalerOf(context);
+      final minRow = scaler.scale(13) * 1.3 + scaler.scale(10) * 1.25 * 2 + 18;
+      final weeksShown = widget.weeks ?? 6;
+      final gridH = (c.maxHeight * (widget.weeks == null ? 0.58 : 0.34)).clamp(minRow * weeksShown * 0.6, 900.0);
+      final rowH = (gridH - 30) / weeksShown;
+      final expand = rowH >= minRow;
+      final gridHeight = expand ? gridH : minRow * weeksShown + scaler.scale(13) * 1.3 + 14;
+
+      final grid = SizedBox(
+        height: gridHeight,
+        child: PageView.builder(
+          key: const ValueKey('month-pager'),
+          controller: _pages,
+          onPageChanged: (p) {
+            final start = _pageStart(p);
+            final sel = cal.selected;
+            final inRange = widget.weeks == null
+                ? (sel.year == start.year && sel.month == start.month)
+                : (!sel.isBefore(start) && sel.isBefore(start.addDays(7 * widget.weeks!)));
+            if (!inRange) cal.select(start);
+          },
+          itemBuilder: (context, p) {
+            final start = _pageStart(p);
+            final first = widget.weeks == null ? weekStart(start) : start;
+            final weeks = widget.weeks ?? 6;
+            return WeeksGrid(
+              firstDay: first,
+              weeks: weeks,
+              monthOfInterest: widget.weeks == null ? start.month : null,
+              rowHeight: expand ? null : minRow,
+              onTapDay: cal.select,
+              onDoubleTapDay: (d) {
+                cal.select(d);
+                cal.setView(CalendarViewKind.day);
+              },
+              onLongPressDay: (d) {
+                cal.select(d);
+                openNewEvent(context, d);
+              },
+            );
+          },
+        ),
+      );
+
+      return CustomScrollView(
+        slivers: [
+          SliverToBoxAdapter(child: grid),
+          const SliverToBoxAdapter(child: Divider(height: 1)),
+          SliverToBoxAdapter(
+            child: DayItemsList(date: cal.selected, items: itemsForDay(services, cal.selected)),
+          ),
+          SliverToBoxAdapter(child: SizedBox(height: contentBottomPadding(context))),
+        ],
+      );
+    });
+  }
+}
+
+/// יום / 3 ימים / שבוע: עמודות ימים עם רשימת פריטים לפי שעה.
+class DaysColumnsView extends StatelessWidget {
+  final int days;
+  const DaysColumnsView({super.key, required this.days});
+
+  @override
+  Widget build(BuildContext context) {
+    final services = CalioScope.of(context);
+    final cal = services.calendar;
+    final start = days == 7 ? weekStart(cal.selected) : cal.selected;
+    final scheme = Theme.of(context).colorScheme;
+
+    Widget nav() => Row(
+          children: [
+            IconButton(
+              tooltip: days == 1 ? 'היום הקודם' : 'התקופה הקודמת',
+              icon: const Icon(LucideIcons.chevronRight),
+              onPressed: () => cal.jumpTo(cal.selected.addDays(-days)),
+            ),
+            Expanded(
+              child: Text(
+                days == 1 ? dayLongHe(start) : '${dayShortHe(start)} - ${dayShortHe(start.addDays(days - 1))}',
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+            ),
+            IconButton(
+              tooltip: days == 1 ? 'היום הבא' : 'התקופה הבאה',
+              icon: const Icon(LucideIcons.chevronLeft),
+              onPressed: () => cal.jumpTo(cal.selected.addDays(days)),
+            ),
+          ],
+        );
+
+    if (days <= 3) {
+      return GestureDetector(
+        onHorizontalDragEnd: (d) {
+          final v = d.primaryVelocity ?? 0;
+          if (v.abs() < 200) return;
+          // RTL: החלקה ימינה = קדימה בזמן
+          cal.jumpTo(cal.selected.addDays(v > 0 ? days : -days));
+        },
+        child: ListView(
+          padding: EdgeInsets.only(bottom: contentBottomPadding(context)),
+          children: [
+            nav(),
+            for (var i = 0; i < days; i++)
+              DayItemsList(date: start.addDays(i), items: itemsForDay(services, start.addDays(i))),
+          ],
+        ),
+      );
+    }
+
+    return ListView(
+      padding: EdgeInsets.only(bottom: contentBottomPadding(context)),
+      children: [
+        nav(),
+        for (var i = 0; i < 7; i++) ...[
+          DayItemsList(date: start.addDays(i), items: itemsForDay(services, start.addDays(i))),
+          Divider(height: 1, color: scheme.outline.withValues(alpha: 0.2)),
+        ],
+      ],
+    );
+  }
+}
+
+/// סדר יום: 60 ימים קדימה מהיום הנבחר, רק ימים עם פריטים.
+class AgendaView extends StatelessWidget {
+  const AgendaView({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final services = CalioScope.of(context);
+    final start = services.calendar.selected;
+    const span = 60;
+    final events = services.repo.eventsInRange(start, start.addDays(span));
+    final days = <(CivilDate, List<DayItem>)>[];
+    for (var i = 0; i < span; i++) {
+      final d = start.addDays(i);
+      final items = itemsForDay(services, d, preloaded: events);
+      if (items.isNotEmpty || i == 0) days.add((d, items));
+    }
+    return ListView.builder(
+      padding: EdgeInsets.only(bottom: contentBottomPadding(context)),
+      itemCount: days.length,
+      itemBuilder: (context, i) => DayItemsList(date: days[i].$1, items: days[i].$2),
+    );
+  }
+}
+
+/// תצוגת שנה: 12 חודשים מוקטנים. לחיצה על חודש פותחת אותו.
+class YearView extends StatelessWidget {
+  const YearView({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final services = CalioScope.of(context);
+    final cal = services.calendar;
+    final y = cal.selected.year;
+    final scheme = Theme.of(context).colorScheme;
+    return ListView(
+      padding: EdgeInsets.only(bottom: contentBottomPadding(context)),
+      children: [
+        Row(children: [
+          IconButton(
+              tooltip: 'השנה הקודמת',
+              icon: const Icon(LucideIcons.chevronRight),
+              onPressed: () => cal.jumpTo(CivilDate(y - 1, cal.selected.month, 1))),
+          Expanded(
+              child: Text(
+                  '$y · ${gematriaYear(HebrewDate.fromCivil(CivilDate(y, 1, 1)).year)}-${gematriaYear(HebrewDate.fromCivil(CivilDate(y, 12, 31)).year)}',
+                  textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700))),
+          IconButton(
+              tooltip: 'השנה הבאה',
+              icon: const Icon(LucideIcons.chevronLeft),
+              onPressed: () => cal.jumpTo(CivilDate(y + 1, cal.selected.month, 1))),
+        ]),
+        Wrap(
+          children: [
+            for (var m = 1; m <= 12; m++)
+              FractionallySizedBox(
+                widthFactor: MediaQuery.sizeOf(context).width > 600 ? 1 / 4 : 1 / 2,
+                child: Semantics(
+                  button: true,
+                  label: monthYearHe(y, m),
+                  excludeSemantics: true,
+                  child: InkWell(
+                    onTap: () {
+                      cal.jumpTo(CivilDate(y, m, 1));
+                      cal.setView(CalendarViewKind.month);
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: _MiniMonth(year: y, month: m, today: cal.today, accent: scheme.primary),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _MiniMonth extends StatelessWidget {
+  final int year, month;
+  final CivilDate today;
+  final Color accent;
+  const _MiniMonth({required this.year, required this.month, required this.today, required this.accent});
+
+  @override
+  Widget build(BuildContext context) {
+    final first = CivilDate(year, month, 1);
+    final start = weekStart(first);
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(gregorianMonthsHe[month - 1], style: TextStyle(fontWeight: FontWeight.w700, color: accent)),
+        const SizedBox(height: 4),
+        for (var w = 0; w < 6; w++)
+          Row(children: [
+            for (var i = 0; i < 7; i++)
+              Expanded(
+                child: Builder(builder: (_) {
+                  final d = start.addDays(w * 7 + i);
+                  final inMonth = d.month == month;
+                  final isToday = d == today;
+                  return Container(
+                    alignment: Alignment.center,
+                    decoration: isToday ? BoxDecoration(color: accent, shape: BoxShape.circle) : null,
+                    child: Text(
+                      inMonth ? '${d.day}' : '',
+                      style: TextStyle(fontSize: 10, color: isToday ? scheme.onPrimary : scheme.onSurface),
+                    ),
+                  );
+                }),
+              ),
+          ]),
+      ],
+    );
+  }
+}
+
+/// בורר חודש ושנה מהיר.
+class MonthYearPicker extends StatefulWidget {
+  final CivilDate initial;
+  const MonthYearPicker({super.key, required this.initial});
+  @override
+  State<MonthYearPicker> createState() => _MonthYearPickerState();
+}
+
+class _MonthYearPickerState extends State<MonthYearPicker> {
+  late int year = widget.initial.year;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return AlertDialog(
+      title: Row(children: [
+        IconButton(
+            tooltip: 'השנה הקודמת', icon: const Icon(LucideIcons.chevronRight), onPressed: () => setState(() => year--)),
+        Expanded(child: Text('$year', textAlign: TextAlign.center)),
+        IconButton(tooltip: 'השנה הבאה', icon: const Icon(LucideIcons.chevronLeft), onPressed: () => setState(() => year++)),
+      ]),
+      content: SizedBox(
+        width: 320,
+        child: Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          alignment: WrapAlignment.center,
+          children: [
+            for (var m = 1; m <= 12; m++)
+              ChoiceChip(
+                label: Text(gregorianMonthsHe[m - 1]),
+                selected: year == widget.initial.year && m == widget.initial.month,
+                selectedColor: scheme.primary.withValues(alpha: 0.14),
+                onSelected: (_) => Navigator.of(context).pop(CivilDate(year, m, 1)),
+              ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('ביטול')),
+      ],
+    );
+  }
+}

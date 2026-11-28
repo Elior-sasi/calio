@@ -1,0 +1,157 @@
+import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
+import '../../app/format.dart';
+import '../../app/services.dart';
+import '../../domain/hebrew_date.dart';
+import '../../domain/models.dart';
+import '../../widgets/page_header.dart';
+import '../shell/home_shell.dart';
+
+class TasksPage extends StatefulWidget {
+  const TasksPage({super.key});
+  @override
+  State<TasksPage> createState() => TasksPageState();
+}
+
+class TasksPageState extends State<TasksPage> {
+  final _quick = TextEditingController();
+  final _focus = FocusNode();
+  bool _showCompleted = true;
+
+  void focusQuickAdd() => _focus.requestFocus();
+
+  @override
+  void dispose() {
+    _quick.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  void _add() {
+    final services = CalioScope.of(context);
+    final t = _quick.text.trim();
+    if (t.isEmpty) return;
+    services.repo.saveTask(CalTask.create(t, due: services.calendar.today));
+    _quick.clear();
+    _focus.requestFocus();
+  }
+
+  Future<void> _pickDue(CalTask t) async {
+    final services = CalioScope.of(context);
+    final initial = (t.dueDate ?? services.calendar.today).toLocalDateTime();
+    final d = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: DateTime(1900),
+      lastDate: DateTime(2200),
+      helpText: 'תאריך יעד',
+    );
+    if (d != null) services.repo.saveTask(t.copyWith(dueDate: CivilDate.fromDateTime(d)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final services = CalioScope.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    return ListenableBuilder(
+      listenable: services.repo,
+      builder: (context, _) {
+        final today = services.calendar.today;
+        final tasks = services.repo.tasks(includeCompleted: _showCompleted);
+        return Column(
+          children: [
+            PageHeader(
+              title: Text('משימות', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+              actions: [
+                IconButton(
+                  tooltip: _showCompleted ? 'הסתרת משימות שהושלמו' : 'הצגת משימות שהושלמו',
+                  icon: Icon(_showCompleted ? LucideIcons.eye : LucideIcons.eyeOff),
+                  onPressed: () => setState(() => _showCompleted = !_showCompleted),
+                ),
+              ],
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: TextField(
+                key: const ValueKey('task-quick-add'),
+                controller: _quick,
+                focusNode: _focus,
+                textInputAction: TextInputAction.done,
+                onSubmitted: (_) => _add(),
+                decoration: InputDecoration(
+                  hintText: 'משימה חדשה להיום',
+                  prefixIcon: const Icon(LucideIcons.plus),
+                  suffixIcon: IconButton(tooltip: 'הוספה', icon: const Icon(LucideIcons.cornerDownLeft), onPressed: _add),
+                  border: const OutlineInputBorder(),
+                ),
+              ),
+            ),
+            Expanded(
+              child: tasks.isEmpty
+                  ? Center(child: Text('אין משימות', style: TextStyle(color: scheme.onSurfaceVariant)))
+                  : ListView.builder(
+                      padding: EdgeInsets.only(bottom: contentBottomPadding(context)),
+                      itemCount: tasks.length,
+                      itemBuilder: (context, i) {
+                        final t = tasks[i];
+                        final overdue = !t.done && t.dueDate != null && t.dueDate!.isBefore(today);
+                        final dueText = t.dueDate == null
+                            ? 'ללא תאריך'
+                            : t.dueDate == today
+                                ? 'היום'
+                                : t.dueDate == today.addDays(1)
+                                    ? 'מחר'
+                                    : '${dayShortHe(t.dueDate!)}${services.settings.showHebrewDate ? ' · ${HebrewDate.fromCivil(t.dueDate!).format(withYear: false)}' : ''}';
+                        return Dismissible(
+                          key: ValueKey(t.id),
+                          background: Container(color: scheme.errorContainer),
+                          onDismissed: (_) {
+                            services.repo.trashTask(t.id);
+                            ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                              content: Text('"${t.title}" נמחקה'),
+                              action: SnackBarAction(label: 'ביטול', onPressed: () => services.repo.restoreTask(t.id)),
+                            ));
+                          },
+                          child: CheckboxListTile(
+                            controlAffinity: ListTileControlAffinity.leading,
+                            value: t.done,
+                            onChanged: (v) => services.repo.setTaskDone(t, v ?? false),
+                            title: Text(
+                              t.title,
+                              style: t.done
+                                  ? TextStyle(decoration: TextDecoration.lineThrough, color: scheme.onSurfaceVariant)
+                                  : null,
+                            ),
+                            subtitle: Text(overdue ? '$dueText · באיחור' : dueText,
+                                style: overdue ? TextStyle(color: scheme.error, fontWeight: FontWeight.w600) : null),
+                            secondary: PopupMenuButton<String>(
+                              tooltip: 'פעולות',
+                              icon: const Icon(LucideIcons.ellipsisVertical),
+                              onSelected: (a) {
+                                switch (a) {
+                                  case 'tomorrow':
+                                    services.repo.postponeTask(t, today);
+                                  case 'date':
+                                    _pickDue(t);
+                                  case 'delete':
+                                    services.repo.trashTask(t.id);
+                                }
+                              },
+                              itemBuilder: (_) => const [
+                                PopupMenuItem(value: 'tomorrow', child: Text('דחייה למחר')),
+                                PopupMenuItem(value: 'date', child: Text('בחירת תאריך')),
+                                PopupMenuItem(value: 'delete', child: Text('מחיקה')),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}

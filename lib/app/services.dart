@@ -1,0 +1,86 @@
+import 'package:flutter/widgets.dart';
+
+import '../data/database.dart';
+import '../data/repositories.dart';
+import '../domain/hebrew_date.dart';
+import '../domain/jewish_day_service.dart';
+import 'settings.dart';
+
+/// מכלול השירותים של האפליקציה. נבנה פעם אחת ב-main או בבדיקה.
+class AppServices {
+  final CalioDatabase database;
+  final CalioRepository repo;
+  final AppSettings settings;
+  final JewishDayService jewish;
+  final CalendarController calendar;
+
+  AppServices._(this.database, this.repo, this.settings, this.jewish, this.calendar);
+
+  factory AppServices(CalioDatabase db, {CivilDate? today}) {
+    final repo = CalioRepository(db);
+    final settings = AppSettings(repo);
+    final cal = CalendarController(today: today, initialView: settings.lastView);
+    repo.purgeTrash();
+    if (settings.rollOverTasks) repo.rollOverOverdueTasks(cal.today);
+    return AppServices._(db, repo, settings, JewishDayService(), cal);
+  }
+
+  factory AppServices.inMemory({CivilDate? today}) => AppServices(CalioDatabase.inMemory(), today: today);
+
+  JewishDayInfo dayInfo(CivilDate d) => jewish.dayInfo(
+        d,
+        location: settings.location,
+        candleMinutes: settings.candleMinutes,
+        havdalah: settings.havdalahMethod,
+        categories: settings.showHebrewDate ? settings.holidayCategories : const {},
+        withTimes: settings.showShabbatTimes,
+      );
+}
+
+class CalendarController extends ChangeNotifier {
+  final CivilDate? _fixedToday;
+  CalendarController({CivilDate? today, CalendarViewKind initialView = CalendarViewKind.month})
+      : _fixedToday = today,
+        view = initialView {
+    selected = this.today;
+  }
+
+  CivilDate get today => _fixedToday ?? CivilDate.fromDateTime(DateTime.now());
+
+  late CivilDate selected;
+  CalendarViewKind view;
+
+  /// גרסה שמשתנה בכל קפיצה יזומה (היום / בורר חודש) כדי שהתצוגות יגללו אליה.
+  int jumpSerial = 0;
+
+  void select(CivilDate d) {
+    if (d == selected) return;
+    selected = d;
+    notifyListeners();
+  }
+
+  void jumpTo(CivilDate d) {
+    selected = d;
+    jumpSerial++;
+    notifyListeners();
+  }
+
+  void goToday() => jumpTo(today);
+
+  void setView(CalendarViewKind v) {
+    view = v;
+    jumpSerial++;
+    notifyListeners();
+  }
+}
+
+class CalioScope extends InheritedWidget {
+  final AppServices services;
+  const CalioScope({super.key, required this.services, required super.child});
+
+  static AppServices of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<CalioScope>()!.services;
+
+  @override
+  bool updateShouldNotify(CalioScope old) => old.services != services;
+}

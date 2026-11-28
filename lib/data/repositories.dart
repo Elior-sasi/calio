@@ -1,0 +1,291 @@
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:sqlite3/sqlite3.dart';
+
+import '../domain/hebrew_date.dart';
+import '../domain/models.dart';
+import 'database.dart';
+
+int? _ms(DateTime? d) => d?.toUtc().millisecondsSinceEpoch;
+DateTime? _dt(Object? v) => v == null ? null : DateTime.fromMillisecondsSinceEpoch(v as int, isUtc: true);
+CivilDate? _cd(Object? v) => v == null ? null : CivilDate.parse(v as String);
+
+/// שכבת נתונים מקומית. כל שינוי נרשם ב-change_log ומודיע למאזינים.
+class CalioRepository extends ChangeNotifier {
+  final CalioDatabase _db;
+  CalioRepository(this._db);
+
+  Database get _sql => _db.db;
+
+  static const trashRetention = Duration(days: 30);
+
+  void _log(String entity, String id, String action) {
+    _sql.execute('INSERT INTO change_log(entity, entity_id, action, at) VALUES (?,?,?,?)',
+        [entity, id, action, DateTime.now().toUtc().millisecondsSinceEpoch]);
+  }
+
+  // ---------- יומנים ----------
+  List<CalendarInfo> calendars() => _sql
+      .select('SELECT * FROM calendars ORDER BY sort_order, display_name')
+      .map((r) => CalendarInfo(
+            id: r['id'] as String,
+            provider: r['provider'] as String,
+            accountId: r['account_id'] as String?,
+            displayName: r['display_name'] as String,
+            color: r['color'] as int,
+            visible: (r['visible'] as int) == 1,
+            writable: (r['writable'] as int) == 1,
+            sortOrder: r['sort_order'] as int,
+          ))
+      .toList();
+
+  CalendarInfo? calendar(String id) {
+    for (final c in calendars()) {
+      if (c.id == id) return c;
+    }
+    return null;
+  }
+
+  void saveCalendar(CalendarInfo c) {
+    _sql.execute(
+      '''INSERT INTO calendars(id, provider, account_id, display_name, color, visible, writable, sort_order)
+         VALUES (?,?,?,?,?,?,?,?)
+         ON CONFLICT(id) DO UPDATE SET display_name=excluded.display_name, color=excluded.color,
+           visible=excluded.visible, sort_order=excluded.sort_order''',
+      [c.id, c.provider, c.accountId, c.displayName, c.color, c.visible ? 1 : 0, c.writable ? 1 : 0, c.sortOrder],
+    );
+    _log('calendar', c.id, 'upsert');
+    notifyListeners();
+  }
+
+  // ---------- אירועים ----------
+  CalEvent _eventFromRow(Row r) => CalEvent(
+        id: r['id'] as String,
+        calendarId: r['calendar_id'] as String,
+        title: r['title'] as String,
+        description: r['description'] as String?,
+        location: r['location'] as String?,
+        allDay: (r['all_day'] as int) == 1,
+        startUtc: _dt(r['start_utc']),
+        endUtc: _dt(r['end_utc']),
+        startDate: _cd(r['start_date']),
+        endDateExclusive: _cd(r['end_date']),
+        timezone: r['timezone'] as String,
+        color: r['color'] as int?,
+        providerEventId: r['provider_event_id'] as String?,
+        etag: r['etag'] as String?,
+        revision: r['revision'] as int,
+        updatedAt: _dt(r['updated_at'])!,
+        deletedAt: _dt(r['deleted_at']),
+      );
+
+  void saveEvent(CalEvent e) {
+    if (e.title.trim().isEmpty) throw ArgumentError('כותרת ריקה');
+    if (e.allDay) {
+      if (e.startDate == null || e.endDateExclusive == null || !e.endDateExclusive!.isAfter(e.startDate!)) {
+        throw ArgumentError('טווח תאריכים לא תקין');
+      }
+    } else if (e.startUtc == null || e.endUtc == null || e.endUtc!.isBefore(e.startUtc!)) {
+      throw ArgumentError('טווח שעות לא תקין');
+    }
+    _sql.execute(
+      '''INSERT INTO events(id, calendar_id, title, description, location, all_day, start_utc, end_utc,
+           start_date, end_date, timezone, color, provider_event_id, etag, revision, updated_at, deleted_at)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+         ON CONFLICT(id) DO UPDATE SET calendar_id=excluded.calendar_id, title=excluded.title,
+           description=excluded.description, location=excluded.location, all_day=excluded.all_day,
+           start_utc=excluded.start_utc, end_utc=excluded.end_utc, start_date=excluded.start_date,
+           end_date=excluded.end_date, timezone=excluded.timezone, color=excluded.color,
+           revision=excluded.revision, updated_at=excluded.updated_at, deleted_at=excluded.deleted_at''',
+      [
+        e.id,
+        e.calendarId,
+        e.title.trim(),
+        e.description,
+        e.location,
+        e.allDay ? 1 : 0,
+        e.allDay ? null : _ms(e.startUtc),
+        e.allDay ? null : _ms(e.endUtc),
+        e.allDay ? e.startDate!.iso : null,
+        e.allDay ? e.endDateExclusive!.iso : null,
+        e.timezone,
+        e.color,
+        e.providerEventId,
+        e.etag,
+        e.revision,
+        _ms(e.updatedAt),
+        _ms(e.deletedAt),
+      ],
+    );
+    _log('event', e.id, 'upsert');
+    notifyListeners();
+  }
+
+  CalEvent? event(String id) {
+    final rs = _sql.select('SELECT * FROM events WHERE id = ?', [id]);
+    return rs.isEmpty ? null : _eventFromRow(rs.first);
+  }
+
+  /// אירועים פעילים ביומנים גלויים שנוגעים בטווח הימים [from, toExclusive).
+  List<CalEvent> eventsInRange(CivilDate from, CivilDate toExclusive, {bool includeHidden = false}) {
+    final fromMs = from.toLocalDateTime().toUtc().millisecondsSinceEpoch;
+    final toMs = toExclusive.toLocalDateTime().toUtc().millisecondsSinceEpoch;
+    final rs = _sql.select(
+      '''SELECT e.* FROM events e JOIN calendars c ON c.id = e.calendar_id
+         WHERE e.deleted_at IS NULL AND (? = 1 OR c.visible = 1) AND (
+           (e.all_day = 0 AND e.start_utc < ? AND (e.end_utc > ? OR (e.end_utc = e.start_utc AND e.start_utc >= ?)))
+           OR (e.all_day = 1 AND e.start_date < ? AND e.end_date > ?)
+         )
+         ORDER BY e.all_day DESC, e.start_utc, e.start_date, e.title''',
+      [includeHidden ? 1 : 0, toMs, fromMs, fromMs, toExclusive.iso, from.iso],
+    );
+    return rs.map(_eventFromRow).toList();
+  }
+
+  List<CalEvent> searchEvents(String query) {
+    final q = '%${query.replaceAll('%', r'\%').replaceAll('_', r'\_')}%';
+    final rs = _sql.select(
+      r'''SELECT * FROM events WHERE deleted_at IS NULL AND
+          (title LIKE ? ESCAPE '\' OR description LIKE ? ESCAPE '\' OR location LIKE ? ESCAPE '\')
+          ORDER BY COALESCE(start_utc, 0) DESC LIMIT 200''',
+      [q, q, q],
+    );
+    return rs.map(_eventFromRow).toList();
+  }
+
+  /// מחיקה לסל המחזור (30 יום).
+  void trashEvent(String id) {
+    _sql.execute('UPDATE events SET deleted_at = ?, revision = revision + 1 WHERE id = ?',
+        [DateTime.now().toUtc().millisecondsSinceEpoch, id]);
+    _log('event', id, 'trash');
+    notifyListeners();
+  }
+
+  void restoreEvent(String id) {
+    _sql.execute('UPDATE events SET deleted_at = NULL, revision = revision + 1 WHERE id = ?', [id]);
+    _log('event', id, 'restore');
+    notifyListeners();
+  }
+
+  List<CalEvent> trashedEvents() => _sql
+      .select('SELECT * FROM events WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC')
+      .map(_eventFromRow)
+      .toList();
+
+  // ---------- משימות ----------
+  CalTask _taskFromRow(Row r) => CalTask(
+        id: r['id'] as String,
+        title: r['title'] as String,
+        notes: r['notes'] as String?,
+        dueDate: _cd(r['due_date']),
+        completedAt: _dt(r['completed_at']),
+        priority: r['priority'] as int,
+        linkedEventId: r['linked_event_id'] as String?,
+        updatedAt: _dt(r['updated_at'])!,
+        deletedAt: _dt(r['deleted_at']),
+      );
+
+  void saveTask(CalTask t) {
+    if (t.title.trim().isEmpty) throw ArgumentError('כותרת ריקה');
+    _sql.execute(
+      '''INSERT INTO tasks(id, title, notes, due_date, completed_at, priority, linked_event_id, updated_at, deleted_at)
+         VALUES (?,?,?,?,?,?,?,?,?)
+         ON CONFLICT(id) DO UPDATE SET title=excluded.title, notes=excluded.notes, due_date=excluded.due_date,
+           completed_at=excluded.completed_at, priority=excluded.priority, updated_at=excluded.updated_at,
+           deleted_at=excluded.deleted_at''',
+      [
+        t.id,
+        t.title.trim(),
+        t.notes,
+        t.dueDate?.iso,
+        _ms(t.completedAt),
+        t.priority,
+        t.linkedEventId,
+        _ms(t.updatedAt),
+        _ms(t.deletedAt),
+      ],
+    );
+    _log('task', t.id, 'upsert');
+    notifyListeners();
+  }
+
+  List<CalTask> tasks({bool includeCompleted = true}) => _sql
+      .select(
+        '''SELECT * FROM tasks WHERE deleted_at IS NULL ${includeCompleted ? '' : 'AND completed_at IS NULL'}
+           ORDER BY completed_at IS NOT NULL, due_date IS NULL, due_date, priority DESC, updated_at DESC''',
+      )
+      .map(_taskFromRow)
+      .toList();
+
+  List<CalTask> tasksDueOn(CivilDate d) => _sql
+      .select('SELECT * FROM tasks WHERE deleted_at IS NULL AND due_date = ? ORDER BY completed_at IS NOT NULL, title',
+          [d.iso])
+      .map(_taskFromRow)
+      .toList();
+
+  void setTaskDone(CalTask t, bool done) =>
+      saveTask(done ? t.copyWith(completedAt: DateTime.now().toUtc()) : t.copyWith(clearCompleted: true));
+
+  void postponeTask(CalTask t, CivilDate today) => saveTask(t.copyWith(dueDate: today.addDays(1)));
+
+  /// העברה אוטומטית של משימות פתוחות שעבר מועדן להיום (לפי בחירת המשתמש).
+  int rollOverOverdueTasks(CivilDate today) {
+    _sql.execute(
+      'UPDATE tasks SET due_date = ?, updated_at = ? WHERE deleted_at IS NULL AND completed_at IS NULL AND due_date < ?',
+      [today.iso, DateTime.now().toUtc().millisecondsSinceEpoch, today.iso],
+    );
+    final n = _sql.updatedRows;
+    if (n > 0) notifyListeners();
+    return n;
+  }
+
+  void trashTask(String id) {
+    _sql.execute('UPDATE tasks SET deleted_at = ? WHERE id = ?', [DateTime.now().toUtc().millisecondsSinceEpoch, id]);
+    _log('task', id, 'trash');
+    notifyListeners();
+  }
+
+  void restoreTask(String id) {
+    _sql.execute('UPDATE tasks SET deleted_at = NULL WHERE id = ?', [id]);
+    _log('task', id, 'restore');
+    notifyListeners();
+  }
+
+  List<CalTask> trashedTasks() => _sql
+      .select('SELECT * FROM tasks WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC')
+      .map(_taskFromRow)
+      .toList();
+
+  /// ריקון פריטים שנמצאים בסל יותר מ-30 יום.
+  int purgeTrash({DateTime? now}) {
+    final cutoff = (now ?? DateTime.now()).toUtc().subtract(trashRetention).millisecondsSinceEpoch;
+    var n = 0;
+    _db.transaction(() {
+      _sql.execute('DELETE FROM events WHERE deleted_at IS NOT NULL AND deleted_at < ?', [cutoff]);
+      n += _sql.updatedRows;
+      _sql.execute('DELETE FROM tasks WHERE deleted_at IS NOT NULL AND deleted_at < ?', [cutoff]);
+      n += _sql.updatedRows;
+    });
+    if (n > 0) notifyListeners();
+    return n;
+  }
+
+  int changeLogCount() => _sql.select('SELECT COUNT(*) AS n FROM change_log').first['n'] as int;
+
+  // ---------- הגדרות ----------
+  String? setting(String key) {
+    final rs = _sql.select('SELECT value FROM settings WHERE key = ?', [key]);
+    return rs.isEmpty ? null : rs.first['value'] as String;
+  }
+
+  void setSetting(String key, String value) {
+    _sql.execute(
+        'INSERT INTO settings(key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', [key, value]);
+  }
+
+  Map<String, dynamic>? settingJson(String key) {
+    final v = setting(key);
+    return v == null ? null : jsonDecode(v) as Map<String, dynamic>;
+  }
+}

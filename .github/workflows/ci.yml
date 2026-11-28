@@ -1,0 +1,121 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    name: בדיקות ו-APK לאנדרואיד
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: גרסאות
+        run: flutter --version
+
+      - name: SQLite למבחני יחידה
+        run: sudo apt-get update -q && sudo apt-get install -y -q libsqlite3-dev
+
+      - name: יצירת תיקיות פלטפורמה (פעם ראשונה בלבד)
+        run: |
+          if [ ! -d android ] || [ ! -d ios ]; then
+            flutter create --org com.eliorsasi --project-name calio --platforms=android,ios .
+            rm -f test/widget_test.dart
+            bash tool/patch_platforms.sh
+          fi
+
+      - name: תלויות
+        run: flutter pub get
+
+      - name: סמלי אפליקציה
+        run: dart run flutter_launcher_icons
+
+      - name: פורמט (dart format)
+        run: dart format lib test
+
+      - name: שמירת קבצים שנוצרו/פורמטו בחזרה למאגר
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          git config user.name "calio-ci"
+          git config user.email "calio-ci@users.noreply.github.com"
+          git add -A android ios lib test pubspec.lock || true
+          if ! git diff --cached --quiet; then
+            git commit -m "ci: platform scaffolding, icons and formatting [skip ci]"
+            git push
+          fi
+
+      - name: ניתוח סטטי (flutter analyze)
+        run: flutter analyze --no-fatal-infos
+
+      - name: בדיקות (flutter test)
+        run: flutter test --reporter expanded
+
+      - name: בניית APK (debug)
+        run: flutter build apk --debug
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: calio-android-debug-apk
+          path: build/app/outputs/flutter-apk/app-debug.apk
+          retention-days: 14
+
+  ios:
+    name: בניית iOS (ללא חתימה)
+    needs: android
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: יצירת תיקיות פלטפורמה אם חסרות
+        run: |
+          if [ ! -d ios ]; then
+            flutter create --org com.eliorsasi --project-name calio --platforms=ios .
+            rm -f test/widget_test.dart
+            bash tool/patch_platforms.sh
+          fi
+
+      - run: flutter pub get
+
+      - name: build ios --no-codesign
+        run: flutter build ios --release --no-codesign
+
+      - name: אריזת IPA לא חתום (לחתימה ב-Sideloadly)
+        run: |
+          mkdir -p build/ipa/Payload
+          cp -R build/ios/iphoneos/Runner.app build/ipa/Payload/
+          cd build/ipa && zip -qry Calio-unsigned.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: calio-ios-unsigned-ipa
+          path: build/ipa/Calio-unsigned.ipa
+          retention-days: 14

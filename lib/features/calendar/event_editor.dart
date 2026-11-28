@@ -1,0 +1,345 @@
+import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
+import '../../app/format.dart';
+import '../../app/services.dart';
+import '../../domain/hebrew_date.dart';
+import '../../domain/models.dart';
+
+/// יצירה ועריכה של אירוע. יצירה מהירה: כותרת בלבד ושמירה.
+class EventEditorPage extends StatefulWidget {
+  final CalEvent? existing;
+  final CivilDate? initialDate;
+  const EventEditorPage({super.key, this.existing, this.initialDate});
+
+  @override
+  State<EventEditorPage> createState() => _EventEditorPageState();
+}
+
+class _EventEditorPageState extends State<EventEditorPage> {
+  late final TextEditingController _title;
+  late final TextEditingController _location;
+  late final TextEditingController _description;
+  late bool _allDay;
+  late DateTime _start; // מקומי
+  late DateTime _end;
+  late String _calendarId;
+  int? _color;
+  String? _error;
+
+  bool get _isNew => widget.existing == null;
+
+  @override
+  void initState() {
+    super.initState();
+    final e = widget.existing;
+    _title = TextEditingController(text: e?.title ?? '');
+    _location = TextEditingController(text: e?.location ?? '');
+    _description = TextEditingController(text: e?.description ?? '');
+    _allDay = e?.allDay ?? false;
+    _color = e?.color;
+    _calendarId = e?.calendarId ?? 'local-personal';
+    if (e != null && e.allDay) {
+      _start = e.startDate!.toLocalDateTime().add(const Duration(hours: 9));
+      _end = e.endDateExclusive!.addDays(-1).toLocalDateTime().add(const Duration(hours: 10));
+    } else if (e != null) {
+      _start = e.startUtc!.toLocal();
+      _end = e.endUtc!.toLocal();
+    } else {
+      final d = widget.initialDate ?? CivilDate.fromDateTime(DateTime.now());
+      final now = DateTime.now();
+      final hour = (d == CivilDate.fromDateTime(now)) ? (now.hour + 1).clamp(0, 23) : 9;
+      _start = DateTime(d.year, d.month, d.day, hour);
+      _end = _start.add(const Duration(hours: 1));
+    }
+  }
+
+  @override
+  void dispose() {
+    _title.dispose();
+    _location.dispose();
+    _description.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickDate({required bool start}) async {
+    final current = start ? _start : _end;
+    final d = await showDatePicker(
+      context: context,
+      initialDate: current,
+      firstDate: DateTime(1900),
+      lastDate: DateTime(2200),
+      helpText: start ? 'תאריך התחלה' : 'תאריך סיום',
+    );
+    if (d == null) return;
+    setState(() {
+      if (start) {
+        final dur = _end.difference(_start);
+        _start = DateTime(d.year, d.month, d.day, _start.hour, _start.minute);
+        _end = _start.add(dur);
+      } else {
+        _end = DateTime(d.year, d.month, d.day, _end.hour, _end.minute);
+      }
+    });
+  }
+
+  Future<void> _pickTime({required bool start}) async {
+    final current = start ? _start : _end;
+    final t = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(current),
+      helpText: start ? 'שעת התחלה' : 'שעת סיום',
+      builder: (context, child) =>
+          MediaQuery(data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true), child: child!),
+    );
+    if (t == null) return;
+    setState(() {
+      if (start) {
+        final dur = _end.difference(_start);
+        _start = DateTime(_start.year, _start.month, _start.day, t.hour, t.minute);
+        _end = _start.add(dur);
+      } else {
+        _end = DateTime(_end.year, _end.month, _end.day, t.hour, t.minute);
+      }
+    });
+  }
+
+  void _save() {
+    final services = CalioScope.of(context);
+    final title = _title.text.trim();
+    if (title.isEmpty) {
+      setState(() => _error = 'נא להזין כותרת');
+      return;
+    }
+    final startD = CivilDate.fromDateTime(_start);
+    final endD = CivilDate.fromDateTime(_end);
+    if (_allDay ? endD.isBefore(startD) : _end.isBefore(_start)) {
+      setState(() => _error = 'הסיום לפני ההתחלה');
+      return;
+    }
+    final loc = _location.text.trim().isEmpty ? null : _location.text.trim();
+    final desc = _description.text.trim().isEmpty ? null : _description.text.trim();
+    final base = widget.existing;
+    final CalEvent e;
+    if (_allDay) {
+      e = base == null
+          ? CalEvent.allDayEvent(
+              calendarId: _calendarId,
+              title: title,
+              start: startD,
+              endExclusive: endD.addDays(1),
+              location: loc,
+              description: desc,
+              color: _color,
+            )
+          : base.copyWith(
+              calendarId: _calendarId,
+              title: title,
+              allDay: true,
+              startDate: startD,
+              endDateExclusive: endD.addDays(1),
+              location: loc,
+              description: desc,
+              color: _color,
+              clearColor: _color == null,
+            );
+    } else {
+      e = base == null
+          ? CalEvent.timed(
+              calendarId: _calendarId,
+              title: title,
+              start: _start,
+              end: _end,
+              location: loc,
+              description: desc,
+              color: _color,
+            )
+          : base.copyWith(
+              calendarId: _calendarId,
+              title: title,
+              allDay: false,
+              startUtc: _start.toUtc(),
+              endUtc: _end.toUtc(),
+              location: loc,
+              description: desc,
+              color: _color,
+              clearColor: _color == null,
+            );
+    }
+    services.repo.saveEvent(e);
+    services.calendar.select(startD);
+    Navigator.of(context).pop();
+  }
+
+  void _delete() {
+    final services = CalioScope.of(context);
+    final e = widget.existing!;
+    services.repo.trashEvent(e.id);
+    final messenger = ScaffoldMessenger.of(context);
+    Navigator.of(context).pop();
+    messenger.showSnackBar(SnackBar(
+      content: Text('"${e.title}" הועבר לסל המחזור'),
+      action: SnackBarAction(label: 'ביטול', onPressed: () => services.repo.restoreEvent(e.id)),
+    ));
+  }
+
+  void _duplicate() {
+    final services = CalioScope.of(context);
+    final e = widget.existing!;
+    final copy = e.allDay
+        ? CalEvent.allDayEvent(
+            calendarId: e.calendarId,
+            title: e.title,
+            start: e.startDate!,
+            endExclusive: e.endDateExclusive,
+            location: e.location,
+            description: e.description,
+            color: e.color)
+        : CalEvent.timed(
+            calendarId: e.calendarId,
+            title: e.title,
+            start: e.startUtc!,
+            end: e.endUtc!,
+            location: e.location,
+            description: e.description,
+            color: e.color);
+    services.repo.saveEvent(copy);
+    final messenger = ScaffoldMessenger.of(context);
+    Navigator.of(context).pop();
+    messenger.showSnackBar(const SnackBar(content: Text('האירוע שוכפל')));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final services = CalioScope.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final writable = services.repo.calendars().where((c) => c.writable).toList();
+    final startD = CivilDate.fromDateTime(_start);
+    final endD = CivilDate.fromDateTime(_end);
+
+    Widget dateRow(String label, DateTime value, CivilDate d, bool start) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Row(children: [
+            SizedBox(width: 56, child: Text(label)),
+            Expanded(
+              child: OutlinedButton(
+                key: ValueKey(start ? 'start-date' : 'end-date'),
+                onPressed: () => _pickDate(start: start),
+                child: Text(
+                  '${dayShortHe(d)}${services.settings.showHebrewDate ? ' · ${HebrewDate.fromCivil(d).format(withYear: false)}' : ''}',
+                  semanticsLabel: '$label: ${dayLongHe(d)}',
+                ),
+              ),
+            ),
+            if (!_allDay) ...[
+              const SizedBox(width: 8),
+              OutlinedButton(
+                key: ValueKey(start ? 'start-time' : 'end-time'),
+                onPressed: () => _pickTime(start: start),
+                child: Text(hhmm(value), semanticsLabel: 'שעת $label ${hhmm(value)}'),
+              ),
+            ],
+          ]),
+        );
+
+    return Scaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          tooltip: 'סגירה',
+          icon: const Icon(LucideIcons.x),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        title: Text(_isNew ? 'אירוע חדש' : 'עריכת אירוע'),
+        actions: [
+          if (!_isNew)
+            IconButton(tooltip: 'שכפול', icon: const Icon(LucideIcons.copy), onPressed: _duplicate),
+          if (!_isNew)
+            IconButton(tooltip: 'מחיקה', icon: const Icon(LucideIcons.trash2), onPressed: _delete),
+          Padding(
+            padding: const EdgeInsetsDirectional.only(end: 8),
+            child: FilledButton(key: const ValueKey('save-event'), onPressed: _save, child: const Text('שמירה')),
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            TextField(
+              key: const ValueKey('event-title'),
+              controller: _title,
+              autofocus: _isNew,
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => _save(),
+              style: Theme.of(context).textTheme.titleLarge,
+              decoration: InputDecoration(labelText: 'כותרת', errorText: _error),
+            ),
+            const SizedBox(height: 8),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('כל היום'),
+              value: _allDay,
+              onChanged: (v) => setState(() => _allDay = v),
+            ),
+            dateRow('התחלה', _start, startD, true),
+            dateRow('סיום', _end, endD, false),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String>(
+              initialValue: writable.any((c) => c.id == _calendarId) ? _calendarId : writable.first.id,
+              decoration: const InputDecoration(labelText: 'יומן'),
+              items: [
+                for (final c in writable)
+                  DropdownMenuItem(
+                    value: c.id,
+                    child: Row(children: [
+                      Icon(LucideIcons.circle, size: 14, color: Color(c.color)),
+                      const SizedBox(width: 8),
+                      Text(c.displayName),
+                    ]),
+                  ),
+              ],
+              onChanged: (v) => setState(() => _calendarId = v ?? _calendarId),
+            ),
+            const SizedBox(height: 16),
+            Text('צבע', style: Theme.of(context).textTheme.labelLarge),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                ChoiceChip(
+                  label: const Text('לפי היומן'),
+                  selected: _color == null,
+                  selectedColor: scheme.primary.withValues(alpha: 0.14),
+                  onSelected: (_) => setState(() => _color = null),
+                ),
+                for (final c in eventPalette)
+                  ChoiceChip(
+                    avatar: CircleAvatar(backgroundColor: Color(c.value), radius: 8),
+                    label: Text(c.name),
+                    selected: _color == c.value,
+                    selectedColor: scheme.primary.withValues(alpha: 0.14),
+                    onSelected: (_) => setState(() => _color = c.value),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _location,
+              decoration: const InputDecoration(labelText: 'מיקום', prefixIcon: Icon(LucideIcons.mapPin)),
+              textInputAction: TextInputAction.next,
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _description,
+              decoration: const InputDecoration(labelText: 'תיאור'),
+              minLines: 2,
+              maxLines: 8,
+              keyboardType: TextInputType.multiline,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

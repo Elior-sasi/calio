@@ -1,0 +1,129 @@
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+
+import '../data/repositories.dart';
+import '../domain/holidays.dart';
+import '../domain/zmanim.dart';
+
+enum ThemeChoice {
+  system('לפי המערכת'),
+  light('בהיר'),
+  dark('כהה'),
+  amoled('AMOLED שחור');
+
+  final String label;
+  const ThemeChoice(this.label);
+}
+
+enum AccentChoice {
+  periwinkle('סגול כחלחל'),
+  blue('כחול'),
+  purple('סגול');
+
+  final String label;
+  const AccentChoice(this.label);
+}
+
+/// מצב הסרגל התחתון - סעיף 3.2. ברירת המחדל: קבוע (העיצוב המאושר).
+enum NavBarMode {
+  fixed('קבוע', 'הסרגל הצף המקורי'),
+  hidden('מוסתר לחלוטין', 'בלי סרגל ובלי מרווח. ניווט דרך התפריט הצדדי'),
+  autoHide('הסתרה אוטומטית', 'נעלם בגלילה למטה וחוזר בגלילה למעלה'),
+  compact('קומפקטי', 'סמלים בלבד, עם שמות נגישים');
+
+  final String label;
+  final String description;
+  const NavBarMode(this.label, this.description);
+}
+
+enum CalendarViewKind {
+  agenda('סדר יום'),
+  day('יום'),
+  threeDays('3 ימים'),
+  week('שבוע'),
+  twoWeeks('שבועיים'),
+  month('חודש'),
+  year('שנה');
+
+  final String label;
+  const CalendarViewKind(this.label);
+}
+
+T _enumByName<T extends Enum>(List<T> values, String? name, T fallback) {
+  for (final v in values) {
+    if (v.name == name) return v;
+  }
+  return fallback;
+}
+
+/// הגדרות המשתמש, נשמרות במסד המקומי.
+class AppSettings extends ChangeNotifier {
+  final CalioRepository _repo;
+  AppSettings(this._repo) {
+    _load();
+  }
+
+  ThemeChoice theme = ThemeChoice.system;
+  AccentChoice accent = AccentChoice.periwinkle;
+  NavBarMode navBarMode = NavBarMode.fixed;
+  CalendarViewKind lastView = CalendarViewKind.month;
+  bool showHebrewDate = true;
+  bool showShabbatTimes = true;
+  Set<HolidayCategory> holidayCategories = HolidayCategory.values.toSet();
+  int candleMinutes = 30;
+  HavdalahMethod havdalahMethod = HavdalahMethod.degrees85;
+  GeoLocation location = builtInLocations.first;
+  double textScale = 1.0;
+  bool highContrast = false;
+  bool reduceMotion = false;
+  bool rollOverTasks = false;
+
+  void _load() {
+    final j = _repo.settingJson('app');
+    if (j == null) return;
+    theme = _enumByName(ThemeChoice.values, j['theme'] as String?, theme);
+    accent = _enumByName(AccentChoice.values, j['accent'] as String?, accent);
+    navBarMode = _enumByName(NavBarMode.values, j['navBarMode'] as String?, navBarMode);
+    lastView = _enumByName(CalendarViewKind.values, j['lastView'] as String?, lastView);
+    showHebrewDate = j['showHebrewDate'] as bool? ?? showHebrewDate;
+    showShabbatTimes = j['showShabbatTimes'] as bool? ?? showShabbatTimes;
+    final cats = j['holidayCategories'];
+    if (cats is List) {
+      holidayCategories =
+          cats.map((n) => _enumByName(HolidayCategory.values, n as String, HolidayCategory.major)).toSet();
+    }
+    candleMinutes = j['candleMinutes'] as int? ?? candleMinutes;
+    havdalahMethod = _enumByName(HavdalahMethod.values, j['havdalahMethod'] as String?, havdalahMethod);
+    final loc = j['location'];
+    if (loc is Map<String, dynamic>) location = GeoLocation.fromJson(loc);
+    textScale = (j['textScale'] as num?)?.toDouble() ?? textScale;
+    highContrast = j['highContrast'] as bool? ?? highContrast;
+    reduceMotion = j['reduceMotion'] as bool? ?? reduceMotion;
+    rollOverTasks = j['rollOverTasks'] as bool? ?? rollOverTasks;
+  }
+
+  Map<String, Object> toJson() => {
+        'theme': theme.name,
+        'accent': accent.name,
+        'navBarMode': navBarMode.name,
+        'lastView': lastView.name,
+        'showHebrewDate': showHebrewDate,
+        'showShabbatTimes': showShabbatTimes,
+        'holidayCategories': holidayCategories.map((c) => c.name).toList(),
+        'candleMinutes': candleMinutes,
+        'havdalahMethod': havdalahMethod.name,
+        'location': location.toJson(),
+        'textScale': textScale,
+        'highContrast': highContrast,
+        'reduceMotion': reduceMotion,
+        'rollOverTasks': rollOverTasks,
+      };
+
+  /// שינוי ושמירה מיידית.
+  void update(void Function(AppSettings s) change) {
+    change(this);
+    _repo.setSetting('app', jsonEncode(toJson()));
+    notifyListeners();
+  }
+}

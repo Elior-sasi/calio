@@ -1,0 +1,23 @@
+# Flutter / Dart
+.dart_tool/
+.packages
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+*.iml
+.idea/
+.vscode/
+# סודות
+.env
+*.jks
+*.keystore
+key.properties
+GoogleService-Info.plist
+google-services.json
+# iOS/Android build artefacts
+ios/Pods/
+ios/.symlinks/
+ios/Flutter/ephemeral/
+android/.gradle/
+android/local.properties
+**/Generated.xcconfig

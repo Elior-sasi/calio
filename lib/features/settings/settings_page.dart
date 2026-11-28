@@ -1,0 +1,334 @@
+import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
+import '../../app/services.dart';
+import '../../app/settings.dart';
+import '../../domain/holidays.dart';
+import '../../domain/zmanim.dart';
+import '../../widgets/brand.dart';
+import '../../widgets/page_header.dart';
+import '../shell/home_shell.dart';
+import 'trash_page.dart';
+
+class SettingsPage extends StatelessWidget {
+  const SettingsPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final services = CalioScope.of(context);
+    final s = services.settings;
+    return ListenableBuilder(
+      listenable: s,
+      builder: (context, _) => Column(
+        children: [
+          PageHeader(
+            title: Text('הגדרות', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+          ),
+          Expanded(
+            child: ListView(
+              padding: EdgeInsets.only(bottom: contentBottomPadding(context)),
+              children: [
+                const _Section('מראה', LucideIcons.palette),
+                _EnumChoice<ThemeChoice>(
+                  title: 'ערכת נושא',
+                  values: ThemeChoice.values,
+                  current: s.theme,
+                  label: (v) => v.label,
+                  onChanged: (v) => s.update((x) => x.theme = v),
+                ),
+                _EnumChoice<AccentChoice>(
+                  title: 'צבע בחירה',
+                  values: AccentChoice.values,
+                  current: s.accent,
+                  label: (v) => v.label,
+                  onChanged: (v) => s.update((x) => x.accent = v),
+                ),
+                const _Section('תצוגה וניווט', LucideIcons.panelBottom),
+                for (final m in NavBarMode.values)
+                  _RadioTile<NavBarMode>(
+                    key: ValueKey('navmode-${m.name}'),
+                    value: m,
+                    group: s.navBarMode,
+                    title: m.label,
+                    subtitle: m == NavBarMode.fixed ? '${m.description} (ברירת מחדל)' : m.description,
+                    onChanged: (v) => s.update((x) => x.navBarMode = v),
+                  ),
+                SwitchListTile(
+                  secondary: const Icon(LucideIcons.calendarDays),
+                  title: const Text('תאריך עברי ומועדים'),
+                  value: s.showHebrewDate,
+                  onChanged: (v) => s.update((x) => x.showHebrewDate = v),
+                ),
+                SwitchListTile(
+                  secondary: const Icon(LucideIcons.listChecks),
+                  title: const Text('העברת משימות פתוחות להיום'),
+                  subtitle: const Text('משימה שעבר מועדה ולא הושלמה עוברת להיום בפתיחה'),
+                  value: s.rollOverTasks,
+                  onChanged: (v) => s.update((x) => x.rollOverTasks = v),
+                ),
+                if (s.showHebrewDate) ...[
+                  const _Section('לוח עברי', LucideIcons.star),
+                  for (final c in HolidayCategory.values)
+                    CheckboxListTile(
+                      title: Text(c.label),
+                      value: s.holidayCategories.contains(c),
+                      onChanged: (v) => s.update((x) {
+                        final set = {...x.holidayCategories};
+                        v == true ? set.add(c) : set.remove(c);
+                        x.holidayCategories = set;
+                      }),
+                    ),
+                ],
+                _Section('זמני שבת וחג', null, custom: const ShabbatCandlesIcon(size: 20)),
+                SwitchListTile(
+                  title: const Text('הצגת הדלקת נרות והבדלה'),
+                  value: s.showShabbatTimes,
+                  onChanged: (v) => s.update((x) => x.showShabbatTimes = v),
+                ),
+                if (s.showShabbatTimes) ...[
+                  ListTile(
+                    leading: const Icon(LucideIcons.mapPin),
+                    title: const Text('מיקום לחישוב'),
+                    subtitle: Text(
+                        '${s.location.name} (${s.location.latitude.toStringAsFixed(4)}, ${s.location.longitude.toStringAsFixed(4)})'),
+                    onTap: () => _pickLocation(context),
+                  ),
+                  _EnumChoice<int>(
+                    title: 'הדלקת נרות לפני השקיעה',
+                    values: const [18, 20, 22, 30, 40],
+                    current: s.candleMinutes,
+                    label: (v) => '$v דקות',
+                    onChanged: (v) => s.update((x) => x.candleMinutes = v),
+                  ),
+                  _EnumChoice<HavdalahMethod>(
+                    title: 'שיטת הבדלה',
+                    values: HavdalahMethod.values,
+                    current: s.havdalahMethod,
+                    label: (v) => v.label,
+                    onChanged: (v) => s.update((x) => x.havdalahMethod = v),
+                  ),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                    child: Text('מנהג הדלקה אינו נקבע אוטומטית לפי המיקום. הזמנים מחושבים מקומית ואינם פסיקה הלכתית.'),
+                  ),
+                ],
+                const _Section('נגישות', LucideIcons.accessibility),
+                ListTile(
+                  title: const Text('גודל טקסט'),
+                  subtitle: Semantics(
+                    label: 'גודל טקסט',
+                    child: Slider(
+                    value: s.textScale,
+                    min: 0.9,
+                    max: 2.0,
+                    divisions: 11,
+                    label: '${(s.textScale * 100).round()}%',
+                    semanticFormatterCallback: (v) => '${(v * 100).round()} אחוז',
+                    onChanged: (v) => s.update((x) => x.textScale = v),
+                    ),
+                  ),
+                ),
+                SwitchListTile(
+                  title: const Text('ניגודיות גבוהה'),
+                  subtitle: const Text('גם מבטל שקיפות בסרגל'),
+                  value: s.highContrast,
+                  onChanged: (v) => s.update((x) => x.highContrast = v),
+                ),
+                SwitchListTile(
+                  title: const Text('הפחתת תנועה'),
+                  value: s.reduceMotion,
+                  onChanged: (v) => s.update((x) => x.reduceMotion = v),
+                ),
+                const _Section('נתונים', LucideIcons.database),
+                ListTile(
+                  leading: const Icon(LucideIcons.trash2),
+                  title: const Text('סל מחזור'),
+                  subtitle: const Text('פריטים נשמרים 30 יום'),
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const TrashPage())),
+                ),
+                const ListTile(
+                  leading: Icon(LucideIcons.lock),
+                  title: Text('הנתונים נשמרים במכשיר בלבד'),
+                  subtitle: Text('חיבור Google ו-Apple עדיין לא זמין בגרסה זו'),
+                ),
+                const SizedBox(height: 16),
+                const Center(child: CalioLogo(size: 56)),
+                const SizedBox(height: 8),
+                const Center(child: CalioWordmark(fontSize: 20)),
+                const Center(child: Text('גרסה 0.1.0')),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _pickLocation(BuildContext context) async {
+    final s = CalioScope.of(context).settings;
+    final picked = await showDialog<GeoLocation>(context: context, builder: (_) => const _LocationDialog());
+    if (picked != null) s.update((x) => x.location = picked);
+  }
+}
+
+class _LocationDialog extends StatefulWidget {
+  const _LocationDialog();
+  @override
+  State<_LocationDialog> createState() => _LocationDialogState();
+}
+
+class _LocationDialogState extends State<_LocationDialog> {
+  final _name = TextEditingController();
+  final _lat = TextEditingController();
+  final _lng = TextEditingController();
+  final _tz = TextEditingController(text: 'Asia/Jerusalem');
+  String? _error;
+
+  void _saveCustom() {
+    final lat = double.tryParse(_lat.text.trim());
+    final lng = double.tryParse(_lng.text.trim());
+    if (lat == null || lng == null || lat.abs() > 90 || lng.abs() > 180) {
+      setState(() => _error = 'קואורדינטות לא תקינות');
+      return;
+    }
+    Navigator.pop(
+      context,
+      GeoLocation(
+        name: _name.text.trim().isEmpty ? 'מיקום מותאם' : _name.text.trim(),
+        latitude: lat,
+        longitude: lng,
+        tzid: _tz.text.trim().isEmpty ? 'Asia/Jerusalem' : _tz.text.trim(),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('בחירת מיקום'),
+      content: SizedBox(
+        width: 360,
+        child: ListView(shrinkWrap: true, children: [
+          for (final l in builtInLocations)
+            ListTile(title: Text(l.name), onTap: () => Navigator.pop(context, l)),
+          const Divider(),
+          const Text('כל יישוב אחר - לפי קואורדינטות:'),
+          TextField(controller: _name, decoration: const InputDecoration(labelText: 'שם (לתצוגה)')),
+          TextField(
+            controller: _lat,
+            decoration: const InputDecoration(labelText: 'קו רוחב (למשל 31.7683)'),
+            keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
+          ),
+          TextField(
+            controller: _lng,
+            decoration: const InputDecoration(labelText: 'קו אורך (למשל 35.2137)'),
+            keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
+          ),
+          TextField(controller: _tz, decoration: const InputDecoration(labelText: 'אזור זמן IANA')),
+          if (_error != null) Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+        ]),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('ביטול')),
+        FilledButton(onPressed: _saveCustom, child: const Text('שמירת קואורדינטות')),
+      ],
+    );
+  }
+}
+
+class _Section extends StatelessWidget {
+  final String title;
+  final IconData? icon;
+  final Widget? custom;
+  const _Section(this.title, this.icon, {this.custom});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 20, 16, 6),
+      child: Semantics(
+        header: true,
+        child: Row(children: [
+          IconTheme(
+            data: IconThemeData(color: scheme.primary, size: 20),
+            child: custom ?? Icon(icon),
+          ),
+          const SizedBox(width: 8),
+          Text(title, style: TextStyle(color: scheme.primary, fontWeight: FontWeight.w700)),
+        ]),
+      ),
+    );
+  }
+}
+
+class _RadioTile<T> extends StatelessWidget {
+  final T value;
+  final T group;
+  final String title;
+  final String subtitle;
+  final ValueChanged<T> onChanged;
+  const _RadioTile({
+    super.key,
+    required this.value,
+    required this.group,
+    required this.title,
+    required this.subtitle,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final selected = value == group;
+    final scheme = Theme.of(context).colorScheme;
+    return Semantics(
+      inMutuallyExclusiveGroup: true,
+      checked: selected,
+      child: ListTile(
+        leading: Icon(selected ? LucideIcons.circleCheck : LucideIcons.circle,
+            color: selected ? scheme.primary : scheme.onSurfaceVariant),
+        title: Text(title, style: TextStyle(fontWeight: selected ? FontWeight.w700 : FontWeight.w400)),
+        subtitle: Text(subtitle),
+        selected: selected,
+        selectedColor: scheme.primary,
+        onTap: () => onChanged(value),
+      ),
+    );
+  }
+}
+
+class _EnumChoice<T> extends StatelessWidget {
+  final String title;
+  final List<T> values;
+  final T current;
+  final String Function(T) label;
+  final ValueChanged<T> onChanged;
+  const _EnumChoice({
+    required this.title,
+    required this.values,
+    required this.current,
+    required this.label,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(title),
+        const SizedBox(height: 6),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final v in values)
+            ChoiceChip(
+              label: Text(label(v)),
+              selected: v == current,
+              selectedColor: scheme.primary.withValues(alpha: 0.14),
+              onSelected: (_) => onChanged(v),
+            ),
+        ]),
+      ]),
+    );
+  }
+}
