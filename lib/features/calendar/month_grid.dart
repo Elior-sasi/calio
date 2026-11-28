@@ -318,8 +318,8 @@ String? chipShortLabel(DayItem item) {
   }
   // כותרת שמתחילה באימוג׳י (למשל מאפליקציה אחרת): בלי האימוג׳י כשאין מקום
   if (item case EventItem(:final event)) {
-    final m = RegExp(r'^[^\p{L}\p{N}]+\s+', unicode: true)
-        .firstMatch(event.title);
+    final m =
+        RegExp(r'^[^\p{L}\p{N}]+\s+', unicode: true).firstMatch(event.title);
     if (m != null && m.end < event.title.length) {
       return event.title.substring(m.end);
     }
@@ -422,22 +422,24 @@ class _Chip extends StatelessWidget {
                                     .copyWith(color: fg)),
                           )
                         : Text(
-                      _fit(
-                          context,
-                          c.maxWidth -
-                              (suffix == null ? 0 : scaler.scale(10) * 2.2)),
-                      // שורה אחת לכל צ׳יפ - גובה צפוי, בלי צ׳יפ חתוך בתחתית התא
-                      softWrap:
-                          true, // שורה ראשונה בלבד - תחילת הטקסט תמיד נראית (RTL)
-                      maxLines: 1,
-                      overflow: TextOverflow.clip,
-                      textAlign: TextAlign.start,
-                      style: const TextStyle(
-                              fontSize: 10,
-                              height: 1.15,
-                              fontWeight: FontWeight.w600)
-                          .copyWith(color: fg),
-                    ),
+                            _fit(
+                                context,
+                                c.maxWidth -
+                                    (suffix == null
+                                        ? 0
+                                        : scaler.scale(10) * 2.2)),
+                            // שורה אחת לכל צ׳יפ - גובה צפוי, בלי צ׳יפ חתוך בתחתית התא
+                            softWrap:
+                                true, // שורה ראשונה בלבד - תחילת הטקסט תמיד נראית (RTL)
+                            maxLines: 1,
+                            overflow: TextOverflow.clip,
+                            textAlign: TextAlign.start,
+                            style: const TextStyle(
+                                    fontSize: 10,
+                                    height: 1.15,
+                                    fontWeight: FontWeight.w600)
+                                .copyWith(color: fg),
+                          ),
                   ),
                   if (suffix != null)
                     Flexible(
