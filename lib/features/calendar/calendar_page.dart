@@ -80,12 +80,18 @@ class CalendarPage extends StatelessWidget {
                                             .colorScheme
                                             .primary)),
                             if (showHeb)
-                              Text(hebrewMonthRange(sel.year, sel.month),
-                                  maxLines: 2,
-                                  style: TextStyle(
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .onSurfaceVariant)),
+                              // שורה אחת תמיד: מוקטן במקום להישבר לשתי שורות
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: AlignmentDirectional.centerStart,
+                                child: Text(
+                                    hebrewMonthRange(sel.year, sel.month),
+                                    maxLines: 1,
+                                    style: TextStyle(
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurfaceVariant)),
+                              ),
                           ],
                         ),
                       ),
@@ -222,6 +228,16 @@ class _MonthViewState extends State<MonthView> {
     super.dispose();
   }
 
+  // צביטה בשתי אצבעות - Listener שלא מתחרה בהחלקת הדפים
+  final Map<int, Offset> _pointers = {};
+  double? _pinchStart;
+  double _zoomStart = 1.0;
+
+  void _endPointer(PointerEvent e) {
+    _pointers.remove(e.pointer);
+    if (_pointers.length < 2) _pinchStart = null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final services = CalioScope.of(context);
@@ -247,14 +263,36 @@ class _MonthViewState extends State<MonthView> {
           scaler.scale(10) * 1.25 * 2 +
           18;
       final weeksShown = widget.weeks ?? 6;
-      final gridH = (c.maxHeight * (widget.weeks == null ? 0.58 : 0.34))
-          .clamp(minRow * weeksShown * 0.6, 900.0);
+      // צביטה מגדילה את גובה השבועות (כמו בסמסונג); הלוח נגלל עם סדר היום
+      final zoom = services.settings.monthZoom;
+      final gridH = (c.maxHeight * (widget.weeks == null ? 0.58 : 0.34) * zoom)
+          .clamp(minRow * weeksShown * 0.6, 2400.0);
       final rowH = (gridH - 30) / weeksShown;
       final expand = rowH >= minRow;
       final gridHeight =
           expand ? gridH : minRow * weeksShown + weekdayHeaderHeight(context);
 
-      final grid = SizedBox(
+      final grid = Listener(
+        onPointerDown: (e) => _pointers[e.pointer] = e.position,
+        onPointerMove: (e) {
+          if (!_pointers.containsKey(e.pointer)) return;
+          _pointers[e.pointer] = e.position;
+          if (_pointers.length != 2) return;
+          final pts = _pointers.values.toList();
+          final dist = (pts[0] - pts[1]).distance;
+          if (_pinchStart == null) {
+            _pinchStart = dist;
+            _zoomStart = services.settings.monthZoom;
+            return;
+          }
+          final z = (_zoomStart * dist / _pinchStart!).clamp(1.0, 2.2);
+          if ((z - services.settings.monthZoom).abs() > 0.03) {
+            services.settings.update((s) => s.monthZoom = z);
+          }
+        },
+        onPointerUp: _endPointer,
+        onPointerCancel: _endPointer,
+        child: SizedBox(
         height: gridHeight,
         child: PageView.builder(
           key: const ValueKey('month-pager'),
@@ -293,7 +331,7 @@ class _MonthViewState extends State<MonthView> {
             );
           },
         ),
-      );
+      ));
 
       return CustomScrollView(
         slivers: [

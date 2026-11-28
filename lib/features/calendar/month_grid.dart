@@ -229,10 +229,10 @@ class _DayCell extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Expanded(
-                    // צ׳יפים מוגבלים לפי 1.5 בהגדלת טקסט: יותר אירועים נכנסים בתא,
+                    // צ׳יפים מוגבלים לפי 1.15 בהגדלת טקסט: יותר אירועים נכנסים בתא,
                     // והפרטים המלאים בגודל מלא בסדר היום שמתחת ללוח.
                     child: MediaQuery.withClampedTextScaling(
-                  maxScaleFactor: 1.5,
+                  maxScaleFactor: 1.15,
                   child: LayoutBuilder(builder: (context, c) {
                     // גובה צ׳יפ נמדד בפועל (גופן המערכת וגודל הטקסט), לא הערכה.
                     final scaler = MediaQuery.textScalerOf(context);

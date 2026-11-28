@@ -76,7 +76,10 @@ class _TimelineViewState extends State<TimelineView> {
         services.repo.eventsInRange(start, start.addDays(widget.days));
     final cals = {for (final c in services.repo.calendars()) c.id: c};
     final hourH = _hourHeight(context);
-    final labelW = MediaQuery.textScalerOf(context).scale(12) * 3.4 + 8;
+    // עמודת שעות צרה: התוויות מוגבלות לפי 1.3 בהגדלת טקסט (יותר רוחב לאירועים)
+    final labelScaler = MediaQuery.textScalerOf(context)
+        .clamp(minScaleFactor: 1.0, maxScaleFactor: 1.3);
+    final labelW = labelScaler.scale(11) * 3.1 + 6;
     _scrollToMorning(hourH, start, cal.today);
 
     // פריטי ראש העמודה: אירועי יום שלם + מועדים + משימות
@@ -186,41 +189,45 @@ class _TimelineViewState extends State<TimelineView> {
         final now = DateTime.now();
         return Stack(
           children: [
-            // קווי שעות ותוויות (התוויות בצד ימין - תחילת השורה ב-RTL)
+            // קווי שעות (חזקים) וחצאי שעות (חלשים), מתחת לתוכן
+            for (var h = 1; h < 24; h++) ...[
+              PositionedDirectional(
+                top: h * hourH,
+                start: labelW,
+                end: 44,
+                height: 1,
+                child: ColoredBox(
+                    color: scheme.outline.withValues(alpha: 0.45)),
+              ),
+            ],
             for (var h = 0; h < 24; h++)
+              PositionedDirectional(
+                top: h * hourH + hourH / 2,
+                start: labelW,
+                end: 44,
+                height: 1,
+                child: ColoredBox(
+                    color: scheme.outline.withValues(alpha: 0.16)),
+              ),
+            // תווית השעה ממורכזת על הקו שלה
+            for (var h = 1; h < 24; h++)
               PositionedDirectional(
                 top: h * hourH,
                 start: 0,
-                end: 0,
-                height: hourH,
-                child: Row(children: [
-                  SizedBox(
-                    width: labelW,
-                    child: Align(
-                      alignment: AlignmentDirectional.topCenter,
-                      child: Transform.translate(
-                        offset: const Offset(0, -8),
-                        child: h == 0
-                            ? const SizedBox.shrink()
-                            : Text('${h.toString().padLeft(2, '0')}:00',
-                                style: TextStyle(
-                                    fontSize: 12,
-                                    color: scheme.onSurfaceVariant)),
-                      ),
-                    ),
+                width: labelW,
+                child: FractionalTranslation(
+                  translation: const Offset(0, -0.5),
+                  child: Text(
+                    '${h.toString().padLeft(2, '0')}:00',
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    textScaler: labelScaler,
+                    style: TextStyle(
+                        fontSize: 11,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                        color: scheme.onSurfaceVariant),
                   ),
-                  Expanded(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        border: Border(
-                            top: BorderSide(
-                                color: scheme.outline.withValues(alpha: 0.25),
-                                width: 0.5)),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 44),
-                ]),
+                ),
               ),
             // עמודות ימים: לחיצה על משבצת פנויה יוצרת אירוע בשעה הזו
             for (var i = 0; i < days.length; i++)
