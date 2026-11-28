@@ -228,9 +228,9 @@ class _DayCell extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Expanded(
-                  // צ׳יפים מוגבלים לפי 1.5 בהגדלת טקסט: יותר אירועים נכנסים בתא,
-                  // והפרטים המלאים בגודל מלא בסדר היום שמתחת ללוח.
-                  child: MediaQuery.withClampedTextScaling(
+                    // צ׳יפים מוגבלים לפי 1.5 בהגדלת טקסט: יותר אירועים נכנסים בתא,
+                    // והפרטים המלאים בגודל מלא בסדר היום שמתחת ללוח.
+                    child: MediaQuery.withClampedTextScaling(
                   maxScaleFactor: 1.5,
                   child: LayoutBuilder(builder: (context, c) {
                     // גובה צ׳יפ נמדד בפועל (גופן המערכת וגודל הטקסט), לא הערכה.
@@ -250,10 +250,11 @@ class _DayCell extends StatelessWidget {
                     final fit = (c.maxHeight / chipH).floor().clamp(0, 8);
                     // אם לא הכול נכנס: שורה אחרונה למונה "+N"; בתא צר מאוד - המונה בפינה.
                     final overflow = items.length > fit;
-                    final take = !overflow ? items.length : (fit >= 1 ? fit : 1);
+                    final take =
+                        !overflow ? items.length : (fit >= 1 ? fit : 1);
                     final visible = items.take(take).toList();
                     final hidden = items.length - visible.length;
-                    
+
                     return Stack(
                       children: [
                         Positioned.fill(
