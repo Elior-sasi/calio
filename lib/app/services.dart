@@ -97,10 +97,28 @@ class CalendarController extends ChangeNotifier {
 
   void goToday() => jumpTo(today);
 
+  /// היסטוריית תצוגות - לכפתור "חזרה" (למשל מיום בחזרה לחודש).
+  final List<CalendarViewKind> _history = [];
+  bool get canGoBack => _history.isNotEmpty;
+  CalendarViewKind? get backTarget => _history.isEmpty ? null : _history.last;
+
   void setView(CalendarViewKind v) {
+    if (v == view) return;
+    _history.remove(v);
+    _history.add(view);
+    if (_history.length > 6) _history.removeAt(0);
     view = v;
     jumpSerial++;
     notifyListeners();
+  }
+
+  /// חזרה לתצוגה הקודמת. מחזיר false אם אין לאן לחזור.
+  bool goBack() {
+    if (_history.isEmpty) return false;
+    view = _history.removeLast();
+    jumpSerial++;
+    notifyListeners();
+    return true;
   }
 }
 

@@ -41,9 +41,33 @@ class HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
   }
 
+  CalendarController? _cal;
+  CalendarViewKind? _lastView;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final cal = CalioScope.of(context).calendar;
+    if (cal != _cal) {
+      _cal?.removeListener(_onCalendarChange);
+      _cal = cal..addListener(_onCalendarChange);
+      _lastView = cal.view;
+    }
+  }
+
+  // מעבר תצוגה מחזיר את סרגל הניווט שהוסתר בגלילה
+  void _onCalendarChange() {
+    final v = _cal!.view;
+    if (v != _lastView) {
+      _lastView = v;
+      if (!_autoVisible && mounted) setState(() => _autoVisible = true);
+    }
+  }
+
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _cal?.removeListener(_onCalendarChange);
     super.dispose();
   }
 

@@ -30,9 +30,24 @@ class CalendarPage extends StatelessWidget {
         final sel = cal.selected;
         final showHeb = services.settings.showHebrewDate;
         // התצוגה נבנית מחדש (לא const) כדי שתתעדכן עם שינויי נתונים ובחירה.
-        return Column(
+        final back = cal.backTarget;
+        return PopScope(
+          // כפתור/מחוות "חזרה" של המערכת חוזרים לתצוגה הקודמת
+          canPop: !cal.canGoBack,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop) cal.goBack();
+          },
+          child: Column(
           children: [
             PageHeader(
+              leading: back == null
+                  ? null
+                  : IconButton(
+                      key: const ValueKey('view-back'),
+                      tooltip: 'חזרה ל${back.label}',
+                      icon: const Icon(LucideIcons.arrowRight),
+                      onPressed: cal.goBack,
+                    ),
               title: Semantics(
                 button: true,
                 label: 'בחירת חודש ושנה, ${monthYearHe(sel.year, sel.month)}',
@@ -92,7 +107,7 @@ class CalendarPage extends StatelessWidget {
             ),
             Expanded(child: _viewFor(cal.view)),
           ],
-        );
+        ));
       },
     );
   }

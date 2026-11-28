@@ -5,7 +5,9 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 class PageHeader extends StatelessWidget {
   final Widget title;
   final List<Widget> actions;
-  const PageHeader({super.key, required this.title, this.actions = const []});
+  final Widget? leading;
+  const PageHeader(
+      {super.key, required this.title, this.actions = const [], this.leading});
 
   @override
   Widget build(BuildContext context) {
@@ -23,6 +25,7 @@ class PageHeader extends StatelessWidget {
                 icon: const Icon(LucideIcons.menu),
                 onPressed: () => Scaffold.of(context).openDrawer(),
               ),
+              if (leading != null) leading!,
               const SizedBox(width: 4),
               Expanded(child: title),
               ...actions,
