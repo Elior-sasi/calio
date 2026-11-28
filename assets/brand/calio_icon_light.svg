@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#DCE7FA"/></linearGradient>
+<linearGradient id="hd" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8265ED"/><stop offset="1" stop-color="#398EF5"/></linearGradient>
+<linearGradient id="gl" x1="0" y1="0" x2="0.5" y2="0.5"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.30"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient>
+<clipPath id="sheet"><rect x="0" y="0" width="1024" height="1024" rx="0"/></clipPath>
+</defs>
+<rect width="1024" height="1024" rx="0" fill="url(#bg)"/>
+<g clip-path="url(#sheet)">
+<rect x="0" y="0" width="1024" height="1024" fill="#FFFFFF"/>
+<rect x="0" y="0" width="1024" height="256.0" fill="url(#hd)"/>
+<line x1="204.8" y1="256.0" x2="204.8" y2="1024" stroke="#8298BD" stroke-opacity="0.333" stroke-width="6.144"/>
+<line x1="409.6" y1="256.0" x2="409.6" y2="1024" stroke="#8298BD" stroke-opacity="0.333" stroke-width="6.144"/>
+<line x1="614.4" y1="256.0" x2="614.4" y2="1024" stroke="#8298BD" stroke-opacity="0.333" stroke-width="6.144"/>
+<line x1="819.2" y1="256.0" x2="819.2" y2="1024" stroke="#8298BD" stroke-opacity="0.333" stroke-width="6.144"/>
+<line x1="0" y1="512.0" x2="1024" y2="512.0" stroke="#8298BD" stroke-opacity="0.333" stroke-width="6.144"/>
+<line x1="0" y1="768.0" x2="1024" y2="768.0" stroke="#8298BD" stroke-opacity="0.333" stroke-width="6.144"/>
+<rect x="645.1" y="348.2" width="348.2" height="92.2" rx="16.6" fill="#419CF5" fill-opacity="0.7"/>
+<rect x="235.5" y="604.2" width="348.2" height="92.2" rx="16.6" fill="#9675ED" fill-opacity="0.7"/>
+<rect x="30.7" y="860.2" width="153.6" height="92.2" rx="16.6" fill="#F2C14E" fill-opacity="0.7"/>
+<rect x="645.1" y="860.2" width="348.2" height="92.2" rx="16.6" fill="#38C9A5" fill-opacity="0.7"/>
+<rect x="276.5" y="327.7" width="512.0" height="133.1" rx="24.0" fill="#419CF5"/>
+<rect x="174.1" y="501.8" width="512.0" height="133.1" rx="24.0" fill="#9675ED"/>
+<rect x="317.4" y="675.8" width="512.0" height="133.1" rx="24.0" fill="#38C9A5"/>
+</g>
+<rect width="1024" height="1024" rx="0" fill="url(#gl)"/>
+</svg>

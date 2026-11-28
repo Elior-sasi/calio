@@ -12,8 +12,9 @@ BARS = [(27, 32, "#419CF5"), (17, 49, "#9675ED"), (31, 66, "#38C9A5")]
 BAR_W, BAR_H, BAR_R = 50, 13, 0.18
 
 
-def svg(dark: bool) -> str:
-    inset = S * 0.08
+def svg(dark: bool, icon: bool = False) -> str:
+    """icon=True: סמל אפליקציה - הגיליון ממלא את כל הסמל (המערכת מעגלת את הפינות)."""
+    inset = 0 if icon else S * 0.08
     sw = S - 2 * inset
     head = sw * 0.25
     bg = ("#344769", "#1B2845") if dark else ("#FFFFFF", "#DCE7FA")
@@ -28,9 +29,9 @@ def svg(dark: bool) -> str:
         f'<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{bg[0]}"/><stop offset="1" stop-color="{bg[1]}"/></linearGradient>',
         '<linearGradient id="hd" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8265ED"/><stop offset="1" stop-color="#398EF5"/></linearGradient>',
         '<linearGradient id="gl" x1="0" y1="0" x2="0.5" y2="0.5"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.30"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient>',
-        f'<clipPath id="sheet"><rect x="{inset}" y="{inset}" width="{sw}" height="{sw}" rx="{sw*0.17}"/></clipPath>',
+        f'<clipPath id="sheet"><rect x="{inset}" y="{inset}" width="{sw}" height="{sw}" rx="{0 if icon else sw*0.17}"/></clipPath>',
         "</defs>",
-        f'<rect width="{S}" height="{S}" rx="{S*0.23}" fill="url(#bg)"/>',
+        f'<rect width="{S}" height="{S}" rx="{0 if icon else S*0.23}" fill="url(#bg)"/>',
         '<g clip-path="url(#sheet)">',
         f'<rect x="{inset}" y="{inset}" width="{sw}" height="{sw}" fill="{sheet}"/>',
         f'<rect x="{inset}" y="{inset}" width="{sw}" height="{head}" fill="url(#hd)"/>',
@@ -49,7 +50,7 @@ def svg(dark: bool) -> str:
         x, y, ww, hh = pct(l, t, BAR_W, BAR_H)
         out.append(f'<rect x="{x:.1f}" y="{y:.1f}" width="{ww:.1f}" height="{hh:.1f}" rx="{hh*BAR_R:.1f}" fill="{col}"/>')
     out.append("</g>")
-    out.append(f'<rect width="{S}" height="{S}" rx="{S*0.23}" fill="url(#gl)"/>')
+    out.append(f'<rect width="{S}" height="{S}" rx="{0 if icon else S*0.23}" fill="url(#gl)"/>')
     out.append("</svg>")
     return "\n".join(out) + "\n"
 
@@ -59,4 +60,6 @@ if __name__ == "__main__":
     d.mkdir(parents=True, exist_ok=True)
     (d / "calio_logo_light.svg").write_text(svg(False), encoding="utf-8")
     (d / "calio_logo_dark.svg").write_text(svg(True), encoding="utf-8")
+    (d / "calio_icon_light.svg").write_text(svg(False, icon=True), encoding="utf-8")
+    (d / "calio_icon_dark.svg").write_text(svg(True, icon=True), encoding="utf-8")
     print("wrote", d)
