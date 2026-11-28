@@ -272,13 +272,21 @@ void main() {
     expect(find.byKey(const ValueKey('device-connect')), findsOneWidget);
   });
 
-  testWidgets('ציר שעות: אירוע עם שעה, אירועים חופפים, ואירוע יום שלם למעלה', (tester) async {
+  testWidgets('ציר שעות: אירוע עם שעה, אירועים חופפים, ואירוע יום שלם למעלה',
+      (tester) async {
     final s = await pumpApp(tester);
     s.repo.saveEvent(CalEvent.timed(
-        calendarId: 'local-personal', title: 'פגישה א', start: DateTime(2026, 11, 28, 9), end: DateTime(2026, 11, 28, 10)));
+        calendarId: 'local-personal',
+        title: 'פגישה א',
+        start: DateTime(2026, 11, 28, 9),
+        end: DateTime(2026, 11, 28, 10)));
     s.repo.saveEvent(CalEvent.timed(
-        calendarId: 'local-work', title: 'פגישה ב', start: DateTime(2026, 11, 28, 9, 30), end: DateTime(2026, 11, 28, 11)));
-    s.repo.saveEvent(CalEvent.allDayEvent(calendarId: 'local-personal', title: 'חופש', start: today));
+        calendarId: 'local-work',
+        title: 'פגישה ב',
+        start: DateTime(2026, 11, 28, 9, 30),
+        end: DateTime(2026, 11, 28, 11)));
+    s.repo.saveEvent(CalEvent.allDayEvent(
+        calendarId: 'local-personal', title: 'חופש', start: today));
     s.calendar.setView(CalendarViewKind.day);
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('timeline-scroll')), findsOneWidget);
@@ -288,7 +296,8 @@ void main() {
     expect(a, findsOneWidget);
     expect(b, findsOneWidget);
     // חופפים - זה לצד זה, לא אחד על השני
-    expect((tester.getCenter(a).dx - tester.getCenter(b).dx).abs(), greaterThan(30));
+    expect((tester.getCenter(a).dx - tester.getCenter(b).dx).abs(),
+        greaterThan(30));
     s.calendar.setView(CalendarViewKind.week);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);

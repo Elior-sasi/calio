@@ -13,7 +13,8 @@ class EventEditorPage extends StatefulWidget {
   final CalEvent? existing;
   final CivilDate? initialDate;
   final DateTime? initialStart;
-  const EventEditorPage({super.key, this.existing, this.initialDate, this.initialStart});
+  const EventEditorPage(
+      {super.key, this.existing, this.initialDate, this.initialStart});
 
   @override
   State<EventEditorPage> createState() => _EventEditorPageState();

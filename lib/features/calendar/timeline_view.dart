@@ -46,16 +46,19 @@ class _TimelineViewState extends State<TimelineView> {
     super.dispose();
   }
 
-  double _hourHeight(BuildContext context) => math.max(56, MediaQuery.textScalerOf(context).scale(14) * 4);
+  double _hourHeight(BuildContext context) =>
+      math.max(56, MediaQuery.textScalerOf(context).scale(14) * 4);
 
-  CivilDate _start(CalendarController cal) => widget.days == 7 ? weekStart(cal.selected) : cal.selected;
+  CivilDate _start(CalendarController cal) =>
+      widget.days == 7 ? weekStart(cal.selected) : cal.selected;
 
   void _scrollToMorning(double hourH, CivilDate start, CivilDate today) {
     if (_scrolledInitially) return;
     _scrolledInitially = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!_scroll.hasClients) return;
-      final inRange = !today.isBefore(start) && today.isBefore(start.addDays(widget.days));
+      final inRange =
+          !today.isBefore(start) && today.isBefore(start.addDays(widget.days));
       final now = DateTime.now();
       final hour = inRange ? math.max(0, now.hour - 1) : 7;
       _scroll.jumpTo(math.min(hour * hourH, _scroll.position.maxScrollExtent));
@@ -69,7 +72,8 @@ class _TimelineViewState extends State<TimelineView> {
     final scheme = Theme.of(context).colorScheme;
     final start = _start(cal);
     final days = [for (var i = 0; i < widget.days; i++) start.addDays(i)];
-    final events = services.repo.eventsInRange(start, start.addDays(widget.days));
+    final events =
+        services.repo.eventsInRange(start, start.addDays(widget.days));
     final cals = {for (final c in services.repo.calendars()) c.id: c};
     final hourH = _hourHeight(context);
     final labelW = MediaQuery.textScalerOf(context).scale(12) * 3.4 + 8;
@@ -80,8 +84,15 @@ class _TimelineViewState extends State<TimelineView> {
     final timed = <CivilDate, List<DayItem>>{};
     for (final d in days) {
       final items = itemsForDay(services, d, preloaded: events);
-      top[d] = items.where((i) => i is HolidayItem || (i is EventItem && i.event.allDay) || i is TaskItem).toList();
-      timed[d] = items.where((i) => i is ShabbatItem || (i is EventItem && !i.event.allDay)).toList();
+      top[d] = items
+          .where((i) =>
+              i is HolidayItem ||
+              (i is EventItem && i.event.allDay) ||
+              i is TaskItem)
+          .toList();
+      timed[d] = items
+          .where((i) => i is ShabbatItem || (i is EventItem && !i.event.allDay))
+          .toList();
     }
 
     void shift(int dir) => cal.jumpTo(cal.selected.addDays(dir * widget.days));
@@ -109,22 +120,31 @@ class _TimelineViewState extends State<TimelineView> {
                   padding: const EdgeInsets.symmetric(vertical: 6),
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
                     Text(weekdayLettersHe[d.weekday],
-                        style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant, fontWeight: FontWeight.w600)),
+                        style: TextStyle(
+                            fontSize: 12,
+                            color: scheme.onSurfaceVariant,
+                            fontWeight: FontWeight.w600)),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 6, vertical: 2),
                       decoration: d == cal.today
-                          ? BoxDecoration(color: scheme.primary, borderRadius: BorderRadius.circular(12))
+                          ? BoxDecoration(
+                              color: scheme.primary,
+                              borderRadius: BorderRadius.circular(12))
                           : null,
                       child: Text('${d.day}',
                           style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w800,
-                            color: d == cal.today ? scheme.onPrimary : scheme.onSurface,
+                            color: d == cal.today
+                                ? scheme.onPrimary
+                                : scheme.onSurface,
                           )),
                     ),
                     if (services.settings.showHebrewDate)
                       Text(gematria(HebrewDate.fromCivil(d).day),
-                          style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant)),
+                          style: TextStyle(
+                              fontSize: 11, color: scheme.onSurfaceVariant)),
                   ]),
                 ),
               ),
@@ -183,14 +203,19 @@ class _TimelineViewState extends State<TimelineView> {
                         child: h == 0
                             ? const SizedBox.shrink()
                             : Text('${h.toString().padLeft(2, '0')}:00',
-                                style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant)),
+                                style: TextStyle(
+                                    fontSize: 12,
+                                    color: scheme.onSurfaceVariant)),
                       ),
                     ),
                   ),
                   Expanded(
                     child: DecoratedBox(
                       decoration: BoxDecoration(
-                        border: Border(top: BorderSide(color: scheme.outline.withValues(alpha: 0.25), width: 0.5)),
+                        border: Border(
+                            top: BorderSide(
+                                color: scheme.outline.withValues(alpha: 0.25),
+                                width: 0.5)),
                       ),
                     ),
                   ),
@@ -255,7 +280,10 @@ class _TopChip extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final (Color bg, Color fg) = switch (item) {
       EventItem e => (Color(e.color), CategoryColors.chipText),
-      HolidayItem h => (CategoryColors.holiday(h.category), CategoryColors.chipText),
+      HolidayItem h => (
+          CategoryColors.holiday(h.category),
+          CategoryColors.chipText
+        ),
       _ => (scheme.surfaceContainerHighest, scheme.onSurface),
     };
     return Semantics(
@@ -264,22 +292,31 @@ class _TopChip extends StatelessWidget {
       excludeSemantics: true,
       child: GestureDetector(
         onTap: switch (item) {
-          EventItem(:final event) => () => Navigator.of(context).push(MaterialPageRoute<void>(
+          EventItem(:final event) => () =>
+              Navigator.of(context).push(MaterialPageRoute<void>(
                 builder: (_) => EventEditorPage(existing: event),
                 fullscreenDialog: true,
               )),
-          TaskItem(:final task) => () => services.repo.setTaskDone(task, !task.done),
+          TaskItem(:final task) => () =>
+              services.repo.setTaskDone(task, !task.done),
           _ => null,
         },
         child: Container(
           margin: const EdgeInsets.only(bottom: 2),
           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-          decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(4)),
+          decoration:
+              BoxDecoration(color: bg, borderRadius: BorderRadius.circular(4)),
           child: Text(
-            item is TaskItem ? '${(item as TaskItem).task.done ? '✓' : '○'} ${itemTitle(item)}' : chipLabel(item),
+            item is TaskItem
+                ? '${(item as TaskItem).task.done ? '✓' : '○'} ${itemTitle(item)}'
+                : chipLabel(item),
             maxLines: 2,
             overflow: TextOverflow.clip,
-            style: TextStyle(fontSize: 11, color: fg, fontWeight: FontWeight.w600, height: 1.15),
+            style: TextStyle(
+                fontSize: 11,
+                color: fg,
+                fontWeight: FontWeight.w600,
+                height: 1.15),
           ),
         ),
       ),
@@ -369,10 +406,12 @@ class _DayColumn extends StatelessWidget {
           child: GestureDetector(
             behavior: HitTestBehavior.translucent,
             onTapUp: (d) {
-              final hour = (d.localPosition.dy / hourHeight).floor().clamp(0, 23);
+              final hour =
+                  (d.localPosition.dy / hourHeight).floor().clamp(0, 23);
               final start = DateTime(date.year, date.month, date.day, hour);
               Navigator.of(context).push(MaterialPageRoute<void>(
-                builder: (_) => EventEditorPage(initialDate: date, initialStart: start),
+                builder: (_) =>
+                    EventEditorPage(initialDate: date, initialStart: start),
                 fullscreenDialog: true,
               ));
             },
@@ -380,7 +419,9 @@ class _DayColumn extends StatelessWidget {
         ),
         DecoratedBox(
           decoration: BoxDecoration(
-            border: BorderDirectional(start: BorderSide(color: scheme.outline.withValues(alpha: 0.2), width: 0.5)),
+            border: BorderDirectional(
+                start: BorderSide(
+                    color: scheme.outline.withValues(alpha: 0.2), width: 0.5)),
           ),
           child: const SizedBox.expand(),
         ),
@@ -430,12 +471,17 @@ class _Block extends StatelessWidget {
             )),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-              decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(6)),
+              decoration: BoxDecoration(
+                  color: color, borderRadius: BorderRadius.circular(6)),
               clipBehavior: Clip.hardEdge,
               child: Text(
                 '${event.title}\n${hhmm(s)}',
                 overflow: TextOverflow.clip,
-                style: const TextStyle(fontSize: 12, color: CategoryColors.chipText, fontWeight: FontWeight.w600, height: 1.2),
+                style: const TextStyle(
+                    fontSize: 12,
+                    color: CategoryColors.chipText,
+                    fontWeight: FontWeight.w600,
+                    height: 1.2),
               ),
             ),
           ),
@@ -447,18 +493,24 @@ class _Block extends StatelessWidget {
           excludeSemantics: true,
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-            decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(6)),
+            decoration:
+                BoxDecoration(color: c, borderRadius: BorderRadius.circular(6)),
             clipBehavior: Clip.hardEdge,
             child: Row(children: [
               time.kind == ShabbatTimeKind.havdalah
-                  ? const HavdalahStarsIcon(size: 14, color: CategoryColors.chipText)
-                  : const ShabbatCandlesIcon(size: 14, color: CategoryColors.chipText),
+                  ? const HavdalahStarsIcon(
+                      size: 14, color: CategoryColors.chipText)
+                  : const ShabbatCandlesIcon(
+                      size: 14, color: CategoryColors.chipText),
               const SizedBox(width: 3),
               Expanded(
                 child: Text('${time.title} ${hhmm(time.time)}',
                     overflow: TextOverflow.clip,
                     maxLines: 2,
-                    style: const TextStyle(fontSize: 12, color: CategoryColors.chipText, fontWeight: FontWeight.w600)),
+                    style: const TextStyle(
+                        fontSize: 12,
+                        color: CategoryColors.chipText,
+                        fontWeight: FontWeight.w600)),
               ),
             ]),
           ),

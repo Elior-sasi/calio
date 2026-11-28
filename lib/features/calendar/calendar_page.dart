@@ -258,7 +258,8 @@ class _MonthViewState extends State<MonthView> {
               rowHeight: expand ? null : minRow,
               onTapDay: (d) {
                 cal.select(d);
-                if (services.settings.tapOpensDay) cal.setView(CalendarViewKind.day);
+                if (services.settings.tapOpensDay)
+                  cal.setView(CalendarViewKind.day);
               },
               onDoubleTapDay: (d) {
                 cal.select(d);
