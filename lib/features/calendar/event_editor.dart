@@ -511,46 +511,43 @@ class _EventEditorPageState extends State<EventEditorPage> {
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 4),
           // התווית מעל הכפתורים - לא נשברת בטקסט גדול
-          child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(label,
                 style: Theme.of(context).textTheme.labelLarge?.copyWith(
                     color: Theme.of(context).colorScheme.onSurfaceVariant)),
             const SizedBox(height: 4),
             Row(children: [
-            Expanded(
-              child: OutlinedButton(
-                key: ValueKey(start ? 'start-date' : 'end-date'),
-                onPressed: () => _pickDate(start: start),
-                style: OutlinedButton.styleFrom(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 8)),
-                // לועזי בשורה אחת, עברי בשורה שנייה - בכוונה, לא שבירה
-                child: Semantics(
-                  label: '$label: ${dayLongHe(d)}',
-                  excludeSemantics: true,
-                  child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    Text(dayShortHe(d), maxLines: 1),
-                    if (services.settings.showHebrewDate)
-                      Text(HebrewDate.fromCivil(d).format(withYear: false),
-                          maxLines: 1,
-                          style: const TextStyle(fontSize: 12)),
-                  ]),
+              Expanded(
+                child: OutlinedButton(
+                  key: ValueKey(start ? 'start-date' : 'end-date'),
+                  onPressed: () => _pickDate(start: start),
+                  style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 8)),
+                  // לועזי בשורה אחת, עברי בשורה שנייה - בכוונה, לא שבירה
+                  child: Semantics(
+                    label: '$label: ${dayLongHe(d)}',
+                    excludeSemantics: true,
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      Text(dayShortHe(d), maxLines: 1),
+                      if (services.settings.showHebrewDate)
+                        Text(HebrewDate.fromCivil(d).format(withYear: false),
+                            maxLines: 1, style: const TextStyle(fontSize: 12)),
+                    ]),
+                  ),
                 ),
               ),
-            ),
-            if (!_allDay) ...[
-              const SizedBox(width: 8),
-              OutlinedButton(
-                key: ValueKey(start ? 'start-time' : 'end-time'),
-                onPressed: () => _pickTime(start: start),
-                child: Text(hhmm(value),
-                    maxLines: 1,
-                    semanticsLabel: 'שעת $label ${hhmm(value)}'),
-              ),
-            ],
-          ]),
+              if (!_allDay) ...[
+                const SizedBox(width: 8),
+                OutlinedButton(
+                  key: ValueKey(start ? 'start-time' : 'end-time'),
+                  onPressed: () => _pickTime(start: start),
+                  child: Text(hhmm(value),
+                      maxLines: 1, semanticsLabel: 'שעת $label ${hhmm(value)}'),
+                ),
+              ],
+            ]),
           ]),
         );
 
