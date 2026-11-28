@@ -115,29 +115,51 @@ struct HebrewDateView: View {
         Text(hebrewDate(entry.date)).font(.headline)
         Text(weekdayGregorian(entry.date)).font(.caption)
       }
-    default:
-      // סגנון "צבעוני": רקע בצבע ההדגשה, מספר גדול, תאריך עברי
-      VStack(alignment: .leading, spacing: 2) {
-        Text("\(weekdayName(entry.date)) · \(hebrewDayMonth(entry.date))")
-          .font(.caption).bold().lineLimit(1).minimumScaleFactor(0.8)
-        Text(dayNumber(entry.date))
-          .font(.system(size: 46, weight: .semibold, design: .rounded))
-          .minimumScaleFactor(0.6)
-        Spacer(minLength: 0)
-        Text(hebrewDate(entry.date)).font(.caption2).lineLimit(1).minimumScaleFactor(0.7)
+    case .systemMedium:
+      // רחב: לוח צבעוני עם התאריך + לוח חודש מיני (סגנון ג׳)
+      HStack(spacing: 12) {
+        dateBlock
+          .padding(12)
+          .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+          .background(RoundedRectangle(cornerRadius: 16).fill(periwinkle))
+        MiniMonth(today: entry.date)
       }
-      .foregroundStyle(chipText)
-      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
       .environment(\.layoutDirection, .rightToLeft)
-      .accessibilityElement(children: .combine)
+    default:
+      // קטן: סגנון "צבעוני"
+      dateBlock
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .environment(\.layoutDirection, .rightToLeft)
     }
   }
+
+  /// יום בשבוע וחודש לועזי, מספר גדול, ותאריך עברי מלא - בלי כפילות.
+  var dateBlock: some View {
+    VStack(alignment: .leading, spacing: 2) {
+      Text("\(weekdayName(entry.date)) · \(gregorianMonth(entry.date))")
+        .font(.caption).bold().lineLimit(1).minimumScaleFactor(0.8)
+      Text(dayNumber(entry.date))
+        .font(.system(size: 46, weight: .semibold, design: .rounded))
+        .minimumScaleFactor(0.6)
+      Spacer(minLength: 0)
+      Text(hebrewDate(entry.date)).font(.caption).bold().lineLimit(1).minimumScaleFactor(0.7)
+    }
+    .foregroundStyle(chipText)
+    .accessibilityElement(children: .combine)
+  }
+}
+
+private func gregorianMonth(_ d: Date) -> String {
+  let f = DateFormatter()
+  f.locale = Locale(identifier: "he")
+  f.dateFormat = "LLLL"
+  return f.string(from: d)
 }
 
 struct HebrewDateWidget: Widget {
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: "CalioHebrewDate", provider: DateProvider()) { entry in
-      HebrewDateView(entry: entry).containerBackground(periwinkle, for: .widget)
+      HebrewDateView(entry: entry).containerBackground(for: .widget) { DateWidgetBg() }
     }
     .configurationDisplayName("תאריך עברי")
     .description("התאריך העברי והלועזי של היום.")
@@ -397,6 +419,15 @@ struct EventsView: View {
       Spacer(minLength: 0)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
+  }
+}
+
+/// קטן: כולו בצבע ההדגשה; רחב: רקע רגיל ועליו לוח צבעוני.
+private struct DateWidgetBg: View {
+  @Environment(\.widgetFamily) var family
+  @Environment(\.colorScheme) var scheme
+  var body: some View {
+    if family == .systemMedium { widgetBg(scheme) } else { periwinkle }
   }
 }
 
