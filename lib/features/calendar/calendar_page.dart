@@ -32,82 +32,84 @@ class CalendarPage extends StatelessWidget {
         // התצוגה נבנית מחדש (לא const) כדי שתתעדכן עם שינויי נתונים ובחירה.
         final back = cal.backTarget;
         return PopScope(
-          // כפתור/מחוות "חזרה" של המערכת חוזרים לתצוגה הקודמת
-          canPop: !cal.canGoBack,
-          onPopInvokedWithResult: (didPop, _) {
-            if (!didPop) cal.goBack();
-          },
-          child: Column(
-          children: [
-            PageHeader(
-              leading: back == null
-                  ? null
-                  : IconButton(
-                      key: const ValueKey('view-back'),
-                      tooltip: 'חזרה ל${back.label}',
-                      icon: const Icon(LucideIcons.arrowRight),
-                      onPressed: cal.goBack,
-                    ),
-              title: Semantics(
-                button: true,
-                label: 'בחירת חודש ושנה, ${monthYearHe(sel.year, sel.month)}',
-                excludeSemantics: true,
-                child: InkWell(
-                  key: const ValueKey('month-title'),
-                  borderRadius: BorderRadius.circular(8),
-                  onTap: () => _pickMonth(context),
-                  child: Padding(
-                    padding:
-                        const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        // השנה מוצגת רק כשהיא לא השנה הנוכחית - חוסך מקום בטקסט גדול
-                        // (תווית הנגישות תמיד כוללת את השנה).
-                        Text(
-                            sel.year == cal.today.year
-                                ? gregorianMonthsHe[sel.month - 1]
-                                : monthYearHe(sel.year, sel.month),
-                            maxLines: 2,
-                            style: Theme.of(context)
-                                .textTheme
-                                .titleLarge
-                                ?.copyWith(
-                                    fontWeight: FontWeight.w700,
-                                    color:
-                                        Theme.of(context).colorScheme.primary)),
-                        if (showHeb)
-                          Text(hebrewMonthRange(sel.year, sel.month),
-                              maxLines: 2,
-                              style: TextStyle(
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurfaceVariant)),
-                      ],
+            // כפתור/מחוות "חזרה" של המערכת חוזרים לתצוגה הקודמת
+            canPop: !cal.canGoBack,
+            onPopInvokedWithResult: (didPop, _) {
+              if (!didPop) cal.goBack();
+            },
+            child: Column(
+              children: [
+                PageHeader(
+                  leading: back == null
+                      ? null
+                      : IconButton(
+                          key: const ValueKey('view-back'),
+                          tooltip: 'חזרה ל${back.label}',
+                          icon: const Icon(LucideIcons.arrowRight),
+                          onPressed: cal.goBack,
+                        ),
+                  title: Semantics(
+                    button: true,
+                    label:
+                        'בחירת חודש ושנה, ${monthYearHe(sel.year, sel.month)}',
+                    excludeSemantics: true,
+                    child: InkWell(
+                      key: const ValueKey('month-title'),
+                      borderRadius: BorderRadius.circular(8),
+                      onTap: () => _pickMonth(context),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                            vertical: 4, horizontal: 4),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            // השנה מוצגת רק כשהיא לא השנה הנוכחית - חוסך מקום בטקסט גדול
+                            // (תווית הנגישות תמיד כוללת את השנה).
+                            Text(
+                                sel.year == cal.today.year
+                                    ? gregorianMonthsHe[sel.month - 1]
+                                    : monthYearHe(sel.year, sel.month),
+                                maxLines: 2,
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .titleLarge
+                                    ?.copyWith(
+                                        fontWeight: FontWeight.w700,
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .primary)),
+                            if (showHeb)
+                              Text(hebrewMonthRange(sel.year, sel.month),
+                                  maxLines: 2,
+                                  style: TextStyle(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurfaceVariant)),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
+                  actions: [
+                    IconButton(
+                      tooltip: 'חיפוש',
+                      icon: const Icon(LucideIcons.search),
+                      onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                              builder: (_) => const SearchPage())),
+                    ),
+                    IconButton(
+                      key: const ValueKey('today-button'),
+                      tooltip: 'היום',
+                      onPressed: cal.goToday,
+                      icon: _TodayIcon(day: cal.today.day),
+                    ),
+                  ],
                 ),
-              ),
-              actions: [
-                IconButton(
-                  tooltip: 'חיפוש',
-                  icon: const Icon(LucideIcons.search),
-                  onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                          builder: (_) => const SearchPage())),
-                ),
-                IconButton(
-                  key: const ValueKey('today-button'),
-                  tooltip: 'היום',
-                  onPressed: cal.goToday,
-                  icon: _TodayIcon(day: cal.today.day),
-                ),
+                Expanded(child: _viewFor(cal.view)),
               ],
-            ),
-            Expanded(child: _viewFor(cal.view)),
-          ],
-        ));
+            ));
       },
     );
   }
