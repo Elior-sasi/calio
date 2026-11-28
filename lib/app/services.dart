@@ -31,7 +31,8 @@ class AppServices {
     final device = DeviceCalendarService(repo, today: () => cal.today);
     if (device.connected) device.scheduleSync();
     final google = GoogleCalendarService(repo, today: () => cal.today);
-    if (google.connected) Future<void>.delayed(const Duration(seconds: 1), google.sync);
+    if (google.connected)
+      Future<void>.delayed(const Duration(seconds: 1), google.sync);
     return AppServices._(
         db, repo, settings, JewishDayService(), cal, device, google);
   }

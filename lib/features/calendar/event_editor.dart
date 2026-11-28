@@ -179,7 +179,10 @@ class _EventEditorPageState extends State<EventEditorPage> {
 
   /// הספק החיצוני של יומן (device / google), או null ליומן מקומי.
   static String? _remote(String calendarId) {
-    for (final p in [DeviceCalendarService.provider, GoogleCalendarService.provider]) {
+    for (final p in [
+      DeviceCalendarService.provider,
+      GoogleCalendarService.provider
+    ]) {
       if (calendarId.startsWith('$p:')) return p;
     }
     return null;
@@ -187,7 +190,9 @@ class _EventEditorPageState extends State<EventEditorPage> {
 
   Future<void> _saveRemote(String provider, CalEvent e) {
     final s = CalioScope.of(context);
-    return provider == GoogleCalendarService.provider ? s.google.saveToGoogle(e) : s.device.saveToDevice(e);
+    return provider == GoogleCalendarService.provider
+        ? s.google.saveToGoogle(e)
+        : s.device.saveToDevice(e);
   }
 
   Future<void> _deleteRemote(CalEvent e) {
@@ -208,7 +213,8 @@ class _EventEditorPageState extends State<EventEditorPage> {
       if (to != null) {
         await _saveRemote(to, from == to ? e : _detached(e));
         if (base != null && from == null) services.repo.trashEvent(base.id);
-        if (base != null && from != null && from != to) await _deleteRemote(base);
+        if (base != null && from != null && from != to)
+          await _deleteRemote(base);
       } else if (from != null) {
         services.repo.saveEvent(_detached(e));
         await _deleteRemote(base!);
@@ -248,8 +254,7 @@ class _EventEditorPageState extends State<EventEditorPage> {
       try {
         await _deleteRemote(e);
         navigator.pop();
-        messenger.showSnackBar(
-            SnackBar(content: Text('"${e.title}" נמחק')));
+        messenger.showSnackBar(SnackBar(content: Text('"${e.title}" נמחק')));
       } catch (err) {
         messenger.showSnackBar(SnackBar(content: Text('המחיקה נכשלה: $err')));
       }

@@ -583,16 +583,24 @@ class GoogleCalendarTile extends StatelessWidget {
         return Column(children: [
           ListTile(
             key: const ValueKey('google-tile'),
-            leading: Icon(LucideIcons.calendarDays, color: g.connected ? scheme.primary : null),
+            leading: Icon(LucideIcons.calendarDays,
+                color: g.connected ? scheme.primary : null),
             title: const Text('Google Calendar'),
-            subtitle: Text(status, style: g.lastError != null && g.connected ? TextStyle(color: scheme.error) : null),
+            subtitle: Text(status,
+                style: g.lastError != null && g.connected
+                    ? TextStyle(color: scheme.error)
+                    : null),
             trailing: g.connected
-                ? IconButton(tooltip: 'רענון', icon: const Icon(LucideIcons.refreshCw), onPressed: g.syncing ? null : g.sync)
+                ? IconButton(
+                    tooltip: 'רענון',
+                    icon: const Icon(LucideIcons.refreshCw),
+                    onPressed: g.syncing ? null : g.sync)
                 : FilledButton(
                     onPressed: () async {
                       final ok = await g.connect();
                       if (!ok && g.lastError != null && context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(g.lastError!)));
+                        ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text(g.lastError!)));
                       }
                     },
                     child: const Text('התחברות'),
@@ -609,10 +617,15 @@ class GoogleCalendarTile extends StatelessWidget {
                       context: context,
                       builder: (c) => AlertDialog(
                         title: const Text('ניתוק Google'),
-                        content: const Text('האירועים יוסרו מ-Calio בלבד. ב-Google לא יימחק דבר.'),
+                        content: const Text(
+                            'האירועים יוסרו מ-Calio בלבד. ב-Google לא יימחק דבר.'),
                         actions: [
-                          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('ביטול')),
-                          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('ניתוק')),
+                          TextButton(
+                              onPressed: () => Navigator.pop(c, false),
+                              child: const Text('ביטול')),
+                          FilledButton(
+                              onPressed: () => Navigator.pop(c, true),
+                              child: const Text('ניתוק')),
                         ],
                       ),
                     );

@@ -13,16 +13,23 @@ import '../domain/models.dart';
 /// מזהי לקוח OAuth (אינם סודיים; אין client secret באפליקציה - סעיף 15.4).
 class GoogleConfig {
   /// iOS client ID מ-Google Cloud (סוג iOS, bundle com.eliorsasi.calio).
-  static const iosClientId = String.fromEnvironment('GOOGLE_IOS_CLIENT_ID', defaultValue: _committedIosClientId);
+  static const iosClientId = String.fromEnvironment('GOOGLE_IOS_CLIENT_ID',
+      defaultValue: _committedIosClientId);
   static const _committedIosClientId = '';
 
-  static bool get configured => iosClientId.isNotEmpty && defaultTargetPlatform == TargetPlatform.iOS;
+  static bool get configured =>
+      iosClientId.isNotEmpty && defaultTargetPlatform == TargetPlatform.iOS;
 
   static String get _reversed => iosClientId.split('.').reversed.join('.');
   static String get redirectUrl => '$_reversed:/oauthredirect';
 
-  static const scopes = ['openid', 'email', 'https://www.googleapis.com/auth/calendar'];
-  static const discovery = 'https://accounts.google.com/.well-known/openid-configuration';
+  static const scopes = [
+    'openid',
+    'email',
+    'https://www.googleapis.com/auth/calendar'
+  ];
+  static const discovery =
+      'https://accounts.google.com/.well-known/openid-configuration';
 }
 
 /// אחסון טוקנים: Keychain/Keystore. ניתן להחלפה בבדיקות.
@@ -83,14 +90,16 @@ class GoogleCalendarService extends ChangeNotifier {
       return false;
     }
     try {
-      final r = await (_appAuth ?? const FlutterAppAuth()).authorizeAndExchangeCode(AuthorizationTokenRequest(
+      final r = await (_appAuth ?? const FlutterAppAuth())
+          .authorizeAndExchangeCode(AuthorizationTokenRequest(
         GoogleConfig.iosClientId,
         GoogleConfig.redirectUrl,
         discoveryUrl: GoogleConfig.discovery,
         scopes: GoogleConfig.scopes,
         promptValues: const ['consent'],
       ));
-      await _store(r.accessToken, r.accessTokenExpirationDateTime, r.refreshToken);
+      await _store(
+          r.accessToken, r.accessTokenExpirationDateTime, r.refreshToken);
       final email = _emailFromIdToken(r.idToken);
       if (email != null) repo.setSetting('google.account', email);
       repo.setSetting('google.connected', '1');
@@ -111,7 +120,8 @@ class GoogleCalendarService extends ChangeNotifier {
     final refresh = await tokens.read('google.refresh');
     if (refresh != null) {
       try {
-        await client.post(Uri.parse('https://oauth2.googleapis.com/revoke'), body: {'token': refresh});
+        await client.post(Uri.parse('https://oauth2.googleapis.com/revoke'),
+            body: {'token': refresh});
       } catch (_) {/* ניתוק מקומי ממשיך גם בלי רשת */}
     }
     await tokens.write('google.refresh', null);
@@ -133,7 +143,8 @@ class GoogleCalendarService extends ChangeNotifier {
     final parts = idToken.split('.');
     if (parts.length < 2) return null;
     try {
-      final payload = utf8.decode(base64Url.decode(base64Url.normalize(parts[1])));
+      final payload =
+          utf8.decode(base64Url.decode(base64Url.normalize(parts[1])));
       return (jsonDecode(payload) as Map<String, dynamic>)['email'] as String?;
     } catch (_) {
       return null;
@@ -141,7 +152,10 @@ class GoogleCalendarService extends ChangeNotifier {
   }
 
   Future<String> _token() async {
-    if (_accessToken != null && _accessExpiry != null && _accessExpiry!.isAfter(DateTime.now().add(const Duration(minutes: 1)))) {
+    if (_accessToken != null &&
+        _accessExpiry != null &&
+        _accessExpiry!
+            .isAfter(DateTime.now().add(const Duration(minutes: 1)))) {
       return _accessToken!;
     }
     final refresh = await tokens.read('google.refresh');
@@ -153,7 +167,8 @@ class GoogleCalendarService extends ChangeNotifier {
       refreshToken: refresh,
       scopes: GoogleConfig.scopes,
     ));
-    await _store(r.accessToken, r.accessTokenExpirationDateTime, r.refreshToken);
+    await _store(
+        r.accessToken, r.accessTokenExpirationDateTime, r.refreshToken);
     return r.accessToken!;
   }
 
@@ -164,11 +179,16 @@ class GoogleCalendarService extends ChangeNotifier {
     for (var attempt = 0;; attempt++) {
       final token = await _token();
       final uri = Uri.parse('$_api$path').replace(queryParameters: query);
-      final headers = {'Authorization': 'Bearer $token', 'Content-Type': 'application/json'};
+      final headers = {
+        'Authorization': 'Bearer $token',
+        'Content-Type': 'application/json'
+      };
       final http.Response res = switch (method) {
         'GET' => await client.get(uri, headers: headers),
-        'POST' => await client.post(uri, headers: headers, body: jsonEncode(body)),
-        'PATCH' => await client.patch(uri, headers: headers, body: jsonEncode(body)),
+        'POST' =>
+          await client.post(uri, headers: headers, body: jsonEncode(body)),
+        'PATCH' =>
+          await client.patch(uri, headers: headers, body: jsonEncode(body)),
         'DELETE' => await client.delete(uri, headers: headers),
         _ => throw ArgumentError(method),
       };
@@ -182,13 +202,15 @@ class GoogleCalendarService extends ChangeNotifier {
         delay *= 2;
         continue;
       }
-      if (res.statusCode >= 400) throw GoogleApiException(res.statusCode, res.body);
+      if (res.statusCode >= 400)
+        throw GoogleApiException(res.statusCode, res.body);
       if (res.body.isEmpty) return const {};
       return jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
     }
   }
 
-  (CivilDate, CivilDate) get window => (today().addDays(-62), today().addDays(400));
+  (CivilDate, CivilDate) get window =>
+      (today().addDays(-62), today().addDays(400));
 
   Future<void> sync() async {
     if (!connected || syncing) return;
@@ -199,7 +221,8 @@ class GoogleCalendarService extends ChangeNotifier {
       final list = await _call('GET', '/users/me/calendarList');
       final calendars = <CalendarInfo>[];
       var order = 200;
-      for (final m in (list['items'] as List? ?? const []).cast<Map<String, dynamic>>()) {
+      for (final m in (list['items'] as List? ?? const [])
+          .cast<Map<String, dynamic>>()) {
         if (m['deleted'] == true) continue;
         final id = '$provider:${m['id']}';
         final prev = existing[id];
@@ -208,7 +231,8 @@ class GoogleCalendarService extends ChangeNotifier {
           id: id,
           provider: provider,
           accountId: account,
-          displayName: prev?.displayName ?? (m['summaryOverride'] ?? m['summary'] ?? '') as String,
+          displayName: prev?.displayName ??
+              (m['summaryOverride'] ?? m['summary'] ?? '') as String,
           color: prev?.color ?? _hexColor(m['backgroundColor'] as String?),
           visible: prev?.visible ?? (m['selected'] as bool? ?? true),
           writable: role == 'owner' || role == 'writer',
@@ -221,15 +245,18 @@ class GoogleCalendarService extends ChangeNotifier {
         final gid = c.id.substring(provider.length + 1);
         String? page;
         do {
-          final r = await _call('GET', '/calendars/${Uri.encodeComponent(gid)}/events', query: {
-            'singleEvents': 'true',
-            'timeMin': from.toLocalDateTime().toUtc().toIso8601String(),
-            'timeMax': to.toLocalDateTime().toUtc().toIso8601String(),
-            'maxResults': '2500',
-            'showDeleted': 'false',
-            if (page != null) 'pageToken': page,
-          });
-          for (final e in (r['items'] as List? ?? const []).cast<Map<String, dynamic>>()) {
+          final r = await _call(
+              'GET', '/calendars/${Uri.encodeComponent(gid)}/events',
+              query: {
+                'singleEvents': 'true',
+                'timeMin': from.toLocalDateTime().toUtc().toIso8601String(),
+                'timeMax': to.toLocalDateTime().toUtc().toIso8601String(),
+                'maxResults': '2500',
+                'showDeleted': 'false',
+                if (page != null) 'pageToken': page,
+              });
+          for (final e in (r['items'] as List? ?? const [])
+              .cast<Map<String, dynamic>>()) {
             final ev = eventFromGoogle(e, c.id);
             if (ev != null) events.add(ev);
           }
@@ -237,7 +264,8 @@ class GoogleCalendarService extends ChangeNotifier {
         } while (page != null);
       }
       repo.replaceProviderWindow(provider, calendars, events, from, to);
-      repo.setSetting('google.lastSync', DateTime.now().millisecondsSinceEpoch.toString());
+      repo.setSetting(
+          'google.lastSync', DateTime.now().millisecondsSinceEpoch.toString());
       _hideDuplicateDeviceCalendars();
       lastError = null;
     } on GoogleAuthExpired {
@@ -258,7 +286,9 @@ class GoogleCalendarService extends ChangeNotifier {
     final acc = account?.toLowerCase();
     for (final c in repo.calendars().where((c) => c.provider == 'device')) {
       final src = (c.accountId ?? '').toLowerCase();
-      if ((acc != null && src == acc) || src.contains('gmail') || src == 'google') {
+      if ((acc != null && src == acc) ||
+          src.contains('gmail') ||
+          src == 'google') {
         repo.saveCalendar(c.copyWith(visible: false));
       }
     }
@@ -324,25 +354,35 @@ class GoogleCalendarService extends ChangeNotifier {
         'summary': e.title,
         'description': e.description,
         'location': e.location,
-        'start': e.allDay ? {'date': e.startDate!.iso} : {'dateTime': e.startUtc!.toIso8601String(), 'timeZone': e.timezone},
+        'start': e.allDay
+            ? {'date': e.startDate!.iso}
+            : {
+                'dateTime': e.startUtc!.toIso8601String(),
+                'timeZone': e.timezone
+              },
         'end': e.allDay
             ? {'date': e.endDateExclusive!.iso}
             : {'dateTime': e.endUtc!.toIso8601String(), 'timeZone': e.timezone},
       };
 
   Future<void> saveToGoogle(CalEvent e) async {
-    final gid = Uri.encodeComponent(e.calendarId.substring(provider.length + 1));
+    final gid =
+        Uri.encodeComponent(e.calendarId.substring(provider.length + 1));
     if (e.providerEventId == null) {
       await _call('POST', '/calendars/$gid/events', body: _toGoogle(e));
     } else {
-      await _call('PATCH', '/calendars/$gid/events/${Uri.encodeComponent(e.providerEventId!)}', body: _toGoogle(e));
+      await _call('PATCH',
+          '/calendars/$gid/events/${Uri.encodeComponent(e.providerEventId!)}',
+          body: _toGoogle(e));
     }
     await sync();
   }
 
   Future<void> deleteFromGoogle(CalEvent e) async {
-    final gid = Uri.encodeComponent(e.calendarId.substring(provider.length + 1));
-    await _call('DELETE', '/calendars/$gid/events/${Uri.encodeComponent(e.providerEventId!)}');
+    final gid =
+        Uri.encodeComponent(e.calendarId.substring(provider.length + 1));
+    await _call('DELETE',
+        '/calendars/$gid/events/${Uri.encodeComponent(e.providerEventId!)}');
     await sync();
   }
 }
