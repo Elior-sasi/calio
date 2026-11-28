@@ -280,7 +280,6 @@ String countdownText(CivilDate target, CivilDate today) {
   return n > 0 ? 'עוד $n ימים' : 'לפני ${-n} ימים';
 }
 
-
 Widget? _quickAction(BuildContext context, CalEvent event) {
   final join = event.joinUrl;
   if (join != null) {

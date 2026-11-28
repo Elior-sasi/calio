@@ -13,7 +13,8 @@ class Links {
         Uri.parse('moovit://directions?dest_name=$q&partner_id=calio'),
       NavApp.waze => Uri.parse('https://waze.com/ul?q=$q&navigate=yes'),
       NavApp.googleMaps => webDirections(destination),
-      NavApp.appleMaps => Uri.parse('https://maps.apple.com/?daddr=$q&dirflg=r'),
+      NavApp.appleMaps =>
+        Uri.parse('https://maps.apple.com/?daddr=$q&dirflg=r'),
     };
   }
 

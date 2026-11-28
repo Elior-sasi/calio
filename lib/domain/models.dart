@@ -139,7 +139,9 @@ class CalEvent {
   final String? seriesId;
 
   /// קישור הפגישה: השדה עצמו, או קישור שזוהה במיקום/בתיאור.
-  String? get joinUrl => (meetingUrl == createMeetMarker ? null : meetingUrl) ?? findMeetingUrl('${location ?? ''} ${description ?? ''}');
+  String? get joinUrl =>
+      (meetingUrl == createMeetMarker ? null : meetingUrl) ??
+      findMeetingUrl('${location ?? ''} ${description ?? ''}');
 
   bool get isRecurring => rrule != null && rrule!.isNotEmpty;
 

@@ -71,7 +71,9 @@ void main() {
 
   test('קישורי ניווט', () {
     expect(Links.navigationUri('הרצל 1', NavApp.waze).host, 'waze.com');
-    expect(Links.navigationUri('x', NavApp.googleMaps).queryParameters['travelmode'],
+    expect(
+        Links.navigationUri('x', NavApp.googleMaps)
+            .queryParameters['travelmode'],
         'transit');
     expect(Links.navigationUri('x', NavApp.moovit).scheme, 'moovit');
   });

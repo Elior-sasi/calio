@@ -386,8 +386,7 @@ class GoogleCalendarService extends ChangeNotifier {
     } else {
       await _call('PATCH',
           '/calendars/$gid/events/${Uri.encodeComponent(e.providerEventId!)}',
-          query: const {'conferenceDataVersion': '1'},
-          body: _toGoogle(e));
+          query: const {'conferenceDataVersion': '1'}, body: _toGoogle(e));
     }
     await sync();
   }
