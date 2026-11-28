@@ -46,8 +46,8 @@ class CalendarPage extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(monthYearHe(sel.year, sel.month),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                            maxLines: 2,
+                            
                             style: Theme.of(context)
                                 .textTheme
                                 .titleLarge
@@ -57,8 +57,8 @@ class CalendarPage extends StatelessWidget {
                                         Theme.of(context).colorScheme.primary)),
                         if (showHeb)
                           Text(hebrewMonthRange(sel.year, sel.month),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                              maxLines: 2,
+                              
                               style: TextStyle(
                                   color: Theme.of(context)
                                       .colorScheme

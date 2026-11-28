@@ -219,6 +219,26 @@ void main() {
     await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
     handle.dispose();
   });
+
+  testWidgets('חיפוש בהגדרות מסנן לפי טקסט', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.descendant(of: find.byType(FloatingCapsuleNav), matching: find.text('הגדרות')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('settings-search')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('settings-search-field')), 'ניגודיות');
+    await tester.pumpAndSettle();
+    expect(find.text('ניגודיות גבוהה'), findsOneWidget);
+    expect(find.text('ערכת נושא'), findsNothing);
+    expect(find.text('נגישות'), findsOneWidget); // כותרת הקטע
+  });
+
+  testWidgets('כותרת החודש לא נחתכת בטקסט גדול', (tester) async {
+    await pumpApp(tester, textScale: 1.6, size: const Size(375, 812));
+    final t = tester.widget<Text>(find.text('נובמבר 2026'));
+    expect(t.overflow, isNot(TextOverflow.ellipsis));
+    expect(t.maxLines, 2);
+  });
 }
 
 class CalioScopeTestHelper {

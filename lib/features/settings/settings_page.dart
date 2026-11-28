@@ -10,8 +10,59 @@ import '../../widgets/page_header.dart';
 import '../shell/home_shell.dart';
 import 'trash_page.dart';
 
-class SettingsPage extends StatelessWidget {
+class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
+  @override
+  State<SettingsPage> createState() => _SettingsPageState();
+}
+
+class _SettingsPageState extends State<SettingsPage> {
+  bool _searching = false;
+  String _query = '';
+
+  /// טקסט שאפשר לחפש בו מתוך פריט הגדרה.
+  static String _textOf(Widget w) {
+    String t(Widget? x) => x is Text ? (x.data ?? '') : '';
+    return switch (w) {
+      _Section x => x.title,
+      _EnumChoice x => x.title,
+      _RadioTile x => '${x.title} ${x.subtitle}',
+      SwitchListTile x => '${t(x.title)} ${t(x.subtitle)}',
+      CheckboxListTile x => '${t(x.title)} ${t(x.subtitle)}',
+      ListTile x => '${t(x.title)} ${t(x.subtitle)}',
+      Padding x => t(x.child),
+      _ => '',
+    };
+  }
+
+  /// מציג פריטים תואמים, יחד עם כותרת הקטע שלהם. התאמה לכותרת קטע מציגה את כל הקטע.
+  List<Widget> _filter(List<Widget> items) {
+    final q = _query.trim();
+    final out = <Widget>[];
+    Widget? section;
+    var sectionMatched = false;
+    var sectionAdded = false;
+    for (final w in items) {
+      if (w is _Section) {
+        section = w;
+        sectionMatched = w.title.contains(q);
+        sectionAdded = false;
+        if (sectionMatched) {
+          out.add(w);
+          sectionAdded = true;
+        }
+        continue;
+      }
+      if (sectionMatched || _textOf(w).contains(q)) {
+        if (!sectionAdded && section != null) {
+          out.add(section);
+          sectionAdded = true;
+        }
+        out.add(w);
+      }
+    }
+    return out;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -27,11 +78,45 @@ class SettingsPage extends StatelessWidget {
                     .textTheme
                     .titleLarge
                     ?.copyWith(fontWeight: FontWeight.w700)),
+            actions: [
+              IconButton(
+                key: const ValueKey('settings-search'),
+                tooltip: _searching ? 'סגירת חיפוש' : 'חיפוש בהגדרות',
+                icon: Icon(_searching ? LucideIcons.x : LucideIcons.search),
+                onPressed: () => setState(() {
+                  _searching = !_searching;
+                  _query = '';
+                }),
+              ),
+            ],
           ),
+          if (_searching)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: TextField(
+                key: const ValueKey('settings-search-field'),
+                autofocus: true,
+                decoration: const InputDecoration(
+                  hintText: 'חיפוש בהגדרות',
+                  prefixIcon: Icon(LucideIcons.search),
+                  border: OutlineInputBorder(),
+                ),
+                onChanged: (v) => setState(() => _query = v),
+              ),
+            ),
           Expanded(
             child: ListView(
               padding: EdgeInsets.only(bottom: contentBottomPadding(context)),
-              children: [
+              children: _settingsItems(context, s),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _settingsItems(BuildContext context, AppSettings s) {
+    final items = <Widget>[
                 const _Section('מראה', LucideIcons.palette),
                 _EnumChoice<ThemeChoice>(
                   title: 'ערכת נושא',
@@ -168,12 +253,18 @@ class SettingsPage extends StatelessWidget {
                 const SizedBox(height: 8),
                 const Center(child: CalioWordmark(fontSize: 20)),
                 const Center(child: Text('גרסה 0.1.0')),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
+    ];
+    if (_query.trim().isEmpty) return items;
+    final found = _filter(items);
+    if (found.isEmpty) {
+      return [
+        const Padding(
+          padding: EdgeInsets.all(24),
+          child: Center(child: Text('לא נמצאו הגדרות')),
+        ),
+      ];
+    }
+    return found;
   }
 
   Future<void> _pickLocation(BuildContext context) async {

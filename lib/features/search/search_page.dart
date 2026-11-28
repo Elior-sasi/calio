@@ -22,18 +22,21 @@ class _SearchPageState extends State<SearchPage> {
     final results = _q.trim().length < 2
         ? const <CalEvent>[]
         : services.repo.searchEvents(_q.trim());
+    final tasks = _q.trim().length < 2
+        ? const <CalTask>[]
+        : services.repo.tasks().where((t) => t.title.contains(_q.trim())).toList();
     return Scaffold(
       appBar: AppBar(
         title: TextField(
           autofocus: true,
           decoration: const InputDecoration(
-              hintText: 'חיפוש אירועים', border: InputBorder.none),
+              hintText: 'חיפוש אירועים ומשימות', border: InputBorder.none),
           onChanged: (v) => setState(() => _q = v),
         ),
       ),
       body: ListView(
         children: [
-          if (_q.trim().length >= 2 && results.isEmpty)
+          if (_q.trim().length >= 2 && results.isEmpty && tasks.isEmpty)
             const Padding(
                 padding: EdgeInsets.all(24),
                 child: Center(child: Text('לא נמצאו תוצאות'))),
@@ -47,6 +50,17 @@ class _SearchPageState extends State<SearchPage> {
                 builder: (_) => EventEditorPage(existing: e),
                 fullscreenDialog: true,
               )),
+            ),
+          for (final t in tasks)
+            CheckboxListTile(
+              value: t.done,
+              onChanged: (v) {
+                services.repo.setTaskDone(t, v ?? false);
+                setState(() {});
+              },
+              title: Text(t.title),
+              subtitle: Text(t.dueDate == null ? 'משימה' : 'משימה · ${dayLongHe(t.dueDate!)}'),
+              controlAffinity: ListTileControlAffinity.leading,
             ),
         ],
       ),
