@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../app/category_colors.dart';
 import '../../app/format.dart';
 import '../../app/services.dart';
 import '../../domain/hebrew_date.dart';
@@ -263,19 +264,14 @@ class _Chip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final (Color bg, Color fg) = switch (item) {
-      EventItem e => (Color(e.color).withValues(alpha: 0.22), scheme.onSurface),
-      HolidayItem _ => (
-          scheme.primary.withValues(alpha: 0.12),
-          scheme.onSurface
-        ),
-      ShabbatItem _ => (Colors.transparent, scheme.onSurfaceVariant),
-      TaskItem _ => (Colors.transparent, scheme.onSurface),
-    };
-    final bar = switch (item) {
+    // צ׳יפים מלאים בצבע עם טקסט כהה (ניגודיות 4.5:1 לפחות לכל צבעי הפלטה).
+    final Color bg = switch (item) {
       EventItem e => Color(e.color),
-      _ => null,
+      HolidayItem h => CategoryColors.holiday(h.category),
+      ShabbatItem s => CategoryColors.shabbat(s.time.kind),
+      TaskItem _ => scheme.surfaceContainerHighest,
     };
+    final Color fg = item is TaskItem ? scheme.onSurface : CategoryColors.chipText;
     return Container(
       height: height,
       margin: const EdgeInsets.only(bottom: 1),
@@ -284,8 +280,7 @@ class _Chip extends StatelessWidget {
       clipBehavior: Clip.hardEdge,
       child: Row(
         children: [
-          if (bar != null) Container(width: 3, color: bar),
-          const SizedBox(width: 2),
+          const SizedBox(width: 3),
           Expanded(
             child: Text(
               itemTitle(item),

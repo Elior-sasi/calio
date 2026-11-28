@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../app/category_colors.dart';
 import '../../app/format.dart';
 import '../../app/services.dart';
 import '../../domain/hebrew_date.dart';
+import '../../domain/holidays.dart';
 import '../../domain/jewish_day_service.dart';
 import '../../domain/models.dart';
 import '../../widgets/brand.dart';
@@ -28,7 +30,8 @@ class TaskItem extends DayItem {
 
 class HolidayItem extends DayItem {
   final String title;
-  const HolidayItem(this.title);
+  final HolidayCategory category;
+  const HolidayItem(this.title, this.category);
 }
 
 class ShabbatItem extends DayItem {
@@ -47,7 +50,7 @@ List<DayItem> itemsForDay(AppServices s, CivilDate d,
       .toList();
   final out = <DayItem>[];
   if (hebcalVisible) {
-    out.addAll(info.holidays.map((h) => HolidayItem(h.title)));
+    out.addAll(info.holidays.map((h) => HolidayItem(h.title, h.category)));
   }
   final allDay = events
       .where((e) => e.allDay)
@@ -134,12 +137,7 @@ class DayItemTile extends StatelessWidget {
             ? 'כל היום'
             : '${hhmm(event.startUtc!.toLocal())}-${hhmm(event.endUtc!.toLocal())}';
         return ListTile(
-          leading: Container(
-            width: 6,
-            height: 36,
-            decoration: BoxDecoration(
-                color: color, borderRadius: BorderRadius.circular(3)),
-          ),
+          leading: _Badge(color: color, child: const Icon(LucideIcons.calendarDays)),
           title: Text(event.title),
           subtitle: Text([
             time,
@@ -167,15 +165,23 @@ class DayItemTile extends StatelessWidget {
           subtitle: Text(task.done ? 'משימה · הושלמה' : 'משימה'),
           controlAffinity: ListTileControlAffinity.leading,
         );
-      case HolidayItem(:final title):
+      case HolidayItem(:final title, :final category):
         return ListTile(
-          leading: Icon(LucideIcons.star, color: scheme.primary),
+          leading: _Badge(
+            color: CategoryColors.holiday(category),
+            child: Icon(_holidayIcon(category)),
+          ),
           title: Text(title),
-          subtitle: const Text('לוח עברי'),
+          subtitle: Text(category.label),
         );
       case ShabbatItem(:final time):
         return ListTile(
-          leading: ShabbatCandlesIcon(color: scheme.primary),
+          leading: _Badge(
+            color: CategoryColors.shabbat(time.kind),
+            child: time.kind == ShabbatTimeKind.havdalah
+                ? const HavdalahStarsIcon()
+                : const ShabbatCandlesIcon(),
+          ),
           title: Text(time.title),
           trailing: Text(hhmm(time.time),
               style: const TextStyle(fontWeight: FontWeight.w700)),
@@ -183,4 +189,30 @@ class DayItemTile extends StatelessWidget {
         );
     }
   }
+}
+
+IconData _holidayIcon(HolidayCategory c) => switch (c) {
+      HolidayCategory.fast => LucideIcons.utensilsCrossed,
+      HolidayCategory.roshChodesh => LucideIcons.moon,
+      HolidayCategory.modern => LucideIcons.flag,
+      _ => LucideIcons.star,
+    };
+
+/// ריבוע צבעוני עם סמל כהה: הצבע מקשט, הסמל והכותרת נושאים את המשמעות.
+class _Badge extends StatelessWidget {
+  final Color color;
+  final Widget child;
+  const _Badge({required this.color, required this.child});
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: 40,
+        height: 40,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(12)),
+        child: IconTheme(
+          data: const IconThemeData(color: CategoryColors.chipText, size: 22),
+          child: ExcludeSemantics(child: child),
+        ),
+      );
 }

@@ -1,4 +1,6 @@
+import 'package:calio/app/category_colors.dart';
 import 'package:calio/app/settings.dart';
+import 'package:calio/domain/models.dart';
 import 'package:calio/app/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -39,6 +41,12 @@ void main() {
               greaterThanOrEqualTo(4.5));
         }
       }
+    }
+  });
+
+  test('צבעי קטגוריות ואירועים: טקסט כהה בניגודיות 4.5:1 לפחות', () {
+    for (final c in [...CategoryColors.all, ...eventPalette.map((p) => Color(p.value))]) {
+      expect(CalioTokens.contrast(CategoryColors.chipText, c), greaterThanOrEqualTo(4.5), reason: '$c');
     }
   });
 }

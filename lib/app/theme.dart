@@ -18,10 +18,11 @@ class CalioTokens {
   static const purpleDark = Color(0xFFB89CF5);
   static const purpleLight = Color(0xFF6B3FB8);
 
-  static const bgLight = Color(0xFFFFFFFF);
-  static const surfaceLight = Color(0xFFF3F4FA);
-  static const bgDark = Color(0xFF14151C);
-  static const surfaceDark = Color(0xFF1E2029);
+  // רקעים בגוון כחלחל, כמו רקע הלוגו (סעיף 2), במקום אפור ניטרלי.
+  static const bgLight = Color(0xFFF6F8FE);
+  static const surfaceLight = Color(0xFFEAEFFA);
+  static const bgDark = Color(0xFF141A2B);
+  static const surfaceDark = Color(0xFF1C2438);
   static const bgAmoled = Color(0xFF000000);
   static const surfaceAmoled = Color(0xFF0E0E12);
 

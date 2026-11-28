@@ -201,3 +201,54 @@ class _CandlesPainter extends CustomPainter {
   @override
   bool shouldRepaint(_CandlesPainter old) => old.color != color;
 }
+
+/// סמל הבדלה: שלושה כוכבים (צאת הכוכבים), באותו עובי קו של Lucide.
+class HavdalahStarsIcon extends StatelessWidget {
+  final double? size;
+  final Color? color;
+  final String? semanticLabel;
+  const HavdalahStarsIcon({super.key, this.size, this.color, this.semanticLabel});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = IconTheme.of(context);
+    final s = size ?? theme.size ?? 24;
+    final c = color ?? theme.color ?? Theme.of(context).colorScheme.onSurface;
+    final icon = CustomPaint(size: Size.square(s), painter: _StarsPainter(c));
+    if (semanticLabel == null) return ExcludeSemantics(child: icon);
+    return Semantics(label: semanticLabel, image: true, child: icon);
+  }
+}
+
+class _StarsPainter extends CustomPainter {
+  final Color color;
+  _StarsPainter(this.color);
+
+  /// כוכב נוצץ בעל 4 קצוות (כמו ✨).
+  Path _sparkle(double cx, double cy, double r) {
+    final k = r * 0.28;
+    return Path()
+      ..moveTo(cx, cy - r)
+      ..quadraticBezierTo(cx + k, cy - k, cx + r, cy)
+      ..quadraticBezierTo(cx + k, cy + k, cx, cy + r)
+      ..quadraticBezierTo(cx - k, cy + k, cx - r, cy)
+      ..quadraticBezierTo(cx - k, cy - k, cx, cy - r)
+      ..close();
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final u = size.width / 24;
+    final p = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2 * u
+      ..strokeJoin = StrokeJoin.round;
+    canvas.drawPath(_sparkle(9.5 * u, 14 * u, 7.5 * u), p);
+    canvas.drawPath(_sparkle(18.5 * u, 5.5 * u, 3.5 * u), p);
+    canvas.drawPath(_sparkle(19 * u, 17.5 * u, 2.6 * u), p);
+  }
+
+  @override
+  bool shouldRepaint(_StarsPainter old) => old.color != color;
+}
