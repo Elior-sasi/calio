@@ -163,33 +163,34 @@ class _TimelineViewState extends State<TimelineView> {
                           ],
                         )
                       : Column(mainAxisSize: MainAxisSize.min, children: [
-                    Text(weekdayLettersHe[d.weekday],
-                        style: TextStyle(
-                            fontSize: 12,
-                            color: scheme.onSurfaceVariant,
-                            fontWeight: FontWeight.w600)),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 6, vertical: 2),
-                      decoration: d == cal.today
-                          ? BoxDecoration(
-                              color: scheme.primary,
-                              borderRadius: BorderRadius.circular(12))
-                          : null,
-                      child: Text('${d.day}',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
-                            color: d == cal.today
-                                ? scheme.onPrimary
-                                : scheme.onSurface,
-                          )),
-                    ),
-                    if (services.settings.showHebrewDate)
-                      Text(gematria(HebrewDate.fromCivil(d).day),
-                          style: TextStyle(
-                              fontSize: 11, color: scheme.onSurfaceVariant)),
-                  ]),
+                          Text(weekdayLettersHe[d.weekday],
+                              style: TextStyle(
+                                  fontSize: 12,
+                                  color: scheme.onSurfaceVariant,
+                                  fontWeight: FontWeight.w600)),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 6, vertical: 2),
+                            decoration: d == cal.today
+                                ? BoxDecoration(
+                                    color: scheme.primary,
+                                    borderRadius: BorderRadius.circular(12))
+                                : null,
+                            child: Text('${d.day}',
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w800,
+                                  color: d == cal.today
+                                      ? scheme.onPrimary
+                                      : scheme.onSurface,
+                                )),
+                          ),
+                          if (services.settings.showHebrewDate)
+                            Text(gematria(HebrewDate.fromCivil(d).day),
+                                style: TextStyle(
+                                    fontSize: 11,
+                                    color: scheme.onSurfaceVariant)),
+                        ]),
                 ),
               ),
             ),
@@ -301,8 +302,7 @@ class _TimelineViewState extends State<TimelineView> {
       child: Column(
         children: [
           // כותרת הימים מוגבלת בהגדלה (פי 1.3) - יותר מקום לשעות
-          MediaQuery.withClampedTextScaling(
-              maxScaleFactor: 1.3, child: header),
+          MediaQuery.withClampedTextScaling(maxScaleFactor: 1.3, child: header),
           allDayStrip,
           Divider(height: 1, color: scheme.outline.withValues(alpha: 0.3)),
           Expanded(
@@ -606,7 +606,6 @@ class _Block extends StatelessWidget {
 /// לשימוש בבדיקות: האם התצוגה מפחיתה תנועה.
 bool timelineReduceMotion(BuildContext context) => reduceMotionOf(context);
 
-
 /// אירוע בציר השעות שאפשר להזיז (לחיצה ארוכה וגרירה) ולשנות את משכו
 /// (גרירת הידית בתחתית). קפיצות של 15 דקות; גרירה לצד מעבירה יום.
 /// חלופה נגישה: פעולות "הקדמה/דחייה ב-15 דקות" ו"הארכה/קיצור" בקורא המסך.
@@ -664,16 +663,14 @@ class _DraggableEventState extends State<_DraggableEvent> {
     final event = widget.item.event;
     final color = Color(widget.item.color);
     final s = event.startUtc!.toLocal(), e = event.endUtc!.toLocal();
-    final previewStart =
-        s.add(Duration(minutes: _snapMinutes(_move.dy)));
+    final previewStart = s.add(Duration(minutes: _snapMinutes(_move.dy)));
     final previewEnd = e
         .add(Duration(minutes: _snapMinutes(_move.dy)))
         .add(Duration(minutes: _snapMinutes(_resize)));
     final scheme = Theme.of(context).colorScheme;
     Future<void> nudge(int startMin, int endMin) =>
         EventActions.shift(context, event,
-            start: Duration(minutes: startMin),
-            end: Duration(minutes: endMin));
+            start: Duration(minutes: startMin), end: Duration(minutes: endMin));
     return Semantics(
       button: true,
       label: '${event.title}, ${hhmm(s)} עד ${hhmm(e)}',
@@ -771,8 +768,8 @@ class _DraggableEventState extends State<_DraggableEvent> {
                       width: 28,
                       height: 4,
                       decoration: BoxDecoration(
-                          color: CategoryColors.chipText
-                              .withValues(alpha: 0.55),
+                          color:
+                              CategoryColors.chipText.withValues(alpha: 0.55),
                           borderRadius: BorderRadius.circular(2)),
                     ),
                   ),
