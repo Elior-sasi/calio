@@ -10,7 +10,8 @@ class CivilDate implements Comparable<CivilDate> {
   final int day;
   const CivilDate(this.year, this.month, this.day);
 
-  factory CivilDate.fromDateTime(DateTime d) => CivilDate(d.year, d.month, d.day);
+  factory CivilDate.fromDateTime(DateTime d) =>
+      CivilDate(d.year, d.month, d.day);
 
   factory CivilDate.fromFixed(int rd) {
     final dt = _rdEpoch.add(Duration(days: rd - 1));
@@ -26,7 +27,8 @@ class CivilDate implements Comparable<CivilDate> {
   static final DateTime _rdEpoch = DateTime.utc(1, 1, 1);
 
   /// R.D. (Rata Die): 1 בינואר שנה 1 גרגוריאנית = 1.
-  int get fixed => DateTime.utc(year, month, day).difference(_rdEpoch).inDays + 1;
+  int get fixed =>
+      DateTime.utc(year, month, day).difference(_rdEpoch).inDays + 1;
 
   /// 0=ראשון ... 6=שבת
   int get weekday => DateTime.utc(year, month, day).weekday % 7;
@@ -46,7 +48,10 @@ class CivilDate implements Comparable<CivilDate> {
 
   @override
   bool operator ==(Object other) =>
-      other is CivilDate && other.year == year && other.month == month && other.day == day;
+      other is CivilDate &&
+      other.year == year &&
+      other.month == month &&
+      other.day == day;
 
   @override
   int get hashCode => Object.hash(year, month, day);
@@ -88,7 +93,8 @@ class HebrewDate {
     return 0;
   }
 
-  static int newYear(int y) => _epoch + _elapsedDays(y) + _yearLengthCorrection(y);
+  static int newYear(int y) =>
+      _epoch + _elapsedDays(y) + _yearLengthCorrection(y);
   static int daysInYear(int y) => newYear(y + 1) - newYear(y);
   static bool longCheshvan(int y) => daysInYear(y) % 10 == 5; // 355/385
   static bool shortKislev(int y) => daysInYear(y) % 10 == 3; // 353/383
@@ -126,7 +132,9 @@ class HebrewDate {
     while (newYear(year + 1) <= rd) {
       year++;
     }
-    final start = rd < HebrewDate(year, HebrewMonth.nisan, 1).fixed ? HebrewMonth.tishrei : HebrewMonth.nisan;
+    final start = rd < HebrewDate(year, HebrewMonth.nisan, 1).fixed
+        ? HebrewMonth.tishrei
+        : HebrewMonth.nisan;
     var month = start;
     while (rd > HebrewDate(year, month, daysInMonth(year, month)).fixed) {
       month++;
@@ -140,17 +148,22 @@ class HebrewDate {
   bool get isLeap => isLeapYear(year);
 
   /// האם החודש הוא אדר "האחרון" (אדר בשנה פשוטה, אדר ב׳ במעוברת) - לפורים.
-  bool get isPurimAdar => isLeap ? month == HebrewMonth.adar2 : month == HebrewMonth.adar;
+  bool get isPurimAdar =>
+      isLeap ? month == HebrewMonth.adar2 : month == HebrewMonth.adar;
 
   String get monthName => hebrewMonthName(month, isLeap);
 
   /// לדוגמה: "י״ח כסלו תשפ״ז"
-  String format({bool withYear = true}) =>
-      withYear ? '${gematria(day)} $monthName ${gematriaYear(year)}' : '${gematria(day)} $monthName';
+  String format({bool withYear = true}) => withYear
+      ? '${gematria(day)} $monthName ${gematriaYear(year)}'
+      : '${gematria(day)} $monthName';
 
   @override
   bool operator ==(Object other) =>
-      other is HebrewDate && other.year == year && other.month == month && other.day == day;
+      other is HebrewDate &&
+      other.year == year &&
+      other.month == month &&
+      other.day == day;
   @override
   int get hashCode => Object.hash(year, month, day);
   @override

@@ -12,7 +12,8 @@ import 'home_shell.dart';
 class SideMenu extends StatelessWidget {
   final int currentTab;
   final ValueChanged<int> onSelectTab;
-  const SideMenu({super.key, required this.currentTab, required this.onSelectTab});
+  const SideMenu(
+      {super.key, required this.currentTab, required this.onSelectTab});
 
   @override
   Widget build(BuildContext context) {
@@ -29,7 +30,11 @@ class SideMenu extends StatelessWidget {
               children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                  child: Row(children: const [CalioLogo(size: 36), SizedBox(width: 10), CalioWordmark(fontSize: 24)]),
+                  child: Row(children: const [
+                    CalioLogo(size: 36),
+                    SizedBox(width: 10),
+                    CalioWordmark(fontSize: 24)
+                  ]),
                 ),
                 _SectionTitle('ניווט'),
                 for (var i = 0; i < tabDestinations.length; i++)
@@ -61,18 +66,23 @@ class SideMenu extends StatelessWidget {
                 for (final c in calendars)
                   CheckboxListTile(
                     value: c.visible,
-                    onChanged: (v) => services.repo.saveCalendar(c.copyWith(visible: v ?? true)),
+                    onChanged: (v) => services.repo
+                        .saveCalendar(c.copyWith(visible: v ?? true)),
                     title: Text(c.displayName),
-                    subtitle: Text('${_providerLabel(c.provider)} · ${colorName(c.color)}'),
-                    secondary: Icon(LucideIcons.calendar, color: Color(c.color)),
+                    subtitle: Text(
+                        '${_providerLabel(c.provider)} · ${colorName(c.color)}'),
+                    secondary:
+                        Icon(LucideIcons.calendar, color: Color(c.color)),
                     controlAffinity: ListTileControlAffinity.trailing,
                   ),
                 ListTile(
-                  leading: Icon(LucideIcons.slidersHorizontal, color: scheme.onSurfaceVariant),
+                  leading: Icon(LucideIcons.slidersHorizontal,
+                      color: scheme.onSurfaceVariant),
                   title: const Text('ניהול יומנים'),
                   onTap: () {
                     Navigator.of(context).pop();
-                    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const CalendarsPage()));
+                    Navigator.of(context).push(MaterialPageRoute<void>(
+                        builder: (_) => const CalendarsPage()));
                   },
                 ),
               ],
@@ -110,7 +120,11 @@ class _SectionTitle extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
         child: Semantics(
           header: true,
-          child: Text(text, style: Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700)),
+          child: Text(text,
+              style: Theme.of(context)
+                  .textTheme
+                  .labelLarge
+                  ?.copyWith(fontWeight: FontWeight.w700)),
         ),
       );
 }
@@ -120,7 +134,11 @@ class _MenuTile extends StatelessWidget {
   final String label;
   final bool selected;
   final VoidCallback onTap;
-  const _MenuTile({required this.icon, required this.label, required this.selected, required this.onTap});
+  const _MenuTile(
+      {required this.icon,
+      required this.label,
+      required this.selected,
+      required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -131,12 +149,17 @@ class _MenuTile extends StatelessWidget {
         selected: selected,
         child: ListTile(
           leading: icon,
-          title: Text(label, style: TextStyle(fontWeight: selected ? FontWeight.w700 : FontWeight.w400)),
+          title: Text(label,
+              style: TextStyle(
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w400)),
           selected: selected,
           selectedColor: scheme.primary,
           selectedTileColor: scheme.primary.withValues(alpha: 0.14),
           shape: const StadiumBorder(),
-          trailing: selected ? Icon(LucideIcons.check, color: scheme.primary, semanticLabel: 'נבחר') : null,
+          trailing: selected
+              ? Icon(LucideIcons.check,
+                  color: scheme.primary, semanticLabel: 'נבחר')
+              : null,
           onTap: onTap,
         ),
       ),

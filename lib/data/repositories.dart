@@ -8,7 +8,9 @@ import '../domain/models.dart';
 import 'database.dart';
 
 int? _ms(DateTime? d) => d?.toUtc().millisecondsSinceEpoch;
-DateTime? _dt(Object? v) => v == null ? null : DateTime.fromMillisecondsSinceEpoch(v as int, isUtc: true);
+DateTime? _dt(Object? v) => v == null
+    ? null
+    : DateTime.fromMillisecondsSinceEpoch(v as int, isUtc: true);
 CivilDate? _cd(Object? v) => v == null ? null : CivilDate.parse(v as String);
 
 /// שכבת נתונים מקומית. כל שינוי נרשם ב-change_log ומודיע למאזינים.
@@ -21,7 +23,8 @@ class CalioRepository extends ChangeNotifier {
   static const trashRetention = Duration(days: 30);
 
   void _log(String entity, String id, String action) {
-    _sql.execute('INSERT INTO change_log(entity, entity_id, action, at) VALUES (?,?,?,?)',
+    _sql.execute(
+        'INSERT INTO change_log(entity, entity_id, action, at) VALUES (?,?,?,?)',
         [entity, id, action, DateTime.now().toUtc().millisecondsSinceEpoch]);
   }
 
@@ -53,7 +56,16 @@ class CalioRepository extends ChangeNotifier {
          VALUES (?,?,?,?,?,?,?,?)
          ON CONFLICT(id) DO UPDATE SET display_name=excluded.display_name, color=excluded.color,
            visible=excluded.visible, sort_order=excluded.sort_order''',
-      [c.id, c.provider, c.accountId, c.displayName, c.color, c.visible ? 1 : 0, c.writable ? 1 : 0, c.sortOrder],
+      [
+        c.id,
+        c.provider,
+        c.accountId,
+        c.displayName,
+        c.color,
+        c.visible ? 1 : 0,
+        c.writable ? 1 : 0,
+        c.sortOrder
+      ],
     );
     _log('calendar', c.id, 'upsert');
     notifyListeners();
@@ -83,10 +95,14 @@ class CalioRepository extends ChangeNotifier {
   void saveEvent(CalEvent e) {
     if (e.title.trim().isEmpty) throw ArgumentError('כותרת ריקה');
     if (e.allDay) {
-      if (e.startDate == null || e.endDateExclusive == null || !e.endDateExclusive!.isAfter(e.startDate!)) {
+      if (e.startDate == null ||
+          e.endDateExclusive == null ||
+          !e.endDateExclusive!.isAfter(e.startDate!)) {
         throw ArgumentError('טווח תאריכים לא תקין');
       }
-    } else if (e.startUtc == null || e.endUtc == null || e.endUtc!.isBefore(e.startUtc!)) {
+    } else if (e.startUtc == null ||
+        e.endUtc == null ||
+        e.endUtc!.isBefore(e.startUtc!)) {
       throw ArgumentError('טווח שעות לא תקין');
     }
     _sql.execute(
@@ -128,7 +144,8 @@ class CalioRepository extends ChangeNotifier {
   }
 
   /// אירועים פעילים ביומנים גלויים שנוגעים בטווח הימים [from, toExclusive).
-  List<CalEvent> eventsInRange(CivilDate from, CivilDate toExclusive, {bool includeHidden = false}) {
+  List<CalEvent> eventsInRange(CivilDate from, CivilDate toExclusive,
+      {bool includeHidden = false}) {
     final fromMs = from.toLocalDateTime().toUtc().millisecondsSinceEpoch;
     final toMs = toExclusive.toLocalDateTime().toUtc().millisecondsSinceEpoch;
     final rs = _sql.select(
@@ -156,20 +173,24 @@ class CalioRepository extends ChangeNotifier {
 
   /// מחיקה לסל המחזור (30 יום).
   void trashEvent(String id) {
-    _sql.execute('UPDATE events SET deleted_at = ?, revision = revision + 1 WHERE id = ?',
+    _sql.execute(
+        'UPDATE events SET deleted_at = ?, revision = revision + 1 WHERE id = ?',
         [DateTime.now().toUtc().millisecondsSinceEpoch, id]);
     _log('event', id, 'trash');
     notifyListeners();
   }
 
   void restoreEvent(String id) {
-    _sql.execute('UPDATE events SET deleted_at = NULL, revision = revision + 1 WHERE id = ?', [id]);
+    _sql.execute(
+        'UPDATE events SET deleted_at = NULL, revision = revision + 1 WHERE id = ?',
+        [id]);
     _log('event', id, 'restore');
     notifyListeners();
   }
 
   List<CalEvent> trashedEvents() => _sql
-      .select('SELECT * FROM events WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC')
+      .select(
+          'SELECT * FROM events WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC')
       .map(_eventFromRow)
       .toList();
 
@@ -219,15 +240,18 @@ class CalioRepository extends ChangeNotifier {
       .toList();
 
   List<CalTask> tasksDueOn(CivilDate d) => _sql
-      .select('SELECT * FROM tasks WHERE deleted_at IS NULL AND due_date = ? ORDER BY completed_at IS NOT NULL, title',
+      .select(
+          'SELECT * FROM tasks WHERE deleted_at IS NULL AND due_date = ? ORDER BY completed_at IS NOT NULL, title',
           [d.iso])
       .map(_taskFromRow)
       .toList();
 
-  void setTaskDone(CalTask t, bool done) =>
-      saveTask(done ? t.copyWith(completedAt: DateTime.now().toUtc()) : t.copyWith(clearCompleted: true));
+  void setTaskDone(CalTask t, bool done) => saveTask(done
+      ? t.copyWith(completedAt: DateTime.now().toUtc())
+      : t.copyWith(clearCompleted: true));
 
-  void postponeTask(CalTask t, CivilDate today) => saveTask(t.copyWith(dueDate: today.addDays(1)));
+  void postponeTask(CalTask t, CivilDate today) =>
+      saveTask(t.copyWith(dueDate: today.addDays(1)));
 
   /// העברה אוטומטית של משימות פתוחות שעבר מועדן להיום (לפי בחירת המשתמש).
   int rollOverOverdueTasks(CivilDate today) {
@@ -241,7 +265,8 @@ class CalioRepository extends ChangeNotifier {
   }
 
   void trashTask(String id) {
-    _sql.execute('UPDATE tasks SET deleted_at = ? WHERE id = ?', [DateTime.now().toUtc().millisecondsSinceEpoch, id]);
+    _sql.execute('UPDATE tasks SET deleted_at = ? WHERE id = ?',
+        [DateTime.now().toUtc().millisecondsSinceEpoch, id]);
     _log('task', id, 'trash');
     notifyListeners();
   }
@@ -253,25 +278,34 @@ class CalioRepository extends ChangeNotifier {
   }
 
   List<CalTask> trashedTasks() => _sql
-      .select('SELECT * FROM tasks WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC')
+      .select(
+          'SELECT * FROM tasks WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC')
       .map(_taskFromRow)
       .toList();
 
   /// ריקון פריטים שנמצאים בסל יותר מ-30 יום.
   int purgeTrash({DateTime? now}) {
-    final cutoff = (now ?? DateTime.now()).toUtc().subtract(trashRetention).millisecondsSinceEpoch;
+    final cutoff = (now ?? DateTime.now())
+        .toUtc()
+        .subtract(trashRetention)
+        .millisecondsSinceEpoch;
     var n = 0;
     _db.transaction(() {
-      _sql.execute('DELETE FROM events WHERE deleted_at IS NOT NULL AND deleted_at < ?', [cutoff]);
+      _sql.execute(
+          'DELETE FROM events WHERE deleted_at IS NOT NULL AND deleted_at < ?',
+          [cutoff]);
       n += _sql.updatedRows;
-      _sql.execute('DELETE FROM tasks WHERE deleted_at IS NOT NULL AND deleted_at < ?', [cutoff]);
+      _sql.execute(
+          'DELETE FROM tasks WHERE deleted_at IS NOT NULL AND deleted_at < ?',
+          [cutoff]);
       n += _sql.updatedRows;
     });
     if (n > 0) notifyListeners();
     return n;
   }
 
-  int changeLogCount() => _sql.select('SELECT COUNT(*) AS n FROM change_log').first['n'] as int;
+  int changeLogCount() =>
+      _sql.select('SELECT COUNT(*) AS n FROM change_log').first['n'] as int;
 
   // ---------- הגדרות ----------
   String? setting(String key) {
@@ -281,7 +315,8 @@ class CalioRepository extends ChangeNotifier {
 
   void setSetting(String key, String value) {
     _sql.execute(
-        'INSERT INTO settings(key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', [key, value]);
+        'INSERT INTO settings(key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value',
+        [key, value]);
   }
 
   Map<String, dynamic>? settingJson(String key) {

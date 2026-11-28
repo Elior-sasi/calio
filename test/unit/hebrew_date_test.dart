@@ -18,7 +18,8 @@ void main() {
     });
 
     test('ראש השנה תשפ״ח = 2.10.2027', () {
-      expect(const HebrewDate(5788, HebrewMonth.tishrei, 1).toCivil(), const CivilDate(2027, 10, 2));
+      expect(const HebrewDate(5788, HebrewMonth.tishrei, 1).toCivil(),
+          const CivilDate(2027, 10, 2));
     });
 
     test('הלוך ושוב רציף 1900-2200 ללא פערים', () {
@@ -35,7 +36,8 @@ void main() {
 
     test('אורכי שנים חוקיים', () {
       for (var y = 5600; y < 6000; y++) {
-        expect([353, 354, 355, 383, 384, 385], contains(HebrewDate.daysInYear(y)));
+        expect(
+            [353, 354, 355, 383, 384, 385], contains(HebrewDate.daysInYear(y)));
       }
     });
 
@@ -61,7 +63,8 @@ void main() {
 
   group('חגים - ישראל 2027 מול Hebcal', () {
     final cal = HolidayCalendar();
-    List<String> on(int y, int m, int d) => cal.holidaysOn(CivilDate(y, m, d)).map((h) => h.title).toList();
+    List<String> on(int y, int m, int d) =>
+        cal.holidaysOn(CivilDate(y, m, d)).map((h) => h.title).toList();
 
     test('פורים ותענית אסתר', () {
       expect(on(2027, 3, 22), contains('תענית אסתר'));
@@ -104,8 +107,10 @@ void main() {
     });
     test('ימי שבתון', () {
       expect(cal.isHolyDay(const CivilDate(2027, 10, 11)), isTrue); // יום כיפור
-      expect(cal.isHolyDay(const CivilDate(2027, 10, 17)), isFalse); // חוה״מ, יום ראשון
-      expect(cal.isHolyDay(const CivilDate(2027, 10, 16)), isTrue); // סוכות + שבת
+      expect(cal.isHolyDay(const CivilDate(2027, 10, 17)),
+          isFalse); // חוה״מ, יום ראשון
+      expect(
+          cal.isHolyDay(const CivilDate(2027, 10, 16)), isTrue); // סוכות + שבת
     });
   });
 }

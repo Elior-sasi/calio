@@ -36,17 +36,20 @@ class HolidayCalendar {
   }
 
   /// האם התאריך הוא שבת או יום טוב (בישראל).
-  bool isHolyDay(CivilDate date) => date.weekday == 6 || holidaysOn(date).any((x) => x.yomTov);
+  bool isHolyDay(CivilDate date) =>
+      date.weekday == 6 || holidaysOn(date).any((x) => x.yomTov);
 
   List<Holiday> _forHebrew(HebrewDate h, int weekday) {
     final out = <Holiday>[];
     final y = h.year, m = h.month, d = h.day;
-    void add(String t, HolidayCategory c, {bool yt = false}) => out.add(Holiday(t, c, yomTov: yt));
+    void add(String t, HolidayCategory c, {bool yt = false}) =>
+        out.add(Holiday(t, c, yomTov: yt));
 
     // ראש חודש (ל׳ בחודש הקודם וא׳ בחודש), לא בא׳ תשרי.
     if (d == 30) {
       final next = _nextMonth(y, m);
-      add('ראש חודש ${hebrewMonthName(next.$2, HebrewDate.isLeapYear(next.$1))}', HolidayCategory.roshChodesh);
+      add('ראש חודש ${hebrewMonthName(next.$2, HebrewDate.isLeapYear(next.$1))}',
+          HolidayCategory.roshChodesh);
     }
     if (d == 1 && m != HebrewMonth.tishrei) {
       add('ראש חודש ${h.monthName}', HolidayCategory.roshChodesh);
@@ -54,25 +57,31 @@ class HolidayCalendar {
 
     switch (m) {
       case HebrewMonth.tishrei:
-        if (d == 1) add('ראש השנה ${gematriaYear(y)}', HolidayCategory.major, yt: true);
+        if (d == 1)
+          add('ראש השנה ${gematriaYear(y)}', HolidayCategory.major, yt: true);
         if (d == 2) add('ראש השנה ב׳', HolidayCategory.major, yt: true);
-        if ((d == 3 && weekday != 6) || (d == 4 && weekday == 0)) add('צום גדליה', HolidayCategory.fast);
+        if ((d == 3 && weekday != 6) || (d == 4 && weekday == 0))
+          add('צום גדליה', HolidayCategory.fast);
         if (d == 9) add('ערב יום כיפור', HolidayCategory.erev);
         if (d == 10) add('יום כיפור', HolidayCategory.major, yt: true);
         if (d == 14) add('ערב סוכות', HolidayCategory.erev);
         if (d == 15) add('סוכות', HolidayCategory.major, yt: true);
-        if (d >= 16 && d <= 20) add('סוכות ${gematria(d - 14)} (חוה״מ)', HolidayCategory.cholHamoed);
+        if (d >= 16 && d <= 20)
+          add('סוכות ${gematria(d - 14)} (חוה״מ)', HolidayCategory.cholHamoed);
         if (d == 21) add('הושענא רבה', HolidayCategory.cholHamoed);
-        if (d == 22) add('שמיני עצרת ושמחת תורה', HolidayCategory.major, yt: true);
+        if (d == 22)
+          add('שמיני עצרת ושמחת תורה', HolidayCategory.major, yt: true);
       case HebrewMonth.cheshvan:
         if (d == 29) add('חג הסיגד', HolidayCategory.modern);
       case HebrewMonth.kislev:
         if (d == 24) add('חנוכה: נר א׳', HolidayCategory.minor);
-        if (d >= 25) add('חנוכה: נר ${gematria(d - 23)}', HolidayCategory.minor);
+        if (d >= 25)
+          add('חנוכה: נר ${gematria(d - 23)}', HolidayCategory.minor);
       case HebrewMonth.tevet:
         final kislevDays = HebrewDate.daysInMonth(y, HebrewMonth.kislev);
         final candle = d + kislevDays - 23; // נר שנדלק בערב התאריך
-        if (candle <= 8) add('חנוכה: נר ${gematria(candle)}', HolidayCategory.minor);
+        if (candle <= 8)
+          add('חנוכה: נר ${gematria(candle)}', HolidayCategory.minor);
         if (d == 10) add('עשרה בטבת', HolidayCategory.fast);
       case HebrewMonth.shevat:
         if (d == 15) add('ט״ו בשבט', HolidayCategory.minor);
@@ -92,7 +101,8 @@ class HolidayCalendar {
       case HebrewMonth.nisan:
         if (d == 14) add('ערב פסח', HolidayCategory.erev);
         if (d == 15) add('פסח', HolidayCategory.major, yt: true);
-        if (d >= 16 && d <= 20) add('פסח ${gematria(d - 14)} (חוה״מ)', HolidayCategory.cholHamoed);
+        if (d >= 16 && d <= 20)
+          add('פסח ${gematria(d - 14)} (חוה״מ)', HolidayCategory.cholHamoed);
         if (d == 21) add('שביעי של פסח', HolidayCategory.major, yt: true);
         final shoah = _yomHaShoahDay(y);
         if (d == shoah) add('יום השואה', HolidayCategory.modern);
@@ -106,7 +116,8 @@ class HolidayCalendar {
         if (d == 5) add('ערב שבועות', HolidayCategory.erev);
         if (d == 6) add('שבועות', HolidayCategory.major, yt: true);
       case HebrewMonth.tammuz:
-        if ((d == 17 && weekday != 6) || (d == 18 && weekday == 0)) add('צום י״ז בתמוז', HolidayCategory.fast);
+        if ((d == 17 && weekday != 6) || (d == 18 && weekday == 0))
+          add('צום י״ז בתמוז', HolidayCategory.fast);
       case HebrewMonth.av:
         final tishaDay = _weekdayOfHebrew(y, m, 9) == 6 ? 10 : 9;
         if (d == tishaDay - 1) add('ערב תשעה באב', HolidayCategory.erev);
@@ -126,7 +137,8 @@ class HolidayCalendar {
     return (y, m + 1);
   }
 
-  static int _weekdayOfHebrew(int y, int m, int d) => HebrewDate(y, m, d).toCivil().weekday;
+  static int _weekdayOfHebrew(int y, int m, int d) =>
+      HebrewDate(y, m, d).toCivil().weekday;
 
   /// כ״ז ניסן; אם חל ביום שישי - הוקדם לחמישי; אם חל בראשון - נדחה לשני.
   static int _yomHaShoahDay(int y) {

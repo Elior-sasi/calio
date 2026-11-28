@@ -84,17 +84,22 @@ class AppSettings extends ChangeNotifier {
     if (j == null) return;
     theme = _enumByName(ThemeChoice.values, j['theme'] as String?, theme);
     accent = _enumByName(AccentChoice.values, j['accent'] as String?, accent);
-    navBarMode = _enumByName(NavBarMode.values, j['navBarMode'] as String?, navBarMode);
-    lastView = _enumByName(CalendarViewKind.values, j['lastView'] as String?, lastView);
+    navBarMode =
+        _enumByName(NavBarMode.values, j['navBarMode'] as String?, navBarMode);
+    lastView = _enumByName(
+        CalendarViewKind.values, j['lastView'] as String?, lastView);
     showHebrewDate = j['showHebrewDate'] as bool? ?? showHebrewDate;
     showShabbatTimes = j['showShabbatTimes'] as bool? ?? showShabbatTimes;
     final cats = j['holidayCategories'];
     if (cats is List) {
-      holidayCategories =
-          cats.map((n) => _enumByName(HolidayCategory.values, n as String, HolidayCategory.major)).toSet();
+      holidayCategories = cats
+          .map((n) => _enumByName(
+              HolidayCategory.values, n as String, HolidayCategory.major))
+          .toSet();
     }
     candleMinutes = j['candleMinutes'] as int? ?? candleMinutes;
-    havdalahMethod = _enumByName(HavdalahMethod.values, j['havdalahMethod'] as String?, havdalahMethod);
+    havdalahMethod = _enumByName(
+        HavdalahMethod.values, j['havdalahMethod'] as String?, havdalahMethod);
     final loc = j['location'];
     if (loc is Map<String, dynamic>) location = GeoLocation.fromJson(loc);
     textScale = (j['textScale'] as num?)?.toDouble() ?? textScale;

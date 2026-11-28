@@ -13,9 +13,14 @@ class GeoLocation {
   final double latitude;
   final double longitude;
   final String tzid;
-  const GeoLocation({required this.name, required this.latitude, required this.longitude, required this.tzid});
+  const GeoLocation(
+      {required this.name,
+      required this.latitude,
+      required this.longitude,
+      required this.tzid});
 
-  Map<String, Object> toJson() => {'name': name, 'lat': latitude, 'lng': longitude, 'tz': tzid};
+  Map<String, Object> toJson() =>
+      {'name': name, 'lat': latitude, 'lng': longitude, 'tz': tzid};
   static GeoLocation fromJson(Map<String, dynamic> j) => GeoLocation(
         name: j['name'] as String,
         latitude: (j['lat'] as num).toDouble(),
@@ -43,37 +48,48 @@ class Zmanim {
   tz.Location get _tz => tz.getLocation(location.tzid);
 
   /// זמן אירוע שמש בדקות UTC מחצות UTC של התאריך, או null כשאין אירוע (קווי רוחב קיצוניים).
-  double? _eventUtcMinutes(CivilDate date, double zenith, {required bool rising}) {
+  double? _eventUtcMinutes(CivilDate date, double zenith,
+      {required bool rising}) {
     final jd = date.fixed + 1721424.5;
     final lat = location.latitude, lon = location.longitude;
     var est = 720 - 4 * lon;
     for (var i = 0; i < 3; i++) {
       final t = (jd + est / 1440 - 2451545) / 36525;
       final p = _sunPosition(t);
-      final cosH = math.cos(_rad(zenith)) / (math.cos(_rad(lat)) * math.cos(p.declination)) -
+      final cosH = math.cos(_rad(zenith)) /
+              (math.cos(_rad(lat)) * math.cos(p.declination)) -
           math.tan(_rad(lat)) * math.tan(p.declination);
       if (cosH < -1 || cosH > 1) return null;
       final h = _deg(math.acos(cosH));
-      est = rising ? 720 - 4 * (lon + h) - p.eqTime : 720 - 4 * (lon - h) - p.eqTime;
+      est = rising
+          ? 720 - 4 * (lon + h) - p.eqTime
+          : 720 - 4 * (lon - h) - p.eqTime;
     }
     return est;
   }
 
   tz.TZDateTime? _toLocal(CivilDate date, double? minutesUtc) {
     if (minutesUtc == null) return null;
-    final utc = date.toUtcMidnight().add(Duration(microseconds: (minutesUtc * 60e6).round()));
+    final utc = date
+        .toUtcMidnight()
+        .add(Duration(microseconds: (minutesUtc * 60e6).round()));
     return tz.TZDateTime.from(utc, _tz);
   }
 
-  tz.TZDateTime? sunrise(CivilDate d) => _toLocal(d, _eventUtcMinutes(d, _sunriseZenith, rising: true));
-  tz.TZDateTime? sunset(CivilDate d) => _toLocal(d, _eventUtcMinutes(d, _sunriseZenith, rising: false));
+  tz.TZDateTime? sunrise(CivilDate d) =>
+      _toLocal(d, _eventUtcMinutes(d, _sunriseZenith, rising: true));
+  tz.TZDateTime? sunset(CivilDate d) =>
+      _toLocal(d, _eventUtcMinutes(d, _sunriseZenith, rising: false));
 
   /// השמש X מעלות מתחת לאופק (גאומטרי).
-  tz.TZDateTime? sunBelowHorizon(CivilDate d, double degrees, {required bool morning}) =>
+  tz.TZDateTime? sunBelowHorizon(CivilDate d, double degrees,
+          {required bool morning}) =>
       _toLocal(d, _eventUtcMinutes(d, 90 + degrees, rising: morning));
 
-  tz.TZDateTime? alotHashachar(CivilDate d) => sunBelowHorizon(d, 16.1, morning: true);
-  tz.TZDateTime? misheyakir(CivilDate d) => sunBelowHorizon(d, 11.5, morning: true);
+  tz.TZDateTime? alotHashachar(CivilDate d) =>
+      sunBelowHorizon(d, 16.1, morning: true);
+  tz.TZDateTime? misheyakir(CivilDate d) =>
+      sunBelowHorizon(d, 11.5, morning: true);
   tz.TZDateTime? tzeit(CivilDate d) => sunBelowHorizon(d, 8.5, morning: false);
 
   /// שעה זמנית גר״א: (שקיעה - זריחה) / 12
@@ -101,7 +117,9 @@ class Zmanim {
   tz.TZDateTime? _mgaHours(CivilDate d, double hours) {
     final r = sunrise(d), h = _shaahZmanitMga(d);
     if (r == null || h == null) return null;
-    return r.subtract(const Duration(minutes: 72)).add(Duration(microseconds: (h.inMicroseconds * hours).round()));
+    return r
+        .subtract(const Duration(minutes: 72))
+        .add(Duration(microseconds: (h.inMicroseconds * hours).round()));
   }
 
   tz.TZDateTime? sofZmanShmaGra(CivilDate d) => _graHours(d, 3);
@@ -141,7 +159,9 @@ class Zmanim {
 
   static tz.TZDateTime _ceilMinute(tz.TZDateTime t) {
     final f = _floorMinute(t);
-    return (t.second == 0 && t.millisecond == 0 && t.microsecond == 0) ? f : f.add(const Duration(minutes: 1));
+    return (t.second == 0 && t.millisecond == 0 && t.microsecond == 0)
+        ? f
+        : f.add(const Duration(minutes: 1));
   }
 }
 
@@ -160,7 +180,8 @@ _SunPos _sunPosition(double t) {
       math.sin(_rad(3 * m)) * 0.000289;
   final omega = 125.04 - 1934.136 * t;
   final appLong = l0 + c - 0.00569 - 0.00478 * math.sin(_rad(omega));
-  final eps0 = 23 + (26 + (21.448 - t * (46.815 + t * (0.00059 - t * 0.001813))) / 60) / 60;
+  final eps0 = 23 +
+      (26 + (21.448 - t * (46.815 + t * (0.00059 - t * 0.001813))) / 60) / 60;
   final eps = eps0 + 0.00256 * math.cos(_rad(omega));
   final decl = math.asin(math.sin(_rad(eps)) * math.sin(_rad(appLong)));
   final y = math.pow(math.tan(_rad(eps) / 2), 2).toDouble();
@@ -178,14 +199,54 @@ double _deg(double r) => r * 180 / math.pi;
 
 /// יישובים מובנים לבחירה מהירה. כל נקודה אחרת נתמכת בהזנת קואורדינטות.
 const builtInLocations = <GeoLocation>[
-  GeoLocation(name: 'ירושלים', latitude: 31.7683, longitude: 35.2137, tzid: 'Asia/Jerusalem'),
-  GeoLocation(name: 'תל אביב-יפו', latitude: 32.0853, longitude: 34.7818, tzid: 'Asia/Jerusalem'),
-  GeoLocation(name: 'חיפה', latitude: 32.7940, longitude: 34.9896, tzid: 'Asia/Jerusalem'),
-  GeoLocation(name: 'באר שבע', latitude: 31.2518, longitude: 34.7913, tzid: 'Asia/Jerusalem'),
-  GeoLocation(name: 'בני ברק', latitude: 32.0807, longitude: 34.8338, tzid: 'Asia/Jerusalem'),
-  GeoLocation(name: 'פתח תקווה', latitude: 32.0840, longitude: 34.8878, tzid: 'Asia/Jerusalem'),
-  GeoLocation(name: 'אשדוד', latitude: 31.8014, longitude: 34.6435, tzid: 'Asia/Jerusalem'),
-  GeoLocation(name: 'נתניה', latitude: 32.3215, longitude: 34.8532, tzid: 'Asia/Jerusalem'),
-  GeoLocation(name: 'צפת', latitude: 32.9646, longitude: 35.4960, tzid: 'Asia/Jerusalem'),
-  GeoLocation(name: 'אילת', latitude: 29.5577, longitude: 34.9519, tzid: 'Asia/Jerusalem'),
+  GeoLocation(
+      name: 'ירושלים',
+      latitude: 31.7683,
+      longitude: 35.2137,
+      tzid: 'Asia/Jerusalem'),
+  GeoLocation(
+      name: 'תל אביב-יפו',
+      latitude: 32.0853,
+      longitude: 34.7818,
+      tzid: 'Asia/Jerusalem'),
+  GeoLocation(
+      name: 'חיפה',
+      latitude: 32.7940,
+      longitude: 34.9896,
+      tzid: 'Asia/Jerusalem'),
+  GeoLocation(
+      name: 'באר שבע',
+      latitude: 31.2518,
+      longitude: 34.7913,
+      tzid: 'Asia/Jerusalem'),
+  GeoLocation(
+      name: 'בני ברק',
+      latitude: 32.0807,
+      longitude: 34.8338,
+      tzid: 'Asia/Jerusalem'),
+  GeoLocation(
+      name: 'פתח תקווה',
+      latitude: 32.0840,
+      longitude: 34.8878,
+      tzid: 'Asia/Jerusalem'),
+  GeoLocation(
+      name: 'אשדוד',
+      latitude: 31.8014,
+      longitude: 34.6435,
+      tzid: 'Asia/Jerusalem'),
+  GeoLocation(
+      name: 'נתניה',
+      latitude: 32.3215,
+      longitude: 34.8532,
+      tzid: 'Asia/Jerusalem'),
+  GeoLocation(
+      name: 'צפת',
+      latitude: 32.9646,
+      longitude: 35.4960,
+      tzid: 'Asia/Jerusalem'),
+  GeoLocation(
+      name: 'אילת',
+      latitude: 29.5577,
+      longitude: 34.9519,
+      tzid: 'Asia/Jerusalem'),
 ];

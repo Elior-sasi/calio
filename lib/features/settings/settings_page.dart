@@ -22,7 +22,11 @@ class SettingsPage extends StatelessWidget {
       builder: (context, _) => Column(
         children: [
           PageHeader(
-            title: Text('הגדרות', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+            title: Text('הגדרות',
+                style: Theme.of(context)
+                    .textTheme
+                    .titleLarge
+                    ?.copyWith(fontWeight: FontWeight.w700)),
           ),
           Expanded(
             child: ListView(
@@ -50,7 +54,9 @@ class SettingsPage extends StatelessWidget {
                     value: m,
                     group: s.navBarMode,
                     title: m.label,
-                    subtitle: m == NavBarMode.fixed ? '${m.description} (ברירת מחדל)' : m.description,
+                    subtitle: m == NavBarMode.fixed
+                        ? '${m.description} (ברירת מחדל)'
+                        : m.description,
                     onChanged: (v) => s.update((x) => x.navBarMode = v),
                   ),
                 SwitchListTile(
@@ -62,7 +68,8 @@ class SettingsPage extends StatelessWidget {
                 SwitchListTile(
                   secondary: const Icon(LucideIcons.listChecks),
                   title: const Text('העברת משימות פתוחות להיום'),
-                  subtitle: const Text('משימה שעבר מועדה ולא הושלמה עוברת להיום בפתיחה'),
+                  subtitle: const Text(
+                      'משימה שעבר מועדה ולא הושלמה עוברת להיום בפתיחה'),
                   value: s.rollOverTasks,
                   onChanged: (v) => s.update((x) => x.rollOverTasks = v),
                 ),
@@ -79,7 +86,8 @@ class SettingsPage extends StatelessWidget {
                       }),
                     ),
                 ],
-                _Section('זמני שבת וחג', null, custom: const ShabbatCandlesIcon(size: 20)),
+                _Section('זמני שבת וחג', null,
+                    custom: const ShabbatCandlesIcon(size: 20)),
                 SwitchListTile(
                   title: const Text('הצגת הדלקת נרות והבדלה'),
                   value: s.showShabbatTimes,
@@ -109,7 +117,8 @@ class SettingsPage extends StatelessWidget {
                   ),
                   const Padding(
                     padding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                    child: Text('מנהג הדלקה אינו נקבע אוטומטית לפי המיקום. הזמנים מחושבים מקומית ואינם פסיקה הלכתית.'),
+                    child: Text(
+                        'מנהג הדלקה אינו נקבע אוטומטית לפי המיקום. הזמנים מחושבים מקומית ואינם פסיקה הלכתית.'),
                   ),
                 ],
                 const _Section('נגישות', LucideIcons.accessibility),
@@ -118,13 +127,14 @@ class SettingsPage extends StatelessWidget {
                   subtitle: Semantics(
                     label: 'גודל טקסט',
                     child: Slider(
-                    value: s.textScale,
-                    min: 0.9,
-                    max: 2.0,
-                    divisions: 11,
-                    label: '${(s.textScale * 100).round()}%',
-                    semanticFormatterCallback: (v) => '${(v * 100).round()} אחוז',
-                    onChanged: (v) => s.update((x) => x.textScale = v),
+                      value: s.textScale,
+                      min: 0.9,
+                      max: 2.0,
+                      divisions: 11,
+                      label: '${(s.textScale * 100).round()}%',
+                      semanticFormatterCallback: (v) =>
+                          '${(v * 100).round()} אחוז',
+                      onChanged: (v) => s.update((x) => x.textScale = v),
                     ),
                   ),
                 ),
@@ -144,7 +154,9 @@ class SettingsPage extends StatelessWidget {
                   leading: const Icon(LucideIcons.trash2),
                   title: const Text('סל מחזור'),
                   subtitle: const Text('פריטים נשמרים 30 יום'),
-                  onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const TrashPage())),
+                  onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                          builder: (_) => const TrashPage())),
                 ),
                 const ListTile(
                   leading: Icon(LucideIcons.lock),
@@ -166,7 +178,8 @@ class SettingsPage extends StatelessWidget {
 
   Future<void> _pickLocation(BuildContext context) async {
     final s = CalioScope.of(context).settings;
-    final picked = await showDialog<GeoLocation>(context: context, builder: (_) => const _LocationDialog());
+    final picked = await showDialog<GeoLocation>(
+        context: context, builder: (_) => const _LocationDialog());
     if (picked != null) s.update((x) => x.location = picked);
   }
 }
@@ -210,27 +223,41 @@ class _LocationDialogState extends State<_LocationDialog> {
         width: 360,
         child: ListView(shrinkWrap: true, children: [
           for (final l in builtInLocations)
-            ListTile(title: Text(l.name), onTap: () => Navigator.pop(context, l)),
+            ListTile(
+                title: Text(l.name), onTap: () => Navigator.pop(context, l)),
           const Divider(),
           const Text('כל יישוב אחר - לפי קואורדינטות:'),
-          TextField(controller: _name, decoration: const InputDecoration(labelText: 'שם (לתצוגה)')),
+          TextField(
+              controller: _name,
+              decoration: const InputDecoration(labelText: 'שם (לתצוגה)')),
           TextField(
             controller: _lat,
-            decoration: const InputDecoration(labelText: 'קו רוחב (למשל 31.7683)'),
-            keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
+            decoration:
+                const InputDecoration(labelText: 'קו רוחב (למשל 31.7683)'),
+            keyboardType: const TextInputType.numberWithOptions(
+                decimal: true, signed: true),
           ),
           TextField(
             controller: _lng,
-            decoration: const InputDecoration(labelText: 'קו אורך (למשל 35.2137)'),
-            keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
+            decoration:
+                const InputDecoration(labelText: 'קו אורך (למשל 35.2137)'),
+            keyboardType: const TextInputType.numberWithOptions(
+                decimal: true, signed: true),
           ),
-          TextField(controller: _tz, decoration: const InputDecoration(labelText: 'אזור זמן IANA')),
-          if (_error != null) Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+          TextField(
+              controller: _tz,
+              decoration: const InputDecoration(labelText: 'אזור זמן IANA')),
+          if (_error != null)
+            Text(_error!,
+                style: TextStyle(color: Theme.of(context).colorScheme.error)),
         ]),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('ביטול')),
-        FilledButton(onPressed: _saveCustom, child: const Text('שמירת קואורדינטות')),
+        TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('ביטול')),
+        FilledButton(
+            onPressed: _saveCustom, child: const Text('שמירת קואורדינטות')),
       ],
     );
   }
@@ -255,7 +282,9 @@ class _Section extends StatelessWidget {
             child: custom ?? Icon(icon),
           ),
           const SizedBox(width: 8),
-          Text(title, style: TextStyle(color: scheme.primary, fontWeight: FontWeight.w700)),
+          Text(title,
+              style: TextStyle(
+                  color: scheme.primary, fontWeight: FontWeight.w700)),
         ]),
       ),
     );
@@ -287,7 +316,9 @@ class _RadioTile<T> extends StatelessWidget {
       child: ListTile(
         leading: Icon(selected ? LucideIcons.circleCheck : LucideIcons.circle,
             color: selected ? scheme.primary : scheme.onSurfaceVariant),
-        title: Text(title, style: TextStyle(fontWeight: selected ? FontWeight.w700 : FontWeight.w400)),
+        title: Text(title,
+            style: TextStyle(
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w400)),
         subtitle: Text(subtitle),
         selected: selected,
         selectedColor: scheme.primary,

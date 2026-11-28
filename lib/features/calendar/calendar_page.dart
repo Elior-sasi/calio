@@ -20,7 +20,8 @@ class CalendarPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final services = CalioScope.of(context);
     return ListenableBuilder(
-      listenable: Listenable.merge([services.calendar, services.repo, services.settings]),
+      listenable: Listenable.merge(
+          [services.calendar, services.repo, services.settings]),
       builder: (context, _) {
         final cal = services.calendar;
         final sel = cal.selected;
@@ -37,7 +38,8 @@ class CalendarPage extends StatelessWidget {
                   borderRadius: BorderRadius.circular(8),
                   onTap: () => _pickMonth(context),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
+                    padding:
+                        const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
@@ -45,12 +47,18 @@ class CalendarPage extends StatelessWidget {
                         Text(monthYearHe(sel.year, sel.month),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+                            style: Theme.of(context)
+                                .textTheme
+                                .titleLarge
+                                ?.copyWith(fontWeight: FontWeight.w700)),
                         if (showHeb)
                           Text(hebrewMonthRange(sel.year, sel.month),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+                              style: TextStyle(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant)),
                       ],
                     ),
                   ),
@@ -60,8 +68,9 @@ class CalendarPage extends StatelessWidget {
                 IconButton(
                   tooltip: 'חיפוש',
                   icon: const Icon(LucideIcons.search),
-                  onPressed: () =>
-                      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SearchPage())),
+                  onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                          builder: (_) => const SearchPage())),
                 ),
                 IconButton(
                   key: const ValueKey('today-button'),
@@ -80,11 +89,16 @@ class CalendarPage extends StatelessWidget {
 
   Widget _viewFor(CalendarViewKind v) => switch (v) {
         CalendarViewKind.month => const MonthView(key: ValueKey('view-month')),
-        CalendarViewKind.twoWeeks => const MonthView(key: ValueKey('view-2w'), weeks: 2),
-        CalendarViewKind.week => const DaysColumnsView(key: ValueKey('view-week'), days: 7),
-        CalendarViewKind.threeDays => const DaysColumnsView(key: ValueKey('view-3d'), days: 3),
-        CalendarViewKind.day => const DaysColumnsView(key: ValueKey('view-day'), days: 1),
-        CalendarViewKind.agenda => const AgendaView(key: ValueKey('view-agenda')),
+        CalendarViewKind.twoWeeks =>
+          const MonthView(key: ValueKey('view-2w'), weeks: 2),
+        CalendarViewKind.week =>
+          const DaysColumnsView(key: ValueKey('view-week'), days: 7),
+        CalendarViewKind.threeDays =>
+          const DaysColumnsView(key: ValueKey('view-3d'), days: 3),
+        CalendarViewKind.day =>
+          const DaysColumnsView(key: ValueKey('view-day'), days: 1),
+        CalendarViewKind.agenda =>
+          const AgendaView(key: ValueKey('view-agenda')),
         CalendarViewKind.year => const YearView(key: ValueKey('view-year')),
       };
 
@@ -108,13 +122,17 @@ class _TodayIcon extends StatelessWidget {
       const Icon(LucideIcons.calendar),
       Padding(
         padding: const EdgeInsets.only(top: 5),
-        child: Text('$day', textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 9, fontWeight: FontWeight.w800, color: c)),
+        child: Text('$day',
+            textScaler: TextScaler.noScaling,
+            style:
+                TextStyle(fontSize: 9, fontWeight: FontWeight.w800, color: c)),
       ),
     ]);
   }
 }
 
-Future<void> openNewEvent(BuildContext context, CivilDate d) => Navigator.of(context).push(MaterialPageRoute<void>(
+Future<void> openNewEvent(BuildContext context, CivilDate d) =>
+    Navigator.of(context).push(MaterialPageRoute<void>(
       builder: (_) => EventEditorPage(initialDate: d),
       fullscreenDialog: true,
     ));
@@ -167,7 +185,8 @@ class _MonthViewState extends State<MonthView> {
     if (widget.weeks == null) {
       return _base + (d.year - _anchor.year) * 12 + (d.month - _anchor.month);
     }
-    return _base + ((weekStart(d).fixed - _anchor.fixed) / (7 * widget.weeks!)).floor();
+    return _base +
+        ((weekStart(d).fixed - _anchor.fixed) / (7 * widget.weeks!)).floor();
   }
 
   @override
@@ -188,7 +207,9 @@ class _MonthViewState extends State<MonthView> {
         if (reduceMotionOf(context)) {
           _pages.jumpToPage(target);
         } else {
-          _pages.animateToPage(target, duration: const Duration(milliseconds: 250), curve: Curves.easeOutCubic);
+          _pages.animateToPage(target,
+              duration: const Duration(milliseconds: 250),
+              curve: Curves.easeOutCubic);
         }
       });
     }
@@ -197,10 +218,12 @@ class _MonthViewState extends State<MonthView> {
       final scaler = MediaQuery.textScalerOf(context);
       final minRow = scaler.scale(13) * 1.3 + scaler.scale(10) * 1.25 * 2 + 18;
       final weeksShown = widget.weeks ?? 6;
-      final gridH = (c.maxHeight * (widget.weeks == null ? 0.58 : 0.34)).clamp(minRow * weeksShown * 0.6, 900.0);
+      final gridH = (c.maxHeight * (widget.weeks == null ? 0.58 : 0.34))
+          .clamp(minRow * weeksShown * 0.6, 900.0);
       final rowH = (gridH - 30) / weeksShown;
       final expand = rowH >= minRow;
-      final gridHeight = expand ? gridH : minRow * weeksShown + scaler.scale(13) * 1.3 + 14;
+      final gridHeight =
+          expand ? gridH : minRow * weeksShown + scaler.scale(13) * 1.3 + 14;
 
       final grid = SizedBox(
         height: gridHeight,
@@ -212,7 +235,8 @@ class _MonthViewState extends State<MonthView> {
             final sel = cal.selected;
             final inRange = widget.weeks == null
                 ? (sel.year == start.year && sel.month == start.month)
-                : (!sel.isBefore(start) && sel.isBefore(start.addDays(7 * widget.weeks!)));
+                : (!sel.isBefore(start) &&
+                    sel.isBefore(start.addDays(7 * widget.weeks!)));
             if (!inRange) cal.select(start);
           },
           itemBuilder: (context, p) {
@@ -243,9 +267,11 @@ class _MonthViewState extends State<MonthView> {
           SliverToBoxAdapter(child: grid),
           const SliverToBoxAdapter(child: Divider(height: 1)),
           SliverToBoxAdapter(
-            child: DayItemsList(date: cal.selected, items: itemsForDay(services, cal.selected)),
+            child: DayItemsList(
+                date: cal.selected, items: itemsForDay(services, cal.selected)),
           ),
-          SliverToBoxAdapter(child: SizedBox(height: contentBottomPadding(context))),
+          SliverToBoxAdapter(
+              child: SizedBox(height: contentBottomPadding(context))),
         ],
       );
     });
@@ -273,7 +299,9 @@ class DaysColumnsView extends StatelessWidget {
             ),
             Expanded(
               child: Text(
-                days == 1 ? dayLongHe(start) : '${dayShortHe(start)} - ${dayShortHe(start.addDays(days - 1))}',
+                days == 1
+                    ? dayLongHe(start)
+                    : '${dayShortHe(start)} - ${dayShortHe(start.addDays(days - 1))}',
                 textAlign: TextAlign.center,
                 style: const TextStyle(fontWeight: FontWeight.w600),
               ),
@@ -299,7 +327,9 @@ class DaysColumnsView extends StatelessWidget {
           children: [
             nav(),
             for (var i = 0; i < days; i++)
-              DayItemsList(date: start.addDays(i), items: itemsForDay(services, start.addDays(i))),
+              DayItemsList(
+                  date: start.addDays(i),
+                  items: itemsForDay(services, start.addDays(i))),
           ],
         ),
       );
@@ -310,7 +340,9 @@ class DaysColumnsView extends StatelessWidget {
       children: [
         nav(),
         for (var i = 0; i < 7; i++) ...[
-          DayItemsList(date: start.addDays(i), items: itemsForDay(services, start.addDays(i))),
+          DayItemsList(
+              date: start.addDays(i),
+              items: itemsForDay(services, start.addDays(i))),
           Divider(height: 1, color: scheme.outline.withValues(alpha: 0.2)),
         ],
       ],
@@ -337,7 +369,8 @@ class AgendaView extends StatelessWidget {
     return ListView.builder(
       padding: EdgeInsets.only(bottom: contentBottomPadding(context)),
       itemCount: days.length,
-      itemBuilder: (context, i) => DayItemsList(date: days[i].$1, items: days[i].$2),
+      itemBuilder: (context, i) =>
+          DayItemsList(date: days[i].$1, items: days[i].$2),
     );
   }
 }
@@ -359,21 +392,25 @@ class YearView extends StatelessWidget {
           IconButton(
               tooltip: 'השנה הקודמת',
               icon: const Icon(LucideIcons.chevronRight),
-              onPressed: () => cal.jumpTo(CivilDate(y - 1, cal.selected.month, 1))),
+              onPressed: () =>
+                  cal.jumpTo(CivilDate(y - 1, cal.selected.month, 1))),
           Expanded(
               child: Text(
                   '$y · ${gematriaYear(HebrewDate.fromCivil(CivilDate(y, 1, 1)).year)}-${gematriaYear(HebrewDate.fromCivil(CivilDate(y, 12, 31)).year)}',
-                  textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700))),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontWeight: FontWeight.w700))),
           IconButton(
               tooltip: 'השנה הבאה',
               icon: const Icon(LucideIcons.chevronLeft),
-              onPressed: () => cal.jumpTo(CivilDate(y + 1, cal.selected.month, 1))),
+              onPressed: () =>
+                  cal.jumpTo(CivilDate(y + 1, cal.selected.month, 1))),
         ]),
         Wrap(
           children: [
             for (var m = 1; m <= 12; m++)
               FractionallySizedBox(
-                widthFactor: MediaQuery.sizeOf(context).width > 600 ? 1 / 4 : 1 / 2,
+                widthFactor:
+                    MediaQuery.sizeOf(context).width > 600 ? 1 / 4 : 1 / 2,
                 child: Semantics(
                   button: true,
                   label: monthYearHe(y, m),
@@ -385,7 +422,11 @@ class YearView extends StatelessWidget {
                     },
                     child: Padding(
                       padding: const EdgeInsets.all(8),
-                      child: _MiniMonth(year: y, month: m, today: cal.today, accent: scheme.primary),
+                      child: _MiniMonth(
+                          year: y,
+                          month: m,
+                          today: cal.today,
+                          accent: scheme.primary),
                     ),
                   ),
                 ),
@@ -401,7 +442,11 @@ class _MiniMonth extends StatelessWidget {
   final int year, month;
   final CivilDate today;
   final Color accent;
-  const _MiniMonth({required this.year, required this.month, required this.today, required this.accent});
+  const _MiniMonth(
+      {required this.year,
+      required this.month,
+      required this.today,
+      required this.accent});
 
   @override
   Widget build(BuildContext context) {
@@ -411,7 +456,8 @@ class _MiniMonth extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(gregorianMonthsHe[month - 1], style: TextStyle(fontWeight: FontWeight.w700, color: accent)),
+        Text(gregorianMonthsHe[month - 1],
+            style: TextStyle(fontWeight: FontWeight.w700, color: accent)),
         const SizedBox(height: 4),
         for (var w = 0; w < 6; w++)
           Row(children: [
@@ -423,10 +469,14 @@ class _MiniMonth extends StatelessWidget {
                   final isToday = d == today;
                   return Container(
                     alignment: Alignment.center,
-                    decoration: isToday ? BoxDecoration(color: accent, shape: BoxShape.circle) : null,
+                    decoration: isToday
+                        ? BoxDecoration(color: accent, shape: BoxShape.circle)
+                        : null,
                     child: Text(
                       inMonth ? '${d.day}' : '',
-                      style: TextStyle(fontSize: 10, color: isToday ? scheme.onPrimary : scheme.onSurface),
+                      style: TextStyle(
+                          fontSize: 10,
+                          color: isToday ? scheme.onPrimary : scheme.onSurface),
                     ),
                   );
                 }),
@@ -454,9 +504,14 @@ class _MonthYearPickerState extends State<MonthYearPicker> {
     return AlertDialog(
       title: Row(children: [
         IconButton(
-            tooltip: 'השנה הקודמת', icon: const Icon(LucideIcons.chevronRight), onPressed: () => setState(() => year--)),
+            tooltip: 'השנה הקודמת',
+            icon: const Icon(LucideIcons.chevronRight),
+            onPressed: () => setState(() => year--)),
         Expanded(child: Text('$year', textAlign: TextAlign.center)),
-        IconButton(tooltip: 'השנה הבאה', icon: const Icon(LucideIcons.chevronLeft), onPressed: () => setState(() => year++)),
+        IconButton(
+            tooltip: 'השנה הבאה',
+            icon: const Icon(LucideIcons.chevronLeft),
+            onPressed: () => setState(() => year++)),
       ]),
       content: SizedBox(
         width: 320,
@@ -468,15 +523,19 @@ class _MonthYearPickerState extends State<MonthYearPicker> {
             for (var m = 1; m <= 12; m++)
               ChoiceChip(
                 label: Text(gregorianMonthsHe[m - 1]),
-                selected: year == widget.initial.year && m == widget.initial.month,
+                selected:
+                    year == widget.initial.year && m == widget.initial.month,
                 selectedColor: scheme.primary.withValues(alpha: 0.14),
-                onSelected: (_) => Navigator.of(context).pop(CivilDate(year, m, 1)),
+                onSelected: (_) =>
+                    Navigator.of(context).pop(CivilDate(year, m, 1)),
               ),
           ],
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('ביטול')),
+        TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('ביטול')),
       ],
     );
   }

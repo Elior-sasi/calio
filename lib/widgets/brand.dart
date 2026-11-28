@@ -13,7 +13,9 @@ class CalioLogo extends StatelessWidget {
     return Semantics(
       label: 'לוגו Calio',
       image: true,
-      child: CustomPaint(size: Size.square(size), painter: CalioLogoPainter(dark: b == Brightness.dark)),
+      child: CustomPaint(
+          size: Size.square(size),
+          painter: CalioLogoPainter(dark: b == Brightness.dark)),
     );
   }
 }
@@ -40,30 +42,37 @@ class CalioLogoPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final s = size.width;
-    final outer = RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(s * 0.23));
+    final outer =
+        RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(s * 0.23));
     canvas.drawRRect(
       outer,
       Paint()
         ..shader = LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: dark ? const [Color(0xFF344769), Color(0xFF1B2845)] : const [Color(0xFFFFFFFF), Color(0xFFDCE7FA)],
+          colors: dark
+              ? const [Color(0xFF344769), Color(0xFF1B2845)]
+              : const [Color(0xFFFFFFFF), Color(0xFFDCE7FA)],
         ).createShader(Offset.zero & size),
     );
 
     final inset = s * 0.08;
     final sheet = Rect.fromLTWH(inset, inset, s - 2 * inset, s - 2 * inset);
-    final sheetR = RRect.fromRectAndRadius(sheet, Radius.circular(sheet.width * 0.17));
+    final sheetR =
+        RRect.fromRectAndRadius(sheet, Radius.circular(sheet.width * 0.17));
     canvas.save();
     canvas.clipRRect(sheetR);
-    canvas.drawRect(sheet, Paint()..color = dark ? const Color(0xFF253550) : Colors.white);
+    canvas.drawRect(
+        sheet, Paint()..color = dark ? const Color(0xFF253550) : Colors.white);
 
     final headerH = sheet.height * 0.25;
     canvas.drawRect(
       Rect.fromLTWH(sheet.left, sheet.top, sheet.width, headerH),
       Paint()
-        ..shader = const LinearGradient(colors: [Color(0xFF8265ED), Color(0xFF398EF5)])
-            .createShader(Rect.fromLTWH(sheet.left, sheet.top, sheet.width, headerH)),
+        ..shader =
+            const LinearGradient(colors: [Color(0xFF8265ED), Color(0xFF398EF5)])
+                .createShader(
+                    Rect.fromLTWH(sheet.left, sheet.top, sheet.width, headerH)),
     );
 
     // רשת 5x3
@@ -82,16 +91,24 @@ class CalioLogoPainter extends CustomPainter {
     }
 
     Rect pct(double l, double t, double w, double h) => Rect.fromLTWH(
-        sheet.left + sheet.width * l / 100, sheet.top + sheet.height * t / 100, sheet.width * w / 100, sheet.height * h / 100);
+        sheet.left + sheet.width * l / 100,
+        sheet.top + sheet.height * t / 100,
+        sheet.width * w / 100,
+        sheet.height * h / 100);
 
     for (final e in bgEvents) {
       final r = pct(e.$1, e.$2, e.$3, bgEventHeight);
-      canvas.drawRRect(RRect.fromRectAndRadius(r, Radius.circular(r.height * barRadiusFactor)),
+      canvas.drawRRect(
+          RRect.fromRectAndRadius(
+              r, Radius.circular(r.height * barRadiusFactor)),
           Paint()..color = e.$4.withValues(alpha: 0.7));
     }
     for (final b in bars) {
       final r = pct(b.$1, b.$2, barWidth, barHeight);
-      canvas.drawRRect(RRect.fromRectAndRadius(r, Radius.circular(r.height * barRadiusFactor)), Paint()..color = b.$3);
+      canvas.drawRRect(
+          RRect.fromRectAndRadius(
+              r, Radius.circular(r.height * barRadiusFactor)),
+          Paint()..color = b.$3);
     }
     canvas.restore();
 
@@ -102,7 +119,10 @@ class CalioLogoPainter extends CustomPainter {
         ..shader = LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.center,
-          colors: [Colors.white.withValues(alpha: 0.30), Colors.white.withValues(alpha: 0)],
+          colors: [
+            Colors.white.withValues(alpha: 0.30),
+            Colors.white.withValues(alpha: 0)
+          ],
         ).createShader(Offset.zero & size),
     );
   }
@@ -119,7 +139,10 @@ class CalioWordmark extends StatelessWidget {
   Widget build(BuildContext context) => Text(
         'Calio',
         textDirection: TextDirection.ltr,
-        style: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w600, fontSize: fontSize),
+        style: TextStyle(
+            fontFamily: 'Outfit',
+            fontWeight: FontWeight.w600,
+            fontSize: fontSize),
       );
 }
 
@@ -128,7 +151,8 @@ class ShabbatCandlesIcon extends StatelessWidget {
   final double? size;
   final Color? color;
   final String? semanticLabel;
-  const ShabbatCandlesIcon({super.key, this.size, this.color, this.semanticLabel});
+  const ShabbatCandlesIcon(
+      {super.key, this.size, this.color, this.semanticLabel});
 
   @override
   Widget build(BuildContext context) {
@@ -156,7 +180,11 @@ class _CandlesPainter extends CustomPainter {
       ..strokeJoin = StrokeJoin.round;
     for (final x in [8.0, 16.0]) {
       // גוף הנר
-      canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTRB((x - 2) * k, 11 * k, (x + 2) * k, 21 * k), Radius.circular(1 * k)), p);
+      canvas.drawRRect(
+          RRect.fromRectAndRadius(
+              Rect.fromLTRB((x - 2) * k, 11 * k, (x + 2) * k, 21 * k),
+              Radius.circular(1 * k)),
+          p);
       // פתיל
       canvas.drawLine(Offset(x * k, 11 * k), Offset(x * k, 9.5 * k), p);
       // להבה

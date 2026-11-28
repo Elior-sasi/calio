@@ -38,7 +38,8 @@ class CalioTokens {
     };
   }
 
-  static Color unselected(Brightness b) => b == Brightness.dark ? unselectedDark : unselectedLight;
+  static Color unselected(Brightness b) =>
+      b == Brightness.dark ? unselectedDark : unselectedLight;
 
   /// יחס ניגודיות WCAG 2.x
   static double contrast(Color a, Color b) {
@@ -51,18 +52,26 @@ ThemeData buildTheme(AppSettings s, Brightness brightness) {
   final dark = brightness == Brightness.dark;
   final amoled = dark && s.theme == ThemeChoice.amoled;
   final accent = CalioTokens.accent(s.accent, brightness);
-  final bg = amoled ? CalioTokens.bgAmoled : (dark ? CalioTokens.bgDark : CalioTokens.bgLight);
-  final surface = amoled ? CalioTokens.surfaceAmoled : (dark ? CalioTokens.surfaceDark : CalioTokens.surfaceLight);
-  final onSurface = s.highContrast ? (dark ? Colors.white : Colors.black) : (dark ? const Color(0xFFECECF2) : const Color(0xFF1A1B22));
+  final bg = amoled
+      ? CalioTokens.bgAmoled
+      : (dark ? CalioTokens.bgDark : CalioTokens.bgLight);
+  final surface = amoled
+      ? CalioTokens.surfaceAmoled
+      : (dark ? CalioTokens.surfaceDark : CalioTokens.surfaceLight);
+  final onSurface = s.highContrast
+      ? (dark ? Colors.white : Colors.black)
+      : (dark ? const Color(0xFFECECF2) : const Color(0xFF1A1B22));
 
-  final scheme = ColorScheme.fromSeed(seedColor: accent, brightness: brightness).copyWith(
+  final scheme =
+      ColorScheme.fromSeed(seedColor: accent, brightness: brightness).copyWith(
     primary: accent,
     onPrimary: dark ? const Color(0xFF14151C) : Colors.white,
     surface: bg,
     onSurface: onSurface,
     surfaceContainer: surface,
     surfaceContainerHighest: surface,
-    onSurfaceVariant: s.highContrast ? onSurface : CalioTokens.unselected(brightness),
+    onSurfaceVariant:
+        s.highContrast ? onSurface : CalioTokens.unselected(brightness),
     outline: dark ? const Color(0xFF5A5D6E) : const Color(0xFF8A8D9C),
   );
 
@@ -90,7 +99,9 @@ ThemeData buildTheme(AppSettings s, Brightness brightness) {
     listTileTheme: const ListTileThemeData(minVerticalPadding: 10),
     switchTheme: SwitchThemeData(
       thumbIcon: WidgetStateProperty.resolveWith(
-        (states) => states.contains(WidgetState.selected) ? const Icon(Icons.check, size: 14) : null,
+        (states) => states.contains(WidgetState.selected)
+            ? const Icon(Icons.check, size: 14)
+            : null,
       ),
     ),
   );

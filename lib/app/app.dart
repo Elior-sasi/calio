@@ -44,7 +44,8 @@ class CalioApp extends StatelessWidget {
                   disableAnimations: mq.disableAnimations || s.reduceMotion,
                   highContrast: mq.highContrast || s.highContrast,
                 ),
-                child: Directionality(textDirection: TextDirection.rtl, child: child!),
+                child: Directionality(
+                    textDirection: TextDirection.rtl, child: child!),
               );
             },
             home: const HomeShell(),
@@ -68,13 +69,18 @@ class _MultipliedScaler extends TextScaler {
   double get textScaleFactor => base.textScaleFactor * factor;
 
   @override
-  bool operator ==(Object other) => other is _MultipliedScaler && other.base == base && other.factor == factor;
+  bool operator ==(Object other) =>
+      other is _MultipliedScaler &&
+      other.base == base &&
+      other.factor == factor;
 
   @override
   int get hashCode => Object.hash(base, factor);
 }
 
 /// האם להפחית תנועה (הגדרת מערכת או הגדרת האפליקציה).
-bool reduceMotionOf(BuildContext context) => MediaQuery.of(context).disableAnimations;
+bool reduceMotionOf(BuildContext context) =>
+    MediaQuery.of(context).disableAnimations;
 
-Duration motion(BuildContext context, Duration d) => reduceMotionOf(context) ? Duration.zero : d;
+Duration motion(BuildContext context, Duration d) =>
+    reduceMotionOf(context) ? Duration.zero : d;

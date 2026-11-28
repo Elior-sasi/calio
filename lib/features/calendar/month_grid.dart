@@ -16,6 +16,7 @@ class WeeksGrid extends StatelessWidget {
   final void Function(CivilDate) onTapDay;
   final void Function(CivilDate) onDoubleTapDay;
   final void Function(CivilDate) onLongPressDay;
+
   /// null = שורות מתרחבות לגובה הזמין; אחרת גובה קבוע לשורה (טקסט מוגדל).
   final double? rowHeight;
 
@@ -34,7 +35,8 @@ class WeeksGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     final services = CalioScope.of(context);
     final scheme = Theme.of(context).colorScheme;
-    final events = services.repo.eventsInRange(firstDay, firstDay.addDays(weeks * 7));
+    final events =
+        services.repo.eventsInRange(firstDay, firstDay.addDays(weeks * 7));
     final header = Row(
       key: const ValueKey('weekday-header'),
       children: [
@@ -49,7 +51,10 @@ class WeeksGrid extends StatelessWidget {
                   weekdayLettersHe[i],
                   key: ValueKey('weekday-$i'),
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: scheme.onSurfaceVariant, fontWeight: FontWeight.w600, fontSize: 13),
+                  style: TextStyle(
+                      color: scheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13),
                 ),
               ),
             ),
@@ -64,8 +69,10 @@ class WeeksGrid extends StatelessWidget {
               Expanded(
                 child: _DayCell(
                   date: firstDay.addDays(w * 7 + i),
-                  items: itemsForDay(services, firstDay.addDays(w * 7 + i), preloaded: events, includeTasks: false),
-                  dim: monthOfInterest != null && firstDay.addDays(w * 7 + i).month != monthOfInterest,
+                  items: itemsForDay(services, firstDay.addDays(w * 7 + i),
+                      preloaded: events, includeTasks: false),
+                  dim: monthOfInterest != null &&
+                      firstDay.addDays(w * 7 + i).month != monthOfInterest,
                   onTap: onTapDay,
                   onDoubleTap: onDoubleTapDay,
                   onLongPress: onLongPressDay,
@@ -78,7 +85,10 @@ class WeeksGrid extends StatelessWidget {
       children: [
         header,
         for (var w = 0; w < weeks; w++)
-          if (rowHeight == null) Expanded(child: row(w)) else SizedBox(height: rowHeight, child: row(w)),
+          if (rowHeight == null)
+            Expanded(child: row(w))
+          else
+            SizedBox(height: rowHeight, child: row(w)),
       ],
     );
   }
@@ -110,7 +120,8 @@ class _DayCell extends StatelessWidget {
     final isToday = cal.today == date;
     final heb = HebrewDate.fromCivil(date);
     final showHeb = services.settings.showHebrewDate;
-    final fg = dim ? scheme.onSurfaceVariant.withValues(alpha: 0.6) : scheme.onSurface;
+    final fg =
+        dim ? scheme.onSurfaceVariant.withValues(alpha: 0.6) : scheme.onSurface;
     final eventCount = items.whereType<EventItem>().length;
 
     final label = StringBuffer(dayLongHe(date));
@@ -139,7 +150,9 @@ class _DayCell extends StatelessWidget {
           decoration: BoxDecoration(
             color: selected ? scheme.primary.withValues(alpha: 0.14) : null,
             border: Border.all(
-              color: selected ? scheme.primary : scheme.outline.withValues(alpha: 0.15),
+              color: selected
+                  ? scheme.primary
+                  : scheme.outline.withValues(alpha: 0.15),
               width: selected ? 2 : 0.5,
             ),
             borderRadius: BorderRadius.circular(8),
@@ -152,16 +165,21 @@ class _DayCell extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 5, vertical: 1),
                       decoration: isToday
-                          ? BoxDecoration(color: scheme.primary, borderRadius: BorderRadius.circular(10))
+                          ? BoxDecoration(
+                              color: scheme.primary,
+                              borderRadius: BorderRadius.circular(10))
                           : null,
                       child: Text(
                         '${date.day}',
                         maxLines: 1,
                         style: TextStyle(
                           fontSize: 13,
-                          fontWeight: isToday || selected ? FontWeight.w800 : FontWeight.w600,
+                          fontWeight: isToday || selected
+                              ? FontWeight.w800
+                              : FontWeight.w600,
                           color: isToday ? scheme.onPrimary : fg,
                         ),
                       ),
@@ -172,7 +190,8 @@ class _DayCell extends StatelessWidget {
                           gematria(heb.day),
                           maxLines: 1,
                           overflow: TextOverflow.clip,
-                          style: TextStyle(fontSize: 10, color: scheme.onSurfaceVariant),
+                          style: TextStyle(
+                              fontSize: 10, color: scheme.onSurfaceVariant),
                         ),
                       ),
                   ],
@@ -183,14 +202,20 @@ class _DayCell extends StatelessWidget {
                     final scaler = MediaQuery.textScalerOf(context);
                     final chipH = scaler.scale(10) * 1.25 + 3;
                     final fit = (c.maxHeight / (chipH + 1)).floor().clamp(0, 8);
-                    final visible = items.length <= fit ? items : items.take(fit > 0 ? fit - 1 : 0).toList();
+                    final visible = items.length <= fit
+                        ? items
+                        : items.take(fit > 0 ? fit - 1 : 0).toList();
                     final hidden = items.length - visible.length;
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         for (final i in visible) _Chip(item: i, height: chipH),
                         if (hidden > 0 && fit > 0)
-                          Text('+$hidden', maxLines: 1, style: TextStyle(fontSize: 10, color: scheme.onSurfaceVariant)),
+                          Text('+$hidden',
+                              maxLines: 1,
+                              style: TextStyle(
+                                  fontSize: 10,
+                                  color: scheme.onSurfaceVariant)),
                       ],
                     );
                   }),
@@ -214,7 +239,10 @@ class _Chip extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final (Color bg, Color fg) = switch (item) {
       EventItem e => (Color(e.color).withValues(alpha: 0.22), scheme.onSurface),
-      HolidayItem _ => (scheme.primary.withValues(alpha: 0.12), scheme.onSurface),
+      HolidayItem _ => (
+          scheme.primary.withValues(alpha: 0.12),
+          scheme.onSurface
+        ),
       ShabbatItem _ => (Colors.transparent, scheme.onSurfaceVariant),
       TaskItem _ => (Colors.transparent, scheme.onSurface),
     };
@@ -225,7 +253,8 @@ class _Chip extends StatelessWidget {
     return Container(
       height: height,
       margin: const EdgeInsets.only(bottom: 1),
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(3)),
+      decoration:
+          BoxDecoration(color: bg, borderRadius: BorderRadius.circular(3)),
       clipBehavior: Clip.hardEdge,
       child: Row(
         children: [

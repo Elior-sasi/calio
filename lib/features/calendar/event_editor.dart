@@ -41,14 +41,18 @@ class _EventEditorPageState extends State<EventEditorPage> {
     _calendarId = e?.calendarId ?? 'local-personal';
     if (e != null && e.allDay) {
       _start = e.startDate!.toLocalDateTime().add(const Duration(hours: 9));
-      _end = e.endDateExclusive!.addDays(-1).toLocalDateTime().add(const Duration(hours: 10));
+      _end = e.endDateExclusive!
+          .addDays(-1)
+          .toLocalDateTime()
+          .add(const Duration(hours: 10));
     } else if (e != null) {
       _start = e.startUtc!.toLocal();
       _end = e.endUtc!.toLocal();
     } else {
       final d = widget.initialDate ?? CivilDate.fromDateTime(DateTime.now());
       final now = DateTime.now();
-      final hour = (d == CivilDate.fromDateTime(now)) ? (now.hour + 1).clamp(0, 23) : 9;
+      final hour =
+          (d == CivilDate.fromDateTime(now)) ? (now.hour + 1).clamp(0, 23) : 9;
       _start = DateTime(d.year, d.month, d.day, hour);
       _end = _start.add(const Duration(hours: 1));
     }
@@ -89,14 +93,16 @@ class _EventEditorPageState extends State<EventEditorPage> {
       context: context,
       initialTime: TimeOfDay.fromDateTime(current),
       helpText: start ? 'שעת התחלה' : 'שעת סיום',
-      builder: (context, child) =>
-          MediaQuery(data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true), child: child!),
+      builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
+          child: child!),
     );
     if (t == null) return;
     setState(() {
       if (start) {
         final dur = _end.difference(_start);
-        _start = DateTime(_start.year, _start.month, _start.day, t.hour, t.minute);
+        _start =
+            DateTime(_start.year, _start.month, _start.day, t.hour, t.minute);
         _end = _start.add(dur);
       } else {
         _end = DateTime(_end.year, _end.month, _end.day, t.hour, t.minute);
@@ -118,7 +124,8 @@ class _EventEditorPageState extends State<EventEditorPage> {
       return;
     }
     final loc = _location.text.trim().isEmpty ? null : _location.text.trim();
-    final desc = _description.text.trim().isEmpty ? null : _description.text.trim();
+    final desc =
+        _description.text.trim().isEmpty ? null : _description.text.trim();
     final base = widget.existing;
     final CalEvent e;
     if (_allDay) {
@@ -179,7 +186,8 @@ class _EventEditorPageState extends State<EventEditorPage> {
     Navigator.of(context).pop();
     messenger.showSnackBar(SnackBar(
       content: Text('"${e.title}" הועבר לסל המחזור'),
-      action: SnackBarAction(label: 'ביטול', onPressed: () => services.repo.restoreEvent(e.id)),
+      action: SnackBarAction(
+          label: 'ביטול', onPressed: () => services.repo.restoreEvent(e.id)),
     ));
   }
 
@@ -213,11 +221,13 @@ class _EventEditorPageState extends State<EventEditorPage> {
   Widget build(BuildContext context) {
     final services = CalioScope.of(context);
     final scheme = Theme.of(context).colorScheme;
-    final writable = services.repo.calendars().where((c) => c.writable).toList();
+    final writable =
+        services.repo.calendars().where((c) => c.writable).toList();
     final startD = CivilDate.fromDateTime(_start);
     final endD = CivilDate.fromDateTime(_end);
 
-    Widget dateRow(String label, DateTime value, CivilDate d, bool start) => Padding(
+    Widget dateRow(String label, DateTime value, CivilDate d, bool start) =>
+        Padding(
           padding: const EdgeInsets.symmetric(vertical: 4),
           child: Row(children: [
             SizedBox(width: 56, child: Text(label)),
@@ -236,7 +246,8 @@ class _EventEditorPageState extends State<EventEditorPage> {
               OutlinedButton(
                 key: ValueKey(start ? 'start-time' : 'end-time'),
                 onPressed: () => _pickTime(start: start),
-                child: Text(hhmm(value), semanticsLabel: 'שעת $label ${hhmm(value)}'),
+                child: Text(hhmm(value),
+                    semanticsLabel: 'שעת $label ${hhmm(value)}'),
               ),
             ],
           ]),
@@ -252,12 +263,21 @@ class _EventEditorPageState extends State<EventEditorPage> {
         title: Text(_isNew ? 'אירוע חדש' : 'עריכת אירוע'),
         actions: [
           if (!_isNew)
-            IconButton(tooltip: 'שכפול', icon: const Icon(LucideIcons.copy), onPressed: _duplicate),
+            IconButton(
+                tooltip: 'שכפול',
+                icon: const Icon(LucideIcons.copy),
+                onPressed: _duplicate),
           if (!_isNew)
-            IconButton(tooltip: 'מחיקה', icon: const Icon(LucideIcons.trash2), onPressed: _delete),
+            IconButton(
+                tooltip: 'מחיקה',
+                icon: const Icon(LucideIcons.trash2),
+                onPressed: _delete),
           Padding(
             padding: const EdgeInsetsDirectional.only(end: 8),
-            child: FilledButton(key: const ValueKey('save-event'), onPressed: _save, child: const Text('שמירה')),
+            child: FilledButton(
+                key: const ValueKey('save-event'),
+                onPressed: _save,
+                child: const Text('שמירה')),
           ),
         ],
       ),
@@ -272,7 +292,8 @@ class _EventEditorPageState extends State<EventEditorPage> {
               textInputAction: TextInputAction.done,
               onSubmitted: (_) => _save(),
               style: Theme.of(context).textTheme.titleLarge,
-              decoration: InputDecoration(labelText: 'כותרת', errorText: _error),
+              decoration:
+                  InputDecoration(labelText: 'כותרת', errorText: _error),
             ),
             const SizedBox(height: 8),
             SwitchListTile(
@@ -285,7 +306,9 @@ class _EventEditorPageState extends State<EventEditorPage> {
             dateRow('סיום', _end, endD, false),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
-              initialValue: writable.any((c) => c.id == _calendarId) ? _calendarId : writable.first.id,
+              initialValue: writable.any((c) => c.id == _calendarId)
+                  ? _calendarId
+                  : writable.first.id,
               decoration: const InputDecoration(labelText: 'יומן'),
               items: [
                 for (final c in writable)
@@ -315,7 +338,8 @@ class _EventEditorPageState extends State<EventEditorPage> {
                 ),
                 for (final c in eventPalette)
                   ChoiceChip(
-                    avatar: CircleAvatar(backgroundColor: Color(c.value), radius: 8),
+                    avatar: CircleAvatar(
+                        backgroundColor: Color(c.value), radius: 8),
                     label: Text(c.name),
                     selected: _color == c.value,
                     selectedColor: scheme.primary.withValues(alpha: 0.14),
@@ -326,7 +350,8 @@ class _EventEditorPageState extends State<EventEditorPage> {
             const SizedBox(height: 16),
             TextField(
               controller: _location,
-              decoration: const InputDecoration(labelText: 'מיקום', prefixIcon: Icon(LucideIcons.mapPin)),
+              decoration: const InputDecoration(
+                  labelText: 'מיקום', prefixIcon: Icon(LucideIcons.mapPin)),
               textInputAction: TextInputAction.next,
             ),
             const SizedBox(height: 12),

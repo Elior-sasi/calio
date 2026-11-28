@@ -47,7 +47,8 @@ class TasksPageState extends State<TasksPage> {
       lastDate: DateTime(2200),
       helpText: 'תאריך יעד',
     );
-    if (d != null) services.repo.saveTask(t.copyWith(dueDate: CivilDate.fromDateTime(d)));
+    if (d != null)
+      services.repo.saveTask(t.copyWith(dueDate: CivilDate.fromDateTime(d)));
   }
 
   @override
@@ -62,12 +63,20 @@ class TasksPageState extends State<TasksPage> {
         return Column(
           children: [
             PageHeader(
-              title: Text('משימות', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+              title: Text('משימות',
+                  style: Theme.of(context)
+                      .textTheme
+                      .titleLarge
+                      ?.copyWith(fontWeight: FontWeight.w700)),
               actions: [
                 IconButton(
-                  tooltip: _showCompleted ? 'הסתרת משימות שהושלמו' : 'הצגת משימות שהושלמו',
-                  icon: Icon(_showCompleted ? LucideIcons.eye : LucideIcons.eyeOff),
-                  onPressed: () => setState(() => _showCompleted = !_showCompleted),
+                  tooltip: _showCompleted
+                      ? 'הסתרת משימות שהושלמו'
+                      : 'הצגת משימות שהושלמו',
+                  icon: Icon(
+                      _showCompleted ? LucideIcons.eye : LucideIcons.eyeOff),
+                  onPressed: () =>
+                      setState(() => _showCompleted = !_showCompleted),
                 ),
               ],
             ),
@@ -82,20 +91,28 @@ class TasksPageState extends State<TasksPage> {
                 decoration: InputDecoration(
                   hintText: 'משימה חדשה להיום',
                   prefixIcon: const Icon(LucideIcons.plus),
-                  suffixIcon: IconButton(tooltip: 'הוספה', icon: const Icon(LucideIcons.cornerDownLeft), onPressed: _add),
+                  suffixIcon: IconButton(
+                      tooltip: 'הוספה',
+                      icon: const Icon(LucideIcons.cornerDownLeft),
+                      onPressed: _add),
                   border: const OutlineInputBorder(),
                 ),
               ),
             ),
             Expanded(
               child: tasks.isEmpty
-                  ? Center(child: Text('אין משימות', style: TextStyle(color: scheme.onSurfaceVariant)))
+                  ? Center(
+                      child: Text('אין משימות',
+                          style: TextStyle(color: scheme.onSurfaceVariant)))
                   : ListView.builder(
-                      padding: EdgeInsets.only(bottom: contentBottomPadding(context)),
+                      padding: EdgeInsets.only(
+                          bottom: contentBottomPadding(context)),
                       itemCount: tasks.length,
                       itemBuilder: (context, i) {
                         final t = tasks[i];
-                        final overdue = !t.done && t.dueDate != null && t.dueDate!.isBefore(today);
+                        final overdue = !t.done &&
+                            t.dueDate != null &&
+                            t.dueDate!.isBefore(today);
                         final dueText = t.dueDate == null
                             ? 'ללא תאריך'
                             : t.dueDate == today
@@ -110,21 +127,32 @@ class TasksPageState extends State<TasksPage> {
                             services.repo.trashTask(t.id);
                             ScaffoldMessenger.of(context).showSnackBar(SnackBar(
                               content: Text('"${t.title}" נמחקה'),
-                              action: SnackBarAction(label: 'ביטול', onPressed: () => services.repo.restoreTask(t.id)),
+                              action: SnackBarAction(
+                                  label: 'ביטול',
+                                  onPressed: () =>
+                                      services.repo.restoreTask(t.id)),
                             ));
                           },
                           child: CheckboxListTile(
                             controlAffinity: ListTileControlAffinity.leading,
                             value: t.done,
-                            onChanged: (v) => services.repo.setTaskDone(t, v ?? false),
+                            onChanged: (v) =>
+                                services.repo.setTaskDone(t, v ?? false),
                             title: Text(
                               t.title,
                               style: t.done
-                                  ? TextStyle(decoration: TextDecoration.lineThrough, color: scheme.onSurfaceVariant)
+                                  ? TextStyle(
+                                      decoration: TextDecoration.lineThrough,
+                                      color: scheme.onSurfaceVariant)
                                   : null,
                             ),
-                            subtitle: Text(overdue ? '$dueText · באיחור' : dueText,
-                                style: overdue ? TextStyle(color: scheme.error, fontWeight: FontWeight.w600) : null),
+                            subtitle: Text(
+                                overdue ? '$dueText · באיחור' : dueText,
+                                style: overdue
+                                    ? TextStyle(
+                                        color: scheme.error,
+                                        fontWeight: FontWeight.w600)
+                                    : null),
                             secondary: PopupMenuButton<String>(
                               tooltip: 'פעולות',
                               icon: const Icon(LucideIcons.ellipsisVertical),
@@ -139,9 +167,13 @@ class TasksPageState extends State<TasksPage> {
                                 }
                               },
                               itemBuilder: (_) => const [
-                                PopupMenuItem(value: 'tomorrow', child: Text('דחייה למחר')),
-                                PopupMenuItem(value: 'date', child: Text('בחירת תאריך')),
-                                PopupMenuItem(value: 'delete', child: Text('מחיקה')),
+                                PopupMenuItem(
+                                    value: 'tomorrow',
+                                    child: Text('דחייה למחר')),
+                                PopupMenuItem(
+                                    value: 'date', child: Text('בחירת תאריך')),
+                                PopupMenuItem(
+                                    value: 'delete', child: Text('מחיקה')),
                               ],
                             ),
                           ),

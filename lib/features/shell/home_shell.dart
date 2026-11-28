@@ -14,7 +14,8 @@ import 'side_menu.dart';
 
 /// ריווח תחתון לתוכן גליל: safe area (כולל גובה הסרגל, כש-Scaffold.extendBody פעיל)
 /// ועוד מקום לכפתור הפלוס הצף כדי שהפריט האחרון לא יוסתר.
-double contentBottomPadding(BuildContext context) => MediaQuery.paddingOf(context).bottom + 88;
+double contentBottomPadding(BuildContext context) =>
+    MediaQuery.paddingOf(context).bottom + 88;
 
 const tabDestinations = [
   NavDestinationData(LucideIcons.calendarDays, 'יומן'),
@@ -43,8 +44,11 @@ class HomeShellState extends State<HomeShell> {
 
   bool _onScroll(UserScrollNotification n) {
     final mode = CalioScope.of(context).settings.navBarMode;
-    if (mode != NavBarMode.autoHide || n.metrics.axis != Axis.vertical) return false;
-    if (n.direction == ScrollDirection.reverse && _autoVisible && n.metrics.pixels > 24) {
+    if (mode != NavBarMode.autoHide || n.metrics.axis != Axis.vertical)
+      return false;
+    if (n.direction == ScrollDirection.reverse &&
+        _autoVisible &&
+        n.metrics.pixels > 24) {
       setState(() => _autoVisible = false);
     } else if (n.direction == ScrollDirection.forward && !_autoVisible) {
       setState(() => _autoVisible = true);
@@ -91,9 +95,11 @@ class HomeShellState extends State<HomeShell> {
             child: mode == NavBarMode.autoHide
                 ? AnimatedSlide(
                     offset: _autoVisible ? Offset.zero : const Offset(0, 1.6),
-                    duration: motion(context, const Duration(milliseconds: 220)),
+                    duration:
+                        motion(context, const Duration(milliseconds: 220)),
                     curve: Curves.easeOutCubic,
-                    child: ExcludeSemantics(excluding: !_autoVisible, child: nav),
+                    child:
+                        ExcludeSemantics(excluding: !_autoVisible, child: nav),
                   )
                 : nav,
           );

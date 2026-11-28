@@ -40,7 +40,8 @@ class JewishDayService {
     required Set<HolidayCategory> categories,
     required bool withTimes,
   }) {
-    final key = '${location.latitude},${location.longitude},${location.tzid},$candleMinutes,${havdalah.name},'
+    final key =
+        '${location.latitude},${location.longitude},${location.tzid},$candleMinutes,${havdalah.name},'
         '${categories.map((c) => c.index).join('.')},$withTimes';
     if (key != _cacheKey) {
       _cache.clear();
@@ -49,12 +50,15 @@ class JewishDayService {
     return _cache.putIfAbsent(date, () {
       final all = holidays.holidaysOn(date);
       final shown = all.where((h) => categories.contains(h.category)).toList();
-      final times = withTimes ? _times(date, Zmanim(location), candleMinutes, havdalah) : const <ShabbatTime>[];
+      final times = withTimes
+          ? _times(date, Zmanim(location), candleMinutes, havdalah)
+          : const <ShabbatTime>[];
       return JewishDayInfo(date, HebrewDate.fromCivil(date), shown, times);
     });
   }
 
-  List<ShabbatTime> _times(CivilDate d, Zmanim z, int candleMinutes, HavdalahMethod method) {
+  List<ShabbatTime> _times(
+      CivilDate d, Zmanim z, int candleMinutes, HavdalahMethod method) {
     final holyToday = holidays.isHolyDay(d);
     final holyTomorrow = holidays.isHolyDay(d.addDays(1));
     final out = <ShabbatTime>[];
@@ -69,7 +73,8 @@ class JewishDayService {
       } else {
         // שבת/יו״ט שלמחרתו יו״ט: הדלקה מאש קיימת אחרי צאת.
         final t = z.havdalah(d, method);
-        if (t != null) out.add(ShabbatTime(ShabbatTimeKind.candleLightingAfter, t));
+        if (t != null)
+          out.add(ShabbatTime(ShabbatTimeKind.candleLightingAfter, t));
       }
     } else if (holyToday && !holyTomorrow) {
       final t = z.havdalah(d, method);

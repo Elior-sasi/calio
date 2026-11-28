@@ -6,23 +6,37 @@ const gregorianMonthsHe = [
 ];
 
 /// 0=ראשון ... 6=שבת
-const weekdayNamesHe = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
+const weekdayNamesHe = [
+  'ראשון',
+  'שני',
+  'שלישי',
+  'רביעי',
+  'חמישי',
+  'שישי',
+  'שבת'
+];
 const weekdayLettersHe = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
 
-String monthYearHe(int year, int month) => '${gregorianMonthsHe[month - 1]} $year';
+String monthYearHe(int year, int month) =>
+    '${gregorianMonthsHe[month - 1]} $year';
 
-String dayLongHe(CivilDate d) => 'יום ${weekdayNamesHe[d.weekday]}, ${d.day} ב${gregorianMonthsHe[d.month - 1]} ${d.year}';
+String dayLongHe(CivilDate d) =>
+    'יום ${weekdayNamesHe[d.weekday]}, ${d.day} ב${gregorianMonthsHe[d.month - 1]} ${d.year}';
 
-String dayShortHe(CivilDate d) => '${weekdayLettersHe[d.weekday]} ${d.day}.${d.month}';
+String dayShortHe(CivilDate d) =>
+    '${weekdayLettersHe[d.weekday]} ${d.day}.${d.month}';
 
-String hhmm(DateTime t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+String hhmm(DateTime t) =>
+    '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
 
 /// טווח חודשים עבריים שחודש לועזי חוצה: "כסלו-טבת תשפ״ז"
 String hebrewMonthRange(int year, int month) {
   final first = HebrewDate.fromCivil(CivilDate(year, month, 1));
   final lastDay = DateTime.utc(year, month + 1, 0).day;
   final last = HebrewDate.fromCivil(CivilDate(year, month, lastDay));
-  if (first.month == last.month) return '${first.monthName} ${gematriaYear(first.year)}';
-  if (first.year == last.year) return '${first.monthName}-${last.monthName} ${gematriaYear(last.year)}';
+  if (first.month == last.month)
+    return '${first.monthName} ${gematriaYear(first.year)}';
+  if (first.year == last.year)
+    return '${first.monthName}-${last.monthName} ${gematriaYear(last.year)}';
   return '${first.monthName} ${gematriaYear(first.year)}-${last.monthName} ${gematriaYear(last.year)}';
 }

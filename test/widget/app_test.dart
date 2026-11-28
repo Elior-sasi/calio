@@ -19,8 +19,10 @@ Future<AppServices> pumpApp(
 }) async {
   tester.view.physicalSize = size * 3;
   tester.view.devicePixelRatio = 3;
-  tester.view.padding = FakeViewPadding(top: padding.top * 3, bottom: padding.bottom * 3);
-  tester.view.viewPadding = FakeViewPadding(top: padding.top * 3, bottom: padding.bottom * 3);
+  tester.view.padding =
+      FakeViewPadding(top: padding.top * 3, bottom: padding.bottom * 3);
+  tester.view.viewPadding =
+      FakeViewPadding(top: padding.top * 3, bottom: padding.bottom * 3);
   addTearDown(tester.view.reset);
   final services = AppServices.inMemory(today: today);
   services.settings.update((s) {
@@ -39,9 +41,12 @@ void main() {
     await pumpApp(tester);
     final nav = find.byType(FloatingCapsuleNav);
     expect(nav, findsOneWidget);
-    final cal = tester.getCenter(find.descendant(of: nav, matching: find.text('יומן')));
-    final tasks = tester.getCenter(find.descendant(of: nav, matching: find.text('משימות')));
-    final settings = tester.getCenter(find.descendant(of: nav, matching: find.text('הגדרות')));
+    final cal =
+        tester.getCenter(find.descendant(of: nav, matching: find.text('יומן')));
+    final tasks = tester
+        .getCenter(find.descendant(of: nav, matching: find.text('משימות')));
+    final settings = tester
+        .getCenter(find.descendant(of: nav, matching: find.text('הגדרות')));
     expect(cal.dx, greaterThan(tasks.dx));
     expect(tasks.dx, greaterThan(settings.dx));
     expect(tester.widget<FloatingCapsuleNav>(nav).destinations.length, 3);
@@ -52,7 +57,8 @@ void main() {
     final fab = find.byKey(const ValueKey('fab-plus'));
     expect(fab, findsOneWidget);
     expect(tester.getCenter(fab).dx, lessThan(390 / 2));
-    expect(find.descendant(of: find.byType(FloatingCapsuleNav), matching: fab), findsNothing);
+    expect(find.descendant(of: find.byType(FloatingCapsuleNav), matching: fab),
+        findsNothing);
     final fabRect = tester.getRect(fab);
     final navRect = tester.getRect(find.byType(FloatingCapsuleNav));
     expect(fabRect.overlaps(navRect), isFalse);
@@ -70,7 +76,8 @@ void main() {
     expect(d22.dx, greaterThan(d28.dx));
   });
 
-  testWidgets('מצב מוסתר לחלוטין: אין סרגל, אין מרווח, ניווט דרך התפריט מימין', (tester) async {
+  testWidgets('מצב מוסתר לחלוטין: אין סרגל, אין מרווח, ניווט דרך התפריט מימין',
+      (tester) async {
     await pumpApp(tester, mode: NavBarMode.hidden);
     expect(find.byType(FloatingCapsuleNav), findsNothing);
     final scaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
@@ -83,23 +90,32 @@ void main() {
     final drawer = find.byType(Drawer);
     expect(drawer, findsOneWidget);
     expect(tester.getRect(drawer).right, closeTo(390, 0.5));
-    await tester.tap(find.descendant(of: drawer, matching: find.text('משימות')));
+    await tester
+        .tap(find.descendant(of: drawer, matching: find.text('משימות')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('task-quick-add')), findsOneWidget);
     // ומשם חזרה להגדרות דרך התפריט
-    await tester.tap(find.byKey(const ValueKey('menu-button')).hitTestable().first);
+    await tester
+        .tap(find.byKey(const ValueKey('menu-button')).hitTestable().first);
     await tester.pumpAndSettle();
-    await tester.tap(find.descendant(of: find.byType(Drawer), matching: find.text('הגדרות')));
+    await tester.tap(find.descendant(
+        of: find.byType(Drawer), matching: find.text('הגדרות')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('navmode-hidden')), findsOneWidget);
   });
 
   testWidgets('שטח תוכן במצב מוסתר גדול משטח התוכן במצב קבוע', (tester) async {
     await pumpApp(tester, mode: NavBarMode.fixed);
-    final fixedPad = MediaQuery.of(tester.element(find.byKey(const ValueKey('month-pager')))).padding.bottom;
+    final fixedPad =
+        MediaQuery.of(tester.element(find.byKey(const ValueKey('month-pager'))))
+            .padding
+            .bottom;
     await tester.pumpWidget(const SizedBox());
     await pumpApp(tester, mode: NavBarMode.hidden);
-    final hiddenPad = MediaQuery.of(tester.element(find.byKey(const ValueKey('month-pager')))).padding.bottom;
+    final hiddenPad =
+        MediaQuery.of(tester.element(find.byKey(const ValueKey('month-pager'))))
+            .padding
+            .bottom;
     expect(hiddenPad, closeTo(34, 0.5)); // רק ה-safe area של המערכת
     expect(fixedPad, greaterThan(hiddenPad + 40));
   });
@@ -108,7 +124,8 @@ void main() {
     final s = await pumpApp(tester, mode: NavBarMode.hidden);
     await tester.tap(find.byKey(const ValueKey('menu-button')).first);
     await tester.pumpAndSettle();
-    await tester.tap(find.descendant(of: find.byType(Drawer), matching: find.text('הגדרות')));
+    await tester.tap(find.descendant(
+        of: find.byType(Drawer), matching: find.text('הגדרות')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('navmode-fixed')));
     await tester.pumpAndSettle();
@@ -120,36 +137,50 @@ void main() {
     await pumpApp(tester, mode: NavBarMode.compact);
     final nav = find.byType(FloatingCapsuleNav);
     expect(find.descendant(of: nav, matching: find.text('יומן')), findsNothing);
-    expect(find.bySemanticsLabel(RegExp('^יומן, לשונית 1 מתוך 3')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('^יומן, לשונית 1 מתוך 3')),
+        findsOneWidget);
   });
 
   testWidgets('יצירת אירוע מהפלוס ותצוגתו בחודש ובסדר היום', (tester) async {
     final s = await pumpApp(tester);
     await tester.tap(find.byKey(const ValueKey('fab-plus')));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(const ValueKey('event-title')), 'ארוחת שישי');
+    await tester.enterText(
+        find.byKey(const ValueKey('event-title')), 'ארוחת שישי');
     await tester.tap(find.byKey(const ValueKey('save-event')));
     await tester.pumpAndSettle();
-    expect(s.repo.eventsInRange(today, today.addDays(1)).single.title, 'ארוחת שישי');
+    expect(s.repo.eventsInRange(today, today.addDays(1)).single.title,
+        'ארוחת שישי');
     expect(find.text('ארוחת שישי'), findsWidgets);
   });
 
   testWidgets('לחיצה על יום בוחרת אותו בלי לצאת מהחודש', (tester) async {
     final s = await pumpApp(tester);
-    s.repo.saveEvent(CalEvent.allDayEvent(calendarId: 'local-personal', title: 'טיול', start: const CivilDate(2026, 11, 12)));
+    s.repo.saveEvent(CalEvent.allDayEvent(
+        calendarId: 'local-personal',
+        title: 'טיול',
+        start: const CivilDate(2026, 11, 12)));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('day-2026-11-12')));
     await tester.pumpAndSettle();
     expect(s.calendar.selected, const CivilDate(2026, 11, 12));
     expect(find.byKey(const ValueKey('month-pager')), findsOneWidget);
-    expect(find.textContaining(HebrewDate.fromCivil(const CivilDate(2026, 11, 12)).format()), findsWidgets);
+    expect(
+        find.textContaining(
+            HebrewDate.fromCivil(const CivilDate(2026, 11, 12)).format()),
+        findsWidgets);
   });
 
   testWidgets('הגדלת טקסט פי 2 ומסך קטן - ללא שגיאות פריסה', (tester) async {
-    await pumpApp(tester, textScale: 2.0, size: const Size(320, 568), padding: const EdgeInsets.only(top: 20));
+    await pumpApp(tester,
+        textScale: 2.0,
+        size: const Size(320, 568),
+        padding: const EdgeInsets.only(top: 20));
     expect(tester.takeException(), isNull);
     for (final m in NavBarMode.values) {
-      CalioScopeTestHelper.services(tester).settings.update((s) => s.navBarMode = m);
+      CalioScopeTestHelper.services(tester)
+          .settings
+          .update((s) => s.navBarMode = m);
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: m.name);
     }
@@ -175,11 +206,13 @@ void main() {
   testWidgets('נגישות בהגדרות ובמשימות', (tester) async {
     await pumpApp(tester);
     final handle = tester.ensureSemantics();
-    await tester.tap(find.descendant(of: find.byType(FloatingCapsuleNav), matching: find.text('הגדרות')));
+    await tester.tap(find.descendant(
+        of: find.byType(FloatingCapsuleNav), matching: find.text('הגדרות')));
     await tester.pumpAndSettle();
     await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
     await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
-    await tester.tap(find.descendant(of: find.byType(FloatingCapsuleNav), matching: find.text('משימות')));
+    await tester.tap(find.descendant(
+        of: find.byType(FloatingCapsuleNav), matching: find.text('משימות')));
     await tester.pumpAndSettle();
     await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
     handle.dispose();

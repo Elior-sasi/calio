@@ -7,8 +7,10 @@ class CalioDatabase {
 
   static const int schemaVersion = 1;
 
-  factory CalioDatabase.open(String path) => CalioDatabase._(sqlite3.open(path))..migrate();
-  factory CalioDatabase.inMemory() => CalioDatabase._(sqlite3.openInMemory())..migrate();
+  factory CalioDatabase.open(String path) =>
+      CalioDatabase._(sqlite3.open(path))..migrate();
+  factory CalioDatabase.inMemory() =>
+      CalioDatabase._(sqlite3.openInMemory())..migrate();
 
   static final List<List<String>> _migrations = [
     // v1

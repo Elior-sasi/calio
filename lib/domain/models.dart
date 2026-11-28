@@ -29,8 +29,10 @@ const eventPalette = <NamedColor>[
   NamedColor('אפור', 0xFF8A93A6),
 ];
 
-String colorName(int value) =>
-    eventPalette.firstWhere((c) => c.value == value, orElse: () => const NamedColor('מותאם', 0)).name;
+String colorName(int value) => eventPalette
+    .firstWhere((c) => c.value == value,
+        orElse: () => const NamedColor('מותאם', 0))
+    .name;
 
 class CalendarInfo {
   final String id;
@@ -53,7 +55,9 @@ class CalendarInfo {
     this.sortOrder = 0,
   });
 
-  CalendarInfo copyWith({String? displayName, int? color, bool? visible, int? sortOrder}) => CalendarInfo(
+  CalendarInfo copyWith(
+          {String? displayName, int? color, bool? visible, int? sortOrder}) =>
+      CalendarInfo(
         id: id,
         provider: provider,
         accountId: accountId,
@@ -227,8 +231,11 @@ class CalTask {
     this.deletedAt,
   });
 
-  factory CalTask.create(String title, {CivilDate? due}) =>
-      CalTask(id: newId(), title: title, dueDate: due, updatedAt: DateTime.now().toUtc());
+  factory CalTask.create(String title, {CivilDate? due}) => CalTask(
+      id: newId(),
+      title: title,
+      dueDate: due,
+      updatedAt: DateTime.now().toUtc());
 
   bool get done => completedAt != null;
 

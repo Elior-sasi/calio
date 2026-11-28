@@ -40,13 +40,16 @@ class CalendarsPage extends StatelessWidget {
                 key: ValueKey(c.id),
                 leading: Icon(LucideIcons.calendar, color: Color(c.color)),
                 title: Text(c.displayName),
-                subtitle: Text('${colorName(c.color)}${c.writable ? '' : ' · לקריאה בלבד'}'),
+                subtitle: Text(
+                    '${colorName(c.color)}${c.writable ? '' : ' · לקריאה בלבד'}'),
                 trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                   Switch(
                     value: c.visible,
-                    onChanged: (v) => services.repo.saveCalendar(c.copyWith(visible: v)),
+                    onChanged: (v) =>
+                        services.repo.saveCalendar(c.copyWith(visible: v)),
                   ),
-                  const Icon(LucideIcons.gripVertical, semanticLabel: 'גרירה לשינוי סדר'),
+                  const Icon(LucideIcons.gripVertical,
+                      semanticLabel: 'גרירה לשינוי סדר'),
                 ]),
                 onTap: () => _edit(context, c),
               );
@@ -67,12 +70,16 @@ class CalendarsPage extends StatelessWidget {
         builder: (context, setState) => AlertDialog(
           title: Text(c == null ? 'יומן חדש' : 'עריכת יומן'),
           content: Column(mainAxisSize: MainAxisSize.min, children: [
-            TextField(controller: name, autofocus: true, decoration: const InputDecoration(labelText: 'שם')),
+            TextField(
+                controller: name,
+                autofocus: true,
+                decoration: const InputDecoration(labelText: 'שם')),
             const SizedBox(height: 12),
             Wrap(spacing: 6, runSpacing: 6, children: [
               for (final p in eventPalette)
                 ChoiceChip(
-                  avatar: CircleAvatar(backgroundColor: Color(p.value), radius: 8),
+                  avatar:
+                      CircleAvatar(backgroundColor: Color(p.value), radius: 8),
                   label: Text(p.name),
                   selected: color == p.value,
                   onSelected: (_) => setState(() => color = p.value),
@@ -80,8 +87,12 @@ class CalendarsPage extends StatelessWidget {
             ]),
           ]),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('ביטול')),
-            FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('שמירה')),
+            TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('ביטול')),
+            FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('שמירה')),
           ],
         ),
       ),
@@ -96,7 +107,8 @@ class CalendarsPage extends StatelessWidget {
         sortOrder: services.repo.calendars().length,
       ));
     } else {
-      services.repo.saveCalendar(c.copyWith(displayName: name.text.trim(), color: color));
+      services.repo.saveCalendar(
+          c.copyWith(displayName: name.text.trim(), color: color));
     }
   }
 }

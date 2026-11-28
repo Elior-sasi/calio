@@ -14,32 +14,37 @@ class AppServices {
   final JewishDayService jewish;
   final CalendarController calendar;
 
-  AppServices._(this.database, this.repo, this.settings, this.jewish, this.calendar);
+  AppServices._(
+      this.database, this.repo, this.settings, this.jewish, this.calendar);
 
   factory AppServices(CalioDatabase db, {CivilDate? today}) {
     final repo = CalioRepository(db);
     final settings = AppSettings(repo);
-    final cal = CalendarController(today: today, initialView: settings.lastView);
+    final cal =
+        CalendarController(today: today, initialView: settings.lastView);
     repo.purgeTrash();
     if (settings.rollOverTasks) repo.rollOverOverdueTasks(cal.today);
     return AppServices._(db, repo, settings, JewishDayService(), cal);
   }
 
-  factory AppServices.inMemory({CivilDate? today}) => AppServices(CalioDatabase.inMemory(), today: today);
+  factory AppServices.inMemory({CivilDate? today}) =>
+      AppServices(CalioDatabase.inMemory(), today: today);
 
   JewishDayInfo dayInfo(CivilDate d) => jewish.dayInfo(
         d,
         location: settings.location,
         candleMinutes: settings.candleMinutes,
         havdalah: settings.havdalahMethod,
-        categories: settings.showHebrewDate ? settings.holidayCategories : const {},
+        categories:
+            settings.showHebrewDate ? settings.holidayCategories : const {},
         withTimes: settings.showShabbatTimes,
       );
 }
 
 class CalendarController extends ChangeNotifier {
   final CivilDate? _fixedToday;
-  CalendarController({CivilDate? today, CalendarViewKind initialView = CalendarViewKind.month})
+  CalendarController(
+      {CivilDate? today, CalendarViewKind initialView = CalendarViewKind.month})
       : _fixedToday = today,
         view = initialView {
     selected = this.today;

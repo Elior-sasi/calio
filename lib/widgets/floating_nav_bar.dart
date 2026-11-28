@@ -41,7 +41,8 @@ class FloatingCapsuleNav extends StatelessWidget {
     final mq = MediaQuery.of(context);
     final reduceTransparency = mq.highContrast;
     final h = heightFor(context, compact: compact);
-    final bg = scheme.surfaceContainer.withValues(alpha: reduceTransparency ? 1 : 0.78);
+    final bg = scheme.surfaceContainer
+        .withValues(alpha: reduceTransparency ? 1 : 0.78);
 
     Widget bar = Container(
       height: h,
@@ -49,7 +50,9 @@ class FloatingCapsuleNav extends StatelessWidget {
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(h / 2),
-        border: Border.all(color: scheme.outline.withValues(alpha: reduceTransparency ? 0.9 : 0.18)),
+        border: Border.all(
+            color: scheme.outline
+                .withValues(alpha: reduceTransparency ? 0.9 : 0.18)),
       ),
       child: Row(
         children: [
@@ -71,13 +74,19 @@ class FloatingCapsuleNav extends StatelessWidget {
     if (!reduceTransparency) {
       bar = ClipRRect(
         borderRadius: BorderRadius.circular(h / 2),
-        child: BackdropFilter(filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14), child: bar),
+        child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14), child: bar),
       );
     }
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(outerMargin + 12, 0, outerMargin + 12, outerMargin),
-      child: Semantics(container: true, explicitChildNodes: true, label: 'ניווט ראשי', child: bar),
+      padding: EdgeInsets.fromLTRB(
+          outerMargin + 12, 0, outerMargin + 12, outerMargin),
+      child: Semantics(
+          container: true,
+          explicitChildNodes: true,
+          label: 'ניווט ראשי',
+          child: bar),
     );
   }
 }
@@ -134,12 +143,14 @@ class _NavItem extends StatelessWidget {
           onTap: onTap,
           customBorder: const StadiumBorder(),
           child: Container(
-            constraints: const BoxConstraints(minHeight: CalioTokens.minTapAndroid),
+            constraints:
+                const BoxConstraints(minHeight: CalioTokens.minTapAndroid),
             alignment: Alignment.center,
             decoration: selected
                 ? ShapeDecoration(
                     shape: const StadiumBorder(),
-                    color: scheme.primary.withValues(alpha: CalioTokens.selectionBgAlpha),
+                    color: scheme.primary
+                        .withValues(alpha: CalioTokens.selectionBgAlpha),
                   )
                 : null,
             child: content,
@@ -149,6 +160,7 @@ class _NavItem extends StatelessWidget {
     );
   }
 
-  Widget _maybeTooltip(String? message, Widget child) =>
-      message == null ? child : Tooltip(message: message, excludeFromSemantics: true, child: child);
+  Widget _maybeTooltip(String? message, Widget child) => message == null
+      ? child
+      : Tooltip(message: message, excludeFromSemantics: true, child: child);
 }
