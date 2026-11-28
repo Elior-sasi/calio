@@ -228,12 +228,22 @@ class _DayCell extends StatelessWidget {
                 const SizedBox(height: 2),
                 Expanded(
                   child: LayoutBuilder(builder: (context, c) {
+                    // גובה צ׳יפ נמדד בפועל (גופן המערכת וגודל הטקסט), לא הערכה.
                     final scaler = MediaQuery.textScalerOf(context);
-                    final chipH = scaler.scale(10) * 1.25 + 3;
-                    final fit = (c.maxHeight / (chipH + 1)).floor().clamp(0, 8);
-                    // תמיד לפחות צ׳יפ אחד; המונה "+N" מוצג בפינה ולא תופס שורה.
-                    final visible = items.take(fit < 1 ? 1 : fit).toList();
+                    final tp = TextPainter(
+                      text: const TextSpan(text: 'אב 12', style: TextStyle(fontSize: 10, height: 1.15, fontWeight: FontWeight.w600)),
+                      textDirection: TextDirection.rtl,
+                      textScaler: scaler,
+                    )..layout();
+                    final chipH = tp.height + 3; // ריפוד אנכי 2 + שוליים 1
+                    tp.dispose();
+                    final fit = (c.maxHeight / chipH).floor().clamp(0, 8);
+                    // אם לא הכול נכנס: שורה אחרונה למונה "+N"; בתא צר מאוד - המונה בפינה.
+                    final overflow = items.length > fit;
+                    final take = !overflow ? items.length : (fit >= 2 ? fit - 1 : 1);
+                    final visible = items.take(take).toList();
                     final hidden = items.length - visible.length;
+                    final counterInline = hidden > 0 && fit >= 2;
                     return Stack(
                       children: [
                         Positioned.fill(
@@ -248,7 +258,7 @@ class _DayCell extends StatelessWidget {
                             ),
                           ),
                         ),
-                        if (hidden > 0)
+                        if (hidden > 0 && !counterInline)
                           PositionedDirectional(
                             bottom: 0,
                             end: 0,
