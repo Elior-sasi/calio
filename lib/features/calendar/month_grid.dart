@@ -253,9 +253,8 @@ class _DayCell extends StatelessWidget {
                     final overflow = items.length > fit;
                     // כשיש יותר מדי: שורה אחרונה היא "+N" נפרד (לא בתוך צ׳יפ);
                     // רק בתא שנכנס בו צ׳יפ אחד המונה מצטרף לצ׳יפ.
-                    final take = !overflow
-                        ? items.length
-                        : (fit >= 2 ? fit - 1 : 1);
+                    final take =
+                        !overflow ? items.length : (fit >= 2 ? fit - 1 : 1);
                     final visible = items.take(take).toList();
                     final hidden = items.length - visible.length;
 
