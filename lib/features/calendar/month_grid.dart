@@ -361,14 +361,16 @@ class _Chip extends StatelessWidget {
     final short = chipShortLabel(item);
     if (short == null) return full;
     final tp = TextPainter(
+      // אותו סגנון כמו בתצוגה (כולל גופן ברירת המחדל), כדי שהמדידה תהיה מדויקת
       text: TextSpan(
           text: full,
-          style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600)),
+          style: DefaultTextStyle.of(context).style.merge(const TextStyle(
+              fontSize: 10, height: 1.15, fontWeight: FontWeight.w600))),
       textDirection: TextDirection.rtl,
       textScaler: MediaQuery.textScalerOf(context),
       maxLines: 1,
     )..layout();
-    final fits = tp.width <= width;
+    final fits = tp.width <= width - 1;
     tp.dispose();
     return fits ? full : short;
   }
