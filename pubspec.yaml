@@ -31,6 +31,9 @@ flutter_launcher_icons:
   ios: true
   image_path: "assets/brand/calio_logo_light_1024.png"
   remove_alpha_ios: true
+  # iOS 18+: סמל כהה ומגוון (tinted) לפי מצב המערכת
+  image_path_ios_dark_transparent: "assets/brand/calio_logo_dark_1024.png"
+  image_path_ios_tinted_grayscale: "assets/brand/calio_logo_tinted_1024.png"
 
 flutter:
   uses-material-design: true
