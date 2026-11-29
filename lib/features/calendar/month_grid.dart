@@ -107,6 +107,13 @@ class WeeksGrid extends StatelessWidget {
   }
 }
 
+/// ריווח שורות אחיד וצפוף לצ׳יפים בחודש (גופן עברי של iOS מוסיף רווח גדול).
+const chipStrut = StrutStyle(
+    fontSize: 10,
+    height: 1.05,
+    forceStrutHeight: true,
+    leadingDistribution: TextLeadingDistribution.even);
+
 class _DayCell extends StatelessWidget {
   final CivilDate date;
   final List<DayItem> items;
@@ -140,6 +147,26 @@ class _DayCell extends StatelessWidget {
     } else {
       onTap(date);
     }
+  }
+
+  /// התאריך העברי מוצג בכל התאים או באף אחד: נבדק על המקרה הרחב ביותר ("28 כ״ח").
+  bool _hebFits(BuildContext context) {
+    final width = (MediaQuery.sizeOf(context).width / 7) - 10;
+    final tp = TextPainter(
+      text: const TextSpan(children: [
+        TextSpan(
+            text: '28',
+            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+        TextSpan(text: ' כ״ח', style: TextStyle(fontSize: 9)),
+      ]),
+      textDirection: TextDirection.rtl,
+      textScaler: MediaQuery.textScalerOf(context)
+          .clamp(minScaleFactor: 1.0, maxScaleFactor: 1.15),
+      maxLines: 1,
+    )..layout();
+    final fits = tp.width <= width;
+    tp.dispose();
+    return fits;
   }
 
   @override
@@ -197,7 +224,7 @@ class _DayCell extends StatelessWidget {
                 // מספר ותאריך עברי בשורה אחת, קטנים ומוגבלים בהגדלה (עד פי 1.35)
                 // - יותר מקום לאירועים. התאריך המלא מוקרא בקורא המסך.
                 MediaQuery.withClampedTextScaling(
-                  maxScaleFactor: 1.3,
+                  maxScaleFactor: 1.15,
                   // טקסט אחד: המספר מימין והתאריך העברי אחריו. אם אין מקום -
                   // נחתך התאריך העברי (משמאל), המספר תמיד שלם.
                   child: Text.rich(
@@ -205,16 +232,16 @@ class _DayCell extends StatelessWidget {
                       TextSpan(
                         text: '${date.day}',
                         style: TextStyle(
-                          fontSize: 14,
+                          fontSize: 12,
                           fontWeight: FontWeight.w800,
                           color: isToday ? scheme.primary : fg,
                         ),
                       ),
-                      if (showHeb)
+                      if (showHeb && _hebFits(context))
                         TextSpan(
                           text: ' ${gematria(heb.day)}',
                           style: TextStyle(
-                              fontSize: 10,
+                              fontSize: 9,
                               color: isToday
                                   ? scheme.primary
                                   : scheme.onSurfaceVariant),
@@ -240,9 +267,8 @@ class _DayCell extends StatelessWidget {
                       text: const TextSpan(
                           text: 'אב 12',
                           style: TextStyle(
-                              fontSize: 10,
-                              height: 1.15,
-                              fontWeight: FontWeight.w600)),
+                              fontSize: 10, fontWeight: FontWeight.w600)),
+                      strutStyle: chipStrut,
                       textDirection: TextDirection.rtl,
                       textScaler: scaler,
                     )..layout();
@@ -451,6 +477,8 @@ class _Chip extends StatelessWidget {
                             // כמה שורות שיש מקום בתא; תחילת הטקסט תמיד נראית (RTL)
                             softWrap: true,
                             maxLines: lines,
+                            // ריווח שורות צפוף - בלי רווח גדול בשבירת שורה
+                            strutStyle: chipStrut,
                             overflow: TextOverflow.clip,
                             textAlign: TextAlign.start,
                             style: const TextStyle(

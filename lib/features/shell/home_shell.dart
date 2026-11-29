@@ -33,6 +33,8 @@ class HomeShell extends StatefulWidget {
 class HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   int tab = 0;
   bool _autoVisible = true;
+  // הפלוס נעלם בגלילה למטה (לא מסתיר את הלוח) וחוזר בגלילה למעלה
+  bool _fabVisible = true;
   final _scaffoldKey = GlobalKey<ScaffoldState>();
   final _tasksKey = GlobalKey<TasksPageState>();
 
@@ -95,6 +97,13 @@ class HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   }
 
   bool _onScroll(UserScrollNotification n) {
+    if (n.metrics.axis == Axis.vertical) {
+      if (n.direction == ScrollDirection.reverse && _fabVisible) {
+        setState(() => _fabVisible = false);
+      } else if (n.direction == ScrollDirection.forward && !_fabVisible) {
+        setState(() => _fabVisible = true);
+      }
+    }
     final mode = CalioScope.of(context).settings.navBarMode;
     if (mode != NavBarMode.autoHide || n.metrics.axis != Axis.vertical)
       return false;
@@ -173,12 +182,15 @@ class HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           ),
           floatingActionButton: tab == 2
               ? null
-              : FloatingActionButton(
+              : AnimatedScale(
+                  scale: _fabVisible ? 1 : 0,
+                  duration: motion(context, const Duration(milliseconds: 180)),
+                  child: FloatingActionButton(
                   key: const ValueKey('fab-plus'),
                   tooltip: tab == 1 ? 'משימה חדשה' : 'אירוע חדש',
                   onPressed: _onPlus,
                   child: const Icon(LucideIcons.plus, size: 28),
-                ),
+                )),
           // ב-RTL "end" הוא צד שמאל: הפלוס צף משמאל ואינו תופס שורה.
           floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
           bottomNavigationBar: bottomBar,
