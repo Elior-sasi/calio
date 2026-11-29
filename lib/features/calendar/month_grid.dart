@@ -444,7 +444,12 @@ class _DayCell extends StatelessWidget {
                 // היום: עוד רווח קטן למעלה, כדי שכדור המספר לא יכסה את מסגרת הבחירה
                 // לפחות כרוחב המסגרת (1.5) - שום דבר לא נמרח על מסגרת הבחירה
                 padding:
-                    EdgeInsets.fromLTRB(1.5, isToday ? 3.5 : 1.5, 1.5, 1.5),
+                    // היום והנבחר: רווח ברור בין עיגול המספר למסגרת (לא נוגע בה)
+                    EdgeInsetsDirectional.fromSTEB(
+                        isToday && selected ? 4 : 1.5,
+                        isToday ? (selected ? 4.5 : 3.5) : 1.5,
+                        1.5,
+                        1.5),
                 decoration: BoxDecoration(
                   // נבחר = רקע צבוע + מסגרת; היום = מסגרת בלבד (ומספר בצבע הדגשה).
                   color:
