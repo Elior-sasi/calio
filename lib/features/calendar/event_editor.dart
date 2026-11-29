@@ -994,47 +994,79 @@ class _EventEditorPageState extends State<EventEditorPage> {
     final startD = CivilDate.fromDateTime(_start);
     final endD = CivilDate.fromDateTime(_end);
 
-    Widget dateRow(String label, DateTime value, CivilDate d, bool start) =>
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          // התווית מעל הכפתורים - לא נשברת בטקסט גדול
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(label,
-                style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant)),
-            const SizedBox(height: 4),
-            Row(children: [
-              Expanded(
-                child: OutlinedButton(
-                  key: ValueKey(start ? 'start-date' : 'end-date'),
-                  onPressed: () => _pickDate(start: start),
-                  style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 8)),
-                  // לועזי בשורה אחת, עברי בשורה שנייה - בכוונה, לא שבירה
-                  child: Semantics(
-                    label: '$label: ${dayLongHe(d)}',
-                    excludeSemantics: true,
-                    child: Column(mainAxisSize: MainAxisSize.min, children: [
-                      Text(dayShortHe(d), maxLines: 1),
-                      if (services.settings.showHebrewDate)
-                        Text(HebrewDate.fromCivil(d).format(withYear: false),
-                            maxLines: 1, style: const TextStyle(fontSize: 12)),
-                    ]),
+    // התחלה וסיום זה לצד זה (כמו בסמסונג): תאריך, שעה גדולה, תאריך עברי.
+    // כל חלק לחיץ בנפרד ונקרא ב-VoiceOver בשלמותו.
+    Widget side(String label, DateTime value, CivilDate d, bool start) {
+      final scheme = Theme.of(context).colorScheme;
+      final accent = TextStyle(color: scheme.primary);
+      return Expanded(
+        child: Column(children: [
+          Text(label,
+              style: Theme.of(context)
+                  .textTheme
+                  .labelLarge
+                  ?.copyWith(color: scheme.onSurfaceVariant)),
+          InkWell(
+            key: ValueKey(start ? 'start-date' : 'end-date'),
+            borderRadius: BorderRadius.circular(12),
+            onTap: () => _pickDate(start: start),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 44, minWidth: 88),
+              child: Semantics(
+                button: true,
+                label: '$label: ${dayLongHe(d)}',
+                excludeSemantics: true,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(dayShortHe(d), maxLines: 1, style: accent)),
+                    if (services.settings.showHebrewDate)
+                      Text(HebrewDate.fromCivil(d).format(withYear: false),
+                          maxLines: 1,
+                          style: accent.copyWith(fontSize: 12)),
+                  ]),
+                ),
+              ),
+            ),
+          ),
+          if (!_allDay)
+            InkWell(
+              key: ValueKey(start ? 'start-time' : 'end-time'),
+              borderRadius: BorderRadius.circular(12),
+              onTap: () => _pickTime(start: start),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48, minWidth: 88),
+                child: Center(
+                  widthFactor: 1,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(hhmm(value),
+                          maxLines: 1,
+                          semanticsLabel: 'שעת $label ${hhmm(value)}',
+                          style: accent.copyWith(
+                              fontSize: 26, fontWeight: FontWeight.w600)),
+                    ),
                   ),
                 ),
               ),
-              if (!_allDay) ...[
-                const SizedBox(width: 8),
-                OutlinedButton(
-                  key: ValueKey(start ? 'start-time' : 'end-time'),
-                  onPressed: () => _pickTime(start: start),
-                  child: Text(hhmm(value),
-                      maxLines: 1, semanticsLabel: 'שעת $label ${hhmm(value)}'),
-                ),
-              ],
-            ]),
+            ),
+        ]),
+      );
+    }
+
+    Widget dateRows(CivilDate startD, CivilDate endD) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+            side('התחלה', _start, startD, true),
+            ExcludeSemantics(
+              child: Icon(LucideIcons.arrowLeft,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant),
+            ),
+            side('סיום', _end, endD, false),
           ]),
         );
 
@@ -1131,8 +1163,7 @@ class _EventEditorPageState extends State<EventEditorPage> {
               value: _allDay,
               onChanged: (v) => setState(() => _allDay = v),
             ),
-            dateRow('התחלה', _start, startD, true),
-            dateRow('סיום', _end, endD, false),
+            dateRows(startD, endD),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
               isExpanded: true,
