@@ -389,8 +389,9 @@ class _DayCell extends StatelessWidget {
                                           // תגית נפרדת, כדי ש"+1" לא ייקרא יחד עם המספר ("+128")
                                           child: Center(
                                             child: Container(
-                                              padding: const EdgeInsets
-                                                  .symmetric(horizontal: 3),
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                      horizontal: 3),
                                               decoration: BoxDecoration(
                                                   color: scheme
                                                       .surfaceContainerHighest,
@@ -401,8 +402,7 @@ class _DayCell extends StatelessWidget {
                                                 maxLines: 1,
                                                 style: TextStyle(
                                                     fontSize: 9,
-                                                    fontWeight:
-                                                        FontWeight.w800,
+                                                    fontWeight: FontWeight.w800,
                                                     color: scheme
                                                         .onSurfaceVariant),
                                               ),
