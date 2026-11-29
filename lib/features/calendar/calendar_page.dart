@@ -65,39 +65,42 @@ class CalendarPage extends StatelessWidget {
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
                             vertical: 4, horizontal: 4),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            // השנה מוצגת רק כשהיא לא השנה הנוכחית - חוסך מקום בטקסט גדול
-                            // (תווית הנגישות תמיד כוללת את השנה).
-                            Text(
-                                sel.year == cal.today.year
+                        // שורה אחת: החודש ואחריו התאריך העברי הקטן - יותר מקום ללוח.
+                        // מוקטנת במקום להישבר לשתי שורות.
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: AlignmentDirectional.centerStart,
+                          child: Text.rich(
+                            TextSpan(children: [
+                              // השנה רק כשהיא לא השנה הנוכחית (תווית הנגישות תמיד כוללת אותה)
+                              TextSpan(
+                                text: sel.year == cal.today.year
                                     ? gregorianMonthsHe[sel.month - 1]
                                     : monthYearHe(sel.year, sel.month),
-                                maxLines: 2,
                                 style: Theme.of(context)
                                     .textTheme
-                                    .titleLarge
+                                    .titleMedium
                                     ?.copyWith(
                                         fontWeight: FontWeight.w800,
                                         color: Theme.of(context)
                                             .colorScheme
-                                            .onSurface)),
-                            if (showHeb)
-                              // שורה אחת תמיד: מוקטן במקום להישבר לשתי שורות
-                              FittedBox(
-                                fit: BoxFit.scaleDown,
-                                alignment: AlignmentDirectional.centerStart,
-                                child: Text(
-                                    hebrewMonthRange(sel.year, sel.month),
-                                    maxLines: 1,
-                                    style: TextStyle(
-                                        color: Theme.of(context)
-                                            .colorScheme
-                                            .onSurfaceVariant)),
+                                            .onSurface),
                               ),
-                          ],
+                              if (showHeb)
+                                TextSpan(
+                                  text:
+                                      ' · ${hebrewMonthRange(sel.year, sel.month)}',
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .bodySmall
+                                      ?.copyWith(
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .onSurfaceVariant),
+                                ),
+                            ]),
+                            maxLines: 1,
+                          ),
                         ),
                       ),
                     ),

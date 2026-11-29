@@ -252,9 +252,16 @@ void main() {
 
   testWidgets('כותרת החודש לא נחתכת בטקסט גדול', (tester) async {
     await pumpApp(tester, textScale: 1.6, size: const Size(375, 812));
-    final t = tester.widget<Text>(find.text('נובמבר'));
+    // שורה אחת שמוקטנת (FittedBox) - לא נחתכת ולא נשברת
+    final t = tester.widget<Text>(
+        find.textContaining('נובמבר', findRichText: true).first);
     expect(t.overflow, isNot(TextOverflow.ellipsis));
-    expect(t.maxLines, 2);
+    expect(t.maxLines, 1);
+    expect(
+        find.ancestor(
+            of: find.textContaining('נובמבר', findRichText: true).first,
+            matching: find.byType(FittedBox)),
+        findsWidgets);
   });
 
   testWidgets('מסך פתיחה בהפעלה ראשונה, ואחרי "המשך" - היומן', (tester) async {
