@@ -1,6 +1,7 @@
 import EventKit
 import Flutter
 import UIKit
+import Vision
 import UserNotifications
 import flutter_local_notifications
 
@@ -25,6 +26,9 @@ import flutter_local_notifications
     }
     if let r2 = engineBridge.pluginRegistry.registrar(forPlugin: "CalioOpenFile") {
       CalioOpenFile.register(r2)
+    }
+    if let r3 = engineBridge.pluginRegistry.registrar(forPlugin: "CalioOcr") {
+      CalioOcr.register(r3)
     }
   }
 }
@@ -246,5 +250,43 @@ final class CalioDeviceCalendar: NSObject {
     let pred = store.predicateForEvents(
       withStart: start.addingTimeInterval(-60), end: start.addingTimeInterval(86400), calendars: [base.calendar])
     return store.events(matching: pred).first { $0.eventIdentifier == id && abs($0.startDate.timeIntervalSince(start)) < 1 }
+  }
+}
+
+
+/// זיהוי טקסט בתמונה במכשיר (Vision). ערוץ: calio/ocr, מתודה recognize(bytes) -> טקסט.
+enum CalioOcr {
+  static func register(_ registrar: FlutterPluginRegistrar) {
+    let ch = FlutterMethodChannel(name: "calio/ocr", binaryMessenger: registrar.messenger())
+    ch.setMethodCallHandler { call, result in
+      guard call.method == "recognize",
+        let data = (call.arguments as? FlutterStandardTypedData)?.data,
+        let img = UIImage(data: data)?.cgImage
+      else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      DispatchQueue.global(qos: .userInitiated).async {
+        let req = VNRecognizeTextRequest()
+        req.recognitionLevel = .accurate
+        req.usesLanguageCorrection = true
+        var langs = ["en-US"]
+        if let supported = try? req.supportedRecognitionLanguages() {
+          if supported.contains("he-IL") { langs.insert("he-IL", at: 0) }
+          if supported.contains("he") { langs.insert("he", at: 0) }
+        }
+        req.recognitionLanguages = langs
+        if #available(iOS 16.0, *) { req.automaticallyDetectsLanguage = true }
+        do {
+          try VNImageRequestHandler(cgImage: img, options: [:]).perform([req])
+          let lines = (req.results ?? []).compactMap { $0.topCandidates(1).first?.string }
+          DispatchQueue.main.async { result(lines.joined(separator: "\n")) }
+        } catch {
+          DispatchQueue.main.async {
+            result(FlutterError(code: "ocr", message: error.localizedDescription, details: nil))
+          }
+        }
+      }
+    }
   }
 }

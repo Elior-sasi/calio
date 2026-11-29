@@ -373,6 +373,7 @@ class _SettingsPageState extends State<SettingsPage> {
         onTap: () => Navigator.of(context).push(
             MaterialPageRoute<void>(builder: (_) => const ColorRulesPage())),
       ),
+      const GroqKeyTile(),
       const _Section('נתונים', LucideIcons.database),
       ListTile(
         leading: const Icon(LucideIcons.share2),
@@ -833,6 +834,92 @@ class TaskImportTile extends StatelessWidget {
             ),
         ],
       ),
+    );
+  }
+}
+
+
+/// מפתח Groq לזיהוי אירועים מצילומים בענן (לא חובה).
+class GroqKeyTile extends StatefulWidget {
+  const GroqKeyTile({super.key});
+
+  @override
+  State<GroqKeyTile> createState() => _GroqKeyTileState();
+}
+
+class _GroqKeyTileState extends State<GroqKeyTile> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await CalioScope.of(context).ai.load();
+      if (mounted) setState(() {});
+    });
+  }
+
+  Future<void> _edit() async {
+    final ai = CalioScope.of(context).ai;
+    final key = TextEditingController();
+    final model = TextEditingController(text: ai.model);
+    final r = await showDialog<String>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('זיהוי בענן (Groq)'),
+        content: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Text(
+                'לזיהוי מדויק של צילומים (לוח משמרות, מודעות, כרטיסים). התמונה נשלחת ל-Groq. מפתח חינמי: console.groq.com ← API Keys.'),
+            const SizedBox(height: 12),
+            TextField(
+              controller: key,
+              obscureText: true,
+              autocorrect: false,
+              decoration: InputDecoration(
+                  labelText: 'מפתח API',
+                  hintText: ai.configured ? 'שמור - להחלפה הדבק חדש' : 'gsk_...'),
+            ),
+            TextField(
+              controller: model,
+              autocorrect: false,
+              decoration: const InputDecoration(labelText: 'מודל'),
+            ),
+          ]),
+        ),
+        actions: [
+          if (ai.configured)
+            TextButton(
+                onPressed: () => Navigator.pop(c, '-'),
+                child: const Text('הסרת המפתח')),
+          TextButton(
+              onPressed: () => Navigator.pop(c), child: const Text('ביטול')),
+          FilledButton(
+              onPressed: () => Navigator.pop(c, 'save'),
+              child: const Text('שמירה')),
+        ],
+      ),
+    );
+    if (r == '-') await ai.setKey(null);
+    if (r == 'save') {
+      if (key.text.trim().isEmpty) {
+        await ai.setModel(model.text);
+      } else {
+        await ai.setKey(key.text, modelId: model.text);
+      }
+    }
+    if (mounted) setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ai = CalioScope.of(context).ai;
+    return ListTile(
+      key: const ValueKey('settings-groq'),
+      leading: const Icon(LucideIcons.camera),
+      title: const Text('זיהוי אירועים מצילומים בענן'),
+      subtitle: Text(ai.configured
+          ? 'פעיל - Groq (${ai.model})'
+          : 'כבוי - הכל מפוענח במכשיר'),
+      onTap: _edit,
     );
   }
 }

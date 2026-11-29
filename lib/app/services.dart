@@ -7,6 +7,7 @@ import '../domain/jewish_day_service.dart';
 import '../integrations/device_calendar.dart';
 import '../integrations/google_calendar.dart';
 import '../integrations/reminders.dart';
+import '../integrations/ai_extract.dart';
 import '../integrations/task_import.dart';
 import 'settings.dart';
 
@@ -21,6 +22,9 @@ class AppServices {
   final GoogleCalendarService google;
   final ReminderScheduler? reminders;
   final TaskImportService tasks;
+
+  /// חילוץ אירועים בענן (Groq) - רק אם הוגדר מפתח.
+  final AiExtractService ai = AiExtractService();
 
   AppServices._(this.database, this.repo, this.settings, this.jewish,
       this.calendar, this.device, this.google, this.reminders, this.tasks);

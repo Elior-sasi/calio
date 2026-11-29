@@ -7,6 +7,7 @@ import '../../domain/holidays.dart';
 import '../../domain/models.dart';
 import '../../widgets/brand.dart';
 import '../calendar/calendars_page.dart';
+import '../calendar/extract_page.dart';
 
 /// תפריט צד מימין: תצוגות (כולל משימות), יומנים, והגדרות למעלה. בלי סרגל תחתון כברירת מחדל.
 class SideMenu extends StatelessWidget {
@@ -78,6 +79,16 @@ class SideMenu extends StatelessWidget {
                   onTap: () {
                     Navigator.of(context).pop();
                     onSelectTab(1);
+                  },
+                ),
+                _MenuTile(
+                  icon: const Icon(LucideIcons.camera),
+                  label: 'אירועים מצילום או טקסט',
+                  selected: false,
+                  onTap: () {
+                    Navigator.of(context).pop();
+                    Navigator.of(context).push(MaterialPageRoute<void>(
+                        builder: (_) => const ExtractPage()));
                   },
                 ),
                 const Divider(),
