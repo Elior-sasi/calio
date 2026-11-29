@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/services.dart';
+import '../../domain/holidays.dart';
 import '../../integrations/device_calendar.dart';
 import '../../widgets/brand.dart';
 
@@ -17,6 +18,9 @@ class WelcomePage extends StatefulWidget {
 
 class _WelcomePageState extends State<WelcomePage> {
   bool _busy = false;
+  // לוח עברי וזמני שבת - לבחירה, כבויים עד שהמשתמש מפעיל
+  bool _hebrew = false;
+  bool _shabbat = false;
 
   Future<void> _connectDevice() async {
     final services = CalioScope.of(context);
@@ -34,7 +38,15 @@ class _WelcomePageState extends State<WelcomePage> {
   }
 
   void _finish() {
-    CalioScope.of(context).repo.setSetting('onboarded', '1');
+    final s = CalioScope.of(context);
+    s.settings.update((x) {
+      x.showHebrewDate = _hebrew;
+      x.showShabbatTimes = _shabbat;
+      x.candleReminder = _shabbat ? x.candleReminder : 0;
+      x.muteOnShabbat = _shabbat && x.muteOnShabbat;
+      if (!_hebrew) x.holidayCategories = <HolidayCategory>{};
+    });
+    s.repo.setSetting('onboarded', '1');
     widget.onDone();
   }
 
@@ -55,7 +67,7 @@ class _WelcomePageState extends State<WelcomePage> {
             Semantics(
               header: true,
               child: Text(
-                'יומן עברי נגיש',
+                'יומן נגיש בעברית',
                 textAlign: TextAlign.center,
                 style: Theme.of(context)
                     .textTheme
@@ -73,9 +85,27 @@ class _WelcomePageState extends State<WelcomePage> {
             const _Point(
                 icon: LucideIcons.lock,
                 text: 'הכול נשמר במכשיר. אין שרת, אין מעקב, ואין צורך בסיסמה.'),
-            const _Point(
-                icon: LucideIcons.star,
-                text: 'תאריך עברי, חגים, פרשת השבוע וזמני שבת לפי המיקום שלך.'),
+            const SizedBox(height: 8),
+            Text('מה להציג ביומן? (אפשר לשנות בכל עת בתפריט הצד)',
+                style: Theme.of(context).textTheme.titleSmall),
+            SwitchListTile(
+              key: const ValueKey('welcome-hebrew'),
+              contentPadding: EdgeInsets.zero,
+              secondary: const Icon(LucideIcons.star),
+              title: const Text('לוח עברי'),
+              subtitle: const Text('תאריך עברי, חגים ופרשת השבוע'),
+              value: _hebrew,
+              onChanged: (v) => setState(() => _hebrew = v),
+            ),
+            SwitchListTile(
+              key: const ValueKey('welcome-shabbat'),
+              contentPadding: EdgeInsets.zero,
+              secondary: const Icon(LucideIcons.flame),
+              title: const Text('זמני שבת וחג'),
+              subtitle: const Text('הדלקת נרות והבדלה לפי היישוב'),
+              value: _shabbat,
+              onChanged: (v) => setState(() => _shabbat = v),
+            ),
             const SizedBox(height: 28),
             if (supported)
               FilledButton.icon(

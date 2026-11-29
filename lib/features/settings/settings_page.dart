@@ -284,6 +284,25 @@ class _SettingsPageState extends State<SettingsPage> {
           onChanged: (v) => s.update((x) => x.leaveMargin = v),
         ),
       ],
+      ListTile(
+        key: const ValueKey('test-notification'),
+        leading: const Icon(LucideIcons.bellRing),
+        title: const Text('בדיקת התראות'),
+        subtitle: const Text('שולח התראה עכשיו ומראה כמה מתוזמנות'),
+        onTap: () async {
+          final r = CalioScope.of(context).reminders;
+          final messenger = ScaffoldMessenger.of(context);
+          if (r == null) return;
+          try {
+            final n = await r.sendTest();
+            messenger.showSnackBar(SnackBar(
+                content: Text('נשלחה התראת בדיקה. מתוזמנות עוד $n התראות')));
+          } catch (e) {
+            messenger.showSnackBar(
+                SnackBar(content: Text('ההתראות לא עובדות: $e')));
+          }
+        },
+      ),
       const _Section('נגישות', LucideIcons.accessibility),
       ListTile(
         title: const Text('גודל טקסט'),

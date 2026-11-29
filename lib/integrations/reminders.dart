@@ -175,6 +175,24 @@ class ReminderScheduler {
         ?.requestNotificationsPermission();
   }
 
+  /// בדיקה: התראה מיידית, ומספר ההתראות שמתוזמנות כרגע.
+  Future<int> sendTest() async {
+    await _init();
+    await _askPermission();
+    await _plugin.show(
+      id: 9999,
+      title: 'Calio - בדיקת התראות',
+      body: 'אם רואים את זה, ההתראות עובדות',
+      notificationDetails: const NotificationDetails(
+        android: AndroidNotificationDetails('calio_reminders', 'תזכורות',
+            importance: Importance.high, priority: Priority.high),
+        iOS: DarwinNotificationDetails(presentAlert: true, presentSound: true),
+      ),
+    );
+    await _reschedule();
+    return (await _plugin.pendingNotificationRequests()).length;
+  }
+
   void schedule() {
     if (!supported) return;
     _debounce?.cancel();
