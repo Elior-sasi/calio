@@ -455,8 +455,7 @@ class CalioRepository extends ChangeNotifier {
     if (until.isBefore(s.occurrenceDate)) {
       trashEvent(seriesId);
     } else {
-      saveEvent(s.copyWith(
-          rrule: rec.withEnd(until: until).encode()));
+      saveEvent(s.copyWith(rrule: rec.withEnd(until: until).encode()));
     }
   }
 

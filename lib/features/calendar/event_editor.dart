@@ -515,12 +515,17 @@ class _EventEditorPageState extends State<EventEditorPage> {
         ('none', null),
         ('daily', const Recurrence(RepeatFreq.daily)),
         ('weekly', Recurrence(RepeatFreq.weekly, byDays: {d.weekday})),
-        ('weekdays', const Recurrence(RepeatFreq.weekly, byDays: {0, 1, 2, 3, 4})),
+        (
+          'weekdays',
+          const Recurrence(RepeatFreq.weekly, byDays: {0, 1, 2, 3, 4})
+        ),
         ('weekend', const Recurrence(RepeatFreq.weekly, byDays: {5, 6})),
         ('monthly', const Recurrence(RepeatFreq.monthly)),
-        ('monthly-nth',
-            const Recurrence(RepeatFreq.monthly,
-                monthlyMode: MonthlyMode.nthWeekday)),
+        (
+          'monthly-nth',
+          const Recurrence(RepeatFreq.monthly,
+              monthlyMode: MonthlyMode.nthWeekday)
+        ),
         ('yearly', const Recurrence(RepeatFreq.yearly)),
         ('hebrew-monthly', const Recurrence(RepeatFreq.hebrewMonthly)),
         ('hebrew-yearly', const Recurrence(RepeatFreq.hebrewYearly)),
@@ -567,112 +572,110 @@ class _EventEditorPageState extends State<EventEditorPage> {
             contentPadding: EdgeInsets.zero,
             title: Text(label),
             selected: on,
-            trailing: on ? Icon(LucideIcons.check, color: scheme.primary) : null,
+            trailing:
+                on ? Icon(LucideIcons.check, color: scheme.primary) : null,
             onTap: onTap,
           );
       final cur = _currentRepeat();
-      return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final (id, r) in _repeatPresets(startD))
-              tile(
-                  id,
-                  r == null ? 'ללא חזרה' : r.describe(startD),
-                  () => setState(() {
-                        _customOpen = false;
-                        _repeat = r?.freq;
-                        _interval = 1;
-                        _byDays = {...?r?.byDays};
-                        _monthMode = r?.monthlyMode ?? MonthlyMode.day;
-                        _months = {};
-                      }),
-                  selected == id),
-            const Divider(),
-            ListTile(
-              key: const ValueKey('repeat-custom'),
-              contentPadding: EdgeInsets.zero,
-              leading: Icon(LucideIcons.slidersHorizontal, color: scheme.primary),
-              title: Text('מותאם אישית', style: TextStyle(color: scheme.primary)),
-              selected: _customOpen,
-              trailing: _customOpen
-                  ? Icon(LucideIcons.check, color: scheme.primary)
-                  : null,
-              onTap: () => setState(() {
-                _customOpen = true;
-                _repeat ??= RepeatFreq.weekly;
-              }),
-            ),
-            if (_customOpen) ...[
-              Text('תדירות', style: Theme.of(context).textTheme.labelLarge),
-              const SizedBox(height: 6),
-              Wrap(spacing: 6, runSpacing: 6, children: [
-                for (final (f, l) in const [
-                  (RepeatFreq.daily, 'יומי'),
-                  (RepeatFreq.weekly, 'שבועי'),
-                  (RepeatFreq.monthly, 'חודשי'),
-                  (RepeatFreq.yearly, 'שנתי'),
-                  (RepeatFreq.hebrewMonthly, 'חודשי עברי'),
-                  (RepeatFreq.hebrewYearly, 'שנתי עברי'),
-                ])
-                  ChoiceChip(
-                    key: ValueKey('freq-${f.name}'),
-                    label: Text(l),
-                    selected: _repeat == f,
-                    onSelected: (_) => setState(() {
-                      _repeat = f;
-                      _interval = 1;
-                      if (f != RepeatFreq.monthly && f != RepeatFreq.yearly) {
-                        _monthMode = MonthlyMode.day;
-                      }
-                    }),
-                  ),
-              ]),
-              _repeatDetails(context),
-            ],
-            if (_repeat != null) ...[
-              const Divider(),
-              Text('משך', style: Theme.of(context).textTheme.labelLarge),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(_until == null
-                      ? 'ללא תאריך סיום'
-                      : 'עד ${dayLongHe(_until!)}'),
-                  trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                    if (_until != null)
-                      IconButton(
-                          tooltip: 'בלי סיום',
-                          icon: const Icon(LucideIcons.x),
-                          onPressed: () => setState(() => _until = null)),
-                    IconButton(
-                      tooltip: 'בחירת תאריך סיום',
-                      icon: const Icon(LucideIcons.calendarX),
-                      onPressed: () async {
-                        final d = await showDatePicker(
-                          context: context,
-                          initialDate: (_until ??
-                                  CivilDate.fromDateTime(_start).addDays(30))
-                              .toLocalDateTime(),
-                          firstDate: _start,
-                          lastDate: DateTime(2200),
-                        );
-                        if (d != null)
-                          setState(() => _until = CivilDate.fromDateTime(d));
-                      },
-                    ),
-                  ]),
-                ),
-              if (_until == null) _countRow(),
-            ],
-            if (cur != null)
-              Semantics(
-                liveRegion: true,
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Text(cur.sentence(startD),
-                      style: TextStyle(color: scheme.onSurfaceVariant)),
-                ),
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        for (final (id, r) in _repeatPresets(startD))
+          tile(
+              id,
+              r == null ? 'ללא חזרה' : r.describe(startD),
+              () => setState(() {
+                    _customOpen = false;
+                    _repeat = r?.freq;
+                    _interval = 1;
+                    _byDays = {...?r?.byDays};
+                    _monthMode = r?.monthlyMode ?? MonthlyMode.day;
+                    _months = {};
+                  }),
+              selected == id),
+        const Divider(),
+        ListTile(
+          key: const ValueKey('repeat-custom'),
+          contentPadding: EdgeInsets.zero,
+          leading: Icon(LucideIcons.slidersHorizontal, color: scheme.primary),
+          title: Text('מותאם אישית', style: TextStyle(color: scheme.primary)),
+          selected: _customOpen,
+          trailing: _customOpen
+              ? Icon(LucideIcons.check, color: scheme.primary)
+              : null,
+          onTap: () => setState(() {
+            _customOpen = true;
+            _repeat ??= RepeatFreq.weekly;
+          }),
+        ),
+        if (_customOpen) ...[
+          Text('תדירות', style: Theme.of(context).textTheme.labelLarge),
+          const SizedBox(height: 6),
+          Wrap(spacing: 6, runSpacing: 6, children: [
+            for (final (f, l) in const [
+              (RepeatFreq.daily, 'יומי'),
+              (RepeatFreq.weekly, 'שבועי'),
+              (RepeatFreq.monthly, 'חודשי'),
+              (RepeatFreq.yearly, 'שנתי'),
+              (RepeatFreq.hebrewMonthly, 'חודשי עברי'),
+              (RepeatFreq.hebrewYearly, 'שנתי עברי'),
+            ])
+              ChoiceChip(
+                key: ValueKey('freq-${f.name}'),
+                label: Text(l),
+                selected: _repeat == f,
+                onSelected: (_) => setState(() {
+                  _repeat = f;
+                  _interval = 1;
+                  if (f != RepeatFreq.monthly && f != RepeatFreq.yearly) {
+                    _monthMode = MonthlyMode.day;
+                  }
+                }),
               ),
-          ]);
+          ]),
+          _repeatDetails(context),
+        ],
+        if (_repeat != null) ...[
+          const Divider(),
+          Text('משך', style: Theme.of(context).textTheme.labelLarge),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(
+                _until == null ? 'ללא תאריך סיום' : 'עד ${dayLongHe(_until!)}'),
+            trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+              if (_until != null)
+                IconButton(
+                    tooltip: 'בלי סיום',
+                    icon: const Icon(LucideIcons.x),
+                    onPressed: () => setState(() => _until = null)),
+              IconButton(
+                tooltip: 'בחירת תאריך סיום',
+                icon: const Icon(LucideIcons.calendarX),
+                onPressed: () async {
+                  final d = await showDatePicker(
+                    context: context,
+                    initialDate:
+                        (_until ?? CivilDate.fromDateTime(_start).addDays(30))
+                            .toLocalDateTime(),
+                    firstDate: _start,
+                    lastDate: DateTime(2200),
+                  );
+                  if (d != null)
+                    setState(() => _until = CivilDate.fromDateTime(d));
+                },
+              ),
+            ]),
+          ),
+          if (_until == null) _countRow(),
+        ],
+        if (cur != null)
+          Semantics(
+            liveRegion: true,
+            child: Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(cur.sentence(startD),
+                  style: TextStyle(color: scheme.onSurfaceVariant)),
+            ),
+          ),
+      ]);
     });
   }
 
@@ -908,24 +911,24 @@ class _EventEditorPageState extends State<EventEditorPage> {
 
   /// משך: מספר פעמים (כשאין תאריך סיום).
   Widget _countRow() => ListTile(
-          contentPadding: EdgeInsets.zero,
-          title: Text(_count == null ? 'בלי הגבלת פעמים' : '$_count פעמים'),
-          trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-            IconButton(
-              tooltip: 'פחות פעמים',
-              icon: const Icon(LucideIcons.minus),
-              onPressed: _count == null
-                  ? null
-                  : () => setState(
-                      () => _count = _count! <= 2 ? null : _count! - 1),
-            ),
-            IconButton(
-              tooltip: 'הגבלת מספר פעמים',
-              icon: const Icon(LucideIcons.plus),
-              onPressed: () => setState(() => _count = (_count ?? 1) + 1),
-            ),
-          ]),
-        );
+        contentPadding: EdgeInsets.zero,
+        title: Text(_count == null ? 'בלי הגבלת פעמים' : '$_count פעמים'),
+        trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+          IconButton(
+            tooltip: 'פחות פעמים',
+            icon: const Icon(LucideIcons.minus),
+            onPressed: _count == null
+                ? null
+                : () =>
+                    setState(() => _count = _count! <= 2 ? null : _count! - 1),
+          ),
+          IconButton(
+            tooltip: 'הגבלת מספר פעמים',
+            icon: const Icon(LucideIcons.plus),
+            onPressed: () => setState(() => _count = (_count ?? 1) + 1),
+          ),
+        ]),
+      );
 
   Widget _lockedView(BuildContext context, CalEvent original) {
     Future<void> open() async {
