@@ -35,16 +35,19 @@ class EventExtractor {
   // [12/11/2026, 14:03] דנה: ...   או   12.11.26, 14:03 - דנה: ...
   static final _waPrefix = RegExp(
       r'^\[?\d{1,2}[./]\d{1,2}[./]\d{2,4},?\s+\d{1,2}:\d{2}(?::\d{2})?\]?\s*-?\s*[^:]{1,40}:\s*');
-  static final _bareTime = RegExp(r'(^|[\s(])(?<!ב)(?<!ב-)(\d{1,2}:\d{2})(?=$|[\s),.])');
+  static final _bareTime =
+      RegExp(r'(^|[\s(])(?<!ב)(?<!ב-)(\d{1,2}:\d{2})(?=$|[\s),.])');
   static final _taskWords = RegExp(
       r'(^|\s)(לזכור|לא לשכוח|צריך ל|צריכה ל|להביא|לקנות|לשלם|להתקשר|לשלוח|להגיש|משימה)');
-  static final _location = RegExp(r'(?:^|\s)(?:ב?מקום|כתובת|מיקום)\s*:\s*(.+)$');
+  static final _location =
+      RegExp(r'(?:^|\s)(?:ב?מקום|כתובת|מיקום)\s*:\s*(.+)$');
   static final _datesInText = RegExp(r'\d{1,2}[./]\d{1,2}');
 
   /// כל הפריטים שנמצאו בטקסט.
   static List<ExtractedItem> extract(String text, CivilDate today) {
     final out = <ExtractedItem>[];
-    CivilDate? contextDate; // תאריך מכותרת (למשל שורה "יום ראשון 3.12" בלוח משמרות)
+    CivilDate?
+        contextDate; // תאריך מכותרת (למשל שורה "יום ראשון 3.12" בלוח משמרות)
     String? lastLocation;
     for (var raw in text.split(RegExp(r'[\n\r]+'))) {
       var line = raw.replaceFirst(_waPrefix, '').trim();
@@ -69,7 +72,9 @@ class EventExtractor {
           _bareTime, (m) => '${m.group(1)}בשעה ${m.group(2)}');
       final r = QuickAdd.parse(norm, today);
       final title = _clean(r.title);
-      if (r.date != null && !r.hasTime && (title.length < 3 || _onlyDate(title))) {
+      if (r.date != null &&
+          !r.hasTime &&
+          (title.length < 3 || _onlyDate(title))) {
         // שורת כותרת עם תאריך בלבד - חל על השורות שאחריה
         contextDate = r.date;
         continue;
@@ -77,7 +82,10 @@ class EventExtractor {
       if (r.found && title.length >= 2) {
         out.add(ExtractedItem(
           title: title,
-          date: r.date == null || (r.date == today && contextDate != null && !_hasDateWord(line))
+          date: r.date == null ||
+                  (r.date == today &&
+                      contextDate != null &&
+                      !_hasDateWord(line))
               ? (contextDate ?? r.date)
               : r.date,
           hour: r.hour,
@@ -87,7 +95,10 @@ class EventExtractor {
         ));
       } else if (_taskWords.hasMatch(line) && line.length <= 120) {
         out.add(ExtractedItem(
-            title: _clean(line), date: contextDate, isTask: true, source: line));
+            title: _clean(line),
+            date: contextDate,
+            isTask: true,
+            source: line));
       }
     }
     return out;

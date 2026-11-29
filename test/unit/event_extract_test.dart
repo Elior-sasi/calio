@@ -17,13 +17,15 @@ void main() {
     expect(r[1].isTask, isTrue);
   });
   test('לוח משמרות עם כותרת תאריך', () {
-    final r = EventExtractor.extract('יום ראשון 6.12\nמשמרת בוקר 7:00-15:00\n', today);
+    final r = EventExtractor.extract(
+        'יום ראשון 6.12\nמשמרת בוקר 7:00-15:00\n', today);
     expect(r.single.date, const CivilDate(2026, 12, 6));
     expect(r.single.hour, 7);
     expect(r.single.durationMinutes, 480);
   });
   test('מודעה עם מיקום', () {
-    final r = EventExtractor.extract('הופעה של הלהקה 10.1.2027 בשעה 21:00\nמקום: בארבי, תל אביב', today);
+    final r = EventExtractor.extract(
+        'הופעה של הלהקה 10.1.2027 בשעה 21:00\nמקום: בארבי, תל אביב', today);
     expect(r.single.location, 'בארבי, תל אביב');
     expect(r.single.date, const CivilDate(2027, 1, 10));
   });

@@ -76,9 +76,7 @@ class _ExtractPageState extends State<ExtractPage> {
       final ai = services.ai;
       await ai.load();
       if (ai.configured) {
-        _show(
-            await ai.extract(
-                image: bytes, today: services.calendar.today),
+        _show(await ai.extract(image: bytes, today: services.calendar.today),
             via: 'Groq');
         return;
       }
@@ -128,8 +126,8 @@ class _ExtractPageState extends State<ExtractPage> {
           controller: ctrl,
           maxLines: 8,
           minLines: 4,
-          decoration: const InputDecoration(
-              hintText: 'הודעת וואטסאפ, מייל, מודעה...'),
+          decoration:
+              const InputDecoration(hintText: 'הודעת וואטסאפ, מייל, מודעה...'),
         ),
         actions: [
           TextButton(
@@ -271,8 +269,8 @@ class _ExtractPageState extends State<ExtractPage> {
           CheckboxListTile(
             contentPadding: EdgeInsets.zero,
             value: _chosen.contains(i),
-            onChanged: (v) => setState(
-                () => v == true ? _chosen.add(i) : _chosen.remove(i)),
+            onChanged: (v) =>
+                setState(() => v == true ? _chosen.add(i) : _chosen.remove(i)),
             secondary: Icon(_items[i].isTask
                 ? LucideIcons.listChecks
                 : LucideIcons.calendarPlus),

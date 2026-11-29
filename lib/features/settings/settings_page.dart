@@ -838,7 +838,6 @@ class TaskImportTile extends StatelessWidget {
   }
 }
 
-
 /// מפתח Groq לזיהוי אירועים מצילומים בענן (לא חובה).
 class GroqKeyTile extends StatefulWidget {
   const GroqKeyTile({super.key});
@@ -876,7 +875,8 @@ class _GroqKeyTileState extends State<GroqKeyTile> {
               autocorrect: false,
               decoration: InputDecoration(
                   labelText: 'מפתח API',
-                  hintText: ai.configured ? 'שמור - להחלפה הדבק חדש' : 'gsk_...'),
+                  hintText:
+                      ai.configured ? 'שמור - להחלפה הדבק חדש' : 'gsk_...'),
             ),
             TextField(
               controller: model,

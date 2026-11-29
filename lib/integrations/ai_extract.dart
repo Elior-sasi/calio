@@ -59,12 +59,17 @@ class AiExtractService {
 כללים: כותרת קצרה בעברית כמו במקור. שנה חסרה - התאריך הקרוב הבא. משימה (task=true) רק לדבר שצריך לעשות בלי שעה. אל תמציא פריטים.''';
 
   Future<List<ExtractedItem>> extract(
-      {Uint8List? image, String mime = 'image/jpeg', String? text,
+      {Uint8List? image,
+      String mime = 'image/jpeg',
+      String? text,
       required CivilDate today}) async {
     await load();
     if (!configured) throw StateError('לא הוגדר מפתח Groq');
     final content = <Map<String, Object>>[
-      {'type': 'text', 'text': _prompt(today) + (text == null ? '' : '\n\nהטקסט:\n$text')},
+      {
+        'type': 'text',
+        'text': _prompt(today) + (text == null ? '' : '\n\nהטקסט:\n$text')
+      },
       if (image != null)
         {
           'type': 'image_url',
