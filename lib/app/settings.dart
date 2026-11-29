@@ -209,8 +209,8 @@ class AppSettings extends ChangeNotifier {
     alertSound =
         _enumByName(AlertSound.values, j['alertSound'] as String?, alertSound);
     snoozeMinutes = j['snoozeMinutes'] as int? ?? snoozeMinutes;
-    eventTextSize =
-        ((j['eventTextSize'] as num?)?.toDouble() ?? eventTextSize).clamp(0.8, 1.4);
+    eventTextSize = ((j['eventTextSize'] as num?)?.toDouble() ?? eventTextSize)
+        .clamp(0.8, 1.4);
     colorIntensity = _enumByName(
         ColorIntensity.values, j['colorIntensity'] as String?, colorIntensity);
     showWeekNumbers = j['showWeekNumbers'] as bool? ?? showWeekNumbers;

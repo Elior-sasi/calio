@@ -709,8 +709,8 @@ class _DraggableEventState extends State<_DraggableEvent> {
   @override
   Widget build(BuildContext context) {
     final event = widget.item.event;
-    final color = tunedColor(widget.item.color,
-        CalioScope.of(context).settings.colorIntensity);
+    final color = tunedColor(
+        widget.item.color, CalioScope.of(context).settings.colorIntensity);
     final s = event.startUtc!.toLocal(), e = event.endUtc!.toLocal();
     final previewStart = s.add(Duration(minutes: _snapMinutes(_move.dy)));
     final previewEnd = e

@@ -502,9 +502,8 @@ class _EventEditorPageState extends State<EventEditorPage> {
     final cal = services.repo.calendar(e.calendarId);
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final sd = e.allDay
-        ? e.startDate!
-        : CivilDate.fromDateTime(e.startUtc!.toLocal());
+    final sd =
+        e.allDay ? e.startDate! : CivilDate.fromDateTime(e.startUtc!.toLocal());
     final ed = e.allDay
         ? e.endDateExclusive!.addDays(-1)
         : CivilDate.fromDateTime(e.endUtc!.toLocal());
@@ -543,7 +542,8 @@ class _EventEditorPageState extends State<EventEditorPage> {
             onSelected: _more,
             itemBuilder: (_) => const [
               PopupMenuItem(value: 'text', child: Text('שיתוף (וואטסאפ ועוד)')),
-              PopupMenuItem(value: 'ics', child: Text('שיתוף כקובץ יומן (ICS)')),
+              PopupMenuItem(
+                  value: 'ics', child: Text('שיתוף כקובץ יומן (ICS)')),
             ],
           ),
         ],
@@ -628,7 +628,8 @@ class _EventEditorPageState extends State<EventEditorPage> {
         ..clear()
         ..addAll(t.reminders);
       _cats = [...t.categories];
-      _meeting.text = t.meetingUrl == createMeetMarker ? '' : (t.meetingUrl ?? '');
+      _meeting.text =
+          t.meetingUrl == createMeetMarker ? '' : (t.meetingUrl ?? '');
     });
   }
 
