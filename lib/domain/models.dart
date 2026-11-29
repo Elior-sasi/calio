@@ -303,7 +303,8 @@ class CalEvent {
       );
 
   /// אותו אירוע עם נתונים מקומיים (בלי לשנות גרסה/זמן עדכון).
-  CalEvent copyMeta({required bool tentative, required List<String> categories}) =>
+  CalEvent copyMeta(
+          {required bool tentative, required List<String> categories}) =>
       CalEvent(
         id: id,
         calendarId: calendarId,

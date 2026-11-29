@@ -534,11 +534,11 @@ class _Block extends StatelessWidget {
         return Semantics(
           button: true,
           label: [
-        event.title,
-        '${hhmm(s)} עד ${hhmm(e)}',
-        if (event.tentative) 'לא ודאי',
-        ...categoriesOf(CalioScope.of(context), event).map((c) => c.name),
-      ].join(', '),
+            event.title,
+            '${hhmm(s)} עד ${hhmm(e)}',
+            if (event.tentative) 'לא ודאי',
+            ...categoriesOf(CalioScope.of(context), event).map((c) => c.name),
+          ].join(', '),
           excludeSemantics: true,
           child: GestureDetector(
             onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
@@ -768,52 +768,53 @@ class _DraggableEventState extends State<_DraggableEvent> {
                   ),
                   clipBehavior: Clip.hardEdge,
                   child: Row(
-                   crossAxisAlignment: CrossAxisAlignment.stretch,
-                   children: [
-                    if (event.tentative)
-                      const Padding(
-                        padding: EdgeInsetsDirectional.only(end: 3),
-                        child: DashedBar(
-                            color: CategoryColors.chipText, width: 3),
-                      ),
-                    Expanded(
-                     child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      if (event.categories.isNotEmpty)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 2, bottom: 1),
-                          child: CategoryDots(colors: [
-                            for (final k in categoriesOf(
-                                CalioScope.of(context), event))
-                              Color(k.color)
-                          ], size: 6, outline: CategoryColors.chipText),
+                      if (event.tentative)
+                        const Padding(
+                          padding: EdgeInsetsDirectional.only(end: 3),
+                          child: DashedBar(
+                              color: CategoryColors.chipText, width: 3),
                         ),
-                      Flexible(
-                        child: Text(event.title,
-                            overflow: TextOverflow.clip,
-                            style: const TextStyle(
-                                fontSize: 12,
-                                color: CategoryColors.chipText,
-                                fontWeight: FontWeight.w600,
-                                height: 1.2)),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (event.categories.isNotEmpty)
+                              Padding(
+                                padding:
+                                    const EdgeInsets.only(top: 2, bottom: 1),
+                                child: CategoryDots(colors: [
+                                  for (final k in categoriesOf(
+                                      CalioScope.of(context), event))
+                                    Color(k.color)
+                                ], size: 6, outline: CategoryColors.chipText),
+                              ),
+                            Flexible(
+                              child: Text(event.title,
+                                  overflow: TextOverflow.clip,
+                                  style: const TextStyle(
+                                      fontSize: 12,
+                                      color: CategoryColors.chipText,
+                                      fontWeight: FontWeight.w600,
+                                      height: 1.2)),
+                            ),
+                            Text(
+                                _dragging || _resize != 0
+                                    ? '${hhmm(previewStart)}-${hhmm(previewEnd)}'
+                                    : hhmm(s),
+                                maxLines: 1,
+                                softWrap: false,
+                                overflow: TextOverflow.clip,
+                                style: const TextStyle(
+                                    fontSize: 11,
+                                    color: CategoryColors.chipText,
+                                    fontWeight: FontWeight.w700,
+                                    height: 1.2)),
+                          ],
+                        ),
                       ),
-                      Text(
-                          _dragging || _resize != 0
-                              ? '${hhmm(previewStart)}-${hhmm(previewEnd)}'
-                              : hhmm(s),
-                          maxLines: 1,
-                          softWrap: false,
-                          overflow: TextOverflow.clip,
-                          style: const TextStyle(
-                              fontSize: 11,
-                              color: CategoryColors.chipText,
-                              fontWeight: FontWeight.w700,
-                              height: 1.2)),
                     ],
-                     ),
-                    ),
-                   ],
                   ),
                 ),
               ),

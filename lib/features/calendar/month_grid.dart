@@ -494,8 +494,8 @@ class _Chip extends StatelessWidget {
                   if (item case EventItem(:final event) when event.tentative)
                     Padding(
                       padding: const EdgeInsetsDirectional.only(end: 2),
-                      child: DashedBar(
-                          color: fg, width: 2, height: minHeight - 2),
+                      child:
+                          DashedBar(color: fg, width: 2, height: minHeight - 2),
                     ),
                   // סמל רק כשיש מקום גם לשעה המלאה
                   if (icon != null && c.maxWidth >= scaler.scale(10) * 4.6) ...[
@@ -542,14 +542,11 @@ class _Chip extends StatelessWidget {
                       when event.categories.isNotEmpty && c.maxWidth >= 44)
                     Padding(
                       padding: const EdgeInsetsDirectional.only(start: 1),
-                      child: CategoryDots(
-                          colors: [
-                            for (final k in categoriesOf(
-                                CalioScope.of(context), event))
-                              Color(k.color)
-                          ],
-                          size: 5,
-                          outline: fg),
+                      child: CategoryDots(colors: [
+                        for (final k
+                            in categoriesOf(CalioScope.of(context), event))
+                          Color(k.color)
+                      ], size: 5, outline: fg),
                     ),
                   if (suffix != null)
                     Flexible(

@@ -376,14 +376,18 @@ class _EventEditorPageState extends State<EventEditorPage> {
     final all = {
       for (final c in CalioScope.of(context).repo.categories()) c.id: c.name
     };
-    return [for (final id in _cats) if (all[id] != null) all[id]!].join(', ');
+    return [
+      for (final id in _cats)
+        if (all[id] != null) all[id]!
+    ].join(', ');
   }
 
   /// אירוע חיצוני (Google / אייפון): "לא ודאי" וקטגוריות נשמרים מקומית.
   static void _remoteMeta(AppServices s, CalEvent e, CalEvent? base) {
-    var target = base != null && _remote(base.calendarId) == _remote(e.calendarId)
-        ? s.repo.event(base.id)
-        : null;
+    var target =
+        base != null && _remote(base.calendarId) == _remote(e.calendarId)
+            ? s.repo.event(base.id)
+            : null;
     if (target == null) {
       final d = e.allDay
           ? e.startDate!
@@ -391,7 +395,9 @@ class _EventEditorPageState extends State<EventEditorPage> {
       for (final x in s.repo.eventsInRange(d, d.addDays(1))) {
         if (x.calendarId == e.calendarId &&
             x.title == e.title &&
-            (e.allDay ? x.startDate == e.startDate : x.startUtc == e.startUtc)) {
+            (e.allDay
+                ? x.startDate == e.startDate
+                : x.startUtc == e.startUtc)) {
           target = x;
           break;
         }
@@ -842,8 +848,8 @@ class _EventEditorPageState extends State<EventEditorPage> {
             SwitchListTile(
               key: const ValueKey('tentative'),
               contentPadding: EdgeInsets.zero,
-              secondary: Icon(Icons.help_outline,
-                  color: scheme.onSurfaceVariant),
+              secondary:
+                  Icon(Icons.help_outline, color: scheme.onSurfaceVariant),
               title: const Text('לא ודאי'),
               subtitle: const Text('אירוע זמני - מסומן בפס מקווקו'),
               value: _tentative,

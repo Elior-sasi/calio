@@ -354,7 +354,8 @@ class _SettingsPageState extends State<SettingsPage> {
         key: const ValueKey('settings-color-rules'),
         leading: const Icon(LucideIcons.palette),
         title: const Text('צביעה לפי תנאים'),
-        subtitle: const Text('צבע אוטומטי לפי כותרת, מיקום, קטגוריה או משתתפים'),
+        subtitle:
+            const Text('צבע אוטומטי לפי כותרת, מיקום, קטגוריה או משתתפים'),
         onTap: () => Navigator.of(context).push(
             MaterialPageRoute<void>(builder: (_) => const ColorRulesPage())),
       ),

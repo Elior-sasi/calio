@@ -116,8 +116,8 @@ Future<List<String>?> pickCategories(
                         backgroundColor: Color(k.color), radius: 7),
                     label: Text(k.name),
                     selected: chosen.contains(k.id),
-                    onSelected: (v) => set(
-                        () => v ? chosen.add(k.id) : chosen.remove(k.id)),
+                    onSelected: (v) =>
+                        set(() => v ? chosen.add(k.id) : chosen.remove(k.id)),
                   ),
                 ActionChip(
                   avatar: const Icon(LucideIcons.plus, size: 18),
@@ -279,16 +279,16 @@ class _ColorRulesPageState extends State<ColorRulesPage> {
         ),
         for (var i = 0; i < rules.length; i++)
           ListTile(
-            leading:
-                CircleAvatar(backgroundColor: Color(rules[i].color), radius: 10),
+            leading: CircleAvatar(
+                backgroundColor: Color(rules[i].color), radius: 10),
             title: Text(rules[i].describe),
             subtitle: Text('צבע: ${colorName(rules[i].color)}'),
             onTap: () => _edit(index: i),
             trailing: IconButton(
               tooltip: 'מחיקת הכלל',
               icon: const Icon(LucideIcons.trash2),
-              onPressed: () => setState(() => settings.update((s) =>
-                  s.colorRules = [...rules]..removeAt(i))),
+              onPressed: () => setState(() => settings
+                  .update((s) => s.colorRules = [...rules]..removeAt(i))),
             ),
           ),
       ]),

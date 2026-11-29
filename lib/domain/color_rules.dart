@@ -40,16 +40,15 @@ class ColorRule {
     return switch (field) {
       ColorRuleField.title => has(e.title),
       ColorRuleField.location => has(e.location),
-      ColorRuleField.category =>
-        e.categories.any((id) => has(cats[id]?.name)),
+      ColorRuleField.category => e.categories.any((id) => has(cats[id]?.name)),
       ColorRuleField.attendees => attendees.any(has),
     };
   }
 }
 
 /// הצבע מהכלל הראשון שמתאים, או null.
-int? ruleColorFor(CalEvent e, List<ColorRule> rules,
-    Map<String, EventCategory> cats,
+int? ruleColorFor(
+    CalEvent e, List<ColorRule> rules, Map<String, EventCategory> cats,
     {List<String> attendees = const []}) {
   for (final r in rules) {
     if (r.matches(e, cats, attendees: attendees)) return r.color;

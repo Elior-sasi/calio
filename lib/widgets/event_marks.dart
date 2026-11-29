@@ -27,8 +27,8 @@ class _DashPainter extends CustomPainter {
     final gap = dash * 0.7;
     for (var y = 0.0; y < size.height; y += dash + gap) {
       canvas.drawRRect(
-          RRect.fromLTRBR(0, y, size.width,
-              (y + dash).clamp(0, size.height), Radius.circular(size.width / 2)),
+          RRect.fromLTRBR(0, y, size.width, (y + dash).clamp(0, size.height),
+              Radius.circular(size.width / 2)),
           p);
     }
   }

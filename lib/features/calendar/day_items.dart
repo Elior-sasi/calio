@@ -24,6 +24,7 @@ sealed class DayItem {
 class EventItem extends DayItem {
   final CalEvent event;
   final CalendarInfo? calendar;
+
   /// צבע מכלל צביעה אוטומטית (כשאין צבע ידני).
   final int? ruleColor;
   const EventItem(this.event, this.calendar, {this.ruleColor});
@@ -63,9 +64,7 @@ List<DayItem> itemsForDay(AppServices s, CivilDate d,
   if (hebcalVisible) {
     out.addAll(info.holidays.map((h) => HolidayItem(h.title, h.category)));
   }
-  final allDay = events
-      .where((e) => e.allDay)
-      .map(item);
+  final allDay = events.where((e) => e.allDay).map(item);
   out.addAll(allDay);
   // כפילויות: אירועי "צאת שבת"/"הדלקת נרות" שאפליקציה אחרת כתבה ליומן
   // מוסתרים כשזמני השבת של Calio כבר מוצגים באותו יום.
@@ -177,7 +176,8 @@ class DayItemTile extends StatelessWidget {
         return ListTile(
           leading: event.tentative
               ? DashedBar(color: color, width: 4, height: 36)
-              : _Badge(color: color, child: const Icon(LucideIcons.calendarDays)),
+              : _Badge(
+                  color: color, child: const Icon(LucideIcons.calendarDays)),
           title: Row(children: [
             Flexible(child: Text(itemTitle(item))),
             if (cats.isNotEmpty) ...[

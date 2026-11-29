@@ -26,9 +26,7 @@ void main() {
   });
 
   test('צביעה לפי תנאים', () {
-    final cats = {
-      'h': const EventCategory(id: 'h', name: 'בריאות', color: 1)
-    };
+    final cats = {'h': const EventCategory(id: 'h', name: 'בריאות', color: 1)};
     final e = CalEvent.timed(
       calendarId: 'local-personal',
       title: 'תור לרופא',
@@ -36,8 +34,8 @@ void main() {
       end: DateTime(2026, 12, 1, 10),
     ).copyWith(categories: ['h']);
     expect(
-        ruleColorFor(e, const [ColorRule(ColorRuleField.title, 'רופא', 7)],
-            cats),
+        ruleColorFor(
+            e, const [ColorRule(ColorRuleField.title, 'רופא', 7)], cats),
         7);
     expect(
         ruleColorFor(

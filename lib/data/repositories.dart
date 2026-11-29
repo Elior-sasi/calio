@@ -128,8 +128,7 @@ class CalioRepository extends ChangeNotifier {
       .toList();
 
   void saveCategory(EventCategory c) {
-    _sql.execute(
-        '''INSERT INTO categories(id, name, color, sort_order)
+    _sql.execute('''INSERT INTO categories(id, name, color, sort_order)
            VALUES (?,?,?,(SELECT COALESCE(MAX(sort_order),0)+1 FROM categories))
            ON CONFLICT(id) DO UPDATE SET name=excluded.name, color=excluded.color''',
         [c.id, c.name.trim(), c.color]);
