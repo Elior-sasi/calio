@@ -44,20 +44,20 @@ void main() {
 
   test('משימה שנמחקה ב-Calio לא חוזרת בסנכרון', () {
     final s = AppServices.inMemory(today: const CivilDate(2026, 11, 29));
-    CalTask task(String id) => CalTask(
-        id: id, title: 'כביסה', updatedAt: DateTime.now().toUtc());
+    CalTask task(String id) =>
+        CalTask(id: id, title: 'כביסה', updatedAt: DateTime.now().toUtc());
     s.repo.replaceProviderTasks('apple', [task('apple:1'), task('apple:2')]);
     s.repo.trashTask('apple:1');
-    final again =
-        s.repo.replaceProviderTasks('apple', [task('apple:1'), task('apple:2')]);
+    final again = s.repo
+        .replaceProviderTasks('apple', [task('apple:1'), task('apple:2')]);
     expect(again, ['apple:1']);
     expect(s.repo.tasks().map((t) => t.id), ['apple:2']);
   });
 
   testWidgets('אימוג׳י בתחילת שם נצמד למילה הראשונה', (tester) async {
     const st = TextStyle(fontSize: 10);
-    final lines = wrapWordLines(
-        '🎤 טארה - סטרונג', st, 1000, TextScaler.noScaling, 3);
+    final lines =
+        wrapWordLines('🎤 טארה - סטרונג', st, 1000, TextScaler.noScaling, 3);
     expect(lines.length, 1);
     final narrow =
         wrapWordLines('🎤 טארה סטרונג', st, 40, TextScaler.noScaling, 5);
@@ -65,7 +65,9 @@ void main() {
   });
 
   test('חנוכה תמיד "חנוכה", בלי "נר"', () {
-    expect(chipShortLabel(const HolidayItem('חנוכה: נר ד׳', HolidayCategory.major)),
+    expect(
+        chipShortLabel(
+            const HolidayItem('חנוכה: נר ד׳', HolidayCategory.major)),
         isNull);
   });
 }

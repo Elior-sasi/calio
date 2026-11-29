@@ -503,8 +503,8 @@ class _SettingsPageState extends State<SettingsPage> {
         key: const ValueKey('settings-dedupe'),
         leading: const Icon(LucideIcons.copyMinus),
         title: const Text('ניקוי כפילויות'),
-        subtitle: const Text(
-            'אירועים של Calio שקיימים גם ביומן האייפון או ב-Google'),
+        subtitle:
+            const Text('אירועים של Calio שקיימים גם ביומן האייפון או ב-Google'),
         onTap: () => Navigator.of(context)
             .push(MaterialPageRoute<void>(builder: (_) => const DedupePage())),
       ),

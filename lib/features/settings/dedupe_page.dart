@@ -9,8 +9,7 @@ import '../calendar/day_items.dart' show dupKey;
 
 /// אירועים של Calio שיש להם עותק זהה (שם, התחלה וסוף) ביומן מבחוץ.
 /// רק אירועים בודדים (לא סדרות), שנתיים אחורה ושנתיים קדימה.
-List<(CalEvent local, CalendarInfo other)> findLocalDuplicates(
-    AppServices s) {
+List<(CalEvent local, CalendarInfo other)> findLocalDuplicates(AppServices s) {
   final cals = {for (final c in s.repo.calendars()) c.id: c};
   final today = CivilDate.fromDateTime(DateTime.now());
   final all = s.repo.eventsInRange(today.addDays(-730), today.addDays(730),
@@ -76,8 +75,8 @@ class _DedupePageState extends State<DedupePage> {
                 for (final (e, other) in items)
                   CheckboxListTile(
                     value: !_off.contains(e.id),
-                    onChanged: (v) => setState(() =>
-                        v! ? _off.remove(e.id) : _off.add(e.id)),
+                    onChanged: (v) =>
+                        setState(() => v! ? _off.remove(e.id) : _off.add(e.id)),
                     title: Text(e.title),
                     subtitle: Text([
                       e.allDay
