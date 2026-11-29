@@ -66,8 +66,11 @@ class CalendarPage extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(
                             vertical: 2, horizontal: 4),
                         // שתי שורות: החודש הלועזי גדול, ומתחתיו החודשים העבריים.
-                        // בלי הקטנה - הכל נכנס בגודל מלא.
-                        child: Column(
+                        // בלי הקטנה - הכל נכנס בגודל מלא. הגדלת הטקסט בכותרת
+                        // מוגבלת (עד פי 1.2) - שאר האפליקציה גדלה כרגיל.
+                        child: MediaQuery.withClampedTextScaling(
+                          maxScaleFactor: 1.2,
+                          child: Column(
                           mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -106,6 +109,7 @@ class CalendarPage extends StatelessWidget {
                                             .onSurfaceVariant),
                               ),
                           ],
+                        ),
                         ),
                       ),
                     ),
