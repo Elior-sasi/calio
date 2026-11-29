@@ -308,17 +308,40 @@ void drawJewishSymbol(
       l(12, 7, 12, 14);
       flame(12, 4.4, 0.9);
     case JewishSymbol.sukkah:
-      // סוכה: קירות, רצפה וסכך
-      l(5, 20, 5, 11);
-      l(19, 20, 19, 11);
-      l(3, 20, 21, 20);
-      l(4, 11, 20, 11);
-      for (final x in [4.0, 8.0, 12.0, 16.0]) {
-        l(x, 11, x + 3, 6.5);
-      }
-      l(10, 20, 10, 15);
-      l(14, 20, 14, 15);
-      l(10, 15, 14, 15);
+      // סוכה: סכך עלים מעל, עמודים, יריעות בצדדים ופתח באמצע, וקישוטים תלויים
+      line.strokeWidth = 1.8;
+      final schach = Path()
+        ..moveTo(2.5, 10.5)
+        ..cubicTo(3.5, 8, 5, 8, 6, 10)
+        ..cubicTo(7, 7.5, 9, 7.5, 10, 10)
+        ..cubicTo(11, 7.5, 13, 7.5, 14, 10)
+        ..cubicTo(15, 7.5, 17, 7.5, 18, 10)
+        ..cubicTo(19, 8, 20.5, 8, 21.5, 10.5);
+      canvas.drawPath(schach, line);
+      l(5, 8, 4, 6);
+      l(10, 7.5, 10, 5.5);
+      l(15, 7.5, 16, 5.5);
+      l(19.5, 8.5, 21, 7);
+      l(4, 10.5, 4, 21);
+      l(20, 10.5, 20, 21);
+      l(2.5, 21, 21.5, 21);
+      l(4, 10.5, 20, 10.5);
+      canvas.drawPath(
+          Path()
+            ..moveTo(4, 12.5)
+            ..lineTo(10, 13.5)
+            ..lineTo(10, 21),
+          line);
+      canvas.drawPath(
+          Path()
+            ..moveTo(20, 12.5)
+            ..lineTo(14, 13.5)
+            ..lineTo(14, 21),
+          line);
+      l(8, 10.5, 8, 12);
+      l(16, 10.5, 16, 12);
+      canvas.drawCircle(const Offset(8, 12.8), 0.9, fill);
+      canvas.drawCircle(const Offset(16, 12.8), 0.9, fill);
     case JewishSymbol.torah:
       // ספר תורה: שני עמודים וקלף ביניהם
       l(5, 3, 5, 21);
@@ -343,10 +366,19 @@ void drawJewishSymbol(
       l(8, 13, 16, 13);
       flame(12, 6.5, 1.5);
     case JewishSymbol.fast:
-      // צום: צלחת ריקה עם קו
-      canvas.drawCircle(const Offset(12, 12), 8, line);
-      canvas.drawCircle(const Offset(12, 12), 4, line);
-      l(5, 19, 19, 5);
+      // צום: פרוסת לחם עם קו אלכסוני
+      line.strokeWidth = 1.8;
+      canvas.drawPath(
+          Path()
+            ..moveTo(6.5, 20)
+            ..lineTo(6.5, 11.5)
+            ..cubicTo(4, 11, 3.5, 5.5, 8, 5.5)
+            ..lineTo(16, 5.5)
+            ..cubicTo(20.5, 5.5, 20, 11, 17.5, 11.5)
+            ..lineTo(17.5, 20)
+            ..close(),
+          line);
+      l(4, 21, 20, 3);
   }
   canvas.restore();
 }
