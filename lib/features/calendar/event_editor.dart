@@ -1587,6 +1587,23 @@ class _EventEditorPageState extends State<EventEditorPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  // כותרת וסגירה גלויה (לא רק משיכה למטה) - נגיש ל-VoiceOver
+                  Row(children: [
+                    Expanded(
+                      child: Semantics(
+                        header: true,
+                        child: Text('צבע ומדבקה',
+                            style: Theme.of(context).textTheme.titleLarge),
+                      ),
+                    ),
+                    IconButton(
+                      key: const ValueKey('color-sheet-close'),
+                      tooltip: 'סגירה',
+                      icon: const Icon(LucideIcons.x),
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                  ]),
+                  const SizedBox(height: 8),
                   Text('צבע', style: Theme.of(context).textTheme.labelLarge),
                   const SizedBox(height: 8),
                   Wrap(
@@ -1630,6 +1647,14 @@ class _EventEditorPageState extends State<EventEditorPage> {
                         onSelected: (_) => update(() => _sticker = emoji),
                       ),
                   ]),
+                  const SizedBox(height: 16),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(
+                      onPressed: () => Navigator.pop(context),
+                      child: const Text('סיום'),
+                    ),
+                  ),
                 ],
               ),
             ),
