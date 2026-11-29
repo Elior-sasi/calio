@@ -6,8 +6,6 @@ import '../../app/services.dart';
 import '../../domain/hebrew_date.dart';
 import '../../domain/models.dart';
 import '../../domain/recurrence.dart';
-import '../../integrations/device_calendar.dart';
-import '../../integrations/google_calendar.dart';
 import '../../integrations/links.dart';
 import '../../integrations/privacy_lock.dart';
 import '../../integrations/share.dart';
