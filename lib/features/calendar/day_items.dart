@@ -190,7 +190,8 @@ class DayItemTile extends StatelessWidget {
             time,
             if (event.tentative) 'לא ודאי',
             if (cats.isNotEmpty) cats.map((c) => c.name).join(', '),
-            if (event.isRecurring) Recurrence.decode(event.rrule)!.describe(event.occurrenceDate),
+            if (event.isRecurring)
+              Recurrence.decode(event.rrule)!.describe(event.occurrenceDate),
             if (event.countdown)
               countdownText(event.occurrenceDate, services.calendar.today),
             if (calendar != null) calendar.displayName,

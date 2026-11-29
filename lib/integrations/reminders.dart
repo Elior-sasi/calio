@@ -259,7 +259,8 @@ class ReminderScheduler {
     }
     if (list.isEmpty) return;
     await _askPermission();
-    final details = notificationDetailsFor(settings?.alertSound ?? AlertSound.system,
+    final details = notificationDetailsFor(
+        settings?.alertSound ?? AlertSound.system,
         snoozeMinutes: settings?.snoozeMinutes ?? 10);
     var id = 1;
     for (final n in list) {
@@ -333,8 +334,8 @@ Future<void> handleSnoozeAction(
   if (raw == null || raw.isEmpty) return;
   final p = jsonDecode(raw) as Map<String, dynamic>;
   final minutes = r.actionId == 'snooze60' ? 60 : (p['m'] as int? ?? 10);
-  final sound = AlertSound.values.firstWhere((s) => s.name == p['s'],
-      orElse: () => AlertSound.system);
+  final sound = AlertSound.values
+      .firstWhere((s) => s.name == p['s'], orElse: () => AlertSound.system);
   final at = tz.TZDateTime.now(tz.UTC).add(Duration(minutes: minutes));
   await plugin.zonedSchedule(
     id: snoozeIdBase + DateTime.now().millisecondsSinceEpoch % 40000,

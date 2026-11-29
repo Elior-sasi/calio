@@ -19,11 +19,29 @@ enum RepeatFreq {
 enum MonthlyMode { day, nthWeekday, lastWeekday, lastDay }
 
 const weekdayLettersHe = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
-const weekdayNamesFull = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
+const weekdayNamesFull = [
+  'ראשון',
+  'שני',
+  'שלישי',
+  'רביעי',
+  'חמישי',
+  'שישי',
+  'שבת'
+];
 const ordinalsHe = ['הראשון', 'השני', 'השלישי', 'הרביעי', 'החמישי'];
 const monthNamesHeShort = [
-  'ינו׳', 'פבר׳', 'מרץ', 'אפר׳', 'מאי', 'יוני',
-  'יולי', 'אוג׳', 'ספט׳', 'אוק׳', 'נוב׳', 'דצמ׳'
+  'ינו׳',
+  'פבר׳',
+  'מרץ',
+  'אפר׳',
+  'מאי',
+  'יוני',
+  'יולי',
+  'אוג׳',
+  'ספט׳',
+  'אוק׳',
+  'נוב׳',
+  'דצמ׳'
 ];
 
 class Recurrence {
@@ -78,10 +96,9 @@ class Recurrence {
       until: m['UNTIL'] == null ? null : CivilDate.parse(m['UNTIL']!),
       count: int.tryParse(m['COUNT'] ?? ''),
       byDays: _ints(m['BYDAY']),
-      monthlyMode: MonthlyMode.values
-              .where((v) => v.name == m['MODE'])
-              .firstOrNull ??
-          MonthlyMode.day,
+      monthlyMode:
+          MonthlyMode.values.where((v) => v.name == m['MODE']).firstOrNull ??
+              MonthlyMode.day,
       months: _ints(m['BYMONTH']),
     );
   }
@@ -113,7 +130,8 @@ class Recurrence {
     }
     if (freq == RepeatFreq.monthly && start != null) {
       label = monthlyLabel(monthlyMode, start);
-    } else if (freq == RepeatFreq.monthly && monthlyMode == MonthlyMode.lastDay) {
+    } else if (freq == RepeatFreq.monthly &&
+        monthlyMode == MonthlyMode.lastDay) {
       label = 'ביום האחרון בכל חודש';
     }
     if (freq == RepeatFreq.monthly && months.isNotEmpty) {

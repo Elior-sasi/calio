@@ -410,9 +410,8 @@ class _EventEditorPageState extends State<EventEditorPage> {
               key: ValueKey('byday-$d'),
               label: Text(weekdayLettersHe[d]),
               tooltip: 'יום ${weekdayNamesFull[d]}',
-              selected: _byDays.isEmpty
-                  ? d == startD.weekday
-                  : _byDays.contains(d),
+              selected:
+                  _byDays.isEmpty ? d == startD.weekday : _byDays.contains(d),
               selectedColor: scheme.primary.withValues(alpha: 0.14),
               onSelected: (v) => setState(() {
                 if (_byDays.isEmpty) _byDays = {startD.weekday};
@@ -439,8 +438,7 @@ class _EventEditorPageState extends State<EventEditorPage> {
           contentPadding: EdgeInsets.zero,
           title: const Text('רק בחודשים מסוימים'),
           value: _months.isNotEmpty,
-          onChanged: (v) =>
-              setState(() => _months = v ? {startD.month} : {}),
+          onChanged: (v) => setState(() => _months = v ? {startD.month} : {}),
         ),
         if (_months.isNotEmpty)
           Wrap(spacing: 6, runSpacing: 6, children: [
@@ -463,16 +461,13 @@ class _EventEditorPageState extends State<EventEditorPage> {
           IconButton(
             tooltip: 'פחות',
             icon: const Icon(LucideIcons.minus),
-            onPressed: _interval > 1
-                ? () => setState(() => _interval--)
-                : null,
+            onPressed: _interval > 1 ? () => setState(() => _interval--) : null,
           ),
           IconButton(
             tooltip: 'יותר',
             icon: const Icon(LucideIcons.plus),
-            onPressed: _interval < 30
-                ? () => setState(() => _interval++)
-                : null,
+            onPressed:
+                _interval < 30 ? () => setState(() => _interval++) : null,
           ),
         ]),
       ),
