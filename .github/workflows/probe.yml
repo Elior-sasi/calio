@@ -1,0 +1,10 @@
+name: probe
+on:
+  push:
+    branches: [probe-parasha]
+jobs:
+  run:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: swiftc -O probe/p.swift -o p && ./p
