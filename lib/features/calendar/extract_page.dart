@@ -9,7 +9,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../app/format.dart';
 import '../../app/services.dart';
 import '../../domain/event_extract.dart';
-import '../../domain/hebrew_date.dart';
 import '../../domain/models.dart';
 
 /// צילום / טקסט -> אירועים ומשימות. בלי מפתח Groq הכל רץ במכשיר.
@@ -243,11 +242,11 @@ class _ExtractPageState extends State<ExtractPage> {
           style: Theme.of(context).textTheme.bodySmall,
         ),
         if (_busy)
-          const Padding(
-            padding: EdgeInsets.all(24),
+          Padding(
+            padding: const EdgeInsets.all(24),
             child: Center(
                 child: Semantics(
-                    label: 'מחפש אירועים', child: CircularProgressIndicator())),
+                    label: 'מחפש אירועים', child: const CircularProgressIndicator())),
           ),
         if (_message != null)
           Padding(

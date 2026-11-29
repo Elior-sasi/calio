@@ -1,6 +1,7 @@
 /// חזרות אירועים (סעיף 4): יומי, שבועי, חודשי, שנתי - וגם שנתי וחודשי לפי התאריך העברי.
 library;
 
+import '../app/format.dart' show weekdayLettersHe;
 import 'hebrew_date.dart';
 
 enum RepeatFreq {
@@ -18,7 +19,6 @@ enum RepeatFreq {
 /// חזרה חודשית: באותו תאריך, ביום בשבוע ה-N, ביום בשבוע האחרון, או ביום האחרון.
 enum MonthlyMode { day, nthWeekday, lastWeekday, lastDay }
 
-const weekdayLettersHe = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
 const weekdayNamesFull = [
   'ראשון',
   'שני',

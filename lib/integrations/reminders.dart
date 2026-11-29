@@ -285,8 +285,8 @@ class ReminderScheduler {
 /// מזהים מ-50000 ומעלה שמורים לנודניק.
 const snoozeIdBase = 50000;
 
-const notificationInitSettings = InitializationSettings(
-  android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+final notificationInitSettings = InitializationSettings(
+  android: const AndroidInitializationSettings('@mipmap/ic_launcher'),
   iOS: DarwinInitializationSettings(
     requestAlertPermission: false,
     requestBadgePermission: false,
