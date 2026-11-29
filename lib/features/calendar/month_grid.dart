@@ -442,14 +442,14 @@ class _DayCell extends StatelessWidget {
               ),
               child: Container(
                 // היום: עוד רווח קטן למעלה, כדי שכדור המספר לא יכסה את מסגרת הבחירה
-                // לפחות כרוחב המסגרת (1.5) - שום דבר לא נמרח על מסגרת הבחירה
+                // לפחות כרוחב המסגרת (1) - שום דבר לא נמרח על מסגרת הבחירה
                 padding:
                     // היום והנבחר: רווח ברור בין עיגול המספר למסגרת (לא נוגע בה)
                     EdgeInsetsDirectional.fromSTEB(
-                        isToday && selected ? 4 : 1.5,
-                        isToday ? (selected ? 4.5 : 3.5) : 1.5,
-                        1.5,
-                        1.5),
+                        isToday && selected ? 3.5 : 1,
+                        isToday ? (selected ? 4 : 3.5) : 1,
+                        1,
+                        1),
                 decoration: BoxDecoration(
                   // נבחר = רקע צבוע + מסגרת; היום = מסגרת בלבד (ומספר בצבע הדגשה).
                   color:
@@ -457,7 +457,8 @@ class _DayCell extends StatelessWidget {
                   // רוחב מסגרת קבוע - הבחירה לא משנה את גודל התוכן.
                   border: Border.all(
                     color: selected ? scheme.primary : Colors.transparent,
-                    width: 1.5,
+                    // 1 כמו בסמסונג (month_select_mark_stroke = 1dp)
+                    width: 1,
                     strokeAlign: BorderSide.strokeAlignInside,
                   ),
                   borderRadius: BorderRadius.circular(8),
