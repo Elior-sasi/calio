@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -843,7 +844,9 @@ class _EventEditorPageState extends State<EventEditorPage> {
                 style: TextStyle(color: Theme.of(context).colorScheme.primary)),
             onTap: _addCustomReminder,
           ),
-          // התראה בולטת: באייפון "רגיש לזמן" (עוקף מצב ריכוז), באנדרואיד דחופה
+          // התראה בולטת (באנדרואיד: דחופה). באייפון שמותקן ב-Sideloadly
+          // "רגיש לזמן" לא זמין בחשבון חינמי - שם דרך מצב ריכוז (בהגדרות).
+          if (!Platform.isIOS)
           SwitchListTile(
             key: const ValueKey('urgent-alert'),
             contentPadding: EdgeInsets.zero,

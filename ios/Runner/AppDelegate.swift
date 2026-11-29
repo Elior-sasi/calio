@@ -6,6 +6,7 @@ import EventKit
 import Flutter
 import UIKit
 import Vision
+import WidgetKit
 import UserNotifications
 import flutter_local_notifications
 
@@ -44,6 +45,38 @@ import flutter_local_notifications
     }
     if let r5 = engineBridge.pluginRegistry.registrar(forPlugin: "CalioLive") {
       CalioLiveActivity.register(r5)
+    }
+    if let r7 = engineBridge.pluginRegistry.registrar(forPlugin: "CalioWidgetData") {
+      CalioWidgetData.register(r7)
+    }
+  }
+}
+
+/// נתונים לווידג׳טים דרך תיקייה משותפת (App Group): האירועים הקרובים של Calio
+/// (כולל Google וחגים) ואירועי "ספירה לאחור". ערוץ: calio/widget.
+enum CalioWidgetData {
+  static let group = "group.com.eliorsasi.calio"
+  static func register(_ registrar: FlutterPluginRegistrar) {
+    let ch = FlutterMethodChannel(name: "calio/widget", binaryMessenger: registrar.messenger())
+    ch.setMethodCallHandler { call, result in
+      switch call.method {
+      case "available":
+        result(FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) != nil)
+      case "write":
+        guard let json = call.arguments as? String,
+              let dir = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) else {
+          result(false); return
+        }
+        do {
+          try json.write(to: dir.appendingPathComponent("widget.json"), atomically: true, encoding: .utf8)
+          if #available(iOS 14.0, *) { WidgetCenter.shared.reloadAllTimelines() }
+          result(true)
+        } catch {
+          result(false)
+        }
+      default:
+        result(FlutterMethodNotImplemented)
+      }
     }
   }
 }

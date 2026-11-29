@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../app/services.dart';
 import '../../app/settings.dart';
@@ -435,6 +436,18 @@ class _SettingsPageState extends State<SettingsPage> {
         label: (m) => reminderLabel(m, true),
         onChanged: (v) => s.update((x) => x.defaultAllDayReminders = v),
       ),
+      // באייפון: התראות שעוברות גם במצב ריכוז - דרך הגדרות המערכת
+      if (Platform.isIOS)
+        ListTile(
+          leading: const Icon(LucideIcons.moon),
+          title: const Text('התראות גם במצב ריכוז'),
+          subtitle: const Text(
+              'בהגדרות האייפון: ריכוז > בוחרים מצב (למשל "לא להפריע") > אפליקציות > הוספה > Calio. '
+              'מעכשיו כל התזכורות של Calio יעברו גם כשהמצב פעיל.'),
+          isThreeLine: true,
+          trailing: const Icon(LucideIcons.externalLink),
+          onTap: () => launchUrl(Uri.parse('app-settings:')),
+        ),
       if (Platform.isIOS)
         SwitchListTile(
           secondary: const Icon(LucideIcons.calendarDays),

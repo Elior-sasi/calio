@@ -27,6 +27,36 @@ private func textOn(_ c: CGColor?) -> Color {
   return l > 0.18 ? chipText : .white
 }
 
+// MARK: - נתונים מ-Calio (תיקייה משותפת). אם אין - נופלים ליומני האייפון.
+
+struct SnapEvent: Decodable {
+  let id: String
+  let t: String
+  let s: Double // התחלה (שניות)
+  let e: Double // סוף
+  let a: Bool // כל היום
+  let c: Int? // צבע ARGB
+  var start: Date { Date(timeIntervalSince1970: s) }
+  var end: Date { Date(timeIntervalSince1970: e) }
+  var cgColor: CGColor? {
+    guard let c = c else { return nil }
+    let v = UInt32(truncatingIfNeeded: c)
+    return CGColor(srgbRed: CGFloat((v >> 16) & 0xFF) / 255, green: CGFloat((v >> 8) & 0xFF) / 255,
+                   blue: CGFloat(v & 0xFF) / 255, alpha: 1)
+  }
+}
+
+struct WidgetSnapshot: Decodable {
+  let events: [SnapEvent]
+  let countdowns: [SnapEvent]
+}
+
+func loadSnapshot() -> WidgetSnapshot? {
+  guard let dir = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.com.eliorsasi.calio"),
+        let d = try? Data(contentsOf: dir.appendingPathComponent("widget.json")) else { return nil }
+  return try? JSONDecoder().decode(WidgetSnapshot.self, from: d)
+}
+
 /// צ׳יפ צבעוני כמו בלוח החודש של האפליקציה.
 private struct Chip: View {
   let text: String
@@ -605,6 +635,12 @@ struct EventsProvider: AppIntentTimelineProvider {
 
   func load(_ c: EventsConfig) -> EventsEntry {
     let now = Date()
+    // בלי בחירת יומנים: האירועים של Calio עצמה (כולל Google, חגים ואירועים מקומיים)
+    if (c.calendars ?? []).isEmpty, let snap = loadSnapshot() {
+      let evs = snap.events.filter { $0.end > now }.prefix(4)
+        .map { (title: $0.t, start: $0.start, allDay: $0.a, color: $0.cgColor) }
+      return EventsEntry(date: now, events: Array(evs), authorized: true, theme: c.theme)
+    }
     let status = EKEventStore.authorizationStatus(for: .event)
     guard status == .fullAccess else { return EventsEntry(date: now, events: [], authorized: false, theme: c.theme) }
     let store = EKEventStore()
@@ -747,6 +783,14 @@ struct UpcomingEventEntity: AppEntity {
 
 struct UpcomingEventQuery: EntityStringQuery {
   func all() -> [UpcomingEventEntity] {
+    // אירועים שסומנו ב-Calio כ"ספירה לאחור" - ראשונים
+    let calio = (loadSnapshot()?.countdowns ?? []).map {
+      UpcomingEventEntity(id: "calio:\($0.id)|\(Int($0.s))", title: $0.t, start: $0.start)
+    }
+    return calio + iphoneEvents()
+  }
+
+  func iphoneEvents() -> [UpcomingEventEntity] {
     guard EKEventStore.authorizationStatus(for: .event) == .fullAccess else { return [] }
     let store = EKEventStore()
     let now = Date()
@@ -766,8 +810,9 @@ struct UpcomingEventQuery: EntityStringQuery {
       if let e = all().first(where: { $0.id == id }) { return e }
       let parts = id.split(separator: "|")
       guard parts.count == 2, let t = Double(parts[1]) else { return nil }
-      let ev = EKEventStore().event(withIdentifier: String(parts[0]))
-      return UpcomingEventEntity(id: id, title: ev?.title ?? "", start: Date(timeIntervalSince1970: t))
+      let key = String(parts[0])
+      let title = key.hasPrefix("calio:") ? "" : (EKEventStore().event(withIdentifier: key)?.title ?? "")
+      return UpcomingEventEntity(id: id, title: title, start: Date(timeIntervalSince1970: t))
     }
   }
   func entities(matching string: String) async throws -> [UpcomingEventEntity] {
@@ -817,8 +862,14 @@ struct CountdownProvider: AppIntentTimelineProvider {
     Timeline(entries: [make(c)], policy: .after(nextMidnight(after: Date())))
   }
   func make(_ c: CountdownConfig) -> CountdownEntry {
-    let title = (c.name?.isEmpty == false ? c.name : nil) ?? c.event?.title ?? ""
-    let target = c.event?.start ?? c.date
+    var title = (c.name?.isEmpty == false ? c.name : nil) ?? c.event?.title ?? ""
+    var target = c.event?.start ?? c.date
+    // בלי הגדרה: האירוע הקרוב שסומן ב-Calio כ"ספירה לאחור"
+    if target == nil, let next = loadSnapshot()?.countdowns
+      .first(where: { $0.start >= Calendar.current.startOfDay(for: Date()) }) {
+      title = next.t
+      target = next.start
+    }
     return CountdownEntry(date: Date(), title: title, target: target, includeDay: c.includeDay, theme: c.theme)
   }
 }
