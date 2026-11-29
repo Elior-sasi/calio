@@ -246,7 +246,8 @@ class _ExtractPageState extends State<ExtractPage> {
             padding: const EdgeInsets.all(24),
             child: Center(
                 child: Semantics(
-                    label: 'מחפש אירועים', child: const CircularProgressIndicator())),
+                    label: 'מחפש אירועים',
+                    child: const CircularProgressIndicator())),
           ),
         if (_message != null)
           Padding(
