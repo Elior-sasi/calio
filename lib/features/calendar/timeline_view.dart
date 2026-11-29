@@ -839,8 +839,8 @@ class _DraggableEventState extends State<_DraggableEvent> {
   }
 }
 
-/// תוכן אירוע בציר השעות: "השעה איפה שהיא קורית" - שעת ההתחלה תמיד בראש
-/// האירוע לפני השם, ושעת הסיום בתחתית שלו (צמוד לקו הסיום) כשיש מקום.
+/// תוכן אירוע בציר השעות: טווח השעות בראש האירוע ("11:00-12:00") ואחריו
+/// השם והמקום. באירוע קצר (שורה אחת) - רק שעת ההתחלה, כדי שהשם ייראה.
 class EventBlockLabel extends StatelessWidget {
   final CalEvent event;
   final DateTime start;
@@ -864,18 +864,22 @@ class EventBlockLabel extends StatelessWidget {
     final lineH = MediaQuery.textScalerOf(context).scale(12) * 1.2;
     final location = event.location?.trim() ?? '';
     return LayoutBuilder(builder: (context, c) {
-      final showEnd = c.maxHeight >= lineH * 2.6;
-      final withLocation =
-          location.isNotEmpty && c.maxHeight >= lineH * (showEnd ? 3.6 : 2.2);
-      final top = Column(
+      final oneLine = c.maxHeight < lineH * 2.2;
+      final time = oneLine
+          ? hhmm(start)
+          : '${hhmm(start)}-${hhmm(end)}';
+      final withLocation = location.isNotEmpty && c.maxHeight >= lineH * 3.2;
+      return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Flexible(
             child: Text.rich(
               TextSpan(children: [
-                TextSpan(text: '\u2066${hhmm(start)}\u2069 ', style: _time),
+                TextSpan(text: '\u2066$time\u2069 ', style: _time),
                 TextSpan(text: event.title, style: _title),
               ]),
+              maxLines: oneLine ? 1 : null,
+              softWrap: !oneLine,
               overflow: TextOverflow.clip,
             ),
           ),
@@ -887,18 +891,6 @@ class EventBlockLabel extends StatelessWidget {
                 style: _time.copyWith(fontWeight: FontWeight.w400)),
         ],
       );
-      if (!showEnd) return top;
-      return Stack(children: [
-        Positioned.fill(
-            bottom: lineH,
-            child: Align(alignment: AlignmentDirectional.topStart, child: top)),
-        PositionedDirectional(
-          start: 0,
-          bottom: 0,
-          child: Text('\u2066${hhmm(end)}\u2069',
-              maxLines: 1, softWrap: false, style: _time),
-        ),
-      ]);
     });
   }
 }
