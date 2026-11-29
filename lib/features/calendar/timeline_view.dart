@@ -839,7 +839,6 @@ class _DraggableEventState extends State<_DraggableEvent> {
   }
 }
 
-
 /// תוכן אירוע בציר השעות לפי הגובה (כמו בגוגל): אירוע ארוך - שם, טווח שעות
 /// ומקום; אירוע קצר - שם ושעת התחלה בשורה אחת.
 class EventBlockLabel extends StatelessWidget {
