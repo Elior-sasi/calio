@@ -392,7 +392,6 @@ class _MenuTile extends StatelessWidget {
   }
 }
 
-
 /// סמל יומן עם פסים מלאים: 1 = שבוע, 2 = שבועיים. בצבע ובגודל של IconTheme.
 class WeekRowsIcon extends StatelessWidget {
   final int rows;
@@ -433,9 +432,13 @@ class _WeekRowsPainter extends CustomPainter {
     final fill = Paint()..color = color;
     final bars = rows == 1
         ? [const Rect.fromLTWH(6, 13, 12, 3)]
-        : [const Rect.fromLTWH(6, 12, 12, 2.6), const Rect.fromLTWH(6, 16, 12, 2.6)];
+        : [
+            const Rect.fromLTWH(6, 12, 12, 2.6),
+            const Rect.fromLTWH(6, 16, 12, 2.6)
+          ];
     for (final r in bars) {
-      canvas.drawRRect(RRect.fromRectAndRadius(r, const Radius.circular(.6)), fill);
+      canvas.drawRRect(
+          RRect.fromRectAndRadius(r, const Radius.circular(.6)), fill);
     }
   }
 
