@@ -847,15 +847,15 @@ class _EventEditorPageState extends State<EventEditorPage> {
           // התראה בולטת (באנדרואיד: דחופה). באייפון שמותקן ב-Sideloadly
           // "רגיש לזמן" לא זמין בחשבון חינמי - שם דרך מצב ריכוז (בהגדרות).
           if (!Platform.isIOS)
-          SwitchListTile(
-            key: const ValueKey('urgent-alert'),
-            contentPadding: EdgeInsets.zero,
-            secondary: const Icon(LucideIcons.bellRing),
-            title: const Text('התראה בולטת'),
-            subtitle: const Text('מגיעה גם במצב ריכוז (רגיש לזמן)'),
-            value: _urgent,
-            onChanged: (v) => setState(() => _urgent = v),
-          ),
+            SwitchListTile(
+              key: const ValueKey('urgent-alert'),
+              contentPadding: EdgeInsets.zero,
+              secondary: const Icon(LucideIcons.bellRing),
+              title: const Text('התראה בולטת'),
+              subtitle: const Text('מגיעה גם במצב ריכוז (רגיש לזמן)'),
+              value: _urgent,
+              onChanged: (v) => setState(() => _urgent = v),
+            ),
           const Divider(),
           Align(
             alignment: AlignmentDirectional.centerStart,

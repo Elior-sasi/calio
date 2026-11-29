@@ -33,17 +33,14 @@ class WidgetDataService {
     });
   }
 
-  bool _visible(CalEvent e) =>
-      repo.calendar(e.calendarId)?.visible ?? true;
+  bool _visible(CalEvent e) => repo.calendar(e.calendarId)?.visible ?? true;
 
   Map<String, Object?> _json(CalEvent e) {
     final allDay = e.allDay;
-    final start = allDay
-        ? e.startDate!.toLocalDateTime()
-        : e.startUtc!.toLocal();
-    final end = allDay
-        ? e.endDateExclusive!.toLocalDateTime()
-        : e.endUtc!.toLocal();
+    final start =
+        allDay ? e.startDate!.toLocalDateTime() : e.startUtc!.toLocal();
+    final end =
+        allDay ? e.endDateExclusive!.toLocalDateTime() : e.endUtc!.toLocal();
     return {
       'id': e.seriesId == null ? e.id : '${e.seriesId}@${e.occurrenceDate.iso}',
       't': e.isPrivate
