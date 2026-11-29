@@ -100,7 +100,11 @@ class EventPreview extends StatelessWidget {
                   padding: const EdgeInsets.only(bottom: 12),
                   child: EventIllustration(
                       icon: th.icon,
-                      color: tunedColor(e.color ?? cal?.color ?? 0xFF419CF5,
+                      color: tunedColor(
+                          e.color ??
+                              (isBirthdayCalendar(cal) ? birthdayColor : null) ??
+                              cal?.color ??
+                              0xFF419CF5,
                           s.settings.colorIntensity),
                       height: 96,
                       radius: 16),
@@ -115,9 +119,12 @@ class EventPreview extends StatelessWidget {
                         child: Semantics(
                           header: true,
                           child: Text(
-                              e.sticker == null
-                                  ? e.title
-                                  : '${e.sticker} ${e.title}',
+                              // יום הולדת מהאייפון: "נהוראי גניש 27 · עברי" במקום
+                              // "יום הולדת 27 של נהוראי גניש בלוח השנה העברי"
+                              (e.sticker == null ? '' : '${e.sticker} ') +
+                                  (isBirthdayCalendar(cal)
+                                      ? birthdayPreviewTitle(e.title)
+                                      : e.title),
                               style: theme.textTheme.headlineSmall),
                         ),
                       ),
@@ -153,8 +160,12 @@ class EventPreview extends StatelessWidget {
                           margin: const EdgeInsetsDirectional.only(
                               top: 6, end: 8),
                           decoration: BoxDecoration(
-                              color:
-                                  Color(e.color ?? cal.color ?? 0xFF419CF5),
+                              color: Color(e.color ??
+                                  (isBirthdayCalendar(cal)
+                                      ? birthdayColor
+                                      : null) ??
+                                  cal.color ??
+                                  0xFF419CF5),
                               shape: BoxShape.circle),
                         ),
                         Expanded(

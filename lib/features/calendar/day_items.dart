@@ -105,6 +105,15 @@ const birthdayColor = 0xFFF48FB1;
 
 /// כותרת קצרה ליום הולדת מלוח ימי ההולדת של האייפון/Google, השם קודם:
 /// "יום הולדת 18 של אופק בלוח השנה העברי" -> "אופק 18 · עברי".
+/// כותרת לחלון האירוע: "יום הולדת עברי 27 - נהוראי גניש" (בלי "בלוח השנה העברי").
+String birthdayPreviewTitle(String title) {
+  final short = shortBirthdayTitle(title).replaceAll('🎂', '').trim();
+  final m = RegExp(r'^(.+?)(?: (\d+))?( · עברי)?$').firstMatch(short);
+  if (m == null || short == title.trim()) return title;
+  final heb = m[3] != null;
+  return 'יום הולדת${heb ? ' עברי' : ''}${m[2] != null ? ' ${m[2]}' : ''} - ${m[1]}';
+}
+
 String shortBirthdayTitle(String title) {
   // האייפון עוטף מספרים בסימני כיוון (U+2068..U+2069 וכו׳) - מסירים לפני ההתאמה
   final t = title
