@@ -1,10 +1,12 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/category_colors.dart';
 import '../../app/format.dart';
 import '../../app/services.dart';
+import '../../app/settings.dart';
 import '../../domain/hebrew_date.dart';
 import '../../domain/jewish_day_service.dart';
 import '../../widgets/brand.dart';
@@ -300,9 +302,7 @@ class _DayCell extends StatelessWidget {
                       selected ? scheme.primary.withValues(alpha: 0.18) : null,
                   // רוחב מסגרת קבוע - הבחירה לא משנה את גודל התוכן.
                   border: Border.all(
-                    color: selected || isToday
-                        ? scheme.primary
-                        : Colors.transparent,
+                    color: selected ? scheme.primary : Colors.transparent,
                     width: 1.5,
                     strokeAlign: BorderSide.strokeAlignInside,
                   ),
@@ -320,14 +320,32 @@ class _DayCell extends StatelessWidget {
                         // נחתך התאריך העברי (משמאל), המספר תמיד שלם.
                         child: Text.rich(
                           TextSpan(children: [
-                            TextSpan(
-                              text: '${date.day}',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w800,
-                                color: isToday ? scheme.primary : fg,
+                            // היום: המספר בתוך מלבן מעוגל (כמו בסמסונג), לא מסגרת סביב התא
+                            if (isToday)
+                              WidgetSpan(
+                                alignment: PlaceholderAlignment.middle,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 3),
+                                  decoration: BoxDecoration(
+                                      color: scheme.primary,
+                                      borderRadius: BorderRadius.circular(5)),
+                                  child: Text('${date.day}',
+                                      style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w800,
+                                          color: scheme.onPrimary)),
+                                ),
+                              )
+                            else
+                              TextSpan(
+                                text: '${date.day}',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w800,
+                                  color: fg,
+                                ),
                               ),
-                            ),
                             if (showHeb && _hebFits(context))
                               TextSpan(
                                 text: ' ${gematria(heb.day)}',
@@ -481,6 +499,11 @@ String? chipShortLabel(DayItem item) {
 }
 
 String chipLabel(DayItem item) {
+  // יום הולדת: שם קצר בלי 🎂 - העוגה מצוירת כסמל בתוך הצ׳יפ (כמו בגוגל)
+  if (item is EventItem && isBirthdayCalendar(item.calendar)) {
+    final t = shortBirthdayTitle(item.event.title).replaceAll('🎂', '').trim();
+    return item.event.sticker == null ? t : '${item.event.sticker} $t';
+  }
   switch (item) {
     case HolidayItem(:final title):
       if (title.startsWith('ראש חודש ')) return 'ר״ח ${title.substring(9)}';
@@ -626,32 +649,58 @@ class _Chip extends StatelessWidget {
       ShabbatItem s => CategoryColors.shabbat(s.time.kind),
       TaskItem _ => scheme.surfaceContainerHighest,
     };
-    final Color fg =
-        item is TaskItem ? scheme.onSurface : CategoryColors.chipText;
+    // סגנון "פס צבע" (כמו בסמסונג): טקסט רגיל ופס צבע דק בתחילת האירוע
+    final stripe =
+        CalioScope.of(context).settings.chipStyle == ChipStyle.stripe &&
+            item is! TaskItem;
+    final Color fg = item is TaskItem || stripe
+        ? scheme.onSurface
+        : CategoryColors.chipText;
     final scaler = MediaQuery.textScalerOf(context);
+    final iconSize = scaler.scale(10);
+    final isBirthday =
+        item is EventItem && isBirthdayCalendar((item as EventItem).calendar);
+    final recurring = item is EventItem &&
+        ((item as EventItem).event.seriesId != null ||
+            (item as EventItem).event.rrule != null);
     final icon = switch (item) {
       ShabbatItem s => s.time.kind == ShabbatTimeKind.havdalah
-          ? HavdalahStarsIcon(size: scaler.scale(10), color: fg)
-          : ShabbatCandlesIcon(size: scaler.scale(10), color: fg),
+          ? HavdalahStarsIcon(size: iconSize, color: fg)
+          : ShabbatCandlesIcon(size: iconSize, color: fg),
+      // סמלים קטנים בתוך הצ׳יפ (כמו בגוגל) במקום אימוג׳י בטקסט
+      _ when isBirthday => Icon(LucideIcons.cake, size: iconSize, color: fg),
+      _ when recurring => Icon(LucideIcons.repeat, size: iconSize * 0.9, color: fg),
       _ => null,
     };
     return Container(
       constraints: BoxConstraints(minHeight: minHeight),
       margin: const EdgeInsets.only(bottom: 1),
       padding: const EdgeInsets.symmetric(horizontal: 2),
-      decoration:
-          BoxDecoration(color: bg, borderRadius: BorderRadius.circular(2)),
+      decoration: BoxDecoration(
+          color: stripe ? null : bg, borderRadius: BorderRadius.circular(2)),
       clipBehavior: Clip.hardEdge,
       child: LayoutBuilder(
           builder: (context, c) => Row(
                 children: [
-                  if (item case EventItem(:final event) when event.tentative)
+                  if (stripe)
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(end: 2),
+                      child: item is EventItem &&
+                              (item as EventItem).event.tentative
+                          ? DashedBar(color: bg, width: 3, height: minHeight - 2)
+                          : Container(
+                              width: 3,
+                              height: minHeight - 2,
+                              decoration: BoxDecoration(
+                                  color: bg,
+                                  borderRadius: BorderRadius.circular(1)))),
+                  if (!stripe && item is EventItem && (item as EventItem).event.tentative)
                     Padding(
                       padding: const EdgeInsetsDirectional.only(end: 2),
                       child:
                           DashedBar(color: fg, width: 2, height: minHeight - 2),
                     ),
-                  // סמל רק כשיש מקום גם לשעה המלאה
+                  // סמל רק כשיש מקום גם לשעה/לשם
                   if (icon != null && c.maxWidth >= scaler.scale(10) * 4.6) ...[
                     icon,
                     const SizedBox(width: 1)

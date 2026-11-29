@@ -27,6 +27,15 @@ enum AccentChoice {
   const AccentChoice(this.label);
 }
 
+/// סגנון האירועים בלוח החודש.
+enum ChipStyle {
+  filled('מלא בצבע'),
+  stripe('פס צבע');
+
+  final String label;
+  const ChipStyle(this.label);
+}
+
 /// עוצמת צבעי האירועים.
 enum ColorIntensity {
   bright('חזקים'),
@@ -115,6 +124,7 @@ class AppSettings extends ChangeNotifier {
   /// גודל כותרות האירועים בלוח (בנוסף לגודל הטקסט של הטלפון).
   double eventTextSize = 1.0;
   ColorIntensity colorIntensity = ColorIntensity.normal;
+  ChipStyle chipStyle = ChipStyle.filled;
   bool showWeekNumbers = false;
   bool verticalMonthScroll = false;
   bool hideDeclined = false;
@@ -226,6 +236,8 @@ class AppSettings extends ChangeNotifier {
     snoozeMinutes = j['snoozeMinutes'] as int? ?? snoozeMinutes;
     eventTextSize = ((j['eventTextSize'] as num?)?.toDouble() ?? eventTextSize)
         .clamp(0.8, 1.4);
+    chipStyle =
+        _enumByName(ChipStyle.values, j['chipStyle'] as String?, chipStyle);
     colorIntensity = _enumByName(
         ColorIntensity.values, j['colorIntensity'] as String?, colorIntensity);
     showWeekNumbers = j['showWeekNumbers'] as bool? ?? showWeekNumbers;
@@ -263,6 +275,7 @@ class AppSettings extends ChangeNotifier {
         'snoozeMinutes': snoozeMinutes,
         'eventTextSize': eventTextSize,
         'colorIntensity': colorIntensity.name,
+        'chipStyle': chipStyle.name,
         'showWeekNumbers': showWeekNumbers,
         'verticalMonthScroll': verticalMonthScroll,
         'hideDeclined': hideDeclined,

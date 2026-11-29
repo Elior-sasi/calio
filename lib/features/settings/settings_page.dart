@@ -186,6 +186,13 @@ class _SettingsPageState extends State<SettingsPage> {
         },
         onChanged: (v) => s.update((x) => x.eventTextSize = v),
       ),
+      _EnumChoice<ChipStyle>(
+        title: 'סגנון האירועים בחודש',
+        values: ChipStyle.values,
+        current: s.chipStyle,
+        label: (v) => v.label,
+        onChanged: (v) => s.update((x) => x.chipStyle = v),
+      ),
       _EnumChoice<ColorIntensity>(
         title: 'עוצמת צבעי האירועים',
         values: ColorIntensity.values,
