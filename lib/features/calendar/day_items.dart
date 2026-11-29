@@ -613,3 +613,20 @@ Widget shabbatTimeIcon(ShabbatTimeKind k, {double? size, Color? color}) =>
         Icon(LucideIcons.utensilsCrossed, size: size, color: color),
       _ => ShabbatCandlesIcon(size: size, color: color),
     };
+
+
+/// שמות ברירת מחדל באנגלית של יומנים (Google / אייפון) - בעברית.
+String calendarName(CalendarInfo c) => switch (c.displayName.trim()) {
+      'Family' => 'משפחה',
+      'Birthdays' => 'ימי הולדת',
+      'Holidays in Israel' => 'חגים בישראל',
+      'Jewish Holidays' => 'חגים יהודיים',
+      'Home' => 'בית',
+      'Work' => 'עבודה',
+      'Calendar' => 'יומן',
+      'Reminders' => 'תזכורות',
+      'Scheduled Reminders' => 'תזכורות מתוזמנות',
+      'Siri Suggestions' => 'הצעות Siri',
+      'US Holidays' => 'חגים בארה״ב',
+      _ => c.displayName,
+    };

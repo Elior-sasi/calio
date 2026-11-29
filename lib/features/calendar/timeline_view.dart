@@ -475,12 +475,21 @@ class _DayColumn extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     // פריסת חפיפות: קבוצות של אירועים חופפים, כל אחד בעמודה משלו.
     final blocks = <({DayItem item, double top, double bottom})>[];
+    // גובה מינימלי: חצי שעה, ולפחות שתי שורות שם בגודל הטקסט הנוכחי
+    // (אירוע של 15 דקות לא נחתך לשורה אחת בטקסט מוגדל)
+    final minBlock = math.max(
+        hourHeight / 2,
+        MediaQuery.textScalerOf(context).scale(12) *
+                1.2 *
+                2 *
+                CalioScope.of(context).settings.eventTextSize +
+            6);
     for (final i in items) {
       switch (i) {
         case EventItem(:final event):
           final s = event.startUtc!.toLocal(), e = event.endUtc!.toLocal();
           final top = _y(s);
-          final bottom = math.max(_y(e), top + hourHeight / 2);
+          final bottom = math.max(_y(e), top + minBlock);
           blocks.add((item: i, top: top, bottom: bottom));
         case ShabbatItem(:final time):
           final top = _y(time.time.toLocal());

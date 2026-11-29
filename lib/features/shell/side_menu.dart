@@ -7,7 +7,7 @@ import '../../domain/holidays.dart';
 import '../../domain/models.dart';
 import '../../widgets/brand.dart';
 import '../calendar/calendars_page.dart';
-import '../calendar/day_items.dart' show isBirthdayCalendar, birthdayColor;
+import '../calendar/day_items.dart' show isBirthdayCalendar, birthdayColor, calendarName;
 import '../calendar/extract_page.dart';
 import '../calendar/print_month.dart';
 
@@ -161,7 +161,7 @@ class SideMenu extends StatelessWidget {
                             ),
                           ),
                           title: Text(
-                            c.displayName,
+                            calendarName(c),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                           ),
