@@ -1,53 +1,60 @@
-# מוסיף ל-Runner.xcodeproj את יעד הווידג׳ט CalioWidget (WidgetKit). אידמפוטנטי.
+# מוסיף ל-Runner.xcodeproj את ההרחבות: ווידג׳ט (WidgetKit) והרחבת שיתוף. אידמפוטנטי.
 # רץ ב-CI על macOS לפני flutter build ios (xcodeproj מגיע עם CocoaPods).
 require 'xcodeproj'
 
 project_path = File.join(__dir__, '..', 'ios', 'Runner.xcodeproj')
 project = Xcodeproj::Project.open(project_path)
-if project.targets.any? { |t| t.name == 'CalioWidget' }
-  puts 'CalioWidget target exists'
-  exit 0
-end
-
 app = project.targets.find { |t| t.name == 'Runner' }
-widget = project.new_target(:app_extension, 'CalioWidget', :ios, '17.0')
 
-group = project.main_group.find_subpath('CalioWidget', true)
-group.set_source_tree('<group>')
-group.set_path('CalioWidget')
-swift = group.new_reference('CalioWidget.swift')
-group.new_reference('Info.plist')
-widget.add_file_references([swift])
-widget.add_system_framework(%w[WidgetKit SwiftUI])
-
-widget.build_configurations.each do |c|
-  s = c.build_settings
-  s['PRODUCT_BUNDLE_IDENTIFIER'] = 'com.eliorsasi.calio.widget'
-  s['PRODUCT_NAME'] = '$(TARGET_NAME)'
-  s['INFOPLIST_FILE'] = 'CalioWidget/Info.plist'
-  s['GENERATE_INFOPLIST_FILE'] = 'NO'
-  s['SWIFT_VERSION'] = '5.0'
-  s['IPHONEOS_DEPLOYMENT_TARGET'] = '17.0'
-  s['TARGETED_DEVICE_FAMILY'] = '1,2'
-  s['SKIP_INSTALL'] = 'YES'
-  s['MARKETING_VERSION'] = '1.0'
-  s['CURRENT_PROJECT_VERSION'] = '1'
-  s['LD_RUNPATH_SEARCH_PATHS'] = ['$(inherited)', '@executable_path/Frameworks', '@executable_path/../../Frameworks']
-  s['ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME'] = ''
+def embed_phase(project, app)
+  existing = app.copy_files_build_phases.find { |p| p.name == 'Embed Foundation Extensions' }
+  return existing if existing
+  embed = app.new_copy_files_build_phase('Embed Foundation Extensions')
+  embed.dst_subfolder_spec = '13' # PlugIns
+  # מניעת מחזור תלויות עם שלב "Thin Binary" של Flutter: ההטמעה לפני סקריפטי ה-shell.
+  phases = app.build_phases
+  phases.delete(embed)
+  first_script = phases.index { |p| p.is_a?(Xcodeproj::Project::Object::PBXShellScriptBuildPhase) && p.name.to_s.include?('Thin Binary') }
+  first_script ||= phases.length
+  phases.insert(first_script, embed)
+  embed
 end
 
-app.add_dependency(widget)
-embed = app.new_copy_files_build_phase('Embed Foundation Extensions')
-embed.dst_subfolder_spec = '13' # PlugIns
-bf = embed.add_file_reference(widget.product_reference)
-bf.settings = { 'ATTRIBUTES' => ['RemoveHeadersOnCopy'] }
+def add_extension(project, app, name, bundle_id, frameworks, deployment)
+  if project.targets.any? { |t| t.name == name }
+    puts "#{name} target exists"
+    return
+  end
+  ext = project.new_target(:app_extension, name, :ios, deployment)
+  group = project.main_group.find_subpath(name, true)
+  group.set_source_tree('<group>')
+  group.set_path(name)
+  sources = Dir.glob(File.join(__dir__, '..', 'ios', name, '*.swift')).map { |f| group.new_reference(File.basename(f)) }
+  group.new_reference('Info.plist')
+  ext.add_file_references(sources)
+  ext.add_system_framework(frameworks)
+  ext.build_configurations.each do |c|
+    s = c.build_settings
+    s['PRODUCT_BUNDLE_IDENTIFIER'] = bundle_id
+    s['PRODUCT_NAME'] = '$(TARGET_NAME)'
+    s['INFOPLIST_FILE'] = "#{name}/Info.plist"
+    s['GENERATE_INFOPLIST_FILE'] = 'NO'
+    s['SWIFT_VERSION'] = '5.0'
+    s['IPHONEOS_DEPLOYMENT_TARGET'] = deployment
+    s['TARGETED_DEVICE_FAMILY'] = '1,2'
+    s['SKIP_INSTALL'] = 'YES'
+    s['MARKETING_VERSION'] = '1.0'
+    s['CURRENT_PROJECT_VERSION'] = '1'
+    s['LD_RUNPATH_SEARCH_PATHS'] = ['$(inherited)', '@executable_path/Frameworks', '@executable_path/../../Frameworks']
+    s['ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME'] = ''
+    s['APPLICATION_EXTENSION_API_ONLY'] = 'YES'
+  end
+  app.add_dependency(ext)
+  bf = embed_phase(project, app).add_file_reference(ext.product_reference)
+  bf.settings = { 'ATTRIBUTES' => ['RemoveHeadersOnCopy'] }
+  puts "#{name} target added"
+end
 
-# מניעת מחזור תלויות עם שלב "Thin Binary" של Flutter: ההטמעה לפני סקריפטי ה-shell.
-phases = app.build_phases
-phases.delete(embed)
-first_script = phases.index { |p| p.is_a?(Xcodeproj::Project::Object::PBXShellScriptBuildPhase) && p.name.to_s.include?('Thin Binary') }
-first_script ||= phases.length
-phases.insert(first_script, embed)
-
+add_extension(project, app, 'CalioWidget', 'com.eliorsasi.calio.widget', %w[WidgetKit SwiftUI], '17.0')
+add_extension(project, app, 'CalioShare', 'com.eliorsasi.calio.share', %w[UIKit UniformTypeIdentifiers], '17.0')
 project.save
-puts 'CalioWidget target added'

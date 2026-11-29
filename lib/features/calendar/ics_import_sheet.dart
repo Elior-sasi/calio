@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -11,6 +12,7 @@ import '../../domain/ics_import.dart';
 import '../../domain/models.dart';
 import '../../integrations/device_calendar.dart';
 import '../../integrations/google_calendar.dart';
+import 'extract_page.dart';
 
 /// "פתח ב-Calio" לקובץ יומן (‎.ics): הזמנה מהמייל או קובץ מהקבצים.
 class OpenFileHandler {
@@ -21,11 +23,38 @@ class OpenFileHandler {
   static void attach(BuildContext Function() context) {
     _channel.setMethodCallHandler((call) async {
       if (call.method == 'openIcs') _open(context(), call.arguments as String);
+      if (call.method == 'shared') _shared(context(), call.arguments);
       return null;
     });
     unawaited(_channel.invokeMethod<String>('pending').then((t) {
       if (t != null) _open(context(), t);
     }).catchError((Object _) => null));
+    unawaited(_channel.invokeMethod<Object>('pendingShare').then((m) {
+      if (m != null) _shared(context(), m);
+    }).catchError((Object _) => null));
+  }
+
+  static Object? _lastShare;
+
+  /// שיתוף מאפליקציה אחרת (וואטסאפ, מייל, תמונות) -> מסך "אירועים מצילום או טקסט".
+  static void _shared(BuildContext context, Object? args) {
+    if (args is! Map) return;
+    final text = args['text'] as String?;
+    final image = args['image'];
+    final key = text ?? (image is Uint8List ? image.length : null);
+    final now = DateTime.now();
+    if (key != null &&
+        _lastShare == key &&
+        _lastAt != null &&
+        now.difference(_lastAt!) < const Duration(minutes: 1)) return;
+    _lastShare = key;
+    _lastAt = now;
+    if (!context.mounted) return;
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => ExtractPage(
+          initialText: text,
+          initialImage: image is Uint8List ? image : null),
+    ));
   }
 
   static void _open(BuildContext context, String text) {

@@ -26,6 +26,9 @@ enum CalioOpenFile {
       if call.method == "pending" {
         result(pending)
         pending = nil
+      } else if call.method == "pendingShare" {
+        result(pendingShare)
+        pendingShare = nil
       } else {
         result(FlutterMethodNotImplemented)
       }
@@ -33,7 +36,25 @@ enum CalioOpenFile {
     channel = ch
   }
 
+  /// שיתוף ל-Calio: calio://share?text=... או ?image=1 (התמונה בלוח)
+  static func handleShare(_ url: URL) {
+    let q = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+    var payload: [String: Any] = [:]
+    if q.contains(where: { $0.name == "image" }),
+       let img = UIPasteboard.general.image,
+       let data = img.jpegData(compressionQuality: 0.85) {
+      payload["image"] = FlutterStandardTypedData(bytes: data)
+    } else if let t = q.first(where: { $0.name == "text" })?.value, !t.isEmpty {
+      payload["text"] = t
+    } else { return }
+    if let ch = channel { ch.invokeMethod("shared", arguments: payload) }
+    pendingShare = payload
+  }
+
+  static var pendingShare: [String: Any]?
+
   static func handle(_ url: URL) {
+    if url.scheme == "calio" { handleShare(url); return }
     guard url.isFileURL else { return }
     let scoped = url.startAccessingSecurityScopedResource()
     defer { if scoped { url.stopAccessingSecurityScopedResource() } }

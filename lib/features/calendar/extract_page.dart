@@ -14,7 +14,8 @@ import '../../domain/models.dart';
 /// צילום / טקסט -> אירועים ומשימות. בלי מפתח Groq הכל רץ במכשיר.
 class ExtractPage extends StatefulWidget {
   final String? initialText;
-  const ExtractPage({super.key, this.initialText});
+  final Uint8List? initialImage;
+  const ExtractPage({super.key, this.initialText, this.initialImage});
 
   @override
   State<ExtractPage> createState() => _ExtractPageState();
@@ -35,7 +36,10 @@ class _ExtractPageState extends State<ExtractPage> {
       await CalioScope.of(context).ai.load();
       if (mounted) setState(() {});
     });
-    if (widget.initialText != null) {
+    if (widget.initialImage != null) {
+      WidgetsBinding.instance
+          .addPostFrameCallback((_) => _fromBytes(widget.initialImage!));
+    } else if (widget.initialText != null) {
       WidgetsBinding.instance
           .addPostFrameCallback((_) => _fromText(widget.initialText!));
     }
@@ -66,11 +70,14 @@ class _ExtractPageState extends State<ExtractPage> {
   }
 
   Future<void> _fromImage(ImageSource src) async {
-    final services = CalioScope.of(context);
     final x = await ImagePicker()
         .pickImage(source: src, maxWidth: 2000, imageQuality: 85);
     if (x == null) return;
-    final bytes = await x.readAsBytes();
+    await _fromBytes(await x.readAsBytes());
+  }
+
+  Future<void> _fromBytes(Uint8List bytes) async {
+    final services = CalioScope.of(context);
     await _run(() async {
       final ai = services.ai;
       await ai.load();

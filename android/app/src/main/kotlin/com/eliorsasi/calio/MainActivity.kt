@@ -25,6 +25,7 @@ class MainActivity : FlutterActivity() {
         openChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "calio/open_file").also { ch ->
             ch.setMethodCallHandler { call, result ->
                 if (call.method == "pending") { result.success(pendingIcs); pendingIcs = null }
+                else if (call.method == "pendingShare") { result.success(pendingShare); pendingShare = null }
                 else result.notImplemented()
             }
         }
@@ -43,7 +44,33 @@ class MainActivity : FlutterActivity() {
     private var openChannel: MethodChannel? = null
     private var pendingIcs: String? = null
 
+    // שיתוף ל-Calio (וואטסאפ, מייל, גלריה): טקסט או תמונה
+    private var pendingShare: Map<String, Any>? = null
+
+    private fun readShare(intent: android.content.Intent?) {
+        if (intent?.action != android.content.Intent.ACTION_SEND) return
+        try {
+            val payload: Map<String, Any>? = if (intent.type?.startsWith("image/") == true) {
+                @Suppress("DEPRECATION")
+                val uri = intent.getParcelableExtra<android.net.Uri>(android.content.Intent.EXTRA_STREAM)
+                val bytes = uri?.let { contentResolver.openInputStream(it)?.use { s -> s.readBytes() } }
+                bytes?.let { mapOf("image" to it) }
+            } else {
+                val t = listOfNotNull(
+                    intent.getStringExtra(android.content.Intent.EXTRA_SUBJECT),
+                    intent.getStringExtra(android.content.Intent.EXTRA_TEXT)
+                ).joinToString("\n")
+                if (t.isBlank()) null else mapOf("text" to t)
+            }
+            if (payload != null) {
+                pendingShare = payload
+                openChannel?.invokeMethod("shared", payload)
+            }
+        } catch (_: Exception) {}
+    }
+
     private fun readIcs(intent: android.content.Intent?) {
+        readShare(intent)
         val uri = intent?.data ?: return
         if (intent.action != android.content.Intent.ACTION_VIEW) return
         try {
