@@ -386,15 +386,26 @@ class _DayCell extends StatelessWidget {
                                           end: 1,
                                           top: -numH - 1,
                                           height: numH,
+                                          // תגית נפרדת, כדי ש"+1" לא ייקרא יחד עם המספר ("+128")
                                           child: Center(
-                                            child: Text(
-                                              '\u2066+$hidden\u2069',
-                                              maxLines: 1,
-                                              style: TextStyle(
-                                                  fontSize: 10,
-                                                  fontWeight: FontWeight.w800,
-                                                  color:
-                                                      scheme.onSurfaceVariant),
+                                            child: Container(
+                                              padding: const EdgeInsets
+                                                  .symmetric(horizontal: 3),
+                                              decoration: BoxDecoration(
+                                                  color: scheme
+                                                      .surfaceContainerHighest,
+                                                  borderRadius:
+                                                      BorderRadius.circular(6)),
+                                              child: Text(
+                                                '\u2066+$hidden\u2069',
+                                                maxLines: 1,
+                                                style: TextStyle(
+                                                    fontSize: 9,
+                                                    fontWeight:
+                                                        FontWeight.w800,
+                                                    color: scheme
+                                                        .onSurfaceVariant),
+                                              ),
                                             ),
                                           ),
                                         ),
@@ -477,6 +488,79 @@ String chipLabel(DayItem item) {
 /// "מר-חשוון"): מוסיף מצמיד מילים (U+2060) משני צידי הסימן.
 String keepWordsWhole(String s) => s.replaceAllMapped(
     RegExp(r"""(?<=\S)([׳״'"\-־])(?=\S)"""), (m) => '\u2060${m[1]}\u2060');
+
+/// טקסט שנשבר רק בין מילים, אף פעם לא באמצע מילה (Flutter שובר מילה ארוכה
+/// מרוחב השורה לפי אותיות - "מתקש/ר"). מילה שלא נכנסת: הגופן קטן עד 85%,
+/// ואם עדיין לא - המילה נחתכת בסוף השורה בלי להמשיך לשורה הבאה.
+class WordWrapText extends StatelessWidget {
+  final String text;
+  final int maxLines;
+  final TextStyle style;
+  const WordWrapText(
+      {super.key,
+      required this.text,
+      required this.maxLines,
+      required this.style});
+
+  @override
+  Widget build(BuildContext context) {
+    final scaler = MediaQuery.textScalerOf(context);
+    final base = DefaultTextStyle.of(context).style.merge(style);
+    return LayoutBuilder(builder: (context, c) {
+      final maxW = c.maxWidth;
+      double width(String t, TextStyle st) {
+        final tp = TextPainter(
+            text: TextSpan(text: t, style: st),
+            textDirection: TextDirection.rtl,
+            textScaler: scaler,
+            maxLines: 1)
+          ..layout();
+        final w = tp.width;
+        tp.dispose();
+        return w;
+      }
+
+      final words = keepWordsWhole(text)
+          .split(RegExp(r'\s+'))
+          .where((w) => w.isNotEmpty)
+          .toList();
+      var st = base;
+      if (words.isNotEmpty && maxW.isFinite && maxW > 0) {
+        final widest = words.map((w) => width(w, base)).reduce(math.max);
+        if (widest > maxW) {
+          final k = math.max(0.85, maxW / widest);
+          st = base.copyWith(fontSize: (base.fontSize ?? 10) * k);
+        }
+      }
+      final lines = <String>[];
+      var cur = '';
+      for (final w in words) {
+        final next = cur.isEmpty ? w : '$cur $w';
+        if (cur.isEmpty || width(next, st) <= maxW) {
+          cur = next;
+        } else {
+          lines.add(cur);
+          cur = w;
+          if (lines.length == maxLines) break;
+        }
+      }
+      if (cur.isNotEmpty && lines.length < maxLines) lines.add(cur);
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final l in lines.take(maxLines))
+            Text(l,
+                maxLines: 1,
+                softWrap: false,
+                overflow: TextOverflow.clip,
+                strutStyle: chipStrut,
+                style: st),
+        ],
+      );
+    });
+  }
+}
 
 class _Chip extends StatelessWidget {
   final DayItem item;
@@ -564,21 +648,14 @@ class _Chip extends StatelessWidget {
                                         fontWeight: FontWeight.w600)
                                     .copyWith(color: fg)),
                           )
-                        : Text(
-                            keepWordsWhole(_fit(
+                        : WordWrapText(
+                            text: _fit(
                                 context,
                                 c.maxWidth -
                                     (suffix == null
                                         ? 0
-                                        : scaler.scale(10) * 2.2))),
-                            // שורה אחת לכל צ׳יפ - גובה צפוי, בלי צ׳יפ חתוך בתחתית התא
-                            // כמה שורות שיש מקום בתא; תחילת הטקסט תמיד נראית (RTL)
-                            softWrap: true,
+                                        : scaler.scale(10) * 2.2)),
                             maxLines: lines,
-                            // ריווח שורות צפוף - בלי רווח גדול בשבירת שורה
-                            strutStyle: chipStrut,
-                            overflow: TextOverflow.clip,
-                            textAlign: TextAlign.start,
                             style: const TextStyle(
                                     fontSize: 10,
                                     height: 1.15,
