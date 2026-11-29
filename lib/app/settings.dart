@@ -197,7 +197,7 @@ class AppSettings extends ChangeNotifier {
     rollOverTasks = j['rollOverTasks'] as bool? ?? rollOverTasks;
     remindAllCalendars = j['remindAllCalendars'] as bool? ?? remindAllCalendars;
     monthZoom =
-        ((j['monthZoom'] as num?)?.toDouble() ?? monthZoom).clamp(1.0, 2.2);
+        ((j['monthZoom'] as num?)?.toDouble() ?? monthZoom).clamp(0.6, 2.2);
     transitEnabled = j['transitEnabled'] as bool? ?? transitEnabled;
     // פעם אחת: תחבורה והשתקה בשבת הופעלו בעבר בלי בחירה - מכבים עד שהמשתמש יפעיל
     if (j['optInV1'] != true) {

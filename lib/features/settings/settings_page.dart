@@ -162,11 +162,16 @@ class _SettingsPageState extends State<SettingsPage> {
       ),
       // חלופה נגישה לצביטה בתצוגת חודש
       _EnumChoice<double>(
-        title: 'גובה שבועות בתצוגת חודש (גם בצביטה)',
-        values: const [1.0, 1.5, 2.2],
-        current: [1.0, 1.5, 2.2].reduce((a, b) =>
+        title: 'גובה החודש (גם בצביטה ובגרירת הידית)',
+        values: const [0.6, 1.0, 1.5, 2.2],
+        current: [0.6, 1.0, 1.5, 2.2].reduce((a, b) =>
             (a - s.monthZoom).abs() <= (b - s.monthZoom).abs() ? a : b),
-        label: (v) => v == 1.0 ? 'רגיל' : (v == 1.5 ? 'גבוה' : 'גבוה מאוד'),
+        label: (v) => switch (v) {
+          0.6 => 'נמוך',
+          1.0 => 'רגיל',
+          1.5 => 'גבוה',
+          _ => 'גבוה מאוד',
+        },
         onChanged: (v) => s.update((x) => x.monthZoom = v),
       ),
       _EnumChoice<double>(

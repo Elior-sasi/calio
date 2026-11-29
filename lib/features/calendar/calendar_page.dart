@@ -290,7 +290,7 @@ class _MonthViewState extends State<MonthView> {
               _zoomStart = services.settings.monthZoom;
               return;
             }
-            final z = (_zoomStart * dist / _pinchStart!).clamp(1.0, 2.2);
+            final z = (_zoomStart * dist / _pinchStart!).clamp(0.6, 2.2);
             if ((z - services.settings.monthZoom).abs() > 0.03) {
               services.settings.update((s) => s.monthZoom = z);
             }
@@ -346,7 +346,19 @@ class _MonthViewState extends State<MonthView> {
       return CustomScrollView(
         slivers: [
           SliverToBoxAdapter(child: grid),
-          const SliverToBoxAdapter(child: Divider(height: 1)),
+          // ידית בין החודש לרשימה (כמו בסמסונג): גרירה למטה מגדילה את החודש,
+          // למעלה מקטינה ומשאירה יותר מקום לאירועי היום
+          if (widget.weeks == null)
+            SliverToBoxAdapter(
+              child: _MonthResizeHandle(
+                zoom: services.settings.monthZoom,
+                pixelsPerZoom: c.maxHeight * 0.58,
+                onChanged: (z) =>
+                    services.settings.update((s) => s.monthZoom = z),
+              ),
+            )
+          else
+            const SliverToBoxAdapter(child: Divider(height: 1)),
           SliverToBoxAdapter(
             child: DayItemsList(
                 date: cal.selected, items: itemsForDay(services, cal.selected)),
@@ -641,6 +653,73 @@ class _MonthYearPickerState extends State<MonthYearPicker> {
             onPressed: () => Navigator.of(context).pop(),
             child: const Text('ביטול')),
       ],
+    );
+  }
+}
+
+
+/// ידית גרירה בין תצוגת החודש לרשימת האירועים. נגישה גם ב-VoiceOver
+/// (הגדלה / הקטנה בהחלקה למעלה ולמטה).
+class _MonthResizeHandle extends StatefulWidget {
+  final double zoom;
+  final double pixelsPerZoom;
+  final ValueChanged<double> onChanged;
+  const _MonthResizeHandle(
+      {required this.zoom,
+      required this.pixelsPerZoom,
+      required this.onChanged});
+
+  @override
+  State<_MonthResizeHandle> createState() => _MonthResizeHandleState();
+}
+
+class _MonthResizeHandleState extends State<_MonthResizeHandle> {
+  double? _start;
+  double _dy = 0;
+
+  void _set(double z) {
+    final v = z.clamp(0.6, 2.2).toDouble();
+    if ((v - widget.zoom).abs() > 0.02) widget.onChanged(v);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final pct = (widget.zoom * 100).round();
+    return Semantics(
+      label: 'גובה החודש',
+      value: '$pct אחוז',
+      increasedValue: '${((widget.zoom + 0.2).clamp(0.6, 2.2) * 100).round()} אחוז',
+      decreasedValue: '${((widget.zoom - 0.2).clamp(0.6, 2.2) * 100).round()} אחוז',
+      onIncrease: () => _set(widget.zoom + 0.2),
+      onDecrease: () => _set(widget.zoom - 0.2),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onVerticalDragStart: (_) {
+          _start = widget.zoom;
+          _dy = 0;
+        },
+        onVerticalDragUpdate: (d) {
+          _dy += d.delta.dy;
+          if (_start != null && widget.pixelsPerZoom > 0) {
+            _set(_start! + _dy / widget.pixelsPerZoom);
+          }
+        },
+        onVerticalDragEnd: (_) => _start = null,
+        child: SizedBox(
+          height: 22,
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Container(
+              width: 36,
+              height: 4,
+              decoration: BoxDecoration(
+                color: scheme.onSurfaceVariant.withValues(alpha: 0.5),
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ]),
+        ),
+      ),
     );
   }
 }
