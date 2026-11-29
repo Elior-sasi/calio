@@ -302,10 +302,10 @@ class _MonthViewState extends State<MonthView> {
               key: const ValueKey('month-pager'),
               controller: _pages,
               // לבחירה בהגדרות: מעבר בין חודשים בגלילה למעלה/למטה (כמו באייפון)
-              scrollDirection: services.settings.verticalMonthScroll &&
-                      widget.weeks == null
-                  ? Axis.vertical
-                  : Axis.horizontal,
+              scrollDirection:
+                  services.settings.verticalMonthScroll && widget.weeks == null
+                      ? Axis.vertical
+                      : Axis.horizontal,
               onPageChanged: (p) {
                 final start = _pageStart(p);
                 final sel = cal.selected;
