@@ -52,6 +52,9 @@ class _EventEditorPageState extends State<EventEditorPage> {
   bool _countdown = false;
   bool _tentative = false;
   bool _private = false;
+
+  /// "עוד אפשרויות": סגור באירוע חדש, פתוח בעריכה.
+  late bool _moreOpen = !_isNew;
   bool _templateUsed = false;
   List<String> _cats = [];
   late final TextEditingController _meeting;
@@ -654,6 +657,7 @@ class _EventEditorPageState extends State<EventEditorPage> {
   void _applyTemplate(CalEvent t) {
     setState(() {
       _templateUsed = true;
+      _moreOpen = true;
       _title.text = t.title;
       _quick = null;
       _manualTime = true;
@@ -1129,7 +1133,27 @@ class _EventEditorPageState extends State<EventEditorPage> {
               ],
               onChanged: (v) => setState(() => _calendarId = v ?? _calendarId),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 8),
+            // עורך מקוצר: באירוע חדש רק הבסיס; השאר תחת "עוד אפשרויות"
+            if (!_moreOpen)
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton.icon(
+                  key: const ValueKey('more-options'),
+                  onPressed: () => setState(() => _moreOpen = true),
+                  icon: const Icon(LucideIcons.chevronDown),
+                  label: const Text('עוד אפשרויות'),
+                ),
+              ),
+            if (!_moreOpen)
+              TextField(
+                controller: _location,
+                decoration: const InputDecoration(
+                    labelText: 'מיקום', prefixIcon: Icon(LucideIcons.mapPin)),
+                textInputAction: TextInputAction.next,
+              ),
+            if (_moreOpen) ...[
+            const SizedBox(height: 8),
             // צבע ומדבקה בשורה אחת; הבחירה נפתחת בגיליון
             ListTile(
               key: const ValueKey('color-sticker'),
@@ -1288,6 +1312,7 @@ class _EventEditorPageState extends State<EventEditorPage> {
               maxLines: 8,
               keyboardType: TextInputType.multiline,
             ),
+            ],
           ],
         ),
       ),
