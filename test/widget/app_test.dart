@@ -367,15 +367,20 @@ void main() {
             .first);
     await tester.tap(find.byKey(const ValueKey('more-options')));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.byKey(const ValueKey('repeat')), 200,
+    await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('repeat-row')), 200,
         scrollable: find
             .ancestor(
                 of: find.byKey(const ValueKey('event-title')),
                 matching: find.byType(Scrollable))
             .first);
+    await tester.tap(find.byKey(const ValueKey('repeat-row')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('repeat')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('כל שבוע').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('סיום').last);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('save-event')));
     await tester.pumpAndSettle();

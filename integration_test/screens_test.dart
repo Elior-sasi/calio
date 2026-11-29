@@ -210,6 +210,20 @@ void main() {
         .firstWhere((e) => e.title == 'חוג יוגה');
     await page('new_editor_repeat', EventEditorPage(existing: yoga),
         scrolls: 2);
+    // גיליון החזרה (שורה קומפקטית כמו בסמסונג)
+    t.state<NavigatorState>(find.byType(Navigator).first).push(
+        MaterialPageRoute<void>(
+            builder: (_) => EventEditorPage(existing: yoga)));
+    await t.pumpAndSettle();
+    await t.scrollUntilVisible(find.byKey(const ValueKey('repeat-row')), 300,
+        scrollable: find.byType(Scrollable).last);
+    await t.tap(find.byKey(const ValueKey('repeat-row')));
+    await t.pumpAndSettle();
+    await shot(t, 'new_repeat_sheet');
+    await t.tap(find.text('סיום').last);
+    await t.pumpAndSettle();
+    t.state<NavigatorState>(find.byType(Navigator).first).pop();
+    await t.pumpAndSettle();
     s.calendar.select(today);
     s.calendar.setView(CalendarViewKind.day);
     await shot(t, 'new_day_view');
