@@ -5,7 +5,7 @@ class CalioDatabase {
   final Database db;
   CalioDatabase._(this.db);
 
-  static const int schemaVersion = 6;
+  static const int schemaVersion = 7;
 
   factory CalioDatabase.open(String path) =>
       CalioDatabase._(sqlite3.open(path))..migrate();
@@ -130,6 +130,17 @@ class CalioDatabase {
     // v6: משתתפים (JSON)
     [
       'ALTER TABLE events ADD COLUMN attendees TEXT',
+    ],
+    // v7: קבצים מצורפים (נשמרים במכשיר, לפי מפתח האירוע)
+    [
+      '''CREATE TABLE attachments (
+        id TEXT PRIMARY KEY,
+        event_key TEXT NOT NULL,
+        name TEXT NOT NULL,
+        path TEXT NOT NULL,
+        added_at INTEGER NOT NULL
+      )''',
+      'CREATE INDEX idx_attachments_event ON attachments(event_key)',
     ],
   ];
 

@@ -13,6 +13,7 @@ import '../../integrations/links.dart';
 import '../../integrations/privacy_lock.dart';
 import '../../integrations/share.dart';
 import '../../data/repositories.dart';
+import 'attachments_section.dart';
 import 'categories_ui.dart';
 
 /// יצירה ועריכה של אירוע. יצירה מהירה: כותרת בלבד ושמירה.
@@ -1323,6 +1324,12 @@ class _EventEditorPageState extends State<EventEditorPage> {
               _travelRow(context),
               const SizedBox(height: 12),
               _attendeesSection(context),
+              const SizedBox(height: 12),
+              if (widget.existing != null)
+                AttachmentsSection(event: widget.existing!)
+              else
+                Text('אפשר לצרף קבצים אחרי השמירה',
+                    style: TextStyle(color: scheme.onSurfaceVariant)),
               const SizedBox(height: 12),
               _meetingSection(context),
               const SizedBox(height: 12),

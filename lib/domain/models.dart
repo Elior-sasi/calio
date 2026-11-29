@@ -552,3 +552,13 @@ class Attendee {
         organizer: j['o'] == true,
       );
 }
+
+/// קובץ מצורף לאירוע (נשמר במכשיר).
+class EventAttachment {
+  final String id;
+  final String name;
+  final String path;
+  const EventAttachment(this.id, this.name, this.path);
+  bool get isImage =>
+      RegExp(r'\.(jpe?g|png|heic|gif|webp)$', caseSensitive: false).hasMatch(name);
+}

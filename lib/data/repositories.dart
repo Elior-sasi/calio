@@ -121,6 +121,33 @@ class CalioRepository extends ChangeNotifier {
     notifyListeners();
   }
 
+  // ---------- קבצים מצורפים ----------
+  List<EventAttachment> attachments(String eventKey) => _sql
+      .select('SELECT * FROM attachments WHERE event_key = ? ORDER BY added_at',
+          [eventKey])
+      .map((r) => EventAttachment(
+          r['id'] as String, r['name'] as String, r['path'] as String))
+      .toList();
+
+  void addAttachment(String eventKey, EventAttachment a) {
+    _sql.execute(
+        'INSERT INTO attachments(id, event_key, name, path, added_at) VALUES (?,?,?,?,?)',
+        [a.id, eventKey, a.name, a.path, DateTime.now().millisecondsSinceEpoch]);
+    notifyListeners();
+  }
+
+  void removeAttachment(String id) {
+    _sql.execute('DELETE FROM attachments WHERE id = ?', [id]);
+    notifyListeners();
+  }
+
+  /// אירוע חדש שקיבל מזהה אחר (למשל אחרי שמירה ביומן חיצוני) - העברת הקבצים.
+  void moveAttachments(String fromKey, String toKey) {
+    if (fromKey == toKey) return;
+    _sql.execute('UPDATE attachments SET event_key = ? WHERE event_key = ?',
+        [toKey, fromKey]);
+  }
+
   // ---------- קטגוריות ----------
   List<EventCategory>? _catCache;
 
