@@ -568,9 +568,12 @@ class _DayCell extends StatelessWidget {
                                         ? wrapWordLines(i.time.title, lineStyle,
                                                 c.maxWidth - 3, scaler, 7)
                                             .length
-                                        : wrapWordLines(keepWordsWhole(t),
-                                                lineStyle, c.maxWidth - 3,
-                                                scaler, 8)
+                                        : wrapWordLines(
+                                                keepWordsWhole(t),
+                                                lineStyle,
+                                                c.maxWidth - 3,
+                                                scaler,
+                                                8)
                                             .length;
                                     final hasDetail = i is ShabbatItem ||
                                         (i is EventItem &&
@@ -584,9 +587,7 @@ class _DayCell extends StatelessWidget {
                                         .clamp(1, 8);
                                   }
 
-                                  final alloc = {
-                                    for (final i in visible) i: 1
-                                  };
+                                  final alloc = {for (final i in visible) i: 1};
                                   if (hidden == 0 && visible.isNotEmpty) {
                                     final needs = {
                                       for (final i in visible) i: need(i)

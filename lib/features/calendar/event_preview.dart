@@ -102,7 +102,9 @@ class EventPreview extends StatelessWidget {
                       icon: th.icon,
                       color: tunedColor(
                           e.color ??
-                              (isBirthdayCalendar(cal) ? birthdayColor : null) ??
+                              (isBirthdayCalendar(cal)
+                                  ? birthdayColor
+                                  : null) ??
                               cal?.color ??
                               0xFF419CF5,
                           s.settings.colorIntensity),
@@ -151,33 +153,30 @@ class EventPreview extends StatelessWidget {
               row(
                   LucideIcons.calendar,
                   // צבע האירוע ליד שם היומן (השם כתוב - לא צבע בלבד)
-                  Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Container(
-                          width: 14,
-                          height: 14,
-                          margin: const EdgeInsetsDirectional.only(
-                              top: 6, end: 8),
-                          decoration: BoxDecoration(
-                              color: Color(e.color ??
-                                  (isBirthdayCalendar(cal)
-                                      ? birthdayColor
-                                      : null) ??
-                                  cal.color ??
-                                  0xFF419CF5),
-                              shape: BoxShape.circle),
-                        ),
-                        Expanded(
-                          child: Text([
-                            cal.displayName,
-                            if (!writable) 'לקריאה בלבד',
-                            // אותו אירוע ביומנים נוספים (אוחד בלוח)
-                            for (final o in duplicateCalendarsOf(s, e))
-                              'גם ב: ${o.displayName}',
-                          ].join('\n')),
-                        ),
-                      ])),
+                  Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Container(
+                      width: 14,
+                      height: 14,
+                      margin: const EdgeInsetsDirectional.only(top: 6, end: 8),
+                      decoration: BoxDecoration(
+                          color: Color(e.color ??
+                              (isBirthdayCalendar(cal)
+                                  ? birthdayColor
+                                  : null) ??
+                              cal.color ??
+                              0xFF419CF5),
+                          shape: BoxShape.circle),
+                    ),
+                    Expanded(
+                      child: Text([
+                        cal.displayName,
+                        if (!writable) 'לקריאה בלבד',
+                        // אותו אירוע ביומנים נוספים (אוחד בלוח)
+                        for (final o in duplicateCalendarsOf(s, e))
+                          'גם ב: ${o.displayName}',
+                      ].join('\n')),
+                    ),
+                  ])),
             if (e.tentative || cats.isNotEmpty)
               row(
                   LucideIcons.tag,
