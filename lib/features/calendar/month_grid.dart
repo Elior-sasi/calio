@@ -351,21 +351,22 @@ class _DayCell extends StatelessWidget {
   }
 
   /// התאריך העברי מוצג בכל התאים או באף אחד: נבדק על המקרה הרחב ביותר ("28 כ״ח").
-  bool _hebFits(BuildContext context) {
-    final width = (MediaQuery.sizeOf(context).width / 7) - 10;
+  /// המספר והתאריך העברי נכנסים יחד בשורה? (מדידה עם אותם גדלים כמו בתצוגה)
+  bool _hebFits(BuildContext context, double width, String day, String heb,
+      bool today) {
     final tp = TextPainter(
-      text: const TextSpan(children: [
+      text: TextSpan(children: [
         TextSpan(
-            text: '28',
-            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
-        TextSpan(text: ' כ״ח', style: TextStyle(fontSize: 9)),
+            text: day,
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+        TextSpan(text: ' $heb', style: const TextStyle(fontSize: 9)),
       ]),
       textDirection: TextDirection.rtl,
-      textScaler: MediaQuery.textScalerOf(context)
-          .clamp(minScaleFactor: 1.0, maxScaleFactor: 1.15),
+      textScaler: MediaQuery.textScalerOf(context),
       maxLines: 1,
     )..layout();
-    final fits = tp.width <= width;
+    // היום: המספר בתוך מלבן (3 מכל צד)
+    final fits = tp.width + (today ? 6 : 0) <= width;
     tp.dispose();
     return fits;
   }
@@ -468,7 +469,8 @@ class _DayCell extends StatelessWidget {
                         maxScaleFactor: 1.15,
                         // טקסט אחד: המספר מימין והתאריך העברי אחריו. אם אין מקום -
                         // נחתך התאריך העברי (משמאל), המספר תמיד שלם.
-                        child: Text.rich(
+                        // הבדיקה אם יש מקום - לפי הרוחב האמיתי של התא
+                        child: LayoutBuilder(builder: (context, hc) => Text.rich(
                           TextSpan(children: [
                             // היום: המספר בתוך מלבן מעוגל (כמו בסמסונג), לא מסגרת סביב התא
                             if (isToday)
@@ -509,7 +511,7 @@ class _DayCell extends StatelessWidget {
                               TextSpan(
                                   text: ' $daySticker',
                                   style: const TextStyle(fontSize: 10)),
-                            if (showHeb && _hebFits(context))
+                            if (showHeb && _hebFits(context, hc.maxWidth, '${date.day}', gematria(heb.day), isToday))
                               TextSpan(
                                 text: ' ${gematria(heb.day)}',
                                 style: TextStyle(
@@ -525,7 +527,7 @@ class _DayCell extends StatelessWidget {
                               true, // שורה ראשונה בלבד - תחילת הטקסט תמיד נראית (RTL)
                           overflow: TextOverflow.clip,
                           textDirection: TextDirection.rtl,
-                        ),
+                        )),
                       ),
                       const SizedBox(height: 1),
                       Expanded(

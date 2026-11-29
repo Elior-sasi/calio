@@ -94,7 +94,10 @@ class CalendarPage extends StatelessWidget {
                                             .onSurface),
                               ),
                               if (showHeb)
-                                Text(
+                                // מעבר שנה ("אלול תשפ״ו-תשרי תשפ״ז"): מוקטן מעט כדי שלא ייחתך
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
                                   hebrewMonthRange(sel.year, sel.month),
                                   maxLines: 1,
                                   softWrap: true,
@@ -107,7 +110,7 @@ class CalendarPage extends StatelessWidget {
                                           color: Theme.of(context)
                                               .colorScheme
                                               .onSurfaceVariant),
-                                ),
+                                )),
                             ],
                           ),
                         ),
