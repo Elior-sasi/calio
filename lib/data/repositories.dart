@@ -74,13 +74,14 @@ class CalioRepository extends ChangeNotifier {
 
   // ---------- אירועים ----------
   // ---------- נתונים מקומיים לאירוע: לא ודאי, קטגוריות ----------
-  Map<String, (bool, List<String>)>? _metaCache;
+  Map<String, (bool, List<String>, bool)>? _metaCache;
 
-  Map<String, (bool, List<String>)> get _meta => _metaCache ??= {
+  Map<String, (bool, List<String>, bool)> get _meta => _metaCache ??= {
         for (final r in _sql.select('SELECT * FROM event_meta'))
           r['event_id'] as String: (
             (r['tentative'] as int) == 1,
-            _list(r['categories'])
+            _list(r['categories']),
+            (r['private'] as int? ?? 0) == 1,
           ),
       };
 
@@ -96,22 +97,26 @@ class CalioRepository extends ChangeNotifier {
 
   CalEvent _applyMeta(CalEvent e) {
     final m = _meta[metaKey(e)];
-    return m == null ? e : e.copyMeta(tentative: m.$1, categories: m.$2);
+    return m == null
+        ? e
+        : e.copyMeta(tentative: m.$1, categories: m.$2, isPrivate: m.$3);
   }
 
   /// שמירת "לא ודאי" וקטגוריות - עובד גם לאירועי Google ויומן האייפון.
   void setEventMeta(String id,
-      {required bool tentative, required List<String> categories}) {
-    if (!tentative && categories.isEmpty) {
+      {required bool tentative,
+      required List<String> categories,
+      bool isPrivate = false}) {
+    if (!tentative && categories.isEmpty && !isPrivate) {
       _sql.execute('DELETE FROM event_meta WHERE event_id = ?', [id]);
       _meta.remove(id);
     } else {
       _sql.execute(
-          '''INSERT INTO event_meta(event_id, tentative, categories) VALUES (?,?,?)
+          '''INSERT INTO event_meta(event_id, tentative, categories, private) VALUES (?,?,?,?)
              ON CONFLICT(event_id) DO UPDATE SET tentative=excluded.tentative,
-               categories=excluded.categories''',
-          [id, tentative ? 1 : 0, categories.join(',')]);
-      _meta[id] = (tentative, List.of(categories));
+               categories=excluded.categories, private=excluded.private''',
+          [id, tentative ? 1 : 0, categories.join(','), isPrivate ? 1 : 0]);
+      _meta[id] = (tentative, List.of(categories), isPrivate);
     }
     notifyListeners();
   }
@@ -143,7 +148,8 @@ class CalioRepository extends ChangeNotifier {
       if (entry.value.$2.contains(id)) {
         setEventMeta(entry.key,
             tentative: entry.value.$1,
-            categories: entry.value.$2.where((c) => c != id).toList());
+            categories: entry.value.$2.where((c) => c != id).toList(),
+            isPrivate: entry.value.$3);
       }
     }
     notifyListeners();
@@ -237,9 +243,12 @@ class CalioRepository extends ChangeNotifier {
     );
     if (e.tentative ||
         e.categories.isNotEmpty ||
+        e.isPrivate ||
         _meta.containsKey(metaKey(e))) {
       setEventMeta(metaKey(e),
-          tentative: e.tentative, categories: e.categories);
+          tentative: e.tentative,
+          categories: e.categories,
+          isPrivate: e.isPrivate);
     }
     _log('event', e.id, 'upsert');
     notifyListeners();

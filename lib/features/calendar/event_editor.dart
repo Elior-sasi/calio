@@ -10,6 +10,7 @@ import '../../domain/recurrence.dart';
 import '../../integrations/device_calendar.dart';
 import '../../integrations/google_calendar.dart';
 import '../../integrations/links.dart';
+import '../../integrations/privacy_lock.dart';
 import '../../integrations/share.dart';
 import '../../data/repositories.dart';
 import 'categories_ui.dart';
@@ -50,6 +51,7 @@ class _EventEditorPageState extends State<EventEditorPage> {
   String? _sticker;
   bool _countdown = false;
   bool _tentative = false;
+  bool _private = false;
   bool _templateUsed = false;
   List<String> _cats = [];
   late final TextEditingController _meeting;
@@ -80,6 +82,7 @@ class _EventEditorPageState extends State<EventEditorPage> {
     _sticker = e?.sticker;
     _countdown = e?.countdown ?? false;
     _tentative = e?.tentative ?? false;
+    _private = e?.isPrivate ?? false;
     _cats = [...?e?.categories];
     _meeting = TextEditingController(
         text: e?.meetingUrl == createMeetMarker ? '' : (e?.meetingUrl ?? ''));
@@ -264,6 +267,7 @@ class _EventEditorPageState extends State<EventEditorPage> {
       countdown: _countdown,
       tentative: _tentative,
       categories: _cats,
+      isPrivate: _private,
       meetingUrl: _createMeet
           ? createMeetMarker
           : (_meeting.text.trim().isEmpty ? null : _meeting.text.trim()),
@@ -380,6 +384,7 @@ class _EventEditorPageState extends State<EventEditorPage> {
         countdown: edited.countdown,
         tentative: edited.tentative,
         categories: edited.categories,
+        isPrivate: edited.isPrivate,
         meetingUrl: edited.meetingUrl,
         clearMeetingUrl: edited.meetingUrl == null,
         travelMinutes: edited.travelMinutes,
@@ -495,6 +500,47 @@ class _EventEditorPageState extends State<EventEditorPage> {
     ]);
   }
 
+  Widget _lockedView(BuildContext context, CalEvent original) {
+    Future<void> open() async {
+      final navigator = Navigator.of(context);
+      if (await CalioScope.of(context).privacy.unlock()) {
+        navigator.pushReplacement(MaterialPageRoute<void>(
+          builder: (_) => EventEditorPage(existing: original),
+          fullscreenDialog: true,
+        ));
+      }
+    }
+
+    return Scaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          tooltip: 'סגירה',
+          icon: const Icon(LucideIcons.x),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        title: const Text(privateTitle),
+      ),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Icon(LucideIcons.lock, size: 48),
+            const SizedBox(height: 16),
+            const Text('האירוע הזה פרטי. הפרטים מוצגים רק אחרי זיהוי.',
+                textAlign: TextAlign.center),
+            const SizedBox(height: 16),
+            FilledButton.icon(
+              key: const ValueKey('unlock-private'),
+              onPressed: open,
+              icon: const Icon(Icons.face),
+              label: const Text('הצגה (Face ID)'),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+
   /// אירוע מיומן לקריאה בלבד: מסך פרטים (כמו בסמסונג), לא עורך עם שדות נעולים.
   Widget _readOnlyView(BuildContext context) {
     final services = CalioScope.of(context);
@@ -585,6 +631,7 @@ class _EventEditorPageState extends State<EventEditorPage> {
     final list = CalioScope.of(context)
         .repo
         .similarEvents(typed)
+        .where((e) => !e.isPrivate)
         .where((e) => e.title.trim() != typed || e.location != null)
         .toList();
     if (list.isEmpty) return const SizedBox.shrink();
@@ -666,7 +713,9 @@ class _EventEditorPageState extends State<EventEditorPage> {
     }
     if (target == null) return;
     s.repo.setEventMeta(CalioRepository.metaKey(target),
-        tentative: e.tentative, categories: e.categories);
+        tentative: e.tentative,
+        categories: e.categories,
+        isPrivate: e.isPrivate);
   }
 
   /// הספק החיצוני של יומן (device / google), או null ליומן מקומי.
@@ -766,6 +815,7 @@ class _EventEditorPageState extends State<EventEditorPage> {
         travelMinutes: e.travelMinutes,
         tentative: e.tentative,
         categories: e.categories,
+        isPrivate: e.isPrivate,
       );
 
   Future<void> _delete() async {
@@ -912,6 +962,11 @@ class _EventEditorPageState extends State<EventEditorPage> {
     final readOnly = widget.existing != null &&
         !(services.repo.calendar(widget.existing!.calendarId)?.writable ??
             true);
+    // אירוע פרטי נעול: קודם Face ID, ואז העורך עם הפרטים האמיתיים
+    final masked = widget.existing == null
+        ? null
+        : originalOfMasked(widget.existing!);
+    if (masked != null) return _lockedView(context, masked);
     if (readOnly) return _readOnlyView(context);
     final startD = CivilDate.fromDateTime(_start);
     final endD = CivilDate.fromDateTime(_end);
@@ -1121,6 +1176,23 @@ class _EventEditorPageState extends State<EventEditorPage> {
               subtitle: const Text('אירוע זמני - מסומן בפס מקווקו'),
               value: _tentative,
               onChanged: (v) => setState(() => _tentative = v),
+            ),
+            SwitchListTile(
+              key: const ValueKey('private'),
+              contentPadding: EdgeInsets.zero,
+              secondary:
+                  Icon(LucideIcons.lock, color: scheme.onSurfaceVariant),
+              title: const Text('אירוע פרטי'),
+              subtitle: const Text(
+                  'בלוח ובהתראות מופיע "אירוע פרטי"; הפרטים נפתחים ב-Face ID'),
+              value: _private,
+              onChanged: (v) async {
+                // ביטול פרטיות דורש זיהוי
+                if (!v && !await CalioScope.of(context).privacy.unlock()) {
+                  return;
+                }
+                setState(() => _private = v);
+              },
             ),
             const SizedBox(height: 16),
             if (_remote(_calendarId) == null) ...[

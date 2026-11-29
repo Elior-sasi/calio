@@ -8,14 +8,14 @@ import android.database.ContentObserver
 import android.os.Handler
 import android.os.Looper
 import android.provider.CalendarContract
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.util.TimeZone
 
 /** גישה ליומני המכשיר דרך Calendar Provider (Google ושאר החשבונות במכשיר). ערוץ: calio/device_calendar */
-class MainActivity : FlutterActivity() {
+class MainActivity : FlutterFragmentActivity() {
     private lateinit var channel: MethodChannel
     private var pendingPermission: MethodChannel.Result? = null
     private val permCode = 4711

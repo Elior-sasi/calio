@@ -27,6 +27,7 @@ class CalendarPage extends StatelessWidget {
         services.calendar,
         services.repo,
         services.settings,
+        services.privacy,
         services.weather
       ]),
       builder: (context, _) {

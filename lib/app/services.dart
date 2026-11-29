@@ -6,6 +6,7 @@ import '../domain/hebrew_date.dart';
 import '../domain/jewish_day_service.dart';
 import '../integrations/device_calendar.dart';
 import '../integrations/google_calendar.dart';
+import '../integrations/privacy_lock.dart';
 import '../integrations/reminders.dart';
 import '../integrations/ai_extract.dart';
 import '../integrations/birthdays.dart';
@@ -27,6 +28,9 @@ class AppServices {
 
   /// חילוץ אירועים בענן (Groq) - רק אם הוגדר מפתח.
   final AiExtractService ai = AiExtractService();
+
+  /// אירועים פרטיים (Face ID).
+  late final PrivacyLock privacy = PrivacyLock();
 
   /// תחזית מזג אוויר (לבחירה).
   late final WeatherService weather = WeatherService(repo);

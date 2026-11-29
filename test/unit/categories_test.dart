@@ -46,4 +46,16 @@ void main() {
             e, const [ColorRule(ColorRuleField.location, 'תל אביב', 9)], cats),
         isNull);
   });
+
+  test('אירוע פרטי נשמר', () {
+    final repo = CalioRepository(CalioDatabase.inMemory());
+    final e = CalEvent.timed(
+      calendarId: 'local-personal',
+      title: 'רופא',
+      start: DateTime(2026, 12, 2, 9),
+      end: DateTime(2026, 12, 2, 10),
+    ).copyWith(isPrivate: true);
+    repo.saveEvent(e);
+    expect(repo.event(e.id)!.isPrivate, isTrue);
+  });
 }

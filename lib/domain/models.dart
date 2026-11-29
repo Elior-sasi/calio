@@ -144,6 +144,9 @@ class CalEvent {
   /// מזהי קטגוריות (אפשר כמה במקביל).
   final List<String> categories;
 
+  /// אירוע פרטי: הכותרת והפרטים מוסתרים עד פתיחה ב-Face ID.
+  final bool isPrivate;
+
   /// קישור הפגישה: השדה עצמו, או קישור שזוהה במיקום/בתיאור.
   String? get joinUrl =>
       (meetingUrl == createMeetMarker ? null : meetingUrl) ??
@@ -179,6 +182,7 @@ class CalEvent {
     this.seriesId,
     this.tentative = false,
     this.categories = const [],
+    this.isPrivate = false,
   });
 
   factory CalEvent.timed({
@@ -270,6 +274,7 @@ class CalEvent {
     bool clearTravel = false,
     bool? tentative,
     List<String>? categories,
+    bool? isPrivate,
   }) =>
       CalEvent(
         id: id,
@@ -300,11 +305,38 @@ class CalEvent {
         seriesId: seriesId,
         tentative: tentative ?? this.tentative,
         categories: categories ?? this.categories,
+        isPrivate: isPrivate ?? this.isPrivate,
+      );
+
+  /// עותק לתצוגה בלבד עם כותרת אחרת ובלי פרטים (אירוע פרטי נעול).
+  CalEvent maskTitle(String t) => CalEvent(
+        id: id,
+        calendarId: calendarId,
+        title: t,
+        allDay: allDay,
+        startUtc: startUtc,
+        endUtc: endUtc,
+        startDate: startDate,
+        endDateExclusive: endDateExclusive,
+        timezone: timezone,
+        color: color,
+        providerEventId: providerEventId,
+        etag: etag,
+        revision: revision,
+        updatedAt: updatedAt,
+        rrule: rrule,
+        exdates: exdates,
+        seriesId: seriesId,
+        tentative: tentative,
+        categories: categories,
+        isPrivate: true,
       );
 
   /// אותו אירוע עם נתונים מקומיים (בלי לשנות גרסה/זמן עדכון).
   CalEvent copyMeta(
-          {required bool tentative, required List<String> categories}) =>
+          {required bool tentative,
+          required List<String> categories,
+          bool isPrivate = false}) =>
       CalEvent(
         id: id,
         calendarId: calendarId,
@@ -333,6 +365,7 @@ class CalEvent {
         seriesId: seriesId,
         tentative: tentative,
         categories: categories,
+        isPrivate: isPrivate,
       );
 
   /// מופע של אירוע חוזר בתאריך נתון (שעה ומשך כמו במקור).
@@ -377,6 +410,7 @@ class CalEvent {
         seriesId: id,
         tentative: tentative,
         categories: categories,
+        isPrivate: isPrivate,
       );
 
   /// תאריך המופע (למופע של סדרה).

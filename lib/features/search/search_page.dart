@@ -21,7 +21,11 @@ class _SearchPageState extends State<SearchPage> {
     final services = CalioScope.of(context);
     final results = _q.trim().length < 2
         ? const <CalEvent>[]
-        : services.repo.searchEvents(_q.trim());
+        : services.repo
+            .searchEvents(_q.trim())
+            // אירוע פרטי לא נחשף בחיפוש כשהנעילה סגורה
+            .where((e) => !e.isPrivate || services.privacy.unlocked)
+            .toList();
     final tasks = _q.trim().length < 2
         ? const <CalTask>[]
         : services.repo

@@ -65,7 +65,9 @@ class ReminderScheduler {
       final e = r.event;
       out.add(PlannedNotification(
           r.at,
-          e.sticker == null ? e.title : '${e.sticker} ${e.title}',
+          e.isPrivate
+              ? '🔒 אירוע פרטי'
+              : (e.sticker == null ? e.title : '${e.sticker} ${e.title}'),
           _when(e, r.at)));
     }
     // התראת יציאה: התחלה פחות זמן נסיעה ומרווח. הערכה ידנית - לא זמן אמת.

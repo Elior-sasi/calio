@@ -15,6 +15,7 @@ import '../../domain/zmanim.dart';
 import '../../widgets/brand.dart';
 import '../../widgets/event_marks.dart';
 import '../../integrations/links.dart';
+import '../../integrations/privacy_lock.dart';
 import 'event_editor.dart';
 
 /// פריט יום מאוחד לתצוגה: אירוע, משימה, מועד או זמן שבת.
@@ -89,8 +90,10 @@ List<DayItem> itemsForDay(AppServices s, CivilDate d,
   final cals = {for (final c in s.repo.calendars()) c.id: c};
   final hebcalVisible = cals['hebcal']?.visible ?? true;
   final info = s.dayInfo(d);
+  final locked = !s.privacy.unlocked;
   final events = (preloaded ?? s.repo.eventsInRange(d, d.addDays(1)))
       .where((e) => e.occursOn(d))
+      .map((e) => e.isPrivate && locked ? maskPrivate(e) : e)
       .toList();
   final catMap = {for (final c in s.repo.categories()) c.id: c};
   final rules = s.settings.colorRules;
