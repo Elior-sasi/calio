@@ -67,6 +67,9 @@ class SideMenu extends StatelessWidget {
                   _MenuTile(
                     icon: switch (v) {
                       // שבוע ושבועיים: יומן עם שורה אחת / שתי שורות (לא אותו סמל)
+                      CalendarViewKind.day => const WeekRowsIcon(rows: -1),
+                      CalendarViewKind.threeDays =>
+                        const WeekRowsIcon(rows: -3),
                       CalendarViewKind.week => const WeekRowsIcon(rows: 1),
                       CalendarViewKind.twoWeeks => const WeekRowsIcon(rows: 2),
                       _ => Icon(_viewIcon(v)),
@@ -392,7 +395,7 @@ class _MenuTile extends StatelessWidget {
   }
 }
 
-/// סמל יומן עם פסים מלאים: 1 = שבוע, 2 = שבועיים. בצבע ובגודל של IconTheme.
+/// סמל יומן אחיד לתצוגות: ריבוע (יום), 3 עמודות, פס (שבוע), 2 פסים (שבועיים).
 class WeekRowsIcon extends StatelessWidget {
   final int rows;
   const WeekRowsIcon({super.key, required this.rows});
@@ -430,12 +433,20 @@ class _WeekRowsPainter extends CustomPainter {
     canvas.drawLine(const Offset(8, 3), const Offset(8, 7), line);
     canvas.drawLine(const Offset(16, 3), const Offset(16, 7), line);
     final fill = Paint()..color = color;
-    final bars = rows == 1
-        ? [const Rect.fromLTWH(6, 13, 12, 3)]
-        : [
-            const Rect.fromLTWH(6, 12, 12, 2.6),
-            const Rect.fromLTWH(6, 16, 12, 2.6)
-          ];
+    // 1/2 = פסים (שבוע/שבועיים), -1 = ריבוע אחד (יום), -3 = שלוש עמודות
+    final bars = switch (rows) {
+      -1 => [const Rect.fromLTWH(6, 12.5, 5, 5)],
+      -3 => [
+          const Rect.fromLTWH(5.5, 12.5, 3.4, 6),
+          const Rect.fromLTWH(10.3, 12.5, 3.4, 6),
+          const Rect.fromLTWH(15.1, 12.5, 3.4, 6),
+        ],
+      1 => [const Rect.fromLTWH(5.5, 13, 13, 3)],
+      _ => [
+          const Rect.fromLTWH(5.5, 12, 13, 2.6),
+          const Rect.fromLTWH(5.5, 16, 13, 2.6),
+        ],
+    };
     for (final r in bars) {
       canvas.drawRRect(
           RRect.fromRectAndRadius(r, const Radius.circular(.6)), fill);
