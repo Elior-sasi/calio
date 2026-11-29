@@ -164,8 +164,8 @@ class EventPreview extends StatelessWidget {
                   LucideIcons.mapPin,
                   InkWell(
                     onTap: () => showNavigationChooser(context, e.location!),
-                    onLongPress: () => copyToClipboard(
-                        context, e.location!, 'המיקום הועתק'),
+                    onLongPress: () =>
+                        copyToClipboard(context, e.location!, 'המיקום הועתק'),
                     child: Text(placeDisplay(s.settings, e.location!),
                         semanticsLabel: 'מיקום: ${e.location!}. ניווט',
                         style: TextStyle(
@@ -523,6 +523,5 @@ class ActionButtons extends StatelessWidget {
 /// העתקה ללוח, עם הודעה קצרה (גם ל-VoiceOver).
 void copyToClipboard(BuildContext context, String text, String done) {
   Clipboard.setData(ClipboardData(text: text));
-  ScaffoldMessenger.of(context)
-      .showSnackBar(SnackBar(content: Text(done)));
+  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(done)));
 }

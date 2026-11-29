@@ -234,8 +234,8 @@ class SideMenu extends StatelessWidget {
                 // סנכרון עכשיו (כמו בסמסונג): יומני המכשיר, Google ומשימות
                 ListTile(
                   key: const ValueKey('sync-now'),
-                  leading:
-                      Icon(LucideIcons.refreshCw, color: scheme.onSurfaceVariant),
+                  leading: Icon(LucideIcons.refreshCw,
+                      color: scheme.onSurfaceVariant),
                   title: const Text('סנכרון עכשיו'),
                   onTap: () async {
                     final messenger = ScaffoldMessenger.of(context);

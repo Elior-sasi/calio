@@ -320,8 +320,8 @@ class TaskImportService extends ChangeNotifier {
     repo.trashTask(t.id);
     try {
       if (t.id.startsWith('$applePrefix:')) {
-        await _channel.invokeMethod('reminderDelete',
-            {'id': t.id.substring(applePrefix.length + 1)});
+        await _channel.invokeMethod(
+            'reminderDelete', {'id': t.id.substring(applePrefix.length + 1)});
       } else if (t.id.startsWith('$googlePrefix:')) {
         final (lid, tid) = _googleIds(t.id);
         await google.callApi('DELETE',

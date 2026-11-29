@@ -167,7 +167,8 @@ class _SearchPageState extends State<SearchPage> {
           if (empty) ...[
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-              child: Text('הצעות', style: Theme.of(context).textTheme.labelLarge),
+              child:
+                  Text('הצעות', style: Theme.of(context).textTheme.labelLarge),
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -193,8 +194,8 @@ class _SearchPageState extends State<SearchPage> {
                         style: Theme.of(context).textTheme.labelLarge),
                   ),
                   TextButton(
-                    onPressed: () => services.settings
-                        .update((x) => x.recentSearches = []),
+                    onPressed: () =>
+                        services.settings.update((x) => x.recentSearches = []),
                     child: const Text('ניקוי הכל'),
                   ),
                 ]),
@@ -266,10 +267,7 @@ class _SearchPageState extends State<SearchPage> {
                   ),
               ]),
             ),
-          if (!empty &&
-              results.isEmpty &&
-              tasks.isEmpty &&
-              holidays.isEmpty)
+          if (!empty && results.isEmpty && tasks.isEmpty && holidays.isEmpty)
             const Padding(
                 padding: EdgeInsets.all(24),
                 child: Center(child: Text('לא נמצאו תוצאות'))),
@@ -293,7 +291,8 @@ class _SearchPageState extends State<SearchPage> {
                 decoration: BoxDecoration(
                     color: Color(colorOf(e)), shape: BoxShape.circle),
               ),
-              title: Text(e.sticker == null ? e.title : '${e.sticker} ${e.title}'),
+              title:
+                  Text(e.sticker == null ? e.title : '${e.sticker} ${e.title}'),
               subtitle: Text(e.allDay
                   ? dayLongHe(e.startDate!)
                   : '${dayLongHe(CivilDate.fromDateTime(e.startUtc!.toLocal()))} · ${hhmm(e.startUtc!.toLocal())}'),

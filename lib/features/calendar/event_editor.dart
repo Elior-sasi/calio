@@ -74,8 +74,8 @@ class _EventEditorPageState extends State<EventEditorPage> {
           : services.settings.defaultReminders);
     }
     if (e != null) {
-      _urgent = services.repo.setting('urgent:${CalioRepository.metaKey(e)}') ==
-          '1';
+      _urgent =
+          services.repo.setting('urgent:${CalioRepository.metaKey(e)}') == '1';
     }
     if (e != null) {
       _geo = GeoReminders.load(
@@ -255,8 +255,7 @@ class _EventEditorPageState extends State<EventEditorPage> {
 
   void _save() {
     // בהוספה מהירה - הכותרת בלי מילות הזמן
-    final title =
-        (_quick != null &&
+    final title = (_quick != null &&
                 !_manualTime &&
                 CalioScope.of(context).settings.removeTimesFromTitle
             ? _quick!.title
@@ -1218,8 +1217,7 @@ class _EventEditorPageState extends State<EventEditorPage> {
   /// תבניות חכמות: אירוע קודם עם כותרת דומה - לחיצה ממלאת משך, מיקום, יומן,
   /// צבע, תזכורות וקטגוריות (התאריך נשאר).
   Widget _templates(BuildContext context) {
-    final typed =
-        (_quick != null &&
+    final typed = (_quick != null &&
                 !_manualTime &&
                 CalioScope.of(context).settings.removeTimesFromTitle
             ? _quick!.title
@@ -1420,8 +1418,8 @@ class _EventEditorPageState extends State<EventEditorPage> {
 
   /// אחרי כמה אירועים חדשים ברצף עם אותה תזכורת שונה - מציעים לשנות ברירת מחדל
   /// (כמו בסמסונג).
-  void _offerDefaultReminder(AppServices s, ScaffoldMessengerState messenger,
-      CalEvent e) {
+  void _offerDefaultReminder(
+      AppServices s, ScaffoldMessengerState messenger, CalEvent e) {
     final st = s.settings;
     final defaults = e.allDay ? st.defaultAllDayReminders : st.defaultReminders;
     final now = (e.reminders.toList()..sort());
@@ -1984,9 +1982,8 @@ class _EventEditorPageState extends State<EventEditorPage> {
                     final st = CalioScope.of(context).settings;
                     _reminders
                       ..clear()
-                      ..addAll(v
-                          ? st.defaultAllDayReminders
-                          : st.defaultReminders);
+                      ..addAll(
+                          v ? st.defaultAllDayReminders : st.defaultReminders);
                   }
                 }),
               ),

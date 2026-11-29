@@ -223,9 +223,9 @@ class TasksPageState extends State<TasksPage> {
                               action: remote
                                   ? null
                                   : SnackBarAction(
-                                  label: 'ביטול',
-                                  onPressed: () =>
-                                      services.repo.restoreTask(t.id)),
+                                      label: 'ביטול',
+                                      onPressed: () =>
+                                          services.repo.restoreTask(t.id)),
                             ));
                           },
                           child: CheckboxListTile(

@@ -85,7 +85,8 @@ class AppServices {
           e.copyWith(startUtc: e.startUtc!.add(by), endUtc: e.endUtc!.add(by));
       if (e.calendarId.startsWith('${GoogleCalendarService.provider}:')) {
         await google.saveToGoogle(moved);
-      } else if (e.calendarId.startsWith('${DeviceCalendarService.provider}:')) {
+      } else if (e.calendarId
+          .startsWith('${DeviceCalendarService.provider}:')) {
         await device.saveToDevice(moved);
       } else {
         repo.saveEvent(moved);

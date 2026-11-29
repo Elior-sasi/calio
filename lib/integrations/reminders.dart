@@ -90,8 +90,7 @@ class ReminderScheduler {
           location: e.isPrivate || (e.location?.trim().isEmpty ?? true)
               ? null
               : e.location!.trim(),
-          urgent:
-              repo.setting('urgent:${CalioRepository.metaKey(e)}') == '1',
+          urgent: repo.setting('urgent:${CalioRepository.metaKey(e)}') == '1',
           eventId: !e.allDay && e.seriesId == null && (cal?.writable ?? false)
               ? e.id
               : null));
@@ -386,7 +385,11 @@ final notificationInitSettings = InitializationSettings(
         DarwinNotificationAction.plain('snooze60', 'עוד שעה'),
       ]),
       // אירוע עם מיקום: גם "ניווט"; אירוע שאפשר להזיז: גם "לדחות את האירוע"
-      for (final (nav, delay) in const [(true, false), (false, true), (true, true)])
+      for (final (nav, delay) in const [
+        (true, false),
+        (false, true),
+        (true, true)
+      ])
         DarwinNotificationCategory(_category(nav, delay), actions: [
           if (nav)
             DarwinNotificationAction.plain('nav', 'ניווט',
