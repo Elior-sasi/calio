@@ -865,9 +865,7 @@ class EventBlockLabel extends StatelessWidget {
     final location = event.location?.trim() ?? '';
     return LayoutBuilder(builder: (context, c) {
       final oneLine = c.maxHeight < lineH * 2.2;
-      final time = oneLine
-          ? hhmm(start)
-          : '${hhmm(start)}-${hhmm(end)}';
+      final time = oneLine ? hhmm(start) : '${hhmm(start)}-${hhmm(end)}';
       final withLocation = location.isNotEmpty && c.maxHeight >= lineH * 3.2;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
