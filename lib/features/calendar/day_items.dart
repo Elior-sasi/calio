@@ -253,13 +253,11 @@ class DayItemsList extends StatelessWidget {
                         if (services.settings.showHebrewDate)
                           TextSpan(
                               text: ' · ${heb.format(withYear: false)}',
-                              style:
-                                  TextStyle(color: scheme.onSurfaceVariant)),
+                              style: TextStyle(color: scheme.onSurfaceVariant)),
                         if (services.weather.on(date) case final w?)
                           TextSpan(
                               text: '  ${w.short}',
-                              style:
-                                  TextStyle(color: scheme.onSurfaceVariant)),
+                              style: TextStyle(color: scheme.onSurfaceVariant)),
                       ]),
                   maxLines: 1,
                 ),
