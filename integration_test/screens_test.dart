@@ -3,9 +3,15 @@
 import 'package:calio/app/app.dart';
 import 'package:calio/app/services.dart';
 import 'package:calio/app/settings.dart';
+import 'package:calio/domain/color_rules.dart';
 import 'package:calio/domain/hebrew_date.dart';
 import 'package:calio/domain/models.dart';
 import 'package:calio/domain/recurrence.dart';
+import 'package:calio/features/calendar/availability_page.dart';
+import 'package:calio/features/calendar/categories_ui.dart';
+import 'package:calio/features/calendar/event_editor.dart';
+import 'package:calio/features/calendar/extract_page.dart';
+import 'package:calio/features/calendar/move_events_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -66,6 +72,40 @@ void main() {
         title: 'יער פרא - הקרנה',
         start: const CivilDate(2026, 11, 26)));
     s.repo.saveTask(CalTask.create('לקנות חלה', due: today));
+    // תכונות חדשות: קטגוריות, לא ודאי, פרטי, משתתפים, צביעה לפי תנאים
+    s.repo.saveCategory(
+        const EventCategory(id: 'c-work', name: 'עבודה', color: 0xFF419CF5));
+    s.repo.saveCategory(
+        const EventCategory(id: 'c-fam', name: 'משפחה', color: 0xFFE57373));
+    s.repo.saveEvent(CalEvent.timed(
+            calendarId: 'local-personal',
+            title: 'פגישה עם רוי',
+            start: DateTime(2026, 11, 28, 14),
+            end: DateTime(2026, 11, 28, 16))
+        .copyWith(
+            tentative: true,
+            categories: ['c-work', 'c-fam'],
+            attendees: const [
+              Attendee('roy@example.com', name: 'רוי', status: 'accepted'),
+              Attendee('dana@example.com', name: 'דנה'),
+            ]));
+    s.repo.saveEvent(CalEvent.timed(
+            calendarId: 'local-personal',
+            title: 'תור לרופא',
+            start: DateTime(2026, 11, 28, 17),
+            end: DateTime(2026, 11, 28, 18))
+        .copyWith(isPrivate: true));
+    s.repo.saveEvent(CalEvent.timed(
+            calendarId: 'local-work',
+            title: 'חוג יוגה',
+            start: DateTime(2026, 11, 24, 19),
+            end: DateTime(2026, 11, 24, 20))
+        .copyWith(
+            rrule: const Recurrence(RepeatFreq.weekly, byDays: {0, 2})
+                .encode()));
+    s.settings.update((x) => x.colorRules = const [
+          ColorRule(ColorRuleField.title, 'יוגה', 0xFF81C784)
+        ]);
     await t.pumpWidget(CalioApp(services: s));
     await t.pumpAndSettle();
 
@@ -134,6 +174,47 @@ void main() {
     await t.pumpAndSettle();
     await t.enterText(find.byType(TextField).first, 'פג');
     await shot(t, 'search');
+
+    // מסכים חדשים
+    Future<void> page(String name, Widget w, {int scrolls = 0}) async {
+      t.state<NavigatorState>(find.byType(Navigator).first)
+          .push(MaterialPageRoute<void>(builder: (_) => w));
+      await t.pump(const Duration(milliseconds: 600));
+      await shot(t, name);
+      for (var i = 2; i <= scrolls + 1; i++) {
+        await t.drag(find.byType(ListView).last, const Offset(0, -500));
+        await shot(t, '${name}_$i');
+      }
+      t.state<NavigatorState>(find.byType(Navigator).first).pop();
+      await t.pumpAndSettle();
+    }
+
+    await page(
+        'new_extract',
+        const ExtractPage(
+            initialText:
+                '[28/11/2026, 21:03] דנה: יום הולדת לנועה 5.12 ב-17:00\n'
+                'מקום: הגן של סבתא, רעננה\n'
+                '[28/11/2026, 21:04] דנה: ולא לשכוח להביא עוגה'));
+    await page('new_availability', const AvailabilityPage());
+    await page('new_categories', const CategoriesPage());
+    await page('new_color_rules', const ColorRulesPage());
+    await page('new_move_events', const MoveEventsPage());
+    await page('new_editor_collapsed', const EventEditorPage());
+    final roy = s.repo
+        .eventsInRange(today, today.addDays(1))
+        .firstWhere((e) => e.title == 'פגישה עם רוי');
+    await page('new_editor_roy', EventEditorPage(existing: roy), scrolls: 4);
+    final yoga = s.repo
+        .eventsInRange(today, today.addDays(7))
+        .firstWhere((e) => e.title == 'חוג יוגה');
+    await page('new_editor_repeat', EventEditorPage(existing: yoga),
+        scrolls: 2);
+    s.calendar.select(today);
+    s.calendar.setView(CalendarViewKind.day);
+    await shot(t, 'new_day_view');
+    s.calendar.setView(CalendarViewKind.agenda);
+    await shot(t, 'new_agenda');
 
     // לא לדרוס את הצילומים ש-takeScreenshot שומר באותו מקום
     (binding.reportData ??= <String, dynamic>{})['truncated'] = truncated;
