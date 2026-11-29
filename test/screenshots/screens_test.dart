@@ -234,6 +234,9 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.textContaining('פגישה עם דנה').first);
     await t.pumpAndSettle();
+    await _shot(t, '23_preview');
+    await t.tap(find.byKey(const ValueKey('preview-edit')));
+    await t.pumpAndSettle();
     await _shot(t, '23_edit_existing');
   });
   testWidgets('24 משימות טקסט גדול', (t) async {
@@ -265,6 +268,9 @@ void main() {
     s.calendar.setView(CalendarViewKind.agenda);
     await t.pumpAndSettle();
     await t.tap(find.textContaining('פגישה עם דנה').first);
+    await t.pumpAndSettle();
+    await _shot(t, 'L_preview');
+    await t.tap(find.byKey(const ValueKey('preview-edit')));
     await t.pumpAndSettle();
     await _shot(t, 'L_editor_1');
     for (var i = 2; i <= 5; i++) {

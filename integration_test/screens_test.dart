@@ -120,6 +120,8 @@ void main() {
     s.calendar.setView(CalendarViewKind.agenda);
     await t.pumpAndSettle();
     await t.tap(find.textContaining('פגישה עם דנה').first);
+    await shot(t, 'preview');
+    await t.tap(find.byKey(const ValueKey('preview-edit')));
     await shot(t, 'editor_1');
     for (var i = 2; i <= 5; i++) {
       await t.drag(find.byType(ListView).last, const Offset(0, -500));

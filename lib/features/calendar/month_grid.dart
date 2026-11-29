@@ -73,7 +73,11 @@ class WeeksGrid extends StatelessWidget {
                   overflow: TextOverflow.clip,
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                      color: scheme.onSurfaceVariant,
+                      color: i == 6
+                          ? (Theme.of(context).brightness == Brightness.dark
+                              ? const Color(0xFFFF8A80)
+                              : const Color(0xFFD32F2F))
+                          : scheme.onSurfaceVariant,
                       fontWeight: FontWeight.w600,
                       fontSize: 13),
                 ),
@@ -238,8 +242,16 @@ class _DayCell extends StatelessWidget {
     final isToday = cal.today == date;
     final heb = HebrewDate.fromCivil(date);
     final showHeb = services.settings.showHebrewDate;
-    final fg =
-        dim ? scheme.onSurfaceVariant.withValues(alpha: 0.6) : scheme.onSurface;
+    // שבת וחג באדום (כמו בלוח שנה ישראלי ובסמסונג)
+    final holy = date.weekday == 6 ||
+        ((services.settings.showHebrewDate ||
+                services.settings.showShabbatTimes) &&
+            services.jewish.holidays.isHolyDay(date));
+    final red = Theme.of(context).brightness == Brightness.dark
+        ? const Color(0xFFFF8A80)
+        : const Color(0xFFD32F2F);
+    final fgBase = holy ? red : scheme.onSurface;
+    final fg = dim ? fgBase.withValues(alpha: 0.55) : fgBase;
     final eventCount = items.whereType<EventItem>().length;
 
     final label = StringBuffer(dayLongHe(date));

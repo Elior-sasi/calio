@@ -21,6 +21,50 @@ class EventActions {
   static bool canMoveDays(CalEvent e, CalendarInfo? cal) =>
       e.seriesId == null && (cal?.writable ?? true);
 
+  /// עותק של האירוע בהפרש ימים (לאותו יומן אם אפשר לכתוב בו, אחרת לאישי).
+  static Future<void> copyShifted(
+      BuildContext context, CalEvent e, Duration days) async {
+    final services = CalioScope.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final writable = services.repo.calendar(e.calendarId)?.writable ?? true;
+    final calId = writable ? e.calendarId : 'local-personal';
+    final copy = e.allDay
+        ? CalEvent.allDayEvent(
+            calendarId: calId,
+            title: e.title,
+            start: e.startDate!.addDays(days.inDays),
+            endExclusive: e.endDateExclusive!.addDays(days.inDays),
+            location: e.location,
+            description: e.description)
+        : CalEvent.timed(
+            calendarId: calId,
+            title: e.title,
+            start: e.startUtc!.toLocal().add(days),
+            end: e.endUtc!.toLocal().add(days),
+            location: e.location,
+            description: e.description);
+    final full = copy.copyWith(
+        color: e.color,
+        sticker: e.sticker,
+        reminders: e.reminders,
+        categories: e.categories,
+        tentative: e.tentative,
+        meetingUrl: e.meetingUrl);
+    try {
+      if (calId.startsWith('${GoogleCalendarService.provider}:')) {
+        await services.google.saveToGoogle(full);
+      } else if (calId.startsWith('${DeviceCalendarService.provider}:')) {
+        await services.device.saveToDevice(full);
+      } else {
+        services.repo.saveEvent(full);
+      }
+      messenger.showSnackBar(
+          SnackBar(content: Text('"${e.title}" הועתק ל-${_when(full)}')));
+    } catch (err) {
+      messenger.showSnackBar(SnackBar(content: Text('לא הועתק: $err')));
+    }
+  }
+
   static Future<bool> shift(BuildContext context, CalEvent e,
       {Duration start = Duration.zero,
       Duration end = Duration.zero,

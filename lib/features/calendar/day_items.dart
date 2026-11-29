@@ -17,6 +17,7 @@ import '../../widgets/event_marks.dart';
 import '../../integrations/links.dart';
 import '../../integrations/privacy_lock.dart';
 import 'event_editor.dart';
+import 'event_preview.dart';
 
 /// פריט יום מאוחד לתצוגה: אירוע, משימה, מועד או זמן שבת.
 sealed class DayItem {
@@ -247,10 +248,11 @@ class DayItemTile extends StatelessWidget {
           ].join(' · ')),
           // פעולה מהירה: הצטרפות לפגישה, או ניווט למיקום
           trailing: _quickAction(context, event),
-          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-            builder: (_) => EventEditorPage(existing: event),
-            fullscreenDialog: true,
-          )),
+          onTap: () => openEvent(context, event),
+          // לחיצה ארוכה: העתקה / העברה ליום אחר (גם כפעולה ב-VoiceOver)
+          onLongPress: originalOfMasked(event) != null
+              ? null
+              : () => showEventQuickActions(context, event),
         );
       case TaskItem(:final task):
         return CheckboxListTile(

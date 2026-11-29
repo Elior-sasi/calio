@@ -19,6 +19,7 @@ import '../shell/home_shell.dart';
 import 'day_items.dart';
 import 'event_actions.dart';
 import 'event_editor.dart';
+import 'event_preview.dart';
 import 'month_grid.dart';
 
 /// תצוגת ציר שעות ליום / 3 ימים / שבוע (סעיף 3), כמו ביומן Google:
@@ -349,10 +350,7 @@ class _TopChip extends StatelessWidget {
       child: GestureDetector(
         onTap: switch (item) {
           EventItem(:final event) => () =>
-              Navigator.of(context).push(MaterialPageRoute<void>(
-                builder: (_) => EventEditorPage(existing: event),
-                fullscreenDialog: true,
-              )),
+              openEvent(context, event),
           TaskItem(:final task) => () =>
               services.tasks.setDone(task, !task.done),
           _ => null,
@@ -547,10 +545,7 @@ class _Block extends StatelessWidget {
           ].join(', '),
           excludeSemantics: true,
           child: GestureDetector(
-            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-              builder: (_) => EventEditorPage(existing: event),
-              fullscreenDialog: true,
-            )),
+            onTap: () => openEvent(context, event),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
               decoration: BoxDecoration(
@@ -741,10 +736,7 @@ class _DraggableEventState extends State<_DraggableEvent> {
         child: GestureDetector(
           onTap: () {
             _select(null);
-            Navigator.of(context).push(MaterialPageRoute<void>(
-              builder: (_) => EventEditorPage(existing: event),
-              fullscreenDialog: true,
-            ));
+            openEvent(context, event);
           },
           onLongPressStart: (_) {
             HapticFeedback.mediumImpact();
