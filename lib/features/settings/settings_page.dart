@@ -384,18 +384,16 @@ class _SettingsPageState extends State<SettingsPage> {
         value: s.showPlaceNames,
         onChanged: (v) => s.update((x) => x.showPlaceNames = v),
       ),
-      _EnumChoice<NavApp>(
+      // בחירה אחת: לשאול כל פעם, או אפליקציה קבועה
+      _EnumChoice<NavApp?>(
         title: 'אפליקציית ניווט',
-        values: NavApp.values,
-        current: s.navApp,
-        label: (v) => v.label,
-        onChanged: (v) => s.update((x) => x.navApp = v),
-      ),
-      SwitchListTile(
-        secondary: const Icon(LucideIcons.navigation),
-        title: const Text('לשאול באיזו אפליקציה לנווט'),
-        value: s.navAsk,
-        onChanged: (v) => s.update((x) => x.navAsk = v),
+        values: const [null, ...NavApp.values],
+        current: s.navAsk ? null : s.navApp,
+        label: (v) => v?.label ?? 'לשאול כל פעם',
+        onChanged: (v) => s.update((x) {
+          x.navAsk = v == null;
+          if (v != null) x.navApp = v;
+        }),
       ),
       SwitchListTile(
         secondary: const Icon(LucideIcons.bus),

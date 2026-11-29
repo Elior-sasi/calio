@@ -1027,7 +1027,7 @@ struct CalioWidgets: WidgetBundle {
   var body: some Widget {
     TodayWidget()
     HebrewDateWidget()
-    ShabbatWidget()
+    // "זמני שבת" הוסר - "תאריך עברי ושבת" כבר מציג את הזמנים
     NextEventsWidget()
     CountdownWidget()
     NextEventLiveActivity()
