@@ -657,7 +657,6 @@ class _MonthYearPickerState extends State<MonthYearPicker> {
   }
 }
 
-
 /// ידית גרירה בין תצוגת החודש לרשימת האירועים. נגישה גם ב-VoiceOver
 /// (הגדלה / הקטנה בהחלקה למעלה ולמטה).
 class _MonthResizeHandle extends StatefulWidget {
@@ -689,8 +688,10 @@ class _MonthResizeHandleState extends State<_MonthResizeHandle> {
     return Semantics(
       label: 'גובה החודש',
       value: '$pct אחוז',
-      increasedValue: '${((widget.zoom + 0.2).clamp(0.6, 2.2) * 100).round()} אחוז',
-      decreasedValue: '${((widget.zoom - 0.2).clamp(0.6, 2.2) * 100).round()} אחוז',
+      increasedValue:
+          '${((widget.zoom + 0.2).clamp(0.6, 2.2) * 100).round()} אחוז',
+      decreasedValue:
+          '${((widget.zoom - 0.2).clamp(0.6, 2.2) * 100).round()} אחוז',
       onIncrease: () => _set(widget.zoom + 0.2),
       onDecrease: () => _set(widget.zoom - 0.2),
       child: GestureDetector(

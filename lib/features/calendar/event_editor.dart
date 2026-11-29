@@ -462,56 +462,56 @@ class _EventEditorPageState extends State<EventEditorPage> {
         return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-                DropdownButtonFormField<RepeatFreq?>(
-                  key: const ValueKey('repeat'),
-                  isExpanded: true,
-                  initialValue: _repeat,
-                  decoration: const InputDecoration(
-                      labelText: 'חזרה', prefixIcon: Icon(LucideIcons.repeat)),
-                  items: [
-                    const DropdownMenuItem<RepeatFreq?>(
-                        value: null, child: Text('ללא')),
-                    for (final f in RepeatFreq.values)
-                      DropdownMenuItem<RepeatFreq?>(
-                          value: f, child: Text(f.label)),
-                  ],
-                  onChanged: (v) => setState(() {
-                    _repeat = v;
-                    _interval = 1;
-                  }),
-                ),
-                if (_repeat != null) _repeatDetails(context),
-                if (_repeat != null)
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(_until == null
-                        ? 'ללא תאריך סיום'
-                        : 'עד ${dayLongHe(_until!)}'),
-                    trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                      if (_until != null)
-                        IconButton(
-                            tooltip: 'בלי סיום',
-                            icon: const Icon(LucideIcons.x),
-                            onPressed: () => setState(() => _until = null)),
+              DropdownButtonFormField<RepeatFreq?>(
+                key: const ValueKey('repeat'),
+                isExpanded: true,
+                initialValue: _repeat,
+                decoration: const InputDecoration(
+                    labelText: 'חזרה', prefixIcon: Icon(LucideIcons.repeat)),
+                items: [
+                  const DropdownMenuItem<RepeatFreq?>(
+                      value: null, child: Text('ללא')),
+                  for (final f in RepeatFreq.values)
+                    DropdownMenuItem<RepeatFreq?>(
+                        value: f, child: Text(f.label)),
+                ],
+                onChanged: (v) => setState(() {
+                  _repeat = v;
+                  _interval = 1;
+                }),
+              ),
+              if (_repeat != null) _repeatDetails(context),
+              if (_repeat != null)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(_until == null
+                      ? 'ללא תאריך סיום'
+                      : 'עד ${dayLongHe(_until!)}'),
+                  trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                    if (_until != null)
                       IconButton(
-                        tooltip: 'בחירת תאריך סיום',
-                        icon: const Icon(LucideIcons.calendarX),
-                        onPressed: () async {
-                          final d = await showDatePicker(
-                            context: context,
-                            initialDate: (_until ??
-                                    CivilDate.fromDateTime(_start).addDays(30))
-                                .toLocalDateTime(),
-                            firstDate: _start,
-                            lastDate: DateTime(2200),
-                          );
-                          if (d != null)
-                            setState(() => _until = CivilDate.fromDateTime(d));
-                        },
-                      ),
-                    ]),
-                  ),
-                const SizedBox(height: 12),
+                          tooltip: 'בלי סיום',
+                          icon: const Icon(LucideIcons.x),
+                          onPressed: () => setState(() => _until = null)),
+                    IconButton(
+                      tooltip: 'בחירת תאריך סיום',
+                      icon: const Icon(LucideIcons.calendarX),
+                      onPressed: () async {
+                        final d = await showDatePicker(
+                          context: context,
+                          initialDate: (_until ??
+                                  CivilDate.fromDateTime(_start).addDays(30))
+                              .toLocalDateTime(),
+                          firstDate: _start,
+                          lastDate: DateTime(2200),
+                        );
+                        if (d != null)
+                          setState(() => _until = CivilDate.fromDateTime(d));
+                      },
+                    ),
+                  ]),
+                ),
+              const SizedBox(height: 12),
             ]);
       });
 
