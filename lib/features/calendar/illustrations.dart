@@ -252,7 +252,7 @@ enum JewishSymbol {
   torah,
   matzah,
   fast,
-  memorial
+  tablets
 }
 
 /// מצייר סמל בריבוע [size] שפינתו העליונה ב-[topLeft] (רשת 24x24 כמו Lucide).
@@ -273,17 +273,6 @@ void drawJewishSymbol(
   void flame(double x, double y, [double r = 1.3]) => canvas.drawOval(
       Rect.fromCenter(center: Offset(x, y), width: r * 1.6, height: r * 2.4),
       fill);
-  void star(double x, double y, double r) {
-    final p = Path()
-      ..moveTo(x, y - r)
-      ..quadraticBezierTo(x, y, x + r, y)
-      ..quadraticBezierTo(x, y, x, y + r)
-      ..quadraticBezierTo(x, y, x - r, y)
-      ..quadraticBezierTo(x, y, x, y - r)
-      ..close();
-    canvas.drawPath(p, fill);
-  }
-
   switch (s) {
     case JewishSymbol.candles:
       // אותו סמל נרות כמו בשאר האפליקציה
