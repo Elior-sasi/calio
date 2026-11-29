@@ -414,8 +414,8 @@ Future<void> showEventQuickActions(BuildContext context, CalEvent e) async {
     showDragHandle: true,
     builder: (c) => SafeArea(
       child: SingleChildScrollView(
-        // רשימה ארוכה (או טקסט מוגדל) - נגללת במקום להיחתך
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          // רשימה ארוכה (או טקסט מוגדל) - נגללת במקום להיחתך
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Text(

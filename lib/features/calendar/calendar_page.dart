@@ -193,8 +193,8 @@ Future<void> showDayActions(BuildContext context, CivilDate d) async {
     showDragHandle: true,
     builder: (c) => SafeArea(
       child: SingleChildScrollView(
-        // רשימה ארוכה (או טקסט מוגדל) - נגללת במקום להיחתך
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          // רשימה ארוכה (או טקסט מוגדל) - נגללת במקום להיחתך
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
         Semantics(
           header: true,
           child: Text(dayLongHe(d), style: Theme.of(c).textTheme.titleMedium),
