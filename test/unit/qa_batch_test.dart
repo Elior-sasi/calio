@@ -35,6 +35,31 @@ void main() {
     expect(findLocalDuplicates(s), isEmpty);
   });
 
+  test('זיהוי יומן חיצוני שמכפיל זמני שבת', () {
+    final s = AppServices.inMemory(today: const CivilDate(2026, 11, 29));
+    s.repo.saveCalendar(const CalendarInfo(
+        id: 'device:bh', provider: 'eventkit', displayName: 'בין השמשות', color: 1));
+    s.repo.saveCalendar(const CalendarInfo(
+        id: 'device:w', provider: 'eventkit', displayName: 'עבודה', color: 2));
+    final now = DateTime.now();
+    for (var i = 1; i <= 3; i++) {
+      final d = now.add(Duration(days: 7 * i));
+      s.repo.saveEvent(CalEvent.timed(
+          calendarId: 'device:bh',
+          title: '🕯️ הדלקת נרות',
+          start: d,
+          end: d.add(const Duration(minutes: 10))));
+      s.repo.saveEvent(CalEvent.timed(
+          calendarId: 'device:w',
+          title: 'ישיבה',
+          start: d,
+          end: d.add(const Duration(hours: 1))));
+    }
+    final found = findDuplicatingCalendars(s);
+    expect(found.map((d) => d.calendar.displayName), ['בין השמשות']);
+    expect(found.single.shabbat, 3);
+  });
+
   test('יום הולדת: כותרת קצרה לחלון האירוע', () {
     expect(birthdayPreviewTitle('יום הולדת 27 של נהוראי גניש בלוח השנה העברי'),
         'יום הולדת עברי 27 - נהוראי\u00A0גניש');

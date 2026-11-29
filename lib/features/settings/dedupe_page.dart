@@ -5,7 +5,8 @@ import '../../app/format.dart';
 import '../../app/services.dart';
 import '../../domain/hebrew_date.dart';
 import '../../domain/models.dart';
-import '../calendar/day_items.dart' show dupKey;
+import '../../domain/zmanim.dart' show isShabbatTitle;
+import '../calendar/day_items.dart' show dupKey, isBirthdayCalendar;
 
 /// אירועים של Calio שיש להם עותק זהה (שם, התחלה וסוף) ביומן מבחוץ.
 /// רק אירועים בודדים (לא סדרות), שנתיים אחורה ושנתיים קדימה.
@@ -32,6 +33,57 @@ List<(CalEvent local, CalendarInfo other)> findLocalDuplicates(AppServices s) {
   return out;
 }
 
+/// יומן חיצוני שמכפיל דברים ש-Calio כבר מציגה בעצמה.
+class DuplicatingCalendar {
+  final CalendarInfo calendar;
+  final int shabbat, birthdays, holidays, total;
+  const DuplicatingCalendar(
+      this.calendar, this.shabbat, this.birthdays, this.holidays, this.total);
+  int get dups => shabbat + birthdays + holidays;
+  String get what => [
+        if (shabbat > 0) '$shabbat זמני שבת וחג',
+        if (birthdays > 0) '$birthdays ימי הולדת',
+        if (holidays > 0) '$holidays חגים',
+      ].join(', ');
+}
+
+String _norm(String t) =>
+    t.replaceAll(RegExp(r'[^\u05D0-\u05EAa-zA-Z0-9]+'), ' ').trim();
+
+/// יומנים גלויים (לא של Calio) שרוב מה שבהם - או לפחות 3 - כבר מוצג ב-Calio:
+/// זמני שבת וחג, ימי הולדת (כשימי ההולדת מאנשי הקשר פעילים) וחגים. שנה קדימה.
+List<DuplicatingCalendar> findDuplicatingCalendars(AppServices s) {
+  final today = CivilDate.fromDateTime(DateTime.now());
+  final events = s.repo.eventsInRange(today.addDays(-30), today.addDays(365));
+  final out = <DuplicatingCalendar>[];
+  for (final c in s.repo.calendars()) {
+    if (!c.visible || c.provider == 'local' || c.provider == 'hebcal') continue;
+    if (c.id == 'birthdays:contacts') continue;
+    final mine = events.where((e) => e.calendarId == c.id).toList();
+    var sh = 0, bd = 0, ho = 0;
+    for (final e in mine) {
+      if (isShabbatTitle(e.title)) {
+        sh++;
+      } else if (s.birthdays.enabled && isBirthdayCalendar(c)) {
+        bd++;
+      } else if (e.allDay) {
+        final t = _norm(e.title);
+        final hol = s
+            .dayInfo(e.occurrenceDate)
+            .holidays
+            .map((h) => _norm(h.title));
+        if (t.isNotEmpty && hol.any((h) => h.contains(t) || t.contains(h))) {
+          ho++;
+        }
+      }
+    }
+    final d = DuplicatingCalendar(c, sh, bd, ho, mine.length);
+    if (d.dups >= 3 || (d.dups > 0 && d.dups * 2 >= mine.length)) out.add(d);
+  }
+  out.sort((a, b) => b.dups.compareTo(a.dups));
+  return out;
+}
+
 DateTime _start(CalEvent e) =>
     e.allDay ? e.startDate!.toLocalDateTime() : e.startUtc!.toLocal();
 
@@ -43,12 +95,55 @@ class DedupePage extends StatefulWidget {
 
 class _DedupePageState extends State<DedupePage> {
   List<(CalEvent, CalendarInfo)>? _items;
+  List<DuplicatingCalendar>? _cals;
   final _off = <String>{};
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _items ??= findLocalDuplicates(CalioScope.of(context));
+    final s = CalioScope.of(context);
+    _items ??= findLocalDuplicates(s);
+    _cals ??= findDuplicatingCalendars(s);
+  }
+
+  List<Widget> _calendarSection(BuildContext context) {
+    final cals = _cals!;
+    if (cals.isEmpty) return const [];
+    return [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+        child: Semantics(
+          header: true,
+          child: Text('יומנים שמכפילים',
+              style: Theme.of(context).textTheme.titleMedium),
+        ),
+      ),
+      const Padding(
+        padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
+        child: Text('יומנים חיצוניים עם דברים ש-Calio כבר מציגה בעצמה. '
+            'ההסתרה רק מפסיקה להציג אותם ב-Calio - לא נמחק כלום מהאייפון.'),
+      ),
+      for (final d in cals)
+        ListTile(
+          leading: Icon(Icons.circle, color: Color(d.calendar.color), size: 16),
+          title: Text(d.calendar.displayName),
+          subtitle: Text('${d.what} (מתוך ${d.total} אירועים)'),
+          trailing: TextButton(
+            onPressed: () {
+              final s = CalioScope.of(context);
+              s.repo.saveCalendar(d.calendar.copyWith(visible: false));
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                  content: Text('"${d.calendar.displayName}" הוסתר ב-Calio')));
+              setState(() {
+                _cals = findDuplicatingCalendars(s);
+                _items = findLocalDuplicates(s);
+              });
+            },
+            child: const Text('הסתרה'),
+          ),
+        ),
+      const Divider(),
+    ];
   }
 
   @override
@@ -57,7 +152,7 @@ class _DedupePageState extends State<DedupePage> {
     final chosen = items.where((x) => !_off.contains(x.$1.id)).toList();
     return Scaffold(
       appBar: AppBar(title: const Text('ניקוי כפילויות')),
-      body: items.isEmpty
+      body: items.isEmpty && _cals!.isEmpty
           ? const Center(
               child: Padding(
               padding: EdgeInsets.all(24),
@@ -66,6 +161,8 @@ class _DedupePageState extends State<DedupePage> {
           : ListView(
               padding: const EdgeInsets.only(bottom: 100),
               children: [
+                ..._calendarSection(context),
+                if (items.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
                   child: Text(
