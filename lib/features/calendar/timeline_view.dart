@@ -914,6 +914,8 @@ class EventBlockLabel extends StatelessWidget {
       fontSize: 12,
       color: CategoryColors.chipText,
       fontWeight: FontWeight.w600,
+      fontFamily: chipFont,
+      fontVariations: [FontVariation('wght', 650)],
       height: 1.2);
   static const _time = TextStyle(
       fontSize: 11,
@@ -954,22 +956,28 @@ class EventBlockLabel extends StatelessWidget {
           !narrow && location.isNotEmpty && c.maxHeight >= lineH * 3.2;
       if (narrow) {
         // שם בשורות שלמות בלבד: מילה שלא נכנסת ברוחב נחתכת בסופה (תחילתה נראית)
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (time != null)
-              Text('\u200E$time\u200E',
-                  maxLines: 1, softWrap: false, style: _time),
-            Flexible(
-              child: WordWrapText(
-                  text: event.title,
-                  maxLines: math.max(1,
-                      ((c.maxHeight / lineH) - (time == null ? 0 : 1)).floor()),
-                  style: _title,
-                  strut: const StrutStyle(
-                      fontSize: 12, height: 1.2, forceStrutHeight: true)),
+        // נחתך בתחתית בלי לגלוש (בלוק נמוך או טקסט מוגדל)
+        return ClipRect(
+          child: SingleChildScrollView(
+            physics: const NeverScrollableScrollPhysics(),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (time != null)
+                  Text('\u200E$time\u200E',
+                      maxLines: 1, softWrap: false, style: _time),
+                WordWrapText(
+                    text: event.title,
+                    maxLines: math.max(
+                        1,
+                        ((c.maxHeight / lineH) - (time == null ? 0 : 1))
+                            .floor()),
+                    style: _title,
+                    strut: const StrutStyle(
+                        fontSize: 12, height: 1.2, forceStrutHeight: true)),
+              ],
             ),
-          ],
+          ),
         );
       }
       return Column(

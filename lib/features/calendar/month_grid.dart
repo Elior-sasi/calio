@@ -225,7 +225,8 @@ class WeeksGrid extends StatelessWidget {
                             style: TextStyle(
                                 fontSize: 10,
                                 fontWeight: FontWeight.w500,
-                                letterSpacing: -0.2)),
+                                fontFamily: chipFont,
+    fontVariations: chipFontVariations)),
                         strutStyle: chipStrut,
                         textDirection: TextDirection.rtl,
                         textScaler: MediaQuery.textScalerOf(context),
@@ -282,6 +283,11 @@ class WeeksGrid extends StatelessWidget {
         ));
   }
 }
+
+/// גופן הצ׳יפים: Assistant - צר יותר מגופן המערכת באותו גודל (כמו
+/// הגרסה הצרה בסמסונג), כך שיותר מילים נכנסות שלמות.
+const chipFont = 'Assistant';
+const chipFontVariations = [FontVariation('wght', 550)];
 
 /// שורת מספר היום צמודה לקו העליון (בלי רווח של הגופן העברי מעל המספר).
 const dayNumberStrut = StrutStyle(
@@ -526,7 +532,8 @@ class _DayCell extends StatelessWidget {
                                         style: TextStyle(
                                             fontSize: 10,
                                             fontWeight: FontWeight.w500,
-                                            letterSpacing: -0.2)),
+                                            fontFamily: chipFont,
+    fontVariations: chipFontVariations)),
                                     strutStyle: chipStrut,
                                     textDirection: TextDirection.rtl,
                                     textScaler: scaler,
@@ -807,7 +814,8 @@ class _Chip extends StatelessWidget {
               fontSize: 10,
               height: 1.15,
               fontWeight: FontWeight.w500,
-              letterSpacing: -0.2))),
+              fontFamily: chipFont,
+    fontVariations: chipFontVariations))),
       textDirection: TextDirection.rtl,
       textScaler: MediaQuery.textScalerOf(context),
       maxLines: 1,
@@ -920,7 +928,8 @@ class _Chip extends StatelessWidget {
                                             fontSize: 10,
                                             height: 1.15,
                                             fontWeight: FontWeight.w500,
-                                            letterSpacing: -0.2)
+                                            fontFamily: chipFont,
+    fontVariations: chipFontVariations)
                                         .copyWith(color: fg)),
                               ),
                               // כשיש מקום: "הדלקת נרות" / "הבדלה" מתחת לשעה
@@ -931,7 +940,9 @@ class _Chip extends StatelessWidget {
                                     style: const TextStyle(
                                             fontSize: 10,
                                             height: 1.15,
-                                            fontWeight: FontWeight.w500)
+                                            fontWeight: FontWeight.w500,
+                                            fontFamily: chipFont,
+                                            fontVariations: chipFontVariations)
                                         .copyWith(color: fg)),
                             ],
                           )
@@ -940,7 +951,8 @@ class _Chip extends StatelessWidget {
                                     fontSize: 10,
                                     height: 1.15,
                                     fontWeight: FontWeight.w500,
-                                    letterSpacing: -0.2)
+                                    fontFamily: chipFont,
+    fontVariations: chipFontVariations)
                                 .copyWith(
                                     color: fg,
                                     decoration: item is TaskItem &&

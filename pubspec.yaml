@@ -70,6 +70,10 @@ flutter:
     - assets/sounds/
     - assets/fonts/pdf/
   fonts:
+    # גופן צר לצ׳יפים בחודש ובשבוע (אותו גודל, יותר אותיות בשורה). OFL.
+    - family: Assistant
+      fonts:
+        - asset: assets/fonts/chip/Assistant.ttf
     - family: Outfit
       fonts:
         - asset: assets/fonts/Outfit-SemiBold.ttf
