@@ -250,3 +250,7 @@ const builtInLocations = <GeoLocation>[
       longitude: 34.9519,
       tzid: 'Asia/Jerusalem'),
 ];
+
+/// כותרות של זמני שבת/חג שאפליקציות אחרות כותבות ליומן.
+final shabbatTitle = RegExp(
+    r'(הדלקת\s*נרות|כניסת\s*(ה?שבת|ה?חג)|צאת\s*(ה?שבת|ה?חג)|יציאת\s*(ה?שבת|ה?חג)|הבדלה|תחילת\s*צום|סיום\s*צום|סוף\s*צום)');

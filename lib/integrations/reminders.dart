@@ -10,6 +10,7 @@ import '../domain/jewish_day_service.dart';
 import '../data/repositories.dart';
 import '../domain/hebrew_date.dart';
 import '../domain/models.dart';
+import '../domain/zmanim.dart';
 
 /// תזכורות מקומיות לאירועים של Calio (סעיף 9). יומני האייפון ו-Google
 /// מתריעים בעצמם, לכן כאן רק אירועים מקומיים - בלי כפילות.
@@ -49,7 +50,12 @@ class ReminderScheduler {
       // (לפי ההתראות שהוגדרו שם), רק ביומנים המוצגים.
       final c = repo.calendar(e.calendarId);
       if (c == null || !c.visible) return false;
-      return c.provider == 'local' || (s?.remindAllCalendars ?? false);
+      if (c.provider == 'local') return true;
+      // זמני שבת מאפליקציה אחרת - Calio כבר מתריע עליהם בעצמו.
+      if ((s?.showShabbatTimes ?? false) && shabbatTitle.hasMatch(e.title)) {
+        return false;
+      }
+      return s?.remindAllCalendars ?? false;
     }).toList();
     for (final r in upcoming(events, now, max: 200)) {
       final e = r.event;

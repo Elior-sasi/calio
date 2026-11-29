@@ -59,8 +59,19 @@ List<DayItem> itemsForDay(AppServices s, CivilDate d,
       .where((e) => e.allDay)
       .map((e) => EventItem(e, cals[e.calendarId]));
   out.addAll(allDay);
+  // כפילויות: אירועי "צאת שבת"/"הדלקת נרות" שאפליקציה אחרת כתבה ליומן
+  // מוסתרים כשזמני השבת של Calio כבר מוצגים באותו יום.
+  bool duplicateOfShabbat(CalEvent e) {
+    if (!hebcalVisible || info.times.isEmpty) return false;
+    if (cals[e.calendarId]?.provider == 'local') return false;
+    if (!shabbatTitle.hasMatch(e.title)) return false;
+    final st = e.startUtc!;
+    return info.times
+        .any((t) => t.time.toUtc().difference(st).inMinutes.abs() <= 90);
+  }
+
   final timed = <(DateTime, DayItem)>[
-    for (final e in events.where((e) => !e.allDay))
+    for (final e in events.where((e) => !e.allDay && !duplicateOfShabbat(e)))
       (e.startUtc!.toLocal(), EventItem(e, cals[e.calendarId])),
     if (hebcalVisible)
       for (final t in info.times) (t.time.toLocal(), ShabbatItem(t)),
