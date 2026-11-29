@@ -21,6 +21,7 @@ import '../../widgets/event_map.dart';
 import 'event_editor.dart';
 import 'event_preview.dart';
 import 'illustrations.dart';
+import '../settings/settings_page.dart' show ShabbatSettingsPage;
 
 /// פריט יום מאוחד לתצוגה: אירוע, משימה, מועד או זמן שבת.
 sealed class DayItem {
@@ -481,6 +482,7 @@ class DayItemTile extends StatelessWidget {
                 ),
           title: Text(title),
           subtitle: Text(category.label),
+          onTap: () => showDayItemSheet(context, item, date: date),
         );
       case ShabbatItem(:final time):
         return ListTile(
@@ -503,6 +505,7 @@ class DayItemTile extends StatelessWidget {
                 ),
           title: Text('${time.title} ${hhmm(time.time)}'),
           subtitle: Text(services.settings.location.name),
+          onTap: () => showDayItemSheet(context, item),
         );
     }
   }
@@ -629,3 +632,92 @@ String calendarName(CalendarInfo c) => switch (c.displayName.trim()) {
       'US Holidays' => 'חגים בארה״ב',
       _ => c.displayName,
     };
+
+
+/// חלון לחג / זמן שבת או צום: איור, שם, תאריך ושעה, ומה אפשר לעשות.
+Future<void> showDayItemSheet(BuildContext context, DayItem item,
+    {CivilDate? date}) {
+  final services = CalioScope.of(context);
+  final (String title, String sub, Color color, IconData? icon,
+      JewishSymbol? symbol) = switch (item) {
+    HolidayItem(:final title, :final category) => () {
+        final art = holidayArt(title,
+            category == HolidayCategory.fast ? 'fast' : category.name);
+        return (
+          title,
+          category.label,
+          CategoryColors.holiday(category),
+          art.icon ?? _holidayIcon(category),
+          art.symbol
+        );
+      }(),
+    ShabbatItem(:final time) => (
+        '${time.title} ${hhmm(time.time)}',
+        services.settings.location.name,
+        CategoryColors.shabbat(time.kind),
+        null,
+        switch (time.kind) {
+          ShabbatTimeKind.havdalah => JewishSymbol.havdalah,
+          ShabbatTimeKind.fastStart ||
+          ShabbatTimeKind.fastEnd =>
+            JewishSymbol.fast,
+          _ => JewishSymbol.candles,
+        }
+      ),
+    _ => ('', '', Colors.grey, null, null),
+  };
+  final d = date ??
+      (item is ShabbatItem
+          ? CivilDate.fromDateTime(item.time.time.toLocal())
+          : services.calendar.selected);
+  return showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    builder: (c) => SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (services.settings.showIllustrations)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: EventIllustration(
+                    icon: icon ?? LucideIcons.star,
+                    symbol: symbol,
+                    color: color,
+                    height: 96,
+                    radius: 16),
+              ),
+            Semantics(
+              header: true,
+              child: Text(title, style: Theme.of(c).textTheme.headlineSmall),
+            ),
+            const SizedBox(height: 8),
+            Text([
+              dayLongHe(d),
+              if (services.settings.showHebrewDate)
+                HebrewDate.fromCivil(d).format(withYear: false),
+              sub,
+            ].join('\n')),
+            if (item is ShabbatItem) ...[
+              const SizedBox(height: 12),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(LucideIcons.bellRing),
+                title: const Text('תזכורות והגדרות שבת וחג'),
+                onTap: () {
+                  Navigator.pop(c);
+                  Navigator.of(context).push(MaterialPageRoute<void>(
+                      builder: (_) => const ShabbatSettingsPage()));
+                },
+              ),
+            ],
+          ],
+        ),
+      ),
+    ),
+  );
+}

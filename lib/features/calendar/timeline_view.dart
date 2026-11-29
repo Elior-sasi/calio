@@ -410,7 +410,7 @@ class _TopChip extends StatelessWidget {
       _ => (scheme.surfaceContainerHighest, scheme.onSurface),
     };
     return Semantics(
-      button: item is EventItem || item is TaskItem,
+      button: item is EventItem || item is TaskItem || item is HolidayItem,
       label: itemTitle(item),
       excludeSemantics: true,
       child: GestureDetector(
@@ -418,6 +418,7 @@ class _TopChip extends StatelessWidget {
           EventItem(:final event) => () => openEvent(context, event),
           TaskItem(:final task) => () =>
               services.tasks.setDone(task, !task.done),
+          HolidayItem() => () => showDayItemSheet(context, item, date: date),
           _ => null,
         },
         child: Container(
@@ -620,8 +621,11 @@ class _Block extends StatelessWidget {
         final c = CategoryColors.shabbat(time.kind);
         return Semantics(
           label: '${time.title} ${hhmm(time.time)}',
+          button: true,
           excludeSemantics: true,
-          child: Container(
+          child: GestureDetector(
+           onTap: () => showDayItemSheet(context, item),
+           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
             decoration:
                 BoxDecoration(color: c, borderRadius: BorderRadius.circular(6)),
@@ -661,7 +665,7 @@ class _Block extends StatelessWidget {
                 ),
               ]);
             }),
-          ),
+          )),
         );
       default:
         return const SizedBox.shrink();
