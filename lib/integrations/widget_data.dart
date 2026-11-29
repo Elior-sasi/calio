@@ -73,8 +73,7 @@ class WidgetDataService {
         .take(50)
         .map(_json)
         .toList();
-    final tasksToday =
-        repo.tasksDueOn(t).where((x) => !x.done).length;
+    final tasksToday = repo.tasksDueOn(t).where((x) => !x.done).length;
     return jsonEncode(
         {'events': events, 'countdowns': countdowns, 'tasksToday': tasksToday});
   }
