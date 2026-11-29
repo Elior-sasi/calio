@@ -112,7 +112,7 @@ class QuickAdd {
           date = today.addDays(7);
         } else {
           final wd = RegExp(
-                  r'\s(?:ב?יום\s+)?(ראשון|שני|שלישי|רביעי|חמישי|שישי|שבת)(?:\s+הבא)?(?=\s)')
+                  r'\s(?:ב?יום\s+|ב)(ראשון|שני|שלישי|רביעי|חמישי|שישי|שבת)(?:\s+הבא)?(?=\s)')
               .firstMatch(text);
           if (wd != null) {
             final target = _weekdays[wd.group(1)]!;

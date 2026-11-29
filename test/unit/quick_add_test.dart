@@ -28,4 +28,10 @@ void main() {
     expect(r.found, isFalse);
     expect(r.title, 'לקנות מתנה');
   });
+  test('שם יום בתוך הכותרת לא נחשב תאריך', () {
+    final r = QuickAdd.parse('ארוחת שישי', today);
+    expect(r.found, isFalse);
+    expect(QuickAdd.parse('קניות בשישי', today).date,
+        const CivilDate(2026, 12, 4));
+  });
 }
