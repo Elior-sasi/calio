@@ -331,7 +331,10 @@ class _TopChip extends StatelessWidget {
     final services = CalioScope.of(context);
     final scheme = Theme.of(context).colorScheme;
     final (Color bg, Color fg) = switch (item) {
-      EventItem e => (Color(e.color), CategoryColors.chipText),
+      EventItem e => (
+          tunedColor(e.color, services.settings.colorIntensity),
+          CategoryColors.chipText
+        ),
       HolidayItem h => (
           CategoryColors.holiday(h.category),
           CategoryColors.chipText
@@ -524,12 +527,14 @@ class _Block extends StatelessWidget {
     switch (item) {
       case EventItem(:final event)
           when EventActions.canMove(event, calendars[event.calendarId]):
-        return _DraggableEvent(
-            item: item as EventItem,
-            hourHeight: hourHeight,
-            dayWidth: dayWidth);
+        return EventTextScale(
+            child: _DraggableEvent(
+                item: item as EventItem,
+                hourHeight: hourHeight,
+                dayWidth: dayWidth));
       case EventItem(:final event):
-        final color = Color((item as EventItem).color);
+        final color = tunedColor((item as EventItem).color,
+            CalioScope.of(context).settings.colorIntensity);
         final s = event.startUtc!.toLocal(), e = event.endUtc!.toLocal();
         return Semantics(
           button: true,
@@ -704,7 +709,8 @@ class _DraggableEventState extends State<_DraggableEvent> {
   @override
   Widget build(BuildContext context) {
     final event = widget.item.event;
-    final color = Color(widget.item.color);
+    final color = tunedColor(widget.item.color,
+        CalioScope.of(context).settings.colorIntensity);
     final s = event.startUtc!.toLocal(), e = event.endUtc!.toLocal();
     final previewStart = s.add(Duration(minutes: _snapMinutes(_move.dy)));
     final previewEnd = e

@@ -26,6 +26,16 @@ enum AccentChoice {
   const AccentChoice(this.label);
 }
 
+/// עוצמת צבעי האירועים.
+enum ColorIntensity {
+  bright('חזקים'),
+  normal('רגילים'),
+  muted('רכים');
+
+  final String label;
+  const ColorIntensity(this.label);
+}
+
 /// צליל ההתראות.
 enum AlertSound {
   system('צליל המערכת', null),
@@ -100,6 +110,11 @@ class AppSettings extends ChangeNotifier {
 
   /// צליל ההתראות וזמן הנודניק (בדקות).
   AlertSound alertSound = AlertSound.system;
+
+  /// גודל כותרות האירועים בלוח (בנוסף לגודל הטקסט של הטלפון).
+  double eventTextSize = 1.0;
+  ColorIntensity colorIntensity = ColorIntensity.normal;
+  bool showWeekNumbers = false;
   int snoozeMinutes = 10;
   bool showZmanim = false;
   bool tapOpensDay = false;
@@ -194,6 +209,11 @@ class AppSettings extends ChangeNotifier {
     alertSound =
         _enumByName(AlertSound.values, j['alertSound'] as String?, alertSound);
     snoozeMinutes = j['snoozeMinutes'] as int? ?? snoozeMinutes;
+    eventTextSize =
+        ((j['eventTextSize'] as num?)?.toDouble() ?? eventTextSize).clamp(0.8, 1.4);
+    colorIntensity = _enumByName(
+        ColorIntensity.values, j['colorIntensity'] as String?, colorIntensity);
+    showWeekNumbers = j['showWeekNumbers'] as bool? ?? showWeekNumbers;
     final rules = j['colorRules'];
     if (rules is List) {
       colorRules = [
@@ -214,6 +234,9 @@ class AppSettings extends ChangeNotifier {
         'colorRules': colorRules.map((r) => r.toJson()).toList(),
         'alertSound': alertSound.name,
         'snoozeMinutes': snoozeMinutes,
+        'eventTextSize': eventTextSize,
+        'colorIntensity': colorIntensity.name,
+        'showWeekNumbers': showWeekNumbers,
         'showZmanim': showZmanim,
         'tapOpensDay': tapOpensDay,
         'candleReminder': candleReminder,

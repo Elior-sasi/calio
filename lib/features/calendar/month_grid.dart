@@ -10,6 +10,15 @@ import '../../widgets/event_marks.dart';
 import 'day_items.dart';
 import 'event_actions.dart';
 
+/// מספר השבוע בשנה (שבוע מתחיל ביום ראשון; שבוע 1 = השבוע של 1 בינואר).
+int weekOfYear(CivilDate d) {
+  final ws = d.addDays(-d.weekday);
+  final ref = ws.addDays(6); // השבת של אותו שבוע קובעת את השנה
+  final jan1 = CivilDate(ref.year, 1, 1);
+  final firstWeek = jan1.addDays(-jan1.weekday);
+  return (ws.fixed - firstWeek.fixed) ~/ 7 + 1;
+}
+
 /// תחילת השבוע (יום ראשון) של תאריך.
 CivilDate weekStart(CivilDate d) => d.addDays(-d.weekday);
 
@@ -74,9 +83,29 @@ class WeeksGrid extends StatelessWidget {
       ],
     );
 
+    final weekNums = services.settings.showWeekNumbers;
     Widget row(int w) => Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (weekNums)
+              SizedBox(
+                width: 18,
+                child: Semantics(
+                  label: 'שבוע ${weekOfYear(firstDay.addDays(w * 7))}',
+                  child: ExcludeSemantics(
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text('${weekOfYear(firstDay.addDays(w * 7))}',
+                          textAlign: TextAlign.center,
+                          maxLines: 1,
+                          style: TextStyle(
+                              fontSize: 9,
+                              fontWeight: FontWeight.w600,
+                              color: scheme.onSurfaceVariant)),
+                    ),
+                  ),
+                ),
+              ),
             for (var i = 0; i < 7; i++)
               Expanded(
                 child: _DayCell(
@@ -96,9 +125,16 @@ class WeeksGrid extends StatelessWidget {
     return Column(
       children: [
         if (rowHeight == null)
-          header
+          weekNums ? Row(children: [const SizedBox(width: 18), Expanded(child: header)]) : header
         else
-          SizedBox(height: weekdayHeaderHeight(context), child: header),
+          SizedBox(
+              height: weekdayHeaderHeight(context),
+              child: weekNums
+                  ? Row(children: [
+                      const SizedBox(width: 18),
+                      Expanded(child: header)
+                    ])
+                  : header),
         for (var w = 0; w < weeks; w++)
           if (rowHeight == null)
             Expanded(child: row(w))
@@ -295,6 +331,7 @@ class _DayCell extends StatelessWidget {
                           // והפרטים המלאים בגודל מלא בסדר היום שמתחת ללוח.
                           child: MediaQuery.withClampedTextScaling(
                         maxScaleFactor: 1.15,
+                        child: EventTextScale(
                         child: LayoutBuilder(builder: (context, c) {
                           // גובה צ׳יפ נמדד בפועל (גופן המערכת וגודל הטקסט), לא הערכה.
                           final scaler = MediaQuery.textScalerOf(context);
@@ -380,7 +417,7 @@ class _DayCell extends StatelessWidget {
                             ],
                           );
                         }),
-                      )),
+                      ))),
                     ],
                   ),
                 ),
@@ -467,7 +504,8 @@ class _Chip extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     // צ׳יפים מלאים בצבע עם טקסט כהה (ניגודיות 4.5:1 לפחות לכל צבעי הפלטה).
     final Color bg = switch (item) {
-      EventItem e => Color(e.color),
+      EventItem e => tunedColor(
+          e.color, CalioScope.of(context).settings.colorIntensity),
       HolidayItem h => CategoryColors.holiday(h.category),
       ShabbatItem s => CategoryColors.shabbat(s.time.kind),
       TaskItem _ => scheme.surfaceContainerHighest,

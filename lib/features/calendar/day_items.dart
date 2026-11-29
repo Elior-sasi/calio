@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/category_colors.dart';
 import '../../app/format.dart';
+import '../../app/settings.dart';
 import '../../app/services.dart';
 import '../../domain/hebrew_date.dart';
 import '../../domain/color_rules.dart';
@@ -29,6 +30,41 @@ class EventItem extends DayItem {
   final int? ruleColor;
   const EventItem(this.event, this.calendar, {this.ruleColor});
   int get color => event.color ?? ruleColor ?? calendar?.color ?? 0xFF419CF5;
+}
+
+/// צבע אירוע לפי "עוצמת צבעים" בהגדרות. הטקסט על הצ׳יפ כהה - גם בהירים וגם
+/// חזקים שומרים על בהירות מספקת לניגודיות.
+Color tunedColor(int argb, ColorIntensity k) {
+  final c = Color(argb);
+  if (k == ColorIntensity.normal) return c;
+  final h = HSLColor.fromColor(c);
+  return k == ColorIntensity.muted
+      ? h
+          .withSaturation((h.saturation * 0.55).clamp(0, 1))
+          .withLightness((h.lightness + 0.1).clamp(0, 0.88))
+          .toColor()
+      : h
+          .withSaturation((h.saturation * 1.25).clamp(0, 1))
+          .withLightness(h.lightness.clamp(0.55, 0.8))
+          .toColor();
+}
+
+/// גודל כותרות האירועים מההגדרות, מעל גודל הטקסט של הטלפון.
+class EventTextScale extends StatelessWidget {
+  final Widget child;
+  const EventTextScale({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final f = CalioScope.of(context).settings.eventTextSize;
+    if (f == 1.0) return child;
+    final mq = MediaQuery.of(context);
+    return MediaQuery(
+      data: mq.copyWith(
+          textScaler: TextScaler.linear(mq.textScaler.scale(10) / 10 * f)),
+      child: child,
+    );
+  }
 }
 
 class TaskItem extends DayItem {

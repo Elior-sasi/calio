@@ -169,6 +169,33 @@ class _SettingsPageState extends State<SettingsPage> {
         label: (v) => v == 1.0 ? 'רגיל' : (v == 1.5 ? 'גבוה' : 'גבוה מאוד'),
         onChanged: (v) => s.update((x) => x.monthZoom = v),
       ),
+      _EnumChoice<double>(
+        title: 'גודל כותרות האירועים בלוח',
+        values: const [0.85, 1.0, 1.15, 1.3],
+        current: [0.85, 1.0, 1.15, 1.3].reduce((a, b) =>
+            (a - s.eventTextSize).abs() <= (b - s.eventTextSize).abs() ? a : b),
+        label: (v) => switch (v) {
+          0.85 => 'קטן',
+          1.0 => 'רגיל',
+          1.15 => 'גדול',
+          _ => 'גדול מאוד',
+        },
+        onChanged: (v) => s.update((x) => x.eventTextSize = v),
+      ),
+      _EnumChoice<ColorIntensity>(
+        title: 'עוצמת צבעי האירועים',
+        values: ColorIntensity.values,
+        current: s.colorIntensity,
+        label: (v) => v.label,
+        onChanged: (v) => s.update((x) => x.colorIntensity = v),
+      ),
+      SwitchListTile(
+        secondary: const Icon(LucideIcons.hash),
+        title: const Text('מספרי שבועות'),
+        subtitle: const Text('מספר השבוע בשנה בצד של תצוגת החודש'),
+        value: s.showWeekNumbers,
+        onChanged: (v) => s.update((x) => x.showWeekNumbers = v),
+      ),
       SwitchListTile(
         secondary: const Icon(LucideIcons.listChecks),
         title: const Text('העברת משימות פתוחות להיום'),
