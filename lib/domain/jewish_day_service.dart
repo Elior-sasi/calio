@@ -4,7 +4,13 @@ import 'hebrew_date.dart';
 import 'holidays.dart';
 import 'zmanim.dart';
 
-enum ShabbatTimeKind { candleLighting, candleLightingAfter, havdalah, fastStart, fastEnd }
+enum ShabbatTimeKind {
+  candleLighting,
+  candleLightingAfter,
+  havdalah,
+  fastStart,
+  fastEnd
+}
 
 class ShabbatTime {
   final ShabbatTimeKind kind;
@@ -92,9 +98,8 @@ class JewishDayService {
       // (יום כיפור - כניסה ויציאה כמו חג, למעלה.)
       bool tisha(CivilDate x) =>
           holidays.holidaysOn(x).any((h) => h.title == 'תשעה באב');
-      final fastToday = holidays
-          .holidaysOn(d)
-          .any((h) => h.category == HolidayCategory.fast);
+      final fastToday =
+          holidays.holidaysOn(d).any((h) => h.category == HolidayCategory.fast);
       if (tisha(d.addDays(1))) {
         final t = z.sunset(d);
         if (t != null) out.add(ShabbatTime(ShabbatTimeKind.fastStart, t));
@@ -102,7 +107,8 @@ class JewishDayService {
       if (fastToday) {
         if (!tisha(d)) {
           final t = z.alotHashachar(d);
-          if (t != null) out.insert(0, ShabbatTime(ShabbatTimeKind.fastStart, t));
+          if (t != null)
+            out.insert(0, ShabbatTime(ShabbatTimeKind.fastStart, t));
         }
         final e = z.tzeit(d);
         if (e != null) out.add(ShabbatTime(ShabbatTimeKind.fastEnd, e));

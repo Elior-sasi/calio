@@ -568,7 +568,6 @@ Widget? _quickAction(BuildContext context, CalEvent event) {
   return null;
 }
 
-
 /// סמל לזמן: נרות (הדלקה), כוכבים (הבדלה), צלחת חצויה (צום).
 Widget shabbatTimeIcon(ShabbatTimeKind k, {double? size, Color? color}) =>
     switch (k) {

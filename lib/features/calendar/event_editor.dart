@@ -1467,8 +1467,8 @@ class _EventEditorPageState extends State<EventEditorPage> {
         ? 'בלי תזכורת'
         : now.map((m) => _reminderLabel(m, e.allDay)).join(', ');
     messenger.showSnackBar(SnackBar(
-          // נעלם לבד (עם "ביטול" Flutter משאיר אותו עד לחיצה)
-          persist: false,
+      // נעלם לבד (עם "ביטול" Flutter משאיר אותו עד לחיצה)
+      persist: false,
       duration: const Duration(seconds: 10),
       content: Text('לשנות את ברירת המחדל ל"$label"?'),
       action: SnackBarAction(
@@ -1666,8 +1666,8 @@ class _EventEditorPageState extends State<EventEditorPage> {
     final messenger = ScaffoldMessenger.of(context);
     Navigator.of(context).pop();
     messenger.showSnackBar(SnackBar(
-          // נעלם לבד (עם "ביטול" Flutter משאיר אותו עד לחיצה)
-          persist: false, duration: const Duration(seconds: 5),
+      // נעלם לבד (עם "ביטול" Flutter משאיר אותו עד לחיצה)
+      persist: false, duration: const Duration(seconds: 5),
       content: Text('"${e.title}" הועבר לסל המחזור'),
       action: SnackBarAction(
           label: 'ביטול', onPressed: () => services.repo.restoreEvent(e.id)),
