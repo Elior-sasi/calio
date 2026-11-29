@@ -561,12 +561,20 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
           title: Text(sec.title,
               style: const TextStyle(fontWeight: FontWeight.w700)),
+          // תקציר קבוע (לא טקסט חיפוש, שכולל מילות מפתח)
           subtitle: Text(
-            items
-                .map((w) => _textOf(w).trim().split(RegExp(r'\s{2,}')).first)
-                .where((t) => t.isNotEmpty)
-                .take(3)
-                .join(' · '),
+            const {
+                  'חשבונות ויומנים': 'יומני האייפון, Google',
+                  'מראה ותצוגה': 'ערכת נושא, צבעים, גודל כותרות, תצוגת החודש',
+                  'התראות': 'תזכורות ברירת מחדל, תקציר בוקר, צליל, נודניק',
+                  'משימות': 'ייבוא וסנכרון, תזכורת למשימות',
+                  'מקומות וניווט': 'בית ועבודה, אפליקציית ניווט, תחבורה',
+                  'שבת וחג': 'זמני שבת, הדלקת נרות והבדלה',
+                  'נגישות': 'גודל טקסט, ניגודיות, הפחתת תנועה',
+                  'ארגון אירועים': 'קטגוריות, תבניות, צביעה לפי תנאים',
+                  'נתונים': 'גיבוי, ייצוא, סל מחזור',
+                }[sec.title] ??
+                '',
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
