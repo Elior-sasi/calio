@@ -264,6 +264,8 @@ void main() {
         of: find.byType(FloatingCapsuleNav), matching: find.text('הגדרות')));
     await tester.pumpAndSettle();
     expect(find.text('חשבונות ויומנים'), findsOneWidget);
+    await tester.tap(find.text('חשבונות ויומנים'));
+    await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('device-calendar-tile')), findsOneWidget);
     expect(find.byKey(const ValueKey('device-connect')), findsOneWidget);
   });
