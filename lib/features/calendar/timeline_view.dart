@@ -566,29 +566,7 @@ class _Block extends StatelessWidget {
               decoration: BoxDecoration(
                   color: color, borderRadius: BorderRadius.circular(6)),
               clipBehavior: Clip.hardEdge,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Flexible(
-                    child: Text(event.title,
-                        overflow: TextOverflow.clip,
-                        style: const TextStyle(
-                            fontSize: 12,
-                            color: CategoryColors.chipText,
-                            fontWeight: FontWeight.w600,
-                            height: 1.2)),
-                  ),
-                  // השעה בשורה אחת, לא נשברת
-                  Text(hhmm(s),
-                      maxLines: 1,
-                      softWrap: false,
-                      overflow: TextOverflow.clip,
-                      style: const TextStyle(
-                          fontSize: 11,
-                          color: CategoryColors.chipText,
-                          height: 1.2)),
-                ],
-              ),
+              child: EventBlockLabel(event: event, start: s, end: e),
             ),
           ),
         );
@@ -804,27 +782,16 @@ class _DraggableEventState extends State<_DraggableEvent> {
                                     Color(k.color)
                                 ], size: 6, outline: CategoryColors.chipText),
                               ),
-                            Flexible(
-                              child: Text(event.title,
-                                  overflow: TextOverflow.clip,
-                                  style: const TextStyle(
-                                      fontSize: 12,
-                                      color: CategoryColors.chipText,
-                                      fontWeight: FontWeight.w600,
-                                      height: 1.2)),
+                            Expanded(
+                              child: EventBlockLabel(
+                                  event: event,
+                                  start: _dragging || _resize != 0
+                                      ? previewStart
+                                      : s,
+                                  end: _dragging || _resize != 0
+                                      ? previewEnd
+                                      : e),
                             ),
-                            Text(
-                                _dragging || _resize != 0
-                                    ? '${hhmm(previewStart)}-${hhmm(previewEnd)}'
-                                    : hhmm(s),
-                                maxLines: 1,
-                                softWrap: false,
-                                overflow: TextOverflow.clip,
-                                style: const TextStyle(
-                                    fontSize: 11,
-                                    color: CategoryColors.chipText,
-                                    fontWeight: FontWeight.w700,
-                                    height: 1.2)),
                           ],
                         ),
                       ),
@@ -869,5 +836,67 @@ class _DraggableEventState extends State<_DraggableEvent> {
         ),
       ),
     );
+  }
+}
+
+
+/// תוכן אירוע בציר השעות לפי הגובה (כמו בגוגל): אירוע ארוך - שם, טווח שעות
+/// ומקום; אירוע קצר - שם ושעת התחלה בשורה אחת.
+class EventBlockLabel extends StatelessWidget {
+  final CalEvent event;
+  final DateTime start;
+  final DateTime end;
+  const EventBlockLabel(
+      {super.key, required this.event, required this.start, required this.end});
+
+  static const _title = TextStyle(
+      fontSize: 12,
+      color: CategoryColors.chipText,
+      fontWeight: FontWeight.w600,
+      height: 1.2);
+  static const _time = TextStyle(
+      fontSize: 11,
+      color: CategoryColors.chipText,
+      fontWeight: FontWeight.w700,
+      height: 1.2);
+
+  @override
+  Widget build(BuildContext context) {
+    final lineH = MediaQuery.textScalerOf(context).scale(12) * 1.2;
+    final range = '\u2066${hhmm(start)}-${hhmm(end)}\u2069';
+    final location = event.location?.trim() ?? '';
+    return LayoutBuilder(builder: (context, c) {
+      if (c.maxHeight < lineH * 2.2) {
+        return Text.rich(
+          TextSpan(children: [
+            TextSpan(text: event.title, style: _title),
+            TextSpan(text: ', \u2066${hhmm(start)}\u2069', style: _time),
+          ]),
+          maxLines: 1,
+          softWrap: false,
+          overflow: TextOverflow.clip,
+        );
+      }
+      final withLocation = location.isNotEmpty && c.maxHeight >= lineH * 3.6;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Flexible(
+              child: Text(event.title,
+                  overflow: TextOverflow.clip, style: _title)),
+          Text(range,
+              maxLines: 1,
+              softWrap: false,
+              overflow: TextOverflow.clip,
+              style: _time),
+          if (withLocation)
+            Text(location,
+                maxLines: 1,
+                softWrap: false,
+                overflow: TextOverflow.clip,
+                style: _time.copyWith(fontWeight: FontWeight.w400)),
+        ],
+      );
+    });
   }
 }
