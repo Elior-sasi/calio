@@ -55,6 +55,7 @@ class SecureTokenStore implements TokenStore {
 class GoogleCalendarService extends ChangeNotifier {
   static const provider = 'google';
   static const _api = 'https://www.googleapis.com/calendar/v3';
+  final Map<String, List<int>> _defaults = {};
 
   final CalioRepository repo;
   final CivilDate Function() today;
@@ -235,6 +236,11 @@ class GoogleCalendarService extends ChangeNotifier {
         if (m['deleted'] == true) continue;
         final id = '$provider:${m['id']}';
         final prev = existing[id];
+        _defaults[id] = [
+          for (final r in (m['defaultReminders'] as List? ?? const [])
+              .cast<Map<String, dynamic>>())
+            (r['minutes'] as num?)?.toInt() ?? 10
+        ];
         final role = m['accessRole'] as String? ?? 'reader';
         calendars.add(CalendarInfo(
           id: id,
@@ -267,7 +273,7 @@ class GoogleCalendarService extends ChangeNotifier {
               });
           for (final e in (r['items'] as List? ?? const [])
               .cast<Map<String, dynamic>>()) {
-            final ev = eventFromGoogle(e, c.id);
+            final ev = eventFromGoogle(e, c.id, defaults: _defaults[c.id]);
             if (ev != null) events.add(ev);
           }
           page = r['nextPageToken'] as String?;
@@ -311,7 +317,17 @@ class GoogleCalendarService extends ChangeNotifier {
   }
 
   @visibleForTesting
-  static CalEvent? eventFromGoogle(Map<String, dynamic> e, String calendarId) {
+  static CalEvent? eventFromGoogle(Map<String, dynamic> e, String calendarId,
+      {List<int>? defaults}) {
+    // התראות האירוע: מותאמות, או ברירת המחדל של היומן
+    final rem = e['reminders'] as Map<String, dynamic>?;
+    final reminders = rem == null || rem['useDefault'] == true
+        ? (defaults ?? const <int>[])
+        : [
+            for (final o in (rem['overrides'] as List? ?? const [])
+                .cast<Map<String, dynamic>>())
+              (o['minutes'] as num?)?.toInt() ?? 10
+          ];
     if (e['status'] == 'cancelled') return null;
     final id = e['id'] as String?;
     final start = e['start'] as Map<String, dynamic>?;
@@ -340,6 +356,7 @@ class GoogleCalendarService extends ChangeNotifier {
         etag: e['etag'] as String?,
         updatedAt: DateTime.now().toUtc(),
         meetingUrl: e['hangoutLink'] as String?,
+        reminders: reminders,
       );
     }
     final s = DateTime.tryParse(start['dateTime'] as String? ?? '');
@@ -359,6 +376,7 @@ class GoogleCalendarService extends ChangeNotifier {
       etag: e['etag'] as String?,
       updatedAt: DateTime.now().toUtc(),
       meetingUrl: e['hangoutLink'] as String?,
+      reminders: reminders,
     );
   }
 

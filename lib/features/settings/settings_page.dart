@@ -284,6 +284,14 @@ class _SettingsPageState extends State<SettingsPage> {
           onChanged: (v) => s.update((x) => x.leaveMargin = v),
         ),
       ],
+      SwitchListTile(
+        secondary: const Icon(LucideIcons.calendarCheck),
+        title: const Text('התראות לכל היומנים'),
+        subtitle: const Text(
+            'גם לאירועים מיומן האייפון ומ-Google. כדי שלא יגיעו פעמיים - לכבות את ההתראות של אפליקציית היומן בהגדרות הטלפון'),
+        value: s.remindAllCalendars,
+        onChanged: (v) => s.update((x) => x.remindAllCalendars = v),
+      ),
       ListTile(
         key: const ValueKey('test-notification'),
         leading: const Icon(LucideIcons.bellRing),

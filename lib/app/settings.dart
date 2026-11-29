@@ -99,6 +99,9 @@ class AppSettings extends ChangeNotifier {
   bool reduceMotion = false;
   bool rollOverTasks = false;
 
+  /// התראות גם לאירועים מיומני האייפון/המכשיר ו-Google (Calio כיומן ראשי)
+  bool remindAllCalendars = true;
+
   // תחבורה וניווט (סעיף 8)
   /// גובה שבועות בתצוגת חודש (צביטה או הגדרה): 1.0 רגיל עד 2.2.
   double monthZoom = 1.0;
@@ -156,6 +159,8 @@ class AppSettings extends ChangeNotifier {
     highContrast = j['highContrast'] as bool? ?? highContrast;
     reduceMotion = j['reduceMotion'] as bool? ?? reduceMotion;
     rollOverTasks = j['rollOverTasks'] as bool? ?? rollOverTasks;
+    remindAllCalendars =
+        j['remindAllCalendars'] as bool? ?? remindAllCalendars;
     monthZoom =
         ((j['monthZoom'] as num?)?.toDouble() ?? monthZoom).clamp(1.0, 2.2);
     transitEnabled = j['transitEnabled'] as bool? ?? transitEnabled;
@@ -188,6 +193,7 @@ class AppSettings extends ChangeNotifier {
         'highContrast': highContrast,
         'reduceMotion': reduceMotion,
         'rollOverTasks': rollOverTasks,
+        'remindAllCalendars': remindAllCalendars,
         'monthZoom': monthZoom,
         'transitEnabled': transitEnabled,
         'navApp': navApp.name,

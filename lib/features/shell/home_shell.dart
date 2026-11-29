@@ -8,6 +8,7 @@ import '../../app/settings.dart';
 import '../../widgets/floating_nav_bar.dart';
 import '../calendar/calendar_page.dart';
 import '../calendar/event_editor.dart';
+import '../calendar/ics_import_sheet.dart';
 import '../settings/settings_page.dart';
 import '../tasks/tasks_page.dart';
 import 'side_menu.dart';
@@ -39,6 +40,10 @@ class HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // קובצי יומן שנפתחו ב-Calio (מהמייל / מהקבצים)
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) OpenFileHandler.attach(() => context);
+    });
   }
 
   CalendarController? _cal;

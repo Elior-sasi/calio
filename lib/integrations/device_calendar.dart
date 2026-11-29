@@ -159,6 +159,7 @@ class DeviceCalendarService extends ChangeNotifier {
         providerEventId: nativeId,
         etag: 'occ:$start',
         updatedAt: updated,
+        reminders: _alarms(m),
       );
     }
     return CalEvent(
@@ -175,8 +176,14 @@ class DeviceCalendarService extends ChangeNotifier {
       providerEventId: nativeId,
       etag: 'occ:$start',
       updatedAt: updated,
+      reminders: _alarms(m),
     );
   }
+
+  static List<int> _alarms(Map m) => ((m['alarms'] as List?) ?? const [])
+      .map((x) => (x as num).toInt())
+      .toSet()
+      .toList();
 
   /// אירוע יום שלם: באנדרואיד הוא בחצות UTC, ב-iOS בחצות מקומית (והסיום 23:59:59).
   @visibleForTesting

@@ -46,7 +46,13 @@ class ReminderScheduler {
     final out = <PlannedNotification>[];
     final events = repo
         .eventsInRange(t, t.addDays(31))
-        .where((e) => repo.calendar(e.calendarId)?.provider == 'local')
+        .where((e) {
+          // Calio הוא היומן הראשי: מתריע גם על יומני האייפון/המכשיר ו-Google
+          // (לפי ההתראות שהוגדרו שם), רק ביומנים המוצגים.
+          final c = repo.calendar(e.calendarId);
+          if (c == null || !c.visible) return false;
+          return c.provider == 'local' || (s?.remindAllCalendars ?? false);
+        })
         .toList();
     for (final r in upcoming(events, now, max: 200)) {
       final e = r.event;

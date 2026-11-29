@@ -18,6 +18,9 @@ import UserNotifications
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "CalioDeviceCalendar") {
       CalioDeviceCalendar.register(with: registrar)
     }
+    if let r2 = engineBridge.pluginRegistry.registrar(forPlugin: "CalioOpenFile") {
+      CalioOpenFile.register(r2)
+    }
   }
 }
 
@@ -126,6 +129,8 @@ final class CalioDeviceCalendar: NSObject {
           "tz": e.timeZone?.identifier,
           "recurring": e.hasRecurrenceRules,
           "modified": ms(e.lastModifiedDate),
+          // התראות האירוע (דקות לפני ההתחלה) - Calio מתריע במקום היומן המקורי
+          "alarms": (e.alarms ?? []).map { max(0, Int(-$0.relativeOffset / 60)) },
         ]
       }
       result(events)

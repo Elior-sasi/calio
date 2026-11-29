@@ -22,6 +22,13 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        openChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "calio/open_file").also { ch ->
+            ch.setMethodCallHandler { call, result ->
+                if (call.method == "pending") { result.success(pendingIcs); pendingIcs = null }
+                else result.notImplemented()
+            }
+        }
+        readIcs(intent)
         channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "calio/device_calendar")
         channel.setMethodCallHandler { call, result ->
             try {
@@ -30,6 +37,25 @@ class MainActivity : FlutterActivity() {
                 result.error("native", e.message, null)
             }
         }
+    }
+
+    // פתיחת קובץ יומן (‎.ics) מהמייל / מהקבצים
+    private var openChannel: MethodChannel? = null
+    private var pendingIcs: String? = null
+
+    private fun readIcs(intent: android.content.Intent?) {
+        val uri = intent?.data ?: return
+        if (intent.action != android.content.Intent.ACTION_VIEW) return
+        try {
+            val text = contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } ?: return
+            pendingIcs = text
+            openChannel?.invokeMethod("openIcs", text)
+        } catch (_: Exception) {}
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        readIcs(intent)
     }
 
     private var observerRegistered = false
@@ -143,6 +169,18 @@ class MainActivity : FlutterActivity() {
                     CalendarContract.Instances.EVENT_TIMEZONE,
                     CalendarContract.Instances.RRULE)
                 val out = ArrayList<Map<String, Any?>>()
+                // התראות של כל אירוע (דקות לפני), כדי ש-Calio יתריע במקום היומן המקורי
+                val alarms = HashMap<Long, MutableList<Int>>()
+                try {
+                    contentResolver.query(CalendarContract.Reminders.CONTENT_URI,
+                        arrayOf(CalendarContract.Reminders.EVENT_ID, CalendarContract.Reminders.MINUTES),
+                        null, null, null)?.use { r ->
+                        while (r.moveToNext()) {
+                            val m = r.getInt(1)
+                            alarms.getOrPut(r.getLong(0)) { ArrayList() }.add(if (m < 0) 10 else m)
+                        }
+                    }
+                } catch (_: Exception) {}
                 contentResolver.query(uri, proj, null, null, null)?.use { c ->
                     while (c.moveToNext()) {
                         val calId = c.getLong(1).toString()
@@ -157,7 +195,8 @@ class MainActivity : FlutterActivity() {
                             "start" to c.getLong(6),
                             "end" to c.getLong(7),
                             "tz" to c.getString(8),
-                            "recurring" to (c.getString(9) != null)))
+                            "recurring" to (c.getString(9) != null),
+                            "alarms" to (alarms[c.getLong(0)] ?: emptyList<Int>())))
                     }
                 }
                 result.success(out)

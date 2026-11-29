@@ -1,0 +1,154 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
+import '../../app/format.dart';
+import '../../app/services.dart';
+import '../../domain/hebrew_date.dart';
+import '../../domain/ics_import.dart';
+import '../../domain/models.dart';
+import '../../integrations/device_calendar.dart';
+import '../../integrations/google_calendar.dart';
+
+/// "פתח ב-Calio" לקובץ יומן (‎.ics): הזמנה מהמייל או קובץ מהקבצים.
+class OpenFileHandler {
+  static const _channel = MethodChannel('calio/open_file');
+  static String? _last;
+  static DateTime? _lastAt;
+
+  static void attach(BuildContext Function() context) {
+    _channel.setMethodCallHandler((call) async {
+      if (call.method == 'openIcs') _open(context(), call.arguments as String);
+      return null;
+    });
+    unawaited(_channel.invokeMethod<String>('pending').then((t) {
+      if (t != null) _open(context(), t);
+    }).catchError((Object _) => null));
+  }
+
+  static void _open(BuildContext context, String text) {
+    // אותו קובץ יכול להגיע פעמיים (הפעלה קרה) - מתעלמים מכפילות
+    final now = DateTime.now();
+    if (_last == text &&
+        _lastAt != null &&
+        now.difference(_lastAt!) < const Duration(minutes: 1)) return;
+    _last = text;
+    _lastAt = now;
+    if (!context.mounted) return;
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => IcsImportSheet(text: text),
+    );
+  }
+}
+
+class IcsImportSheet extends StatefulWidget {
+  final String text;
+  const IcsImportSheet({super.key, required this.text});
+
+  @override
+  State<IcsImportSheet> createState() => _IcsImportSheetState();
+}
+
+class _IcsImportSheetState extends State<IcsImportSheet> {
+  String _calendarId = 'local-personal';
+  bool _busy = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final services = CalioScope.of(context);
+    final events = IcsImport.parse(widget.text, calendarId: _calendarId);
+    final cals =
+        services.repo.calendars().where((c) => c.writable && c.visible).toList();
+    if (!cals.any((c) => c.id == _calendarId) && cals.isNotEmpty) {
+      _calendarId = cals.first.id;
+    }
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              events.isEmpty
+                  ? 'לא נמצאו אירועים בקובץ'
+                  : (events.length == 1
+                      ? 'הוספת אירוע ליומן'
+                      : 'הוספת ${events.length} אירועים ליומן'),
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: 8),
+            for (final e in events.take(5))
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(LucideIcons.calendarPlus),
+                title: Text(e.title),
+                subtitle: Text(e.allDay
+                    ? dayLongHe(e.startDate!)
+                    : '${dayLongHe(CivilDate.fromDateTime(e.startUtc!.toLocal()))} · ${hhmm(e.startUtc!.toLocal())}'),
+              ),
+            if (events.length > 5) Text('ועוד ${events.length - 5}'),
+            if (events.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              DropdownButtonFormField<String>(
+                initialValue: _calendarId,
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'ליומן'),
+                items: [
+                  for (final c in cals)
+                    DropdownMenuItem(value: c.id, child: Text(c.displayName)),
+                ],
+                onChanged: (v) => setState(() => _calendarId = v ?? _calendarId),
+              ),
+              const SizedBox(height: 12),
+              FilledButton(
+                key: const ValueKey('ics-import'),
+                onPressed: _busy ? null : () => _import(events),
+                child: const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 12),
+                  child: Text('הוספה'),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _import(List<CalEvent> events) async {
+    final services = CalioScope.of(context);
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _busy = true);
+    try {
+      for (final e in events) {
+        if (_calendarId.startsWith('${GoogleCalendarService.provider}:')) {
+          await services.google.saveToGoogle(e);
+        } else if (_calendarId
+            .startsWith('${DeviceCalendarService.provider}:')) {
+          await services.device.saveToDevice(e);
+        } else {
+          services.repo.saveEvent(e);
+        }
+      }
+      final first = events.first;
+      services.calendar.jumpTo(first.allDay
+          ? first.startDate!
+          : CivilDate.fromDateTime(first.startUtc!.toLocal()));
+      navigator.pop();
+      messenger.showSnackBar(SnackBar(
+          content: Text(events.length == 1
+              ? 'האירוע נוסף'
+              : '${events.length} אירועים נוספו')));
+    } catch (err) {
+      setState(() => _busy = false);
+      messenger.showSnackBar(SnackBar(content: Text('ההוספה נכשלה: $err')));
+    }
+  }
+}
