@@ -633,16 +633,20 @@ String calendarName(CalendarInfo c) => switch (c.displayName.trim()) {
       _ => c.displayName,
     };
 
-
 /// חלון לחג / זמן שבת או צום: איור, שם, תאריך ושעה, ומה אפשר לעשות.
 Future<void> showDayItemSheet(BuildContext context, DayItem item,
     {CivilDate? date}) {
   final services = CalioScope.of(context);
-  final (String title, String sub, Color color, IconData? icon,
-      JewishSymbol? symbol) = switch (item) {
+  final (
+    String title,
+    String sub,
+    Color color,
+    IconData? icon,
+    JewishSymbol? symbol
+  ) = switch (item) {
     HolidayItem(:final title, :final category) => () {
-        final art = holidayArt(title,
-            category == HolidayCategory.fast ? 'fast' : category.name);
+        final art = holidayArt(
+            title, category == HolidayCategory.fast ? 'fast' : category.name);
         return (
           title,
           category.label,

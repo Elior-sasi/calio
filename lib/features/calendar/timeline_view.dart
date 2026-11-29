@@ -624,48 +624,48 @@ class _Block extends StatelessWidget {
           button: true,
           excludeSemantics: true,
           child: GestureDetector(
-           onTap: () => showDayItemSheet(context, item),
-           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-            decoration:
-                BoxDecoration(color: c, borderRadius: BorderRadius.circular(6)),
-            clipBehavior: Clip.hardEdge,
-            // בעמודה צרה (שבוע): בלי הסמל, והשעה תמיד שלמה (לא "16" חתוך)
-            child: LayoutBuilder(builder: (context, c) {
-              const style = TextStyle(
-                  fontSize: 12,
-                  color: CategoryColors.chipText,
-                  fontWeight: FontWeight.w600);
-              final scaler = MediaQuery.textScalerOf(context);
-              final tp = TextPainter(
-                  text: TextSpan(text: hhmm(time.time), style: style),
-                  textDirection: TextDirection.ltr,
-                  textScaler: scaler)
-                ..layout();
-              final timeW = tp.width;
-              tp.dispose();
-              final withIcon = c.maxWidth >= timeW + 17;
-              final full = c.maxWidth >= 80;
-              return Row(children: [
-                if (withIcon) ...[
-                  shabbatTimeIcon(time.kind,
-                      size: 14, color: CategoryColors.chipText),
-                  const SizedBox(width: 3),
-                ],
-                Expanded(
-                  child: full
-                      ? Text('${time.title} ${hhmm(time.time)}',
-                          overflow: TextOverflow.clip,
-                          maxLines: 2,
-                          style: style)
-                      : FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: AlignmentDirectional.centerStart,
-                          child: Text(hhmm(time.time), style: style)),
-                ),
-              ]);
-            }),
-          )),
+              onTap: () => showDayItemSheet(context, item),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                decoration: BoxDecoration(
+                    color: c, borderRadius: BorderRadius.circular(6)),
+                clipBehavior: Clip.hardEdge,
+                // בעמודה צרה (שבוע): בלי הסמל, והשעה תמיד שלמה (לא "16" חתוך)
+                child: LayoutBuilder(builder: (context, c) {
+                  const style = TextStyle(
+                      fontSize: 12,
+                      color: CategoryColors.chipText,
+                      fontWeight: FontWeight.w600);
+                  final scaler = MediaQuery.textScalerOf(context);
+                  final tp = TextPainter(
+                      text: TextSpan(text: hhmm(time.time), style: style),
+                      textDirection: TextDirection.ltr,
+                      textScaler: scaler)
+                    ..layout();
+                  final timeW = tp.width;
+                  tp.dispose();
+                  final withIcon = c.maxWidth >= timeW + 17;
+                  final full = c.maxWidth >= 80;
+                  return Row(children: [
+                    if (withIcon) ...[
+                      shabbatTimeIcon(time.kind,
+                          size: 14, color: CategoryColors.chipText),
+                      const SizedBox(width: 3),
+                    ],
+                    Expanded(
+                      child: full
+                          ? Text('${time.title} ${hhmm(time.time)}',
+                              overflow: TextOverflow.clip,
+                              maxLines: 2,
+                              style: style)
+                          : FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: AlignmentDirectional.centerStart,
+                              child: Text(hhmm(time.time), style: style)),
+                    ),
+                  ]);
+                }),
+              )),
         );
       default:
         return const SizedBox.shrink();
