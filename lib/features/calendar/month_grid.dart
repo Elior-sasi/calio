@@ -393,8 +393,8 @@ class _DayCell extends StatelessWidget {
                                               style: TextStyle(
                                                   fontSize: 10,
                                                   fontWeight: FontWeight.w800,
-                                                  color: scheme
-                                                      .onSurfaceVariant),
+                                                  color:
+                                                      scheme.onSurfaceVariant),
                                             ),
                                           ),
                                         ),
