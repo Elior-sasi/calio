@@ -69,10 +69,9 @@ class CalioLogoPainter extends CustomPainter {
         ).createShader(Offset.zero & size),
     );
 
-    final inset = s * 0.08;
-    final sheet = Rect.fromLTWH(inset, inset, s - 2 * inset, s - 2 * inset);
-    final sheetR =
-        RRect.fromRectAndRadius(sheet, Radius.circular(sheet.width * 0.17));
+    // הגיליון ממלא את כל הסמל, בלי מסגרת (כמו סמל האפליקציה החדש)
+    final sheet = Offset.zero & size;
+    final sheetR = outer;
     canvas.save();
     canvas.clipRRect(sheetR);
     canvas.drawRect(
