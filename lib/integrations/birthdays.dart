@@ -53,7 +53,8 @@ class BirthdayService extends ChangeNotifier {
 
   Future<bool> sync() async {
     try {
-      final raw = await _channel.invokeListMethod<Map<Object?, Object?>>('birthdays');
+      final raw =
+          await _channel.invokeListMethod<Map<Object?, Object?>>('birthdays');
       if (raw == null) {
         lastError = 'אין הרשאה לאנשי הקשר';
         return false;
@@ -69,7 +70,8 @@ class BirthdayService extends ChangeNotifier {
           )
       ].where((b) => b.name.isNotEmpty).toList();
       final t = today();
-      final from = CivilDate(t.year - 1, 1, 1), to = CivilDate(t.year + 2, 1, 1);
+      final from = CivilDate(t.year - 1, 1, 1),
+          to = CivilDate(t.year + 2, 1, 1);
       final prev = repo.calendar(calendarId);
       repo.replaceProviderWindow(
         provider,
@@ -124,7 +126,10 @@ class BirthdayService extends ChangeNotifier {
         final d = CivilDate(y, b.month, b.day > last ? last : b.day);
         if (d.isBefore(from) || !d.isBefore(to)) continue;
         final age = b.year == null ? null : y - b.year!;
-        out.add(ev('$provider:${b.id}:$y', '🎂 ${b.name}${age != null && age > 0 ? ' ($age)' : ''}', d,
+        out.add(ev(
+            '$provider:${b.id}:$y',
+            '🎂 ${b.name}${age != null && age > 0 ? ' ($age)' : ''}',
+            d,
             'יום הולדת${b.year == null ? '' : ' - נולד/ה ב-${b.day}.${b.month}.${b.year}'}'));
       }
       if (hebrew && b.year != null) {
@@ -137,8 +142,10 @@ class BirthdayService extends ChangeNotifier {
           if (d.isBefore(from) || !d.isBefore(to)) continue;
           final age = hy - birth.year;
           if (age <= 0) continue;
-          out.add(ev('$provider:${b.id}:h$hy',
-              '🎂 ${b.name} - יום הולדת עברי ($age)', d,
+          out.add(ev(
+              '$provider:${b.id}:h$hy',
+              '🎂 ${b.name} - יום הולדת עברי ($age)',
+              d,
               'יום הולדת עברי: ${birth.format(withYear: false)}'));
         }
       }

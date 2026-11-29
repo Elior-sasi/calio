@@ -23,8 +23,12 @@ class CalendarPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final services = CalioScope.of(context);
     return ListenableBuilder(
-      listenable: Listenable.merge(
-          [services.calendar, services.repo, services.settings, services.weather]),
+      listenable: Listenable.merge([
+        services.calendar,
+        services.repo,
+        services.settings,
+        services.weather
+      ]),
       builder: (context, _) {
         final cal = services.calendar;
         final sel = cal.selected;

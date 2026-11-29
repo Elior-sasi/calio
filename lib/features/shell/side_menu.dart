@@ -95,12 +95,10 @@ class SideMenu extends StatelessWidget {
                 _SectionTitle('יומנים'),
                 // מקובץ לפי חשבון: כותרת אחת לכל חשבון, ומתחתיה רק שמות היומנים.
                 // הלוח העברי המחושב מופיע בנפרד, ב"לוחות משניים".
-                for (final g in _groups(
-                        calendars
-                            .where((c) =>
-                                c.provider != 'hebcal' &&
-                                c.provider != 'birthdays')
-                            .toList())
+                for (final g in _groups(calendars
+                        .where((c) =>
+                            c.provider != 'hebcal' && c.provider != 'birthdays')
+                        .toList())
                     .entries) ...[
                   Padding(
                     padding: const EdgeInsetsDirectional.fromSTEB(20, 8, 20, 0),
@@ -145,8 +143,11 @@ class SideMenu extends StatelessWidget {
                 // לוחות משניים: כל אחד מופעל ומכובה בנפרד (כמו "לוחות חלופיים" בסמסונג)
                 _SectionTitle('לוחות משניים'),
                 ListenableBuilder(
-                  listenable: Listenable.merge(
-                      [services.settings, services.birthdays, services.weather]),
+                  listenable: Listenable.merge([
+                    services.settings,
+                    services.birthdays,
+                    services.weather
+                  ]),
                   builder: (context, _) {
                     final st = services.settings;
                     Widget toggle(String label, bool value,
@@ -197,20 +198,15 @@ class SideMenu extends StatelessWidget {
                               : x.holidayCategories
                                   .remove(HolidayCategory.dafYomi)),
                           key: const ValueKey('alt-dafYomi')),
-                      toggle(
-                          'ימי הולדת מאנשי הקשר',
-                          services.birthdays.enabled,
+                      toggle('ימי הולדת מאנשי הקשר', services.birthdays.enabled,
                           (v) async {
-                            final ok = await services.birthdays.setEnabled(v);
-                            if (!ok && context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                      content: Text(
-                                          services.birthdays.lastError ??
-                                              'לא הצלחתי לקרוא את אנשי הקשר')));
-                            }
-                          },
-                          key: const ValueKey('alt-birthdays')),
+                        final ok = await services.birthdays.setEnabled(v);
+                        if (!ok && context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                              content: Text(services.birthdays.lastError ??
+                                  'לא הצלחתי לקרוא את אנשי הקשר')));
+                        }
+                      }, key: const ValueKey('alt-birthdays')),
                       toggle(
                           'מזג אוויר (7 ימים)',
                           services.weather.enabled,
@@ -218,9 +214,7 @@ class SideMenu extends StatelessWidget {
                               .setEnabled(v, services.settings.location),
                           key: const ValueKey('alt-weather')),
                       if (services.birthdays.enabled)
-                        toggle(
-                            'גם יום הולדת עברי',
-                            services.birthdays.hebrew,
+                        toggle('גם יום הולדת עברי', services.birthdays.hebrew,
                             (v) => services.birthdays.setHebrew(v),
                             key: const ValueKey('alt-birthdays-hebrew')),
                     ]);
