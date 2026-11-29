@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   test('כל תבניות ההדפסה נבנות ל-PDF', () async {
     tzdata.initializeTimeZones();
     final s = AppServices.inMemory(today: const CivilDate(2026, 12, 2));
