@@ -9,6 +9,7 @@ import '../../app/services.dart';
 import '../../app/settings.dart';
 import '../../domain/hebrew_date.dart';
 import '../../domain/jewish_day_service.dart';
+import '../../domain/models.dart';
 import '../../widgets/brand.dart';
 import '../../widgets/event_marks.dart';
 import 'day_items.dart';
@@ -97,7 +98,49 @@ class WeeksGrid extends StatelessWidget {
 
     final weekNums = services.settings.showWeekNumbers;
     // רשת כמו בסמסונג: רק קו אופקי דק בין שבועות, בלי מסגרת סביב כל תא
-    Widget row(int w) => DecoratedBox(
+    Widget row(int w) {
+      final ws = firstDay.addDays(w * 7);
+      final dayItems = [
+        for (var i = 0; i < 7; i++)
+          itemsForDay(services, ws.addDays(i),
+              preloaded: events, includeTasks: false)
+      ];
+      // אירועים רב-יומיים: פס אחד רציף לאורך הימים (כמו בסמסונג ובגוגל)
+      String key(CalEvent e) =>
+          '${e.id}@${e.allDay ? e.startDate!.iso : e.startUtc!.toIso8601String()}';
+      final spanItems = <String, EventItem>{};
+      final cols = <String, List<int>>{};
+      for (var i = 0; i < 7; i++) {
+        for (final it in dayItems[i].whereType<EventItem>()) {
+          if (multiDayPosition(it.event, ws.addDays(i)) == null) continue;
+          final k = key(it.event);
+          spanItems.putIfAbsent(k, () => it);
+          (cols[k] ??= []).add(i);
+        }
+      }
+      // שורות (lanes): לכל היותר 2; השאר מוצגים כצ׳יפים רגילים
+      final laneEnds = <int>[];
+      final spans = <(EventItem, int, int, int)>[];
+      final order = cols.keys.toList()
+        ..sort((a, b) {
+          final c = cols[a]!.first.compareTo(cols[b]!.first);
+          return c != 0 ? c : cols[b]!.length.compareTo(cols[a]!.length);
+        });
+      for (final k in order) {
+        final c = cols[k]!;
+        final from = c.first, to = c.last;
+        var lane = laneEnds.indexWhere((end) => end < from);
+        if (lane == -1 && laneEnds.length < 2) {
+          laneEnds.add(-1);
+          lane = laneEnds.length - 1;
+        }
+        if (lane == -1) continue;
+        laneEnds[lane] = to;
+        spans.add((spanItems[k]!, from, to, lane));
+      }
+      final spanKeys = {for (final s in spans) key(s.$1.event)};
+      final lanes = laneEnds.length;
+      final cellsRow = DecoratedBox(
         decoration: BoxDecoration(
             border: Border(
                 top: BorderSide(
@@ -128,8 +171,19 @@ class WeeksGrid extends StatelessWidget {
               Expanded(
                 child: _DayCell(
                   date: firstDay.addDays(w * 7 + i),
-                  items: itemsForDay(services, firstDay.addDays(w * 7 + i),
-                      preloaded: events, includeTasks: false),
+                  items: [
+                    for (final it in dayItems[i])
+                      if (!(it is EventItem && spanKeys.contains(key(it.event))))
+                        it
+                  ],
+                  reservedLanes: lanes,
+                  spanLabels: [
+                    for (final s in spans)
+                      if (i >= s.$2 && i <= s.$3)
+                        if (multiDayPosition(s.$1.event, ws.addDays(i))
+                            case (final a, final n))
+                          '${s.$1.displayTitle}, יום $a מתוך $n'
+                  ],
                   dim: monthOfInterest != null &&
                       firstDay.addDays(w * 7 + i).month != monthOfInterest,
                   onTap: onTapDay,
@@ -139,6 +193,59 @@ class WeeksGrid extends StatelessWidget {
               ),
           ],
         ));
+      if (spans.isEmpty) return cellsRow;
+      return Stack(children: [
+        cellsRow,
+        Positioned.fill(
+          child: IgnorePointer(
+            child: ExcludeSemantics(
+              child: LayoutBuilder(builder: (context, c) {
+                final lead = weekNums ? 18.0 : 0.0;
+                final cellW = (c.maxWidth - lead) / 7;
+                return MediaQuery.withClampedTextScaling(
+                  maxScaleFactor: 1.15,
+                  child: Builder(builder: (context) {
+                    final numTp = TextPainter(
+                      text: const TextSpan(
+                          text: '28',
+                          style: TextStyle(
+                              fontSize: 12, fontWeight: FontWeight.w800)),
+                      textDirection: TextDirection.rtl,
+                      textScaler: MediaQuery.textScalerOf(context),
+                    )..layout();
+                    final numH = numTp.height;
+                    numTp.dispose();
+                    return EventTextScale(child: Builder(builder: (context) {
+                      final tp = TextPainter(
+                        text: const TextSpan(
+                            text: 'אב 12',
+                            style: TextStyle(
+                                fontSize: 10, fontWeight: FontWeight.w600)),
+                        strutStyle: chipStrut,
+                        textDirection: TextDirection.rtl,
+                        textScaler: MediaQuery.textScalerOf(context),
+                      )..layout();
+                      final chipH = tp.height + 1;
+                      tp.dispose();
+                      return Stack(children: [
+                        for (final s in spans)
+                          PositionedDirectional(
+                            start: lead + s.$2 * cellW + 1.5,
+                            width: (s.$3 - s.$2 + 1) * cellW - 3,
+                            top: 2 + numH + 1 + s.$4 * chipH,
+                            height: chipH,
+                            child: _Chip(item: s.$1, minHeight: chipH),
+                          ),
+                      ]);
+                    }));
+                  }),
+                );
+              }),
+            ),
+          ),
+        ),
+      ]);
+    }
 
     return Column(
       children: [
@@ -183,9 +290,17 @@ class _DayCell extends StatelessWidget {
   final void Function(CivilDate) onDoubleTap;
   final void Function(CivilDate) onLongPress;
 
+  /// שורות עליונות שמוקצות לפסים של אירועים רב-יומיים (מצוירים מעל השבוע).
+  final int reservedLanes;
+
+  /// כותרות האירועים הרב-יומיים ביום הזה, לקורא המסך.
+  final List<String> spanLabels;
+
   const _DayCell({
     required this.date,
     required this.items,
+    this.reservedLanes = 0,
+    this.spanLabels = const [],
     required this.dim,
     required this.onTap,
     required this.onDoubleTap,
@@ -263,7 +378,12 @@ class _DayCell extends StatelessWidget {
     final label = StringBuffer(dayLongHe(date));
     if (showHeb) label.write(', ${heb.format(withYear: false)}');
     if (isToday) label.write(', היום');
-    if (eventCount > 0) label.write(', $eventCount אירועים');
+    if (eventCount + spanLabels.length > 0) {
+      label.write(', ${eventCount + spanLabels.length} אירועים');
+    }
+    for (final t in spanLabels) {
+      label.write(', $t');
+    }
     final holidayTitles = items.whereType<HolidayItem>().map((h) => h.title);
     if (holidayTitles.isNotEmpty) label.write(', ${holidayTitles.join(', ')}');
 
@@ -387,8 +507,10 @@ class _DayCell extends StatelessWidget {
                                   final chipH = tp.height +
                                       1; // פס דק (כמו בסמסונג) + שוליים 1
                                   tp.dispose();
-                                  final fit =
-                                      (c.maxHeight / chipH).floor().clamp(0, 8);
+                                  final reserved = reservedLanes * chipH;
+                                  final fit = ((c.maxHeight - reserved) / chipH)
+                                      .floor()
+                                      .clamp(0, 8);
                                   // כל השורות לאירועים; "+N" ליד מספר היום (לא תופס שורה).
                                   final take = math.min(items.length, fit);
                                   final visible = items.take(take).toList();
@@ -448,6 +570,8 @@ class _DayCell extends StatelessWidget {
                                             crossAxisAlignment:
                                                 CrossAxisAlignment.stretch,
                                             children: [
+                                              if (reserved > 0)
+                                                SizedBox(height: reserved),
                                               for (final i in visible)
                                                 _draggable(
                                                     context,

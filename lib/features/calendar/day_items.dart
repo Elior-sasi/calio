@@ -46,6 +46,24 @@ class EventItem extends DayItem {
   }
 }
 
+/// אירוע של כמה ימים: (יום נוכחי, סך הימים), או null לאירוע של יום אחד.
+(int, int)? multiDayPosition(CalEvent e, CivilDate d) {
+  final CivilDate first, lastIncl;
+  if (e.allDay) {
+    first = e.startDate!;
+    lastIncl = e.endDateExclusive!.addDays(-1);
+  } else {
+    final s = e.startUtc!.toLocal(), en = e.endUtc!.toLocal();
+    first = CivilDate.fromDateTime(s);
+    // סיום בחצות בדיוק לא נחשב כיום נוסף
+    final endMoment = en.subtract(const Duration(microseconds: 1));
+    lastIncl = en.isAfter(s) ? CivilDate.fromDateTime(endMoment) : first;
+  }
+  final total = lastIncl.fixed - first.fixed + 1;
+  if (total < 2) return null;
+  return (d.fixed - first.fixed + 1, total);
+}
+
 /// ורוד לימי הולדת - מכל המקורות (אנשי קשר, לוח ימי ההולדת של האייפון / Google).
 const birthdayColor = 0xFFF48FB1;
 
@@ -314,6 +332,9 @@ class DayItemTile extends StatelessWidget {
           ]),
           subtitle: Text([
             time,
+            // אירוע של כמה ימים (כמו בגוגל): "יום 2 מתוך 4"
+            if (multiDayPosition(event, date) case (final i, final n))
+              'יום $i מתוך $n',
             if (event.tentative) 'לא ודאי',
             if (event.myResponse == 'declined') 'סירבת',
             if (event.attendees.isNotEmpty) '${event.attendees.length} משתתפים',
