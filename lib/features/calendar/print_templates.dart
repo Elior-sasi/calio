@@ -80,7 +80,9 @@ class PrintOptions {
       case PrintUnit.years:
         return count == 1 ? '${s.year}' : '${s.year}-${last.year}';
       case PrintUnit.days:
-        return count == 1 ? dayLongHe(s) : '${dayShortHe(s)} - ${dayShortHe(last)}';
+        return count == 1
+            ? dayLongHe(s)
+            : '${dayShortHe(s)} - ${dayShortHe(last)}';
       case PrintUnit.months:
         return count == 1
             ? monthYearHe(s.year, s.month)
@@ -114,7 +116,10 @@ class PrintFonts {
   ];
 
   factory PrintFonts.fromBytes(List<ByteData> b) => PrintFonts(
-      pw.Font.ttf(b[0]), pw.Font.ttf(b[1]), pw.Font.ttf(b[2]), pw.Font.ttf(b[3]));
+      pw.Font.ttf(b[0]),
+      pw.Font.ttf(b[1]),
+      pw.Font.ttf(b[2]),
+      pw.Font.ttf(b[3]));
 }
 
 /// שורה אחת ביום (אירוע, חג, זמן שבת או משימה).
@@ -162,8 +167,7 @@ class _Builder {
                 time: e.event.allDay ? null : _timeRange(e.event),
                 detail: e.event.location,
                 argb: e.color,
-                sortAt:
-                    e.event.allDay ? null : e.event.startUtc!.toLocal()),
+                sortAt: e.event.allDay ? null : e.event.startUtc!.toLocal()),
             HolidayItem(:final title) => _Line(title, holiday: true),
             ShabbatItem(:final time) => _Line(time.title,
                 time: hhmm(time.time.toLocal()),
@@ -213,7 +217,10 @@ class _Builder {
     return pw.Padding(
       padding: const pw.EdgeInsets.only(top: 1),
       child: pw.Row(children: [
-        if (l.isTask) ...[box(done: l.done, size: size - 1), pw.SizedBox(width: 2)],
+        if (l.isTask) ...[
+          box(done: l.done, size: size - 1),
+          pw.SizedBox(width: 2)
+        ],
         if (!l.isTask && !l.holiday) swatch(l.argb, h: size),
         pw.Expanded(
             child: pw.Text(t,
@@ -224,19 +231,17 @@ class _Builder {
 
   pw.Widget header(String title, String subtitle) => pw.Padding(
         padding: const pw.EdgeInsets.only(bottom: 6),
-        child: pw.Row(
-            crossAxisAlignment: pw.CrossAxisAlignment.end,
-            children: [
-              pw.Text(title,
-                  style: pw.TextStyle(
-                      fontSize: 20, fontWeight: pw.FontWeight.bold)),
-              pw.SizedBox(width: 10),
-              pw.Expanded(
-                  child: pw.Text(subtitle,
-                      style: const pw.TextStyle(fontSize: 12, color: _muted))),
-              pw.Text('Calio',
-                  style: const pw.TextStyle(fontSize: 9, color: _muted)),
-            ]),
+        child: pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.end, children: [
+          pw.Text(title,
+              style:
+                  pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold)),
+          pw.SizedBox(width: 10),
+          pw.Expanded(
+              child: pw.Text(subtitle,
+                  style: const pw.TextStyle(fontSize: 12, color: _muted))),
+          pw.Text('Calio',
+              style: const pw.TextStyle(fontSize: 9, color: _muted)),
+        ]),
       );
 
   String hebDay(CivilDate d, {bool withMonth = false}) {
@@ -258,7 +263,9 @@ class _Builder {
   // ---------- 1. לוח חודשי ----------
   List<pw.Page> monthPages() {
     final out = <pw.Page>[];
-    for (var m = o.rangeStart; m.isBefore(o.end); m = _monthStart(m.year, m.month + 1)) {
+    for (var m = o.rangeStart;
+        m.isBefore(o.end);
+        m = _monthStart(m.year, m.month + 1)) {
       out.add(_monthPage(m.year, m.month));
     }
     return out;
@@ -348,9 +355,8 @@ class _Builder {
         pageFormat: o.pageFormat,
         margin: margin,
         textDirection: pw.TextDirection.rtl,
-        header: (ctx) => ctx.pageNumber == 1
-            ? header(o.title, _hebRange())
-            : pw.SizedBox(),
+        header: (ctx) =>
+            ctx.pageNumber == 1 ? header(o.title, _hebRange()) : pw.SizedBox(),
         footer: footer,
         build: (_) {
           final out = <pw.Widget>[];
@@ -368,11 +374,11 @@ class _Builder {
             }
             out.add(pw.Container(
               margin: const pw.EdgeInsets.only(top: 8, bottom: 2),
-              padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+              padding:
+                  const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 2),
               decoration: const pw.BoxDecoration(
                   border: pw.Border(bottom: pw.BorderSide(color: _rule))),
-              child: pw.Text(
-                  '${dayLongHe(d)} · ${hebDay(d, withMonth: true)}',
+              child: pw.Text('${dayLongHe(d)} · ${hebDay(d, withMonth: true)}',
                   style: pw.TextStyle(
                       fontSize: 11, fontWeight: pw.FontWeight.bold)),
             ));
@@ -491,10 +497,12 @@ class _Builder {
       build: (_) => pw.Column(
         crossAxisAlignment: pw.CrossAxisAlignment.stretch,
         children: [
-          header(title, '${hebDay(sunday, withMonth: true)} - ${hebDay(last, withMonth: true)}'),
+          header(title,
+              '${hebDay(sunday, withMonth: true)} - ${hebDay(last, withMonth: true)}'),
           for (var r = 0; r < rows; r++)
             pw.Row(children: [
-              for (var c = 0; c < cols; c++) pw.Expanded(child: cell(r * cols + c)),
+              for (var c = 0; c < cols; c++)
+                pw.Expanded(child: cell(r * cols + c)),
             ]),
         ],
       ),
@@ -504,8 +512,8 @@ class _Builder {
   pw.Widget _cellBox(pw.Widget child, double h) => pw.Container(
         height: h,
         padding: const pw.EdgeInsets.all(4),
-        decoration: pw.BoxDecoration(
-            border: pw.Border.all(color: _rule, width: 0.5)),
+        decoration:
+            pw.BoxDecoration(border: pw.Border.all(color: _rule, width: 0.5)),
         child: child,
       );
 
@@ -515,7 +523,8 @@ class _Builder {
               height: 10,
               decoration: const pw.BoxDecoration(
                   border: pw.Border(
-                      bottom: pw.BorderSide(color: PdfColors.grey300, width: 0.4)))),
+                      bottom: pw.BorderSide(
+                          color: PdfColors.grey300, width: 0.4)))),
       ];
 
   // ---------- 4. שנתי ----------
@@ -549,7 +558,8 @@ class _Builder {
         padding: const pw.EdgeInsets.all(4),
         child: pw.Column(children: [
           pw.Text(gregorianMonthsHe[month - 1],
-              style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold)),
+              style:
+                  pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold)),
           pw.Row(children: [
             for (final l in weekdayLettersHe)
               pw.Expanded(
@@ -574,7 +584,8 @@ class _Builder {
                         mainAxisAlignment: pw.MainAxisAlignment.center,
                         children: [
                           pw.Container(
-                            padding: const pw.EdgeInsets.symmetric(horizontal: 1.5),
+                            padding:
+                                const pw.EdgeInsets.symmetric(horizontal: 1.5),
                             decoration: holiday
                                 ? pw.BoxDecoration(
                                     border: pw.Border.all(
@@ -646,7 +657,8 @@ class _Builder {
 
   // ---------- 5. יומי ----------
   List<pw.Page> dayPages() => [
-        for (var d = o.rangeStart; d.isBefore(o.end); d = d.addDays(1)) _dayPage(d),
+        for (var d = o.rangeStart; d.isBefore(o.end); d = d.addDays(1))
+          _dayPage(d),
       ];
 
   pw.Page _dayPage(CivilDate d) {
@@ -664,9 +676,10 @@ class _Builder {
     ];
     final fmt = o.pageFormat;
     final hours = toH - fromH + 1;
-    final taskLines = tasks.fold<int>(
-        0, (n, t) => n + 1 + t.subtasks.length.clamp(0, 6));
-    final reserved = 40 + untimed.length * 13 + 30 + taskLines.clamp(0, 14) * 12 + 60;
+    final taskLines =
+        tasks.fold<int>(0, (n, t) => n + 1 + t.subtasks.length.clamp(0, 6));
+    final reserved =
+        40 + untimed.length * 13 + 30 + taskLines.clamp(0, 14) * 12 + 60;
     final rowH = ((fmt.height - margin.vertical - reserved) / hours)
         .clamp(14.0, 40.0)
         .toDouble();
@@ -685,12 +698,14 @@ class _Builder {
                 child: pw.Padding(
                     padding: const pw.EdgeInsets.only(top: 2),
                     child: pw.Text('${h.toString().padLeft(2, '0')}:00',
-                        style: const pw.TextStyle(fontSize: 9, color: _muted)))),
+                        style:
+                            const pw.TextStyle(fontSize: 9, color: _muted)))),
             pw.Expanded(
               child: pw.Column(
                 crossAxisAlignment: pw.CrossAxisAlignment.start,
                 children: [
-                  for (final l in inHour.take(((rowH - 2) / 11).floor().clamp(1, 3)))
+                  for (final l
+                      in inHour.take(((rowH - 2) / 11).floor().clamp(1, 3)))
                     pw.Padding(
                       padding: const pw.EdgeInsets.only(top: 1.5),
                       child: pw.Row(children: [
@@ -736,7 +751,8 @@ class _Builder {
           for (var h = fromH; h <= toH; h++) hourRow(h),
           pw.SizedBox(height: 10),
           pw.Text('משימות',
-              style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold)),
+              style:
+                  pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold)),
           pw.SizedBox(height: 3),
           if (tasks.isEmpty)
             ..._writingLines(3)
@@ -744,7 +760,8 @@ class _Builder {
             for (final t in tasks.take(8)) ..._taskRows(t, compact: true),
           pw.SizedBox(height: 10),
           pw.Text('הערות',
-              style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold)),
+              style:
+                  pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold)),
           pw.Expanded(
             child: pw.Container(
               decoration: pw.BoxDecoration(
@@ -773,7 +790,8 @@ class _Builder {
     pw.Widget section(String t) => pw.Padding(
           padding: const pw.EdgeInsets.only(top: 10, bottom: 4),
           child: pw.Text(t,
-              style: pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold)),
+              style:
+                  pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold)),
         );
     return pw.MultiPage(
       pageFormat: o.pageFormat,
@@ -835,7 +853,8 @@ class _Builder {
       ),
       for (final st in compact ? t.subtasks.take(6) : t.subtasks)
         pw.Padding(
-          padding: pw.EdgeInsets.only(right: 16, top: 1, bottom: compact ? 0.5 : 1.5),
+          padding: pw.EdgeInsets.only(
+              right: 16, top: 1, bottom: compact ? 0.5 : 1.5),
           child: pw.Row(children: [
             box(done: st.done, size: size - 2),
             pw.SizedBox(width: 5),

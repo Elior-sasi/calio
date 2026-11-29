@@ -25,14 +25,15 @@ void main() {
         title: 'Early English meeting',
         start: DateTime(2026, 12, 3, 5, 30),
         end: DateTime(2026, 12, 3, 6)));
-    s.repo.saveTask(CalTask.create('לקנות מתנה', due: const CivilDate(2026, 12, 2))
-        .copyWith(subtasks: const [Subtask('עטיפה'), Subtask('כרטיס', done: true)]));
+    s.repo.saveTask(CalTask.create('לקנות מתנה',
+            due: const CivilDate(2026, 12, 2))
+        .copyWith(
+            subtasks: const [Subtask('עטיפה'), Subtask('כרטיס', done: true)]));
     s.repo.saveTask(CalTask.create('להתקשר לבנק'));
 
     final fonts = PrintFonts.fromBytes([
       for (final f in PrintFonts.files)
-        ByteData.sublistView(
-            File('assets/fonts/pdf/$f').readAsBytesSync()),
+        ByteData.sublistView(File('assets/fonts/pdf/$f').readAsBytesSync()),
     ]);
     for (final t in PrintTemplate.values) {
       for (final color in [true, false]) {

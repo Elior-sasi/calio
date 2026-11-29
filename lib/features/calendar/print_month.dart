@@ -130,8 +130,8 @@ class _PrintPageState extends State<PrintPage> {
     return buildPrintPdf(s, _options, await loadPrintFonts());
   }
 
-  String get _fileName =>
-      'Calio ${_tpl.label} ${_options.title}'.replaceAll(RegExp(r'[/\\:]'), '-');
+  String get _fileName => 'Calio ${_tpl.label} ${_options.title}'
+      .replaceAll(RegExp(r'[/\\:]'), '-');
 
   Future<void> _run(bool share) async {
     setState(() => _busy = true);
@@ -215,13 +215,11 @@ class _PrintPageState extends State<PrintPage> {
           Semantics(
             label: 'כמה להדפיס',
             value: _countLabel(_count),
-            increasedValue: _count < _maxCount[_unit]!
-                ? _countLabel(_count + 1)
-                : null,
+            increasedValue:
+                _count < _maxCount[_unit]! ? _countLabel(_count + 1) : null,
             decreasedValue: _count > 1 ? _countLabel(_count - 1) : null,
-            onIncrease: _count < _maxCount[_unit]!
-                ? () => _setCount(_count + 1)
-                : null,
+            onIncrease:
+                _count < _maxCount[_unit]! ? () => _setCount(_count + 1) : null,
             onDecrease: _count > 1 ? () => _setCount(_count - 1) : null,
             child: ExcludeSemantics(
               child: ListTile(
