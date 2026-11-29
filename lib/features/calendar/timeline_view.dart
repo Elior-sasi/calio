@@ -34,7 +34,7 @@ class TimelineView extends StatefulWidget {
 class _TimelineViewState extends State<TimelineView> {
   final _scroll = ScrollController();
   Timer? _minuteTimer;
-  bool _scrolledInitially = false;
+  CivilDate? _scrolledFor;
 
   @override
   void initState() {
@@ -57,15 +57,32 @@ class _TimelineViewState extends State<TimelineView> {
   CivilDate _start(CalendarController cal) =>
       widget.days == 7 ? weekStart(cal.selected) : cal.selected;
 
-  void _scrollToMorning(double hourH, CivilDate start, CivilDate today) {
-    if (_scrolledInitially) return;
-    _scrolledInitially = true;
+  /// בכל מעבר ליום/תקופה: היום - שעה לפני עכשיו; אחרת - ישר לאירוע הראשון
+  /// (חצי שעה לפניו); בלי אירועים - 07:00.
+  void _scrollToMorning(double hourH, CivilDate start, CivilDate today,
+      List<CalEvent> events) {
+    if (_scrolledFor == start) return;
+    _scrolledFor = start;
+    final end = start.addDays(widget.days);
+    final inRange = !today.isBefore(start) && today.isBefore(end);
+    double hour;
+    if (inRange) {
+      hour = math.max(0, DateTime.now().hour - 1).toDouble();
+    } else {
+      final firsts = [
+        for (final e in events)
+          if (!e.allDay && e.startUtc != null)
+            e.startUtc!.toLocal()
+      ].where((t) {
+        final d = CivilDate.fromDateTime(t);
+        return !d.isBefore(start) && d.isBefore(end);
+      }).map((t) => t.hour + t.minute / 60);
+      hour = firsts.isEmpty
+          ? 7
+          : math.max(0, firsts.reduce(math.min) - 0.5).toDouble();
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!_scroll.hasClients) return;
-      final inRange =
-          !today.isBefore(start) && today.isBefore(start.addDays(widget.days));
-      final now = DateTime.now();
-      final hour = inRange ? math.max(0, now.hour - 1) : 7;
       _scroll.jumpTo(math.min(hour * hourH, _scroll.position.maxScrollExtent));
     });
   }
@@ -86,7 +103,7 @@ class _TimelineViewState extends State<TimelineView> {
         .clamp(minScaleFactor: 1.0, maxScaleFactor: 1.3);
     // ריווח מקצה המסך (כמו בסמסונג וגוגל) - השעות לא צמודות לשוליים
     final labelW = labelScaler.scale(11) * 3.1 + 18;
-    _scrollToMorning(hourH, start, cal.today);
+    _scrollToMorning(hourH, start, cal.today, events);
 
     // פריטי ראש העמודה: אירועי יום שלם + מועדים + משימות
     final top = <CivilDate, List<DayItem>>{};
