@@ -132,7 +132,13 @@ class CalioRepository extends ChangeNotifier {
   void addAttachment(String eventKey, EventAttachment a) {
     _sql.execute(
         'INSERT INTO attachments(id, event_key, name, path, added_at) VALUES (?,?,?,?,?)',
-        [a.id, eventKey, a.name, a.path, DateTime.now().millisecondsSinceEpoch]);
+        [
+          a.id,
+          eventKey,
+          a.name,
+          a.path,
+          DateTime.now().millisecondsSinceEpoch
+        ]);
     notifyListeners();
   }
 

@@ -34,7 +34,8 @@ class AttachmentsSection extends StatelessWidget {
       name = x?.name;
     }
     if (src == null || name == null) return;
-    final dir = Directory('${(await getApplicationDocumentsDirectory()).path}/attachments');
+    final dir = Directory(
+        '${(await getApplicationDocumentsDirectory()).path}/attachments');
     await dir.create(recursive: true);
     final id = newId();
     final dest = '${dir.path}/${id}_$name';
@@ -55,8 +56,7 @@ class AttachmentsSection extends StatelessWidget {
           ]),
           body: InteractiveViewer(
               child: Center(
-                  child: Image.file(File(a.path),
-                      semanticLabel: a.name))),
+                  child: Image.file(File(a.path), semanticLabel: a.name))),
         ),
       ));
     } else {
@@ -71,43 +71,48 @@ class AttachmentsSection extends StatelessWidget {
       listenable: repo,
       builder: (context, _) {
         final list = repo.attachments(_key);
-        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('קבצים מצורפים', style: Theme.of(context).textTheme.labelLarge),
-          for (final a in list)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: a.isImage
-                  ? ClipRRect(
-                      borderRadius: BorderRadius.circular(6),
-                      child: Image.file(File(a.path),
-                          width: 44, height: 44, fit: BoxFit.cover,
-                          excludeFromSemantics: true,
-                          errorBuilder: (_, __, ___) =>
-                              const Icon(LucideIcons.image)))
-                  : const Icon(LucideIcons.fileText),
-              title: Text(a.name, maxLines: 2),
-              onTap: () => _open(context, a),
-              trailing: IconButton(
-                tooltip: 'הסרת ${a.name}',
-                icon: const Icon(LucideIcons.x),
-                onPressed: () => repo.removeAttachment(a.id),
-              ),
-            ),
-          Wrap(spacing: 8, children: [
-            ActionChip(
-                avatar: const Icon(LucideIcons.camera, size: 18),
-                label: const Text('צילום'),
-                onPressed: () => _add(context, 'camera')),
-            ActionChip(
-                avatar: const Icon(LucideIcons.image, size: 18),
-                label: const Text('תמונה'),
-                onPressed: () => _add(context, 'gallery')),
-            ActionChip(
-                avatar: const Icon(LucideIcons.paperclip, size: 18),
-                label: const Text('קובץ'),
-                onPressed: () => _add(context, 'file')),
-          ]),
-        ]);
+        return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('קבצים מצורפים',
+                  style: Theme.of(context).textTheme.labelLarge),
+              for (final a in list)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: a.isImage
+                      ? ClipRRect(
+                          borderRadius: BorderRadius.circular(6),
+                          child: Image.file(File(a.path),
+                              width: 44,
+                              height: 44,
+                              fit: BoxFit.cover,
+                              excludeFromSemantics: true,
+                              errorBuilder: (_, __, ___) =>
+                                  const Icon(LucideIcons.image)))
+                      : const Icon(LucideIcons.fileText),
+                  title: Text(a.name, maxLines: 2),
+                  onTap: () => _open(context, a),
+                  trailing: IconButton(
+                    tooltip: 'הסרת ${a.name}',
+                    icon: const Icon(LucideIcons.x),
+                    onPressed: () => repo.removeAttachment(a.id),
+                  ),
+                ),
+              Wrap(spacing: 8, children: [
+                ActionChip(
+                    avatar: const Icon(LucideIcons.camera, size: 18),
+                    label: const Text('צילום'),
+                    onPressed: () => _add(context, 'camera')),
+                ActionChip(
+                    avatar: const Icon(LucideIcons.image, size: 18),
+                    label: const Text('תמונה'),
+                    onPressed: () => _add(context, 'gallery')),
+                ActionChip(
+                    avatar: const Icon(LucideIcons.paperclip, size: 18),
+                    label: const Text('קובץ'),
+                    onPressed: () => _add(context, 'file')),
+              ]),
+            ]);
       },
     );
   }

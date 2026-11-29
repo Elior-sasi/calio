@@ -10,7 +10,8 @@ void main() {
         title: 'פגישה',
         start: DateTime(2026, 12, 1, 11),
         end: DateTime(2026, 12, 1, 12, 30));
-    final s = Availability.freeSlots([e], const CivilDate(2026, 12, 1), days: 1);
+    final s =
+        Availability.freeSlots([e], const CivilDate(2026, 12, 1), days: 1);
     expect(s.length, 2);
     expect(s[0].start, DateTime(2026, 12, 1, 9));
     expect(s[0].end, DateTime(2026, 12, 1, 11));

@@ -782,8 +782,8 @@ class _EventEditorPageState extends State<EventEditorPage> {
       services.calendar.select(startD);
       navigator.pop();
       // אירוע מקומי עם משתתפים חדשים: שליחת הזמנה כקובץ יומן
-      final newPeople = e.attendees
-          .where((a) => !(base?.attendees.any((b) => b.email == a.email) ?? false));
+      final newPeople = e.attendees.where(
+          (a) => !(base?.attendees.any((b) => b.email == a.email) ?? false));
       if (to == null && newPeople.isNotEmpty) {
         messenger.showSnackBar(SnackBar(
           content: const Text('לשלוח הזמנה למשתתפים?'),
@@ -1499,14 +1499,13 @@ class _EventEditorPageState extends State<EventEditorPage> {
               },
               color: scheme.onSurfaceVariant),
           title: Text(a.display + (a.self ? ' (אני)' : '')),
-          subtitle: Text(
-              '${a.statusLabel}${a.organizer ? ' · מארגן/ת' : ''}'),
+          subtitle: Text('${a.statusLabel}${a.organizer ? ' · מארגן/ת' : ''}'),
           trailing: canEdit && !a.self
               ? IconButton(
                   tooltip: 'הסרת ${a.display}',
                   icon: const Icon(LucideIcons.x),
-                  onPressed: () => setState(
-                      () => _att = _att.where((x) => x != a).toList()),
+                  onPressed: () =>
+                      setState(() => _att = _att.where((x) => x != a).toList()),
                 )
               : null,
         ),
@@ -1530,8 +1529,7 @@ class _EventEditorPageState extends State<EventEditorPage> {
           ),
         )
       else if (_att.isEmpty)
-        Text('אין משתתפים',
-            style: TextStyle(color: scheme.onSurfaceVariant)),
+        Text('אין משתתפים', style: TextStyle(color: scheme.onSurfaceVariant)),
     ]);
   }
 
@@ -1555,8 +1553,8 @@ class _EventEditorPageState extends State<EventEditorPage> {
                         organizer: a.organizer)
                     : a
             ]);
-        messenger.showSnackBar(
-            const SnackBar(content: Text('התשובה נשלחה למארגן')));
+        messenger
+            .showSnackBar(const SnackBar(content: Text('התשובה נשלחה למארגן')));
       } catch (err) {
         messenger.showSnackBar(SnackBar(content: Text('לא נשלח: $err')));
       }

@@ -62,8 +62,8 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
 
   @override
   Widget build(BuildContext context) {
-    Widget choice<T>(String title, T value, List<T> values, String Function(T) label,
-            void Function(T) set) =>
+    Widget choice<T>(String title, T value, List<T> values,
+            String Function(T) label, void Function(T) set) =>
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
           child: DropdownButtonFormField<T>(
@@ -107,16 +107,25 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
             (v) => _days = v),
         Row(children: [
           Expanded(
-              child: choice<int>('משעה', _startHour,
-                  const [7, 8, 9, 10, 12, 14, 16], (v) => '$v:00',
+              child: choice<int>(
+                  'משעה',
+                  _startHour,
+                  const [7, 8, 9, 10, 12, 14, 16],
+                  (v) => '$v:00',
                   (v) => _startHour = v)),
           const SizedBox(width: 12),
           Expanded(
-              child: choice<int>('עד שעה', _endHour,
-                  const [14, 16, 17, 18, 20, 22], (v) => '$v:00',
+              child: choice<int>(
+                  'עד שעה',
+                  _endHour,
+                  const [14, 16, 17, 18, 20, 22],
+                  (v) => '$v:00',
                   (v) => _endHour = v)),
         ]),
-        choice<int>('חלון קצר ביותר', _min, const [30, 60, 90, 120],
+        choice<int>(
+            'חלון קצר ביותר',
+            _min,
+            const [30, 60, 90, 120],
             (v) => v < 60 ? '$v דקות' : '${v / 60} שעות'.replaceAll('.0', ''),
             (v) => _min = v),
         if (_slots.isEmpty)

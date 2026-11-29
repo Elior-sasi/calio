@@ -235,8 +235,7 @@ class DayItemTile extends StatelessWidget {
             time,
             if (event.tentative) 'לא ודאי',
             if (event.myResponse == 'declined') 'סירבת',
-            if (event.attendees.isNotEmpty)
-              '${event.attendees.length} משתתפים',
+            if (event.attendees.isNotEmpty) '${event.attendees.length} משתתפים',
             if (cats.isNotEmpty) cats.map((c) => c.name).join(', '),
             if (event.isRecurring)
               Recurrence.decode(event.rrule)!.describe(event.occurrenceDate),

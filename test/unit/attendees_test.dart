@@ -15,7 +15,12 @@ void main() {
       'end': {'dateTime': '2026-12-01T11:00:00+02:00'},
       'attendees': [
         {'email': 'me@x.com', 'self': true, 'responseStatus': 'declined'},
-        {'email': 'dana@x.com', 'displayName': 'דנה', 'organizer': true, 'responseStatus': 'accepted'},
+        {
+          'email': 'dana@x.com',
+          'displayName': 'דנה',
+          'organizer': true,
+          'responseStatus': 'accepted'
+        },
       ],
     }, 'google:primary')!;
     expect(e.attendees.length, 2);

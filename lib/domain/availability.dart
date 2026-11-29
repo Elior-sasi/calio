@@ -33,7 +33,8 @@ class Availability {
       if (now != null && cursor.isBefore(now)) {
         // מעגלים לרבע השעה הבא
         final m = ((now.minute + 14) ~/ 15) * 15;
-        cursor = DateTime(now.year, now.month, now.day, now.hour).add(Duration(minutes: m));
+        cursor = DateTime(now.year, now.month, now.day, now.hour)
+            .add(Duration(minutes: m));
       }
       for (final b in busy) {
         if (!b.$2.isAfter(cursor) || !b.$1.isBefore(dayEnd)) continue;

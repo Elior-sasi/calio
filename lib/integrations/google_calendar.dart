@@ -335,8 +335,8 @@ class GoogleCalendarService extends ChangeNotifier {
     if (id == null || start == null || end == null) return null;
     final title = (e['summary'] as String?)?.trim();
     final attendees = [
-      for (final a in (e['attendees'] as List? ?? const [])
-          .cast<Map<String, dynamic>>())
+      for (final a
+          in (e['attendees'] as List? ?? const []).cast<Map<String, dynamic>>())
         if (a['email'] != null && a['resource'] != true)
           Attendee(a['email'] as String,
               name: a['displayName'] as String?,
@@ -446,7 +446,9 @@ class GoogleCalendarService extends ChangeNotifier {
         Uri.encodeComponent(e.calendarId.substring(provider.length + 1));
     await _call('PATCH',
         '/calendars/$gid/events/${Uri.encodeComponent(e.providerEventId!)}',
-        query: const {'sendUpdates': 'all'},
+        query: const {
+          'sendUpdates': 'all'
+        },
         body: {
           'attendees': [
             for (final a in e.attendees)
