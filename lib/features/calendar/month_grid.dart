@@ -713,17 +713,29 @@ class WordWrapText extends StatelessWidget {
           words.add(w);
         }
       }
-      var st = base;
-      if (words.isNotEmpty && maxW.isFinite && maxW > 0) {
-        final widest = words.map((w) => width(w, base)).reduce(math.max);
-        if (widest > maxW) {
-          final k = math.max(0.85, maxW / widest);
-          st = base.copyWith(fontSize: (base.fontSize ?? 10) * k);
+      // גודל אחיד תמיד (כמו בסמסונג): לא מכווצים. מילה שרחבה מהשורה
+      // נשברת בין אותיות לשורה הבאה - כך לא הולך תוכן לאיבוד.
+      final st = base;
+      final pieces = <String>[];
+      for (final w in words) {
+        if (!maxW.isFinite || maxW <= 0 || width(w, st) <= maxW) {
+          pieces.add(w);
+          continue;
         }
+        var part = '';
+        for (final ch in w.characters) {
+          if (part.isNotEmpty && ch != '\u2060' && width(part + ch, st) > maxW) {
+            pieces.add(part);
+            part = ch;
+          } else {
+            part += ch;
+          }
+        }
+        if (part.isNotEmpty) pieces.add(part);
       }
       final lines = <String>[];
       var cur = '';
-      for (final w in words) {
+      for (final w in pieces) {
         final next = cur.isEmpty ? w : '$cur $w';
         if (cur.isEmpty || width(next, st) <= maxW) {
           cur = next;
