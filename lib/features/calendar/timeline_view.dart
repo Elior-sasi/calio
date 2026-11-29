@@ -913,7 +913,11 @@ class EventBlockLabel extends StatelessWidget {
             child: Text.rich(
               TextSpan(children: [
                 if (time != null)
-                  TextSpan(text: '\u200E$time\u200E ', style: _time),
+                  TextSpan(
+                      text: oneLine
+                          ? '\u200E$time\u200E '
+                          : '\u200E$time\u200E\n',
+                      style: _time),
                 TextSpan(text: event.title, style: _title),
               ]),
               maxLines: oneLine ? 1 : null,
