@@ -129,34 +129,34 @@ class SideMenu extends StatelessWidget {
                     if (!(services.birthdays.enabled &&
                         c.id != 'birthdays:contacts' &&
                         isBirthdayCalendar(c)))
-                    MergeSemantics(
-                      child: SwitchListTile(
-                        dense: true,
-                        visualDensity: VisualDensity.compact,
-                        contentPadding: const EdgeInsetsDirectional.only(
-                            start: 20, end: 12),
-                        value: c.visible,
-                        onChanged: (v) =>
-                            services.repo.saveCalendar(c.copyWith(visible: v)),
-                        secondary: Semantics(
-                          label: 'צבע ${colorName(c.color)}',
-                          child: Container(
-                            width: 14,
-                            height: 14,
-                            decoration: BoxDecoration(
-                                color: Color(isBirthdayCalendar(c)
-                                    ? birthdayColor
-                                    : c.color),
-                                shape: BoxShape.circle),
+                      MergeSemantics(
+                        child: SwitchListTile(
+                          dense: true,
+                          visualDensity: VisualDensity.compact,
+                          contentPadding: const EdgeInsetsDirectional.only(
+                              start: 20, end: 12),
+                          value: c.visible,
+                          onChanged: (v) => services.repo
+                              .saveCalendar(c.copyWith(visible: v)),
+                          secondary: Semantics(
+                            label: 'צבע ${colorName(c.color)}',
+                            child: Container(
+                              width: 14,
+                              height: 14,
+                              decoration: BoxDecoration(
+                                  color: Color(isBirthdayCalendar(c)
+                                      ? birthdayColor
+                                      : c.color),
+                                  shape: BoxShape.circle),
+                            ),
+                          ),
+                          title: Text(
+                            c.displayName,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
-                        title: Text(
-                          c.displayName,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
                       ),
-                    ),
                 ],
                 const Divider(),
                 // לוחות משניים: כל אחד מופעל ומכובה בנפרד (כמו "לוחות חלופיים" בסמסונג)

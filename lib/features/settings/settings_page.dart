@@ -1196,65 +1196,65 @@ class ShabbatSettingsPage extends StatelessWidget {
       body: ListenableBuilder(
         listenable: s,
         builder: (context, _) => ListView(children: [
-      SwitchListTile(
-        secondary: const Icon(LucideIcons.flame),
-        title: const Text('הצגת הדלקת נרות והבדלה'),
-        value: s.showShabbatTimes,
-        onChanged: (v) => s.update((x) => x.showShabbatTimes = v),
-      ),
-      SwitchListTile(
-        secondary: const Icon(LucideIcons.sunrise),
-        title: const Text('זמני היום'),
-        subtitle:
-            const Text('זריחה, סוף זמן ק״ש, חצות, שקיעה ועוד - מתחת לכל יום'),
-        value: s.showZmanim,
-        onChanged: (v) => s.update((x) => x.showZmanim = v),
-      ),
-      if (s.showShabbatTimes) ...[
-        ListTile(
-          leading: const Icon(LucideIcons.mapPin),
-          title: const Text('מיקום לחישוב'),
-          subtitle: Text(
-              '${s.location.name} (${s.location.latitude.toStringAsFixed(4)}, ${s.location.longitude.toStringAsFixed(4)})'),
-          onTap: () => _pickLocation(context),
-        ),
-        _EnumChoice<int>(
-          title: 'הדלקת נרות לפני השקיעה',
-          values: const [18, 20, 22, 30, 40],
-          current: s.candleMinutes,
-          label: (v) => '$v דקות',
-          onChanged: (v) => s.update((x) => x.candleMinutes = v),
-        ),
-        _EnumChoice<HavdalahMethod>(
-          title: 'שיטת הבדלה',
-          values: HavdalahMethod.values,
-          current: s.havdalahMethod,
-          label: (v) => v.label,
-          onChanged: (v) => s.update((x) => x.havdalahMethod = v),
-        ),
-        const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-          child: Text(
-              'מנהג הדלקה אינו נקבע אוטומטית לפי המיקום. הזמנים מחושבים מקומית ואינם פסיקה הלכתית.'),
-        ),
-      ],
-      _EnumChoice<int>(
-        title: 'תזכורת לפני הדלקת נרות',
-        values: const [0, 15, 30, 60, 120],
-        current: s.candleReminder,
-        label: (v) => v == 0
-            ? 'כבוי'
-            : (v < 60 ? '$v דקות' : (v == 60 ? 'שעה' : 'שעתיים')),
-        onChanged: (v) => s.update((x) => x.candleReminder = v),
-      ),
-      SwitchListTile(
-        secondary: const Icon(LucideIcons.bellOff),
-        title: const Text('השתקה בשבת ובחג'),
-        subtitle:
-            const Text('התראות של Calio לא יופיעו מהדלקת הנרות ועד ההבדלה'),
-        value: s.muteOnShabbat,
-        onChanged: (v) => s.update((x) => x.muteOnShabbat = v),
-      ),
+          SwitchListTile(
+            secondary: const Icon(LucideIcons.flame),
+            title: const Text('הצגת הדלקת נרות והבדלה'),
+            value: s.showShabbatTimes,
+            onChanged: (v) => s.update((x) => x.showShabbatTimes = v),
+          ),
+          SwitchListTile(
+            secondary: const Icon(LucideIcons.sunrise),
+            title: const Text('זמני היום'),
+            subtitle: const Text(
+                'זריחה, סוף זמן ק״ש, חצות, שקיעה ועוד - מתחת לכל יום'),
+            value: s.showZmanim,
+            onChanged: (v) => s.update((x) => x.showZmanim = v),
+          ),
+          if (s.showShabbatTimes) ...[
+            ListTile(
+              leading: const Icon(LucideIcons.mapPin),
+              title: const Text('מיקום לחישוב'),
+              subtitle: Text(
+                  '${s.location.name} (${s.location.latitude.toStringAsFixed(4)}, ${s.location.longitude.toStringAsFixed(4)})'),
+              onTap: () => _pickLocation(context),
+            ),
+            _EnumChoice<int>(
+              title: 'הדלקת נרות לפני השקיעה',
+              values: const [18, 20, 22, 30, 40],
+              current: s.candleMinutes,
+              label: (v) => '$v דקות',
+              onChanged: (v) => s.update((x) => x.candleMinutes = v),
+            ),
+            _EnumChoice<HavdalahMethod>(
+              title: 'שיטת הבדלה',
+              values: HavdalahMethod.values,
+              current: s.havdalahMethod,
+              label: (v) => v.label,
+              onChanged: (v) => s.update((x) => x.havdalahMethod = v),
+            ),
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              child: Text(
+                  'מנהג הדלקה אינו נקבע אוטומטית לפי המיקום. הזמנים מחושבים מקומית ואינם פסיקה הלכתית.'),
+            ),
+          ],
+          _EnumChoice<int>(
+            title: 'תזכורת לפני הדלקת נרות',
+            values: const [0, 15, 30, 60, 120],
+            current: s.candleReminder,
+            label: (v) => v == 0
+                ? 'כבוי'
+                : (v < 60 ? '$v דקות' : (v == 60 ? 'שעה' : 'שעתיים')),
+            onChanged: (v) => s.update((x) => x.candleReminder = v),
+          ),
+          SwitchListTile(
+            secondary: const Icon(LucideIcons.bellOff),
+            title: const Text('השתקה בשבת ובחג'),
+            subtitle:
+                const Text('התראות של Calio לא יופיעו מהדלקת הנרות ועד ההבדלה'),
+            value: s.muteOnShabbat,
+            onChanged: (v) => s.update((x) => x.muteOnShabbat = v),
+          ),
         ]),
       ),
     );
