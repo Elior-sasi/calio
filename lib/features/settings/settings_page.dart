@@ -298,8 +298,8 @@ class _SettingsPageState extends State<SettingsPage> {
             messenger.showSnackBar(SnackBar(
                 content: Text('נשלחה התראת בדיקה. מתוזמנות עוד $n התראות')));
           } catch (e) {
-            messenger.showSnackBar(
-                SnackBar(content: Text('ההתראות לא עובדות: $e')));
+            messenger
+                .showSnackBar(SnackBar(content: Text('ההתראות לא עובדות: $e')));
           }
         },
       ),
