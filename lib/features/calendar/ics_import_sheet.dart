@@ -36,7 +36,7 @@ class OpenFileHandler {
 
   static Object? _lastShare;
 
-  /// שיתוף מאפליקציה אחרת (וואטסאפ, מייל, תמונות) -> מסך "אירועים מצילום או טקסט".
+  /// שיתוף מאפליקציה אחרת (וואטסאפ, מייל, תמונות) -> מסך "זיהוי אירועים מקובץ".
   static void _shared(BuildContext context, Object? args) {
     if (args is! Map) return;
     final text = args['text'] as String?;

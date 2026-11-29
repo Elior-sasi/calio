@@ -208,7 +208,7 @@ class _ExtractPageState extends State<ExtractPage> {
     final cals =
         services.repo.calendars().where((c) => c.provider == 'local').toList();
     return Scaffold(
-      appBar: AppBar(title: const Text('אירועים מצילום או טקסט')),
+      appBar: AppBar(title: const Text('זיהוי אירועים מקובץ')),
       bottomNavigationBar: _chosen.isEmpty
           ? null
           : SafeArea(

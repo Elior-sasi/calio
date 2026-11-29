@@ -95,7 +95,7 @@ class SideMenu extends StatelessWidget {
                 ),
                 _MenuTile(
                   icon: const Icon(LucideIcons.camera),
-                  label: 'אירועים מצילום או טקסט',
+                  label: 'זיהוי אירועים מקובץ',
                   selected: false,
                   onTap: () {
                     Navigator.of(context).pop();
