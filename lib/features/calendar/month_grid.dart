@@ -6,6 +6,7 @@ import '../../app/services.dart';
 import '../../domain/hebrew_date.dart';
 import '../../domain/jewish_day_service.dart';
 import '../../widgets/brand.dart';
+import '../../widgets/event_marks.dart';
 import 'day_items.dart';
 import 'event_actions.dart';
 
@@ -490,6 +491,12 @@ class _Chip extends StatelessWidget {
       child: LayoutBuilder(
           builder: (context, c) => Row(
                 children: [
+                  if (item case EventItem(:final event) when event.tentative)
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(end: 2),
+                      child: DashedBar(
+                          color: fg, width: 2, height: minHeight - 2),
+                    ),
                   // סמל רק כשיש מקום גם לשעה המלאה
                   if (icon != null && c.maxWidth >= scaler.scale(10) * 4.6) ...[
                     icon,
@@ -531,6 +538,19 @@ class _Chip extends StatelessWidget {
                                 .copyWith(color: fg),
                           ),
                   ),
+                  if (item case EventItem(:final event)
+                      when event.categories.isNotEmpty && c.maxWidth >= 44)
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(start: 1),
+                      child: CategoryDots(
+                          colors: [
+                            for (final k in categoriesOf(
+                                CalioScope.of(context), event))
+                              Color(k.color)
+                          ],
+                          size: 5,
+                          outline: fg),
+                    ),
                   if (suffix != null)
                     Flexible(
                       child: Text(suffix!,

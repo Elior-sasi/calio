@@ -5,12 +5,14 @@ import '../../app/category_colors.dart';
 import '../../app/format.dart';
 import '../../app/services.dart';
 import '../../domain/hebrew_date.dart';
+import '../../domain/color_rules.dart';
 import '../../domain/holidays.dart';
 import '../../domain/jewish_day_service.dart';
 import '../../domain/models.dart';
 import '../../domain/recurrence.dart';
 import '../../domain/zmanim.dart';
 import '../../widgets/brand.dart';
+import '../../widgets/event_marks.dart';
 import '../../integrations/links.dart';
 import 'event_editor.dart';
 
@@ -22,8 +24,10 @@ sealed class DayItem {
 class EventItem extends DayItem {
   final CalEvent event;
   final CalendarInfo? calendar;
-  const EventItem(this.event, this.calendar);
-  int get color => event.color ?? calendar?.color ?? 0xFF419CF5;
+  /// צבע מכלל צביעה אוטומטית (כשאין צבע ידני).
+  final int? ruleColor;
+  const EventItem(this.event, this.calendar, {this.ruleColor});
+  int get color => event.color ?? ruleColor ?? calendar?.color ?? 0xFF419CF5;
 }
 
 class TaskItem extends DayItem {
@@ -51,13 +55,17 @@ List<DayItem> itemsForDay(AppServices s, CivilDate d,
   final events = (preloaded ?? s.repo.eventsInRange(d, d.addDays(1)))
       .where((e) => e.occursOn(d))
       .toList();
+  final catMap = {for (final c in s.repo.categories()) c.id: c};
+  final rules = s.settings.colorRules;
+  EventItem item(CalEvent e) => EventItem(e, cals[e.calendarId],
+      ruleColor: rules.isEmpty ? null : ruleColorFor(e, rules, catMap));
   final out = <DayItem>[];
   if (hebcalVisible) {
     out.addAll(info.holidays.map((h) => HolidayItem(h.title, h.category)));
   }
   final allDay = events
       .where((e) => e.allDay)
-      .map((e) => EventItem(e, cals[e.calendarId]));
+      .map(item);
   out.addAll(allDay);
   // כפילויות: אירועי "צאת שבת"/"הדלקת נרות" שאפליקציה אחרת כתבה ליומן
   // מוסתרים כשזמני השבת של Calio כבר מוצגים באותו יום.
@@ -72,13 +80,23 @@ List<DayItem> itemsForDay(AppServices s, CivilDate d,
 
   final timed = <(DateTime, DayItem)>[
     for (final e in events.where((e) => !e.allDay && !duplicateOfShabbat(e)))
-      (e.startUtc!.toLocal(), EventItem(e, cals[e.calendarId])),
+      (e.startUtc!.toLocal(), item(e)),
     if (hebcalVisible)
       for (final t in info.times) (t.time.toLocal(), ShabbatItem(t)),
   ]..sort((a, b) => a.$1.compareTo(b.$1));
   out.addAll(timed.map((x) => x.$2));
   if (includeTasks) out.addAll(s.repo.tasksDueOn(d).map(TaskItem.new));
   return out;
+}
+
+/// הקטגוריות של אירוע (לפי הסדר שנשמר).
+List<EventCategory> categoriesOf(AppServices s, CalEvent e) {
+  if (e.categories.isEmpty) return const [];
+  final all = {for (final c in s.repo.categories()) c.id: c};
+  return [
+    for (final id in e.categories)
+      if (all[id] != null) all[id]!
+  ];
 }
 
 String itemTitle(DayItem i) => switch (i) {
@@ -155,12 +173,23 @@ class DayItemTile extends StatelessWidget {
         final time = event.allDay
             ? 'כל היום'
             : '${hhmm(event.startUtc!.toLocal())}-${hhmm(event.endUtc!.toLocal())}';
+        final cats = categoriesOf(services, event);
         return ListTile(
-          leading:
-              _Badge(color: color, child: const Icon(LucideIcons.calendarDays)),
-          title: Text(itemTitle(item)),
+          leading: event.tentative
+              ? DashedBar(color: color, width: 4, height: 36)
+              : _Badge(color: color, child: const Icon(LucideIcons.calendarDays)),
+          title: Row(children: [
+            Flexible(child: Text(itemTitle(item))),
+            if (cats.isNotEmpty) ...[
+              const SizedBox(width: 6),
+              CategoryDots(
+                  colors: [for (final c in cats) Color(c.color)], size: 8),
+            ],
+          ]),
           subtitle: Text([
             time,
+            if (event.tentative) 'לא ודאי',
+            if (cats.isNotEmpty) cats.map((c) => c.name).join(', '),
             if (event.isRecurring) Recurrence.decode(event.rrule)!.describe(),
             if (event.countdown)
               countdownText(event.occurrenceDate, services.calendar.today),

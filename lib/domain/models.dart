@@ -138,6 +138,12 @@ class CalEvent {
   /// במופע של אירוע חוזר: מזהה הסדרה (האירוע השמור).
   final String? seriesId;
 
+  /// אירוע זמני / לא ודאי (מוצג עם פס צד מקווקו).
+  final bool tentative;
+
+  /// מזהי קטגוריות (אפשר כמה במקביל).
+  final List<String> categories;
+
   /// קישור הפגישה: השדה עצמו, או קישור שזוהה במיקום/בתיאור.
   String? get joinUrl =>
       (meetingUrl == createMeetMarker ? null : meetingUrl) ??
@@ -171,6 +177,8 @@ class CalEvent {
     this.meetingUrl,
     this.travelMinutes,
     this.seriesId,
+    this.tentative = false,
+    this.categories = const [],
   });
 
   factory CalEvent.timed({
@@ -260,6 +268,8 @@ class CalEvent {
     bool clearMeetingUrl = false,
     int? travelMinutes,
     bool clearTravel = false,
+    bool? tentative,
+    List<String>? categories,
   }) =>
       CalEvent(
         id: id,
@@ -288,6 +298,40 @@ class CalEvent {
         travelMinutes:
             clearTravel ? null : (travelMinutes ?? this.travelMinutes),
         seriesId: seriesId,
+        tentative: tentative ?? this.tentative,
+        categories: categories ?? this.categories,
+      );
+
+  /// אותו אירוע עם נתונים מקומיים (בלי לשנות גרסה/זמן עדכון).
+  CalEvent copyMeta({required bool tentative, required List<String> categories}) =>
+      CalEvent(
+        id: id,
+        calendarId: calendarId,
+        title: title,
+        description: description,
+        location: location,
+        allDay: allDay,
+        startUtc: startUtc,
+        endUtc: endUtc,
+        startDate: startDate,
+        endDateExclusive: endDateExclusive,
+        timezone: timezone,
+        color: color,
+        providerEventId: providerEventId,
+        etag: etag,
+        revision: revision,
+        updatedAt: updatedAt,
+        deletedAt: deletedAt,
+        rrule: rrule,
+        exdates: exdates,
+        reminders: reminders,
+        sticker: sticker,
+        countdown: countdown,
+        meetingUrl: meetingUrl,
+        travelMinutes: travelMinutes,
+        seriesId: seriesId,
+        tentative: tentative,
+        categories: categories,
       );
 
   /// מופע של אירוע חוזר בתאריך נתון (שעה ומשך כמו במקור).
@@ -330,6 +374,8 @@ class CalEvent {
         meetingUrl: meetingUrl,
         travelMinutes: travelMinutes,
         seriesId: id,
+        tentative: tentative,
+        categories: categories,
       );
 
   /// תאריך המופע (למופע של סדרה).
@@ -410,4 +456,13 @@ class CalTask {
         updatedAt: DateTime.now().toUtc(),
         deletedAt: clearDeleted ? null : (deletedAt ?? this.deletedAt),
       );
+}
+
+/// קטגוריה לאירועים (אפשר לשייך אירוע לכמה קטגוריות).
+class EventCategory {
+  final String id;
+  final String name;
+  final int color;
+  const EventCategory(
+      {required this.id, required this.name, required this.color});
 }

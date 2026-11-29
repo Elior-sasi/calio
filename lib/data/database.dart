@@ -5,7 +5,7 @@ class CalioDatabase {
   final Database db;
   CalioDatabase._(this.db);
 
-  static const int schemaVersion = 3;
+  static const int schemaVersion = 4;
 
   factory CalioDatabase.open(String path) =>
       CalioDatabase._(sqlite3.open(path))..migrate();
@@ -108,6 +108,20 @@ class CalioDatabase {
     [
       'ALTER TABLE events ADD COLUMN meeting_url TEXT',
       'ALTER TABLE events ADD COLUMN travel_minutes INTEGER',
+    ],
+    // v4: נתונים מקומיים לכל אירוע (גם של Google/אייפון): לא ודאי, קטגוריות
+    [
+      '''CREATE TABLE event_meta (
+        event_id TEXT PRIMARY KEY,
+        tentative INTEGER NOT NULL DEFAULT 0,
+        categories TEXT
+      )''',
+      '''CREATE TABLE categories (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        color INTEGER NOT NULL,
+        sort_order INTEGER NOT NULL DEFAULT 0
+      )''',
     ],
   ];
 

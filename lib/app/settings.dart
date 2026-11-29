@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 
 import '../data/repositories.dart';
+import '../domain/color_rules.dart';
 import '../domain/holidays.dart';
 import '../domain/zmanim.dart';
 
@@ -82,6 +83,9 @@ class AppSettings extends ChangeNotifier {
   CalendarViewKind lastView = CalendarViewKind.month;
   bool showHebrewDate = true;
   bool showShabbatTimes = true;
+
+  /// צביעה אוטומטית לפי תנאים (לפי הסדר - הראשון שמתאים).
+  List<ColorRule> colorRules = [];
   bool showZmanim = false;
   bool tapOpensDay = false;
   int candleReminder = 0; // דקות לפני הדלקת נרות, 0 = כבוי
@@ -172,6 +176,13 @@ class AppSettings extends ChangeNotifier {
     leaveReminder = j['leaveReminder'] as bool? ?? leaveReminder;
     leaveMargin = j['leaveMargin'] as int? ?? leaveMargin;
     defaultTravel = j['defaultTravel'] as int? ?? defaultTravel;
+    final rules = j['colorRules'];
+    if (rules is List) {
+      colorRules = [
+        for (final r in rules)
+          if (r is Map<String, dynamic>) ColorRule.fromJson(r)
+      ];
+    }
   }
 
   Map<String, Object> toJson() => {
@@ -182,6 +193,7 @@ class AppSettings extends ChangeNotifier {
         'lastView': lastView.name,
         'showHebrewDate': showHebrewDate,
         'showShabbatTimes': showShabbatTimes,
+        'colorRules': colorRules.map((r) => r.toJson()).toList(),
         'showZmanim': showZmanim,
         'tapOpensDay': tapOpensDay,
         'candleReminder': candleReminder,

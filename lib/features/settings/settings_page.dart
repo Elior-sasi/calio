@@ -9,6 +9,7 @@ import '../../integrations/task_import.dart';
 import '../../integrations/share.dart';
 import '../../widgets/brand.dart';
 import '../../widgets/page_header.dart';
+import '../calendar/categories_ui.dart';
 import '../shell/home_shell.dart';
 import 'trash_page.dart';
 
@@ -339,6 +340,23 @@ class _SettingsPageState extends State<SettingsPage> {
         title: const Text('הפחתת תנועה'),
         value: s.reduceMotion,
         onChanged: (v) => s.update((x) => x.reduceMotion = v),
+      ),
+      const _Section('ארגון אירועים', LucideIcons.tag),
+      ListTile(
+        key: const ValueKey('settings-categories'),
+        leading: const Icon(LucideIcons.tag),
+        title: const Text('קטגוריות'),
+        subtitle: const Text('קיבוץ אירועים - אפשר כמה לכל אירוע'),
+        onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const CategoriesPage())),
+      ),
+      ListTile(
+        key: const ValueKey('settings-color-rules'),
+        leading: const Icon(LucideIcons.palette),
+        title: const Text('צביעה לפי תנאים'),
+        subtitle: const Text('צבע אוטומטי לפי כותרת, מיקום, קטגוריה או משתתפים'),
+        onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const ColorRulesPage())),
       ),
       const _Section('נתונים', LucideIcons.database),
       ListTile(

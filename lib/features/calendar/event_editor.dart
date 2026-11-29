@@ -11,6 +11,8 @@ import '../../integrations/device_calendar.dart';
 import '../../integrations/google_calendar.dart';
 import '../../integrations/links.dart';
 import '../../integrations/share.dart';
+import '../../data/repositories.dart';
+import 'categories_ui.dart';
 
 /// יצירה ועריכה של אירוע. יצירה מהירה: כותרת בלבד ושמירה.
 class EventEditorPage extends StatefulWidget {
@@ -42,6 +44,8 @@ class _EventEditorPageState extends State<EventEditorPage> {
   final Set<int> _reminders = {};
   String? _sticker;
   bool _countdown = false;
+  bool _tentative = false;
+  List<String> _cats = [];
   late final TextEditingController _meeting;
   int? _travel;
   bool _createMeet = false;
@@ -64,6 +68,8 @@ class _EventEditorPageState extends State<EventEditorPage> {
     _reminders.addAll(e?.reminders ?? const []);
     _sticker = e?.sticker;
     _countdown = e?.countdown ?? false;
+    _tentative = e?.tentative ?? false;
+    _cats = [...?e?.categories];
     _meeting = TextEditingController(
         text: e?.meetingUrl == createMeetMarker ? '' : (e?.meetingUrl ?? ''));
     _travel = e?.travelMinutes;
@@ -238,6 +244,8 @@ class _EventEditorPageState extends State<EventEditorPage> {
       sticker: _sticker,
       clearSticker: _sticker == null,
       countdown: _countdown,
+      tentative: _tentative,
+      categories: _cats,
       meetingUrl: _createMeet
           ? createMeetMarker
           : (_meeting.text.trim().isEmpty ? null : _meeting.text.trim()),
@@ -352,6 +360,8 @@ class _EventEditorPageState extends State<EventEditorPage> {
         sticker: edited.sticker,
         clearSticker: edited.sticker == null,
         countdown: edited.countdown,
+        tentative: edited.tentative,
+        categories: edited.categories,
         meetingUrl: edited.meetingUrl,
         clearMeetingUrl: edited.meetingUrl == null,
         travelMinutes: edited.travelMinutes,
@@ -360,6 +370,36 @@ class _EventEditorPageState extends State<EventEditorPage> {
     }
     services.calendar.select(startD);
     navigator.pop();
+  }
+
+  String _catNames() {
+    final all = {
+      for (final c in CalioScope.of(context).repo.categories()) c.id: c.name
+    };
+    return [for (final id in _cats) if (all[id] != null) all[id]!].join(', ');
+  }
+
+  /// אירוע חיצוני (Google / אייפון): "לא ודאי" וקטגוריות נשמרים מקומית.
+  static void _remoteMeta(AppServices s, CalEvent e, CalEvent? base) {
+    var target = base != null && _remote(base.calendarId) == _remote(e.calendarId)
+        ? s.repo.event(base.id)
+        : null;
+    if (target == null) {
+      final d = e.allDay
+          ? e.startDate!
+          : CivilDate.fromDateTime(e.startUtc!.toLocal());
+      for (final x in s.repo.eventsInRange(d, d.addDays(1))) {
+        if (x.calendarId == e.calendarId &&
+            x.title == e.title &&
+            (e.allDay ? x.startDate == e.startDate : x.startUtc == e.startUtc)) {
+          target = x;
+          break;
+        }
+      }
+    }
+    if (target == null) return;
+    s.repo.setEventMeta(CalioRepository.metaKey(target),
+        tentative: e.tentative, categories: e.categories);
   }
 
   /// הספק החיצוני של יומן (device / google), או null ליומן מקומי.
@@ -403,6 +443,7 @@ class _EventEditorPageState extends State<EventEditorPage> {
     try {
       if (to != null) {
         await _saveRemote(to, from == to ? e : _detached(e));
+        _remoteMeta(services, e, base);
         if (base != null && from == null) services.repo.trashEvent(base.id);
         if (base != null && from != null && from != to)
           await _deleteRemote(base);
@@ -456,6 +497,8 @@ class _EventEditorPageState extends State<EventEditorPage> {
         countdown: e.countdown,
         meetingUrl: e.meetingUrl,
         travelMinutes: e.travelMinutes,
+        tentative: e.tentative,
+        categories: e.categories,
       );
 
   Future<void> _delete() async {
@@ -784,6 +827,27 @@ class _EventEditorPageState extends State<EventEditorPage> {
                     style: TextStyle(color: scheme.onSurfaceVariant)),
               ]),
               onTap: _pickColorSticker,
+            ),
+            ListTile(
+              key: const ValueKey('categories'),
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(LucideIcons.tag, color: scheme.onSurfaceVariant),
+              title: const Text('קטגוריות'),
+              subtitle: Text(_catNames().isEmpty ? 'ללא' : _catNames()),
+              onTap: () async {
+                final v = await pickCategories(context, _cats);
+                if (v != null) setState(() => _cats = v);
+              },
+            ),
+            SwitchListTile(
+              key: const ValueKey('tentative'),
+              contentPadding: EdgeInsets.zero,
+              secondary: Icon(Icons.help_outline,
+                  color: scheme.onSurfaceVariant),
+              title: const Text('לא ודאי'),
+              subtitle: const Text('אירוע זמני - מסומן בפס מקווקו'),
+              value: _tentative,
+              onChanged: (v) => setState(() => _tentative = v),
             ),
             const SizedBox(height: 16),
             if (_remote(_calendarId) == null) ...[

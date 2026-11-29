@@ -73,7 +73,86 @@ class CalioRepository extends ChangeNotifier {
   }
 
   // ---------- אירועים ----------
-  CalEvent _eventFromRow(Row r) => CalEvent(
+  // ---------- נתונים מקומיים לאירוע: לא ודאי, קטגוריות ----------
+  Map<String, (bool, List<String>)>? _metaCache;
+
+  Map<String, (bool, List<String>)> get _meta => _metaCache ??= {
+        for (final r in _sql.select('SELECT * FROM event_meta'))
+          r['event_id'] as String: (
+            (r['tentative'] as int) == 1,
+            _list(r['categories'])
+          ),
+      };
+
+  /// מפתח יציב לנתונים המקומיים: סדרה מקומית לפי הסדרה, יומן המכשיר לפי
+  /// מזהה האירוע במכשיר (נשמר גם כשהאירוע זז), ואחרת לפי המזהה.
+  static String metaKey(CalEvent e) {
+    if (e.seriesId != null) return e.seriesId!;
+    if (e.calendarId.startsWith('device:') && e.providerEventId != null) {
+      return 'device:${e.providerEventId}';
+    }
+    return e.id;
+  }
+
+  CalEvent _applyMeta(CalEvent e) {
+    final m = _meta[metaKey(e)];
+    return m == null ? e : e.copyMeta(tentative: m.$1, categories: m.$2);
+  }
+
+  /// שמירת "לא ודאי" וקטגוריות - עובד גם לאירועי Google ויומן האייפון.
+  void setEventMeta(String id,
+      {required bool tentative, required List<String> categories}) {
+    if (!tentative && categories.isEmpty) {
+      _sql.execute('DELETE FROM event_meta WHERE event_id = ?', [id]);
+      _meta.remove(id);
+    } else {
+      _sql.execute(
+          '''INSERT INTO event_meta(event_id, tentative, categories) VALUES (?,?,?)
+             ON CONFLICT(event_id) DO UPDATE SET tentative=excluded.tentative,
+               categories=excluded.categories''',
+          [id, tentative ? 1 : 0, categories.join(',')]);
+      _meta[id] = (tentative, List.of(categories));
+    }
+    notifyListeners();
+  }
+
+  // ---------- קטגוריות ----------
+  List<EventCategory>? _catCache;
+
+  List<EventCategory> categories() => _catCache ??= _sql
+      .select('SELECT * FROM categories ORDER BY sort_order, name')
+      .map((r) => EventCategory(
+          id: r['id'] as String,
+          name: r['name'] as String,
+          color: r['color'] as int))
+      .toList();
+
+  void saveCategory(EventCategory c) {
+    _sql.execute(
+        '''INSERT INTO categories(id, name, color, sort_order)
+           VALUES (?,?,?,(SELECT COALESCE(MAX(sort_order),0)+1 FROM categories))
+           ON CONFLICT(id) DO UPDATE SET name=excluded.name, color=excluded.color''',
+        [c.id, c.name.trim(), c.color]);
+    _catCache = null;
+    notifyListeners();
+  }
+
+  void deleteCategory(String id) {
+    _sql.execute('DELETE FROM categories WHERE id = ?', [id]);
+    _catCache = null;
+    for (final entry in _meta.entries.toList()) {
+      if (entry.value.$2.contains(id)) {
+        setEventMeta(entry.key,
+            tentative: entry.value.$1,
+            categories: entry.value.$2.where((c) => c != id).toList());
+      }
+    }
+    notifyListeners();
+  }
+
+  CalEvent _eventFromRow(Row r) => _applyMeta(_eventFromRow0(r));
+
+  CalEvent _eventFromRow0(Row r) => CalEvent(
         id: r['id'] as String,
         calendarId: r['calendar_id'] as String,
         title: r['title'] as String,
@@ -157,6 +236,12 @@ class CalioRepository extends ChangeNotifier {
         e.travelMinutes,
       ],
     );
+    if (e.tentative ||
+        e.categories.isNotEmpty ||
+        _meta.containsKey(metaKey(e))) {
+      setEventMeta(metaKey(e),
+          tentative: e.tentative, categories: e.categories);
+    }
     _log('event', e.id, 'upsert');
     notifyListeners();
   }
