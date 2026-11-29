@@ -96,6 +96,14 @@ class TasksPageState extends State<TasksPage> {
                   ctrl.clear();
                 },
               ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: () => Navigator.pop(c),
+                  child: const Text('סיום'),
+                ),
+              ),
             ]),
           ),
         ),
