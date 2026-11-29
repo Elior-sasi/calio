@@ -115,6 +115,7 @@ class AppSettings extends ChangeNotifier {
   double eventTextSize = 1.0;
   ColorIntensity colorIntensity = ColorIntensity.normal;
   bool showWeekNumbers = false;
+  bool verticalMonthScroll = false;
   int snoozeMinutes = 10;
   bool showZmanim = false;
   bool tapOpensDay = false;
@@ -214,6 +215,8 @@ class AppSettings extends ChangeNotifier {
     colorIntensity = _enumByName(
         ColorIntensity.values, j['colorIntensity'] as String?, colorIntensity);
     showWeekNumbers = j['showWeekNumbers'] as bool? ?? showWeekNumbers;
+    verticalMonthScroll =
+        j['verticalMonthScroll'] as bool? ?? verticalMonthScroll;
     final rules = j['colorRules'];
     if (rules is List) {
       colorRules = [
@@ -237,6 +240,7 @@ class AppSettings extends ChangeNotifier {
         'eventTextSize': eventTextSize,
         'colorIntensity': colorIntensity.name,
         'showWeekNumbers': showWeekNumbers,
+        'verticalMonthScroll': verticalMonthScroll,
         'showZmanim': showZmanim,
         'tapOpensDay': tapOpensDay,
         'candleReminder': candleReminder,
