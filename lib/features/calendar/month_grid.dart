@@ -482,7 +482,6 @@ class _DayCell extends StatelessWidget {
                                       maxHeight:
                                           MediaQuery.textScalerOf(context)
                                               .scale(13)),
-                                  alignment: Alignment.center,
                                   decoration: BoxDecoration(
                                       color: scheme.primary,
                                       borderRadius: BorderRadius.circular(5)),
