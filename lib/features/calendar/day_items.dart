@@ -39,14 +39,39 @@ class EventItem extends DayItem {
       0xFF419CF5;
 
   /// כותרת להצגה: יום הולדת מקבל 🎂 (לא מזהים לפי צבע בלבד).
-  String get displayTitle =>
-      isBirthdayCalendar(calendar) && !event.title.contains('🎂')
-          ? '🎂 ${event.title}'
-          : event.title;
+  String get displayTitle {
+    if (!isBirthdayCalendar(calendar)) return event.title;
+    final t = shortBirthdayTitle(event.title);
+    return t.contains('🎂') ? t : '🎂 $t';
+  }
 }
 
 /// ורוד לימי הולדת - מכל המקורות (אנשי קשר, לוח ימי ההולדת של האייפון / Google).
 const birthdayColor = 0xFFF48FB1;
+
+/// כותרת קצרה ליום הולדת מלוח ימי ההולדת של האייפון/Google, השם קודם:
+/// "יום הולדת 18 של אופק בלוח השנה העברי" -> "אופק 18 · עברי".
+String shortBirthdayTitle(String title) {
+  final t = title.trim();
+  final heb = RegExp(r'בלוח השנה העברי|on the Hebrew Calendar',
+          caseSensitive: false)
+      .hasMatch(t);
+  String? name, age;
+  final he = RegExp(r'^יום (?:ה)?הולדת(?:\s+(\d+))?\s+(?:של|ל)\s*(.+?)(?:\s+בלוח השנה העברי)?$')
+      .firstMatch(t);
+  final en = RegExp(r"^(.+?)[’']s?\s+(?:(\d+)\w*\s+)?Birthday(?:\s+on the Hebrew Calendar)?$",
+          caseSensitive: false)
+      .firstMatch(t);
+  if (he != null) {
+    age = he[1];
+    name = he[2];
+  } else if (en != null) {
+    name = en[1];
+    age = en[2];
+  }
+  if (name == null) return t;
+  return [name.trim(), if (age != null) age].join(' ') + (heb ? ' · עברי' : '');
+}
 
 bool isBirthdayCalendar(CalendarInfo? c) {
   if (c == null) return false;
