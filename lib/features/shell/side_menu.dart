@@ -65,7 +65,12 @@ class SideMenu extends StatelessWidget {
                 _SectionTitle('תצוגה'),
                 for (final v in CalendarViewKind.values)
                   _MenuTile(
-                    icon: Icon(_viewIcon(v)),
+                    icon: switch (v) {
+                      // שבוע ושבועיים: יומן עם שורה אחת / שתי שורות (לא אותו סמל)
+                      CalendarViewKind.week => const WeekRowsIcon(rows: 1),
+                      CalendarViewKind.twoWeeks => const WeekRowsIcon(rows: 2),
+                      _ => Icon(_viewIcon(v)),
+                    },
                     label: v.label,
                     selected: currentTab == 0 && services.calendar.view == v,
                     onTap: () {
@@ -385,4 +390,55 @@ class _MenuTile extends StatelessWidget {
       ),
     );
   }
+}
+
+
+/// סמל יומן עם פסים מלאים: 1 = שבוע, 2 = שבועיים. בצבע ובגודל של IconTheme.
+class WeekRowsIcon extends StatelessWidget {
+  final int rows;
+  const WeekRowsIcon({super.key, required this.rows});
+  @override
+  Widget build(BuildContext context) {
+    final t = IconTheme.of(context);
+    final size = t.size ?? 24;
+    return ExcludeSemantics(
+      child: SizedBox.square(
+        dimension: size,
+        child: CustomPaint(
+            painter: _WeekRowsPainter(
+                rows, t.color ?? DefaultTextStyle.of(context).style.color!)),
+      ),
+    );
+  }
+}
+
+class _WeekRowsPainter extends CustomPainter {
+  final int rows;
+  final Color color;
+  _WeekRowsPainter(this.rows, this.color);
+  @override
+  void paint(Canvas canvas, Size size) {
+    final k = size.width / 24;
+    canvas.scale(k);
+    final line = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2
+      ..strokeCap = StrokeCap.round;
+    canvas.drawRRect(
+        RRect.fromLTRBR(3, 5, 21, 21, const Radius.circular(2)), line);
+    canvas.drawLine(const Offset(3, 10), const Offset(21, 10), line);
+    canvas.drawLine(const Offset(8, 3), const Offset(8, 7), line);
+    canvas.drawLine(const Offset(16, 3), const Offset(16, 7), line);
+    final fill = Paint()..color = color;
+    final bars = rows == 1
+        ? [const Rect.fromLTWH(6, 13, 12, 3)]
+        : [const Rect.fromLTWH(6, 12, 12, 2.6), const Rect.fromLTWH(6, 16, 12, 2.6)];
+    for (final r in bars) {
+      canvas.drawRRect(RRect.fromRectAndRadius(r, const Radius.circular(.6)), fill);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_WeekRowsPainter o) => o.rows != rows || o.color != color;
 }
