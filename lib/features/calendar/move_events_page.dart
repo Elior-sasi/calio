@@ -25,7 +25,10 @@ class _MoveEventsPageState extends State<MoveEventsPage> {
   final Set<String> _chosen = {};
 
   static String? _remote(String calId) {
-    for (final p in [DeviceCalendarService.provider, GoogleCalendarService.provider]) {
+    for (final p in [
+      DeviceCalendarService.provider,
+      GoogleCalendarService.provider
+    ]) {
       if (calId.startsWith('$p:')) return p;
     }
     return null;

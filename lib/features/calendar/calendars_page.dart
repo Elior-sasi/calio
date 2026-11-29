@@ -18,8 +18,8 @@ class CalendarsPage extends StatelessWidget {
           key: const ValueKey('move-events'),
           tooltip: 'העברת אירועים בין יומנים',
           icon: const Icon(LucideIcons.arrowLeftRight),
-          onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
-              builder: (_) => const MoveEventsPage())),
+          onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const MoveEventsPage())),
         ),
       ]),
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,

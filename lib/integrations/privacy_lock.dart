@@ -61,7 +61,8 @@ final _originals = Expando<CalEvent>('privateOriginal');
 
 /// עותק מוסתר של אירוע פרטי (לתצוגה כשהנעילה סגורה).
 CalEvent maskPrivate(CalEvent e) {
-  final m = e.copyMeta(
+  final m = e
+      .copyMeta(
           tentative: e.tentative, categories: e.categories, isPrivate: true)
       .maskTitle('🔒 $privateTitle');
   _originals[m] = e;

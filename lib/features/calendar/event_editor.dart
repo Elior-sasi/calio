@@ -967,9 +967,8 @@ class _EventEditorPageState extends State<EventEditorPage> {
         !(services.repo.calendar(widget.existing!.calendarId)?.writable ??
             true);
     // אירוע פרטי נעול: קודם Face ID, ואז העורך עם הפרטים האמיתיים
-    final masked = widget.existing == null
-        ? null
-        : originalOfMasked(widget.existing!);
+    final masked =
+        widget.existing == null ? null : originalOfMasked(widget.existing!);
     if (masked != null) return _lockedView(context, masked);
     if (readOnly) return _readOnlyView(context);
     final startD = CivilDate.fromDateTime(_start);
@@ -1153,165 +1152,165 @@ class _EventEditorPageState extends State<EventEditorPage> {
                 textInputAction: TextInputAction.next,
               ),
             if (_moreOpen) ...[
-            const SizedBox(height: 8),
-            // צבע ומדבקה בשורה אחת; הבחירה נפתחת בגיליון
-            ListTile(
-              key: const ValueKey('color-sticker'),
-              contentPadding: EdgeInsets.zero,
-              leading:
-                  Icon(LucideIcons.palette, color: scheme.onSurfaceVariant),
-              title: const Text('צבע ומדבקה'),
-              trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                if (_sticker != null)
-                  Text(_sticker!, style: const TextStyle(fontSize: 18)),
-                const SizedBox(width: 6),
-                Container(
-                  width: 14,
-                  height: 14,
-                  decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: _color == null
-                          ? Color(_calendarColor())
-                          : Color(_color!)),
-                ),
-                const SizedBox(width: 6),
-                Text(_color == null ? 'לפי היומן' : colorName(_color!),
-                    style: TextStyle(color: scheme.onSurfaceVariant)),
-              ]),
-              onTap: _pickColorSticker,
-            ),
-            ListTile(
-              key: const ValueKey('categories'),
-              contentPadding: EdgeInsets.zero,
-              leading: Icon(LucideIcons.tag, color: scheme.onSurfaceVariant),
-              title: const Text('קטגוריות'),
-              subtitle: Text(_catNames().isEmpty ? 'ללא' : _catNames()),
-              onTap: () async {
-                final v = await pickCategories(context, _cats);
-                if (v != null) setState(() => _cats = v);
-              },
-            ),
-            SwitchListTile(
-              key: const ValueKey('tentative'),
-              contentPadding: EdgeInsets.zero,
-              secondary:
-                  Icon(Icons.help_outline, color: scheme.onSurfaceVariant),
-              title: const Text('לא ודאי'),
-              subtitle: const Text('אירוע זמני - מסומן בפס מקווקו'),
-              value: _tentative,
-              onChanged: (v) => setState(() => _tentative = v),
-            ),
-            SwitchListTile(
-              key: const ValueKey('private'),
-              contentPadding: EdgeInsets.zero,
-              secondary:
-                  Icon(LucideIcons.lock, color: scheme.onSurfaceVariant),
-              title: const Text('אירוע פרטי'),
-              subtitle: const Text(
-                  'בלוח ובהתראות מופיע "אירוע פרטי"; הפרטים נפתחים ב-Face ID'),
-              value: _private,
-              onChanged: (v) async {
-                // ביטול פרטיות דורש זיהוי
-                if (!v && !await CalioScope.of(context).privacy.unlock()) {
-                  return;
-                }
-                setState(() => _private = v);
-              },
-            ),
-            const SizedBox(height: 16),
-            if (_remote(_calendarId) == null) ...[
-              DropdownButtonFormField<RepeatFreq?>(
-                key: const ValueKey('repeat'),
-                isExpanded: true,
-                initialValue: _repeat,
-                decoration: const InputDecoration(
-                    labelText: 'חזרה', prefixIcon: Icon(LucideIcons.repeat)),
-                items: [
-                  const DropdownMenuItem<RepeatFreq?>(
-                      value: null, child: Text('ללא')),
-                  for (final f in RepeatFreq.values)
-                    DropdownMenuItem<RepeatFreq?>(
-                        value: f, child: Text(f.label)),
-                ],
-                onChanged: (v) => setState(() {
-                  _repeat = v;
-                  _interval = 1;
-                }),
+              const SizedBox(height: 8),
+              // צבע ומדבקה בשורה אחת; הבחירה נפתחת בגיליון
+              ListTile(
+                key: const ValueKey('color-sticker'),
+                contentPadding: EdgeInsets.zero,
+                leading:
+                    Icon(LucideIcons.palette, color: scheme.onSurfaceVariant),
+                title: const Text('צבע ומדבקה'),
+                trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                  if (_sticker != null)
+                    Text(_sticker!, style: const TextStyle(fontSize: 18)),
+                  const SizedBox(width: 6),
+                  Container(
+                    width: 14,
+                    height: 14,
+                    decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: _color == null
+                            ? Color(_calendarColor())
+                            : Color(_color!)),
+                  ),
+                  const SizedBox(width: 6),
+                  Text(_color == null ? 'לפי היומן' : colorName(_color!),
+                      style: TextStyle(color: scheme.onSurfaceVariant)),
+                ]),
+                onTap: _pickColorSticker,
               ),
-              if (_repeat != null) _repeatDetails(context),
-              if (_repeat != null)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(_until == null
-                      ? 'ללא תאריך סיום'
-                      : 'עד ${dayLongHe(_until!)}'),
-                  trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                    if (_until != null)
+              ListTile(
+                key: const ValueKey('categories'),
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(LucideIcons.tag, color: scheme.onSurfaceVariant),
+                title: const Text('קטגוריות'),
+                subtitle: Text(_catNames().isEmpty ? 'ללא' : _catNames()),
+                onTap: () async {
+                  final v = await pickCategories(context, _cats);
+                  if (v != null) setState(() => _cats = v);
+                },
+              ),
+              SwitchListTile(
+                key: const ValueKey('tentative'),
+                contentPadding: EdgeInsets.zero,
+                secondary:
+                    Icon(Icons.help_outline, color: scheme.onSurfaceVariant),
+                title: const Text('לא ודאי'),
+                subtitle: const Text('אירוע זמני - מסומן בפס מקווקו'),
+                value: _tentative,
+                onChanged: (v) => setState(() => _tentative = v),
+              ),
+              SwitchListTile(
+                key: const ValueKey('private'),
+                contentPadding: EdgeInsets.zero,
+                secondary:
+                    Icon(LucideIcons.lock, color: scheme.onSurfaceVariant),
+                title: const Text('אירוע פרטי'),
+                subtitle: const Text(
+                    'בלוח ובהתראות מופיע "אירוע פרטי"; הפרטים נפתחים ב-Face ID'),
+                value: _private,
+                onChanged: (v) async {
+                  // ביטול פרטיות דורש זיהוי
+                  if (!v && !await CalioScope.of(context).privacy.unlock()) {
+                    return;
+                  }
+                  setState(() => _private = v);
+                },
+              ),
+              const SizedBox(height: 16),
+              if (_remote(_calendarId) == null) ...[
+                DropdownButtonFormField<RepeatFreq?>(
+                  key: const ValueKey('repeat'),
+                  isExpanded: true,
+                  initialValue: _repeat,
+                  decoration: const InputDecoration(
+                      labelText: 'חזרה', prefixIcon: Icon(LucideIcons.repeat)),
+                  items: [
+                    const DropdownMenuItem<RepeatFreq?>(
+                        value: null, child: Text('ללא')),
+                    for (final f in RepeatFreq.values)
+                      DropdownMenuItem<RepeatFreq?>(
+                          value: f, child: Text(f.label)),
+                  ],
+                  onChanged: (v) => setState(() {
+                    _repeat = v;
+                    _interval = 1;
+                  }),
+                ),
+                if (_repeat != null) _repeatDetails(context),
+                if (_repeat != null)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(_until == null
+                        ? 'ללא תאריך סיום'
+                        : 'עד ${dayLongHe(_until!)}'),
+                    trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                      if (_until != null)
+                        IconButton(
+                            tooltip: 'בלי סיום',
+                            icon: const Icon(LucideIcons.x),
+                            onPressed: () => setState(() => _until = null)),
                       IconButton(
-                          tooltip: 'בלי סיום',
-                          icon: const Icon(LucideIcons.x),
-                          onPressed: () => setState(() => _until = null)),
-                    IconButton(
-                      tooltip: 'בחירת תאריך סיום',
-                      icon: const Icon(LucideIcons.calendarX),
-                      onPressed: () async {
-                        final d = await showDatePicker(
-                          context: context,
-                          initialDate: (_until ??
-                                  CivilDate.fromDateTime(_start).addDays(30))
-                              .toLocalDateTime(),
-                          firstDate: _start,
-                          lastDate: DateTime(2200),
-                        );
-                        if (d != null)
-                          setState(() => _until = CivilDate.fromDateTime(d));
-                      },
-                    ),
-                  ]),
-                ),
+                        tooltip: 'בחירת תאריך סיום',
+                        icon: const Icon(LucideIcons.calendarX),
+                        onPressed: () async {
+                          final d = await showDatePicker(
+                            context: context,
+                            initialDate: (_until ??
+                                    CivilDate.fromDateTime(_start).addDays(30))
+                                .toLocalDateTime(),
+                            firstDate: _start,
+                            lastDate: DateTime(2200),
+                          );
+                          if (d != null)
+                            setState(() => _until = CivilDate.fromDateTime(d));
+                        },
+                      ),
+                    ]),
+                  ),
+                const SizedBox(height: 12),
+              ],
+              Text('תזכורות', style: Theme.of(context).textTheme.labelLarge),
+              const SizedBox(height: 8),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                for (final m in _allDay
+                    ? const [0, 1440, 2880, 10080]
+                    : const [0, 10, 30, 60, 1440])
+                  FilterChip(
+                    label: Text(_reminderLabel(m, _allDay)),
+                    selected: _reminders.contains(m),
+                    selectedColor: scheme.primary.withValues(alpha: 0.14),
+                    onSelected: (v) => setState(
+                        () => v ? _reminders.add(m) : _reminders.remove(m)),
+                  ),
+              ]),
+              const SizedBox(height: 16),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                secondary: const Icon(LucideIcons.hourglass),
+                title: const Text('ספירה לאחור'),
+                subtitle: const Text('מציג כמה ימים נשארו עד האירוע'),
+                value: _countdown,
+                onChanged: (v) => setState(() => _countdown = v),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: _location,
+                decoration: const InputDecoration(
+                    labelText: 'מיקום', prefixIcon: Icon(LucideIcons.mapPin)),
+                textInputAction: TextInputAction.next,
+              ),
+              _travelRow(context),
               const SizedBox(height: 12),
-            ],
-            Text('תזכורות', style: Theme.of(context).textTheme.labelLarge),
-            const SizedBox(height: 8),
-            Wrap(spacing: 8, runSpacing: 8, children: [
-              for (final m in _allDay
-                  ? const [0, 1440, 2880, 10080]
-                  : const [0, 10, 30, 60, 1440])
-                FilterChip(
-                  label: Text(_reminderLabel(m, _allDay)),
-                  selected: _reminders.contains(m),
-                  selectedColor: scheme.primary.withValues(alpha: 0.14),
-                  onSelected: (v) => setState(
-                      () => v ? _reminders.add(m) : _reminders.remove(m)),
-                ),
-            ]),
-            const SizedBox(height: 16),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              secondary: const Icon(LucideIcons.hourglass),
-              title: const Text('ספירה לאחור'),
-              subtitle: const Text('מציג כמה ימים נשארו עד האירוע'),
-              value: _countdown,
-              onChanged: (v) => setState(() => _countdown = v),
-            ),
-            const SizedBox(height: 8),
-            TextField(
-              controller: _location,
-              decoration: const InputDecoration(
-                  labelText: 'מיקום', prefixIcon: Icon(LucideIcons.mapPin)),
-              textInputAction: TextInputAction.next,
-            ),
-            _travelRow(context),
-            const SizedBox(height: 12),
-            _meetingSection(context),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _description,
-              decoration: const InputDecoration(labelText: 'תיאור'),
-              minLines: 2,
-              maxLines: 8,
-              keyboardType: TextInputType.multiline,
-            ),
+              _meetingSection(context),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _description,
+                decoration: const InputDecoration(labelText: 'תיאור'),
+                minLines: 2,
+                maxLines: 8,
+                keyboardType: TextInputType.multiline,
+              ),
             ],
           ],
         ),
