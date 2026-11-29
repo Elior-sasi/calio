@@ -201,6 +201,11 @@ List<DayItem> itemsForDay(AppServices s, CivilDate d,
   final events = (preloaded ?? s.repo.eventsInRange(d, d.addDays(1)))
       .where((e) => e.occursOn(d))
       .where((e) => !(s.settings.hideDeclined && e.myResponse == 'declined'))
+      // ימי הולדת מאנשי הקשר של Calio מחליפים את יומן ימי ההולדת של האייפון
+      // (אחרת כל יום הולדת מופיע פעמיים)
+      .where((e) => !(s.birthdays.enabled &&
+          e.calendarId != 'birthdays:contacts' &&
+          isBirthdayCalendar(cals[e.calendarId])))
       .map((e) => e.isPrivate && locked ? maskPrivate(e) : e)
       .toList();
   // איחוד כפילויות: אותו שם ואותו זמן ביומנים שונים (למשל אייפון וגם Google)

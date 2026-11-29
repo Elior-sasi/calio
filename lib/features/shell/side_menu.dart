@@ -7,6 +7,7 @@ import '../../domain/holidays.dart';
 import '../../domain/models.dart';
 import '../../widgets/brand.dart';
 import '../calendar/calendars_page.dart';
+import '../calendar/day_items.dart' show isBirthdayCalendar, birthdayColor;
 import '../calendar/extract_page.dart';
 import '../calendar/print_month.dart';
 
@@ -124,6 +125,10 @@ class SideMenu extends StatelessWidget {
                     ),
                   ),
                   for (final c in g.value)
+                    // יומן ימי ההולדת של האייפון מוסתר כשימי ההולדת של Calio פעילים
+                    if (!(services.birthdays.enabled &&
+                        c.id != 'birthdays:contacts' &&
+                        isBirthdayCalendar(c)))
                     MergeSemantics(
                       child: SwitchListTile(
                         dense: true,
@@ -139,7 +144,10 @@ class SideMenu extends StatelessWidget {
                             width: 14,
                             height: 14,
                             decoration: BoxDecoration(
-                                color: Color(c.color), shape: BoxShape.circle),
+                                color: Color(isBirthdayCalendar(c)
+                                    ? birthdayColor
+                                    : c.color),
+                                shape: BoxShape.circle),
                           ),
                         ),
                         title: Text(
@@ -282,12 +290,22 @@ class SideMenu extends StatelessWidget {
       final key = c.provider == 'local' || c.provider == 'hebcal'
           ? 'ב-Calio'
           : (c.accountId?.isNotEmpty == true
-              ? c.accountId!
+              ? _accountLabel(c.accountId!)
               : _providerLabel(c.provider));
       (out[key] ??= []).add(c);
     }
     return out;
   }
+
+  /// שמות קבוצות של האייפון באנגלית - בעברית.
+  static String _accountLabel(String a) => switch (a) {
+        'Other' => 'אחר',
+        'Subscribed Calendars' => 'יומנים במינוי',
+        'Holidays' => 'חגים',
+        'Birthdays' => 'ימי הולדת',
+        'On My iPhone' => 'באייפון',
+        _ => a,
+      };
 
   static String _providerLabel(String p) => switch (p) {
         'local' => 'מקומי',

@@ -113,7 +113,7 @@ class AppSettings extends ChangeNotifier {
   NavBarMode navBarMode = NavBarMode.hidden;
   CalendarViewKind lastView = CalendarViewKind.month;
   bool showHebrewDate = true;
-  bool showShabbatTimes = true;
+  bool showShabbatTimes = false; // כבוי כברירת מחדל - מפעילים ב"שבת וחג"
 
   /// צביעה אוטומטית לפי תנאים (לפי הסדר - הראשון שמתאים).
   List<ColorRule> colorRules = [];
@@ -298,8 +298,8 @@ class AppSettings extends ChangeNotifier {
     snoozeMinutes = j['snoozeMinutes'] as int? ?? snoozeMinutes;
     eventTextSize = ((j['eventTextSize'] as num?)?.toDouble() ?? eventTextSize)
         .clamp(0.8, 1.4);
-    chipStyle =
-        _enumByName(ChipStyle.values, j['chipStyle'] as String?, chipStyle);
+    // סגנון "פס צבע" הוסר (מבלבל) - תמיד מלא בצבע
+    chipStyle = ChipStyle.filled;
     showIllustrations = j['showIllustrations'] as bool? ?? showIllustrations;
     timelineZoom = ((j['timelineZoom'] as num?)?.toDouble() ?? timelineZoom)
         .clamp(0.6, 2.5);
