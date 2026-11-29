@@ -293,6 +293,20 @@ class _SettingsPageState extends State<SettingsPage> {
         value: s.remindAllCalendars,
         onChanged: (v) => s.update((x) => x.remindAllCalendars = v),
       ),
+      _EnumChoice<AlertSound>(
+        title: 'צליל התראה',
+        values: AlertSound.values,
+        current: s.alertSound,
+        label: (v) => v.label,
+        onChanged: (v) => s.update((x) => x.alertSound = v),
+      ),
+      _EnumChoice<int>(
+        title: 'נודניק',
+        values: const [5, 10, 15, 30],
+        current: s.snoozeMinutes,
+        label: (v) => '$v דקות',
+        onChanged: (v) => s.update((x) => x.snoozeMinutes = v),
+      ),
       ListTile(
         key: const ValueKey('test-notification'),
         leading: const Icon(LucideIcons.bellRing),

@@ -41,6 +41,11 @@ class _EventEditorPageState extends State<EventEditorPage> {
   int? _color;
   RepeatFreq? _repeat;
   CivilDate? _until;
+  int _interval = 1;
+  int? _count;
+  Set<int> _byDays = {};
+  MonthlyMode _monthMode = MonthlyMode.day;
+  Set<int> _months = {};
   final Set<int> _reminders = {};
   String? _sticker;
   bool _countdown = false;
@@ -65,6 +70,11 @@ class _EventEditorPageState extends State<EventEditorPage> {
     final rec = Recurrence.decode(e?.rrule);
     _repeat = rec?.freq;
     _until = rec?.until;
+    _interval = rec?.interval ?? 1;
+    _count = rec?.count;
+    _byDays = {...?rec?.byDays};
+    _monthMode = rec?.monthlyMode ?? MonthlyMode.day;
+    _months = {...?rec?.months};
     _reminders.addAll(e?.reminders ?? const []);
     _sticker = e?.sticker;
     _countdown = e?.countdown ?? false;
@@ -237,7 +247,14 @@ class _EventEditorPageState extends State<EventEditorPage> {
     final local = _remote(_calendarId) == null;
     final withExtras = e.copyWith(
       rrule: local && _repeat != null
-          ? Recurrence(_repeat!, until: _until).encode()
+          ? Recurrence(_repeat!,
+                  interval: _interval,
+                  until: _until,
+                  count: _until == null ? _count : null,
+                  byDays: _repeat == RepeatFreq.weekly ? _byDays : const {},
+                  monthlyMode: _monthMode,
+                  months: _months)
+              .encode()
           : null,
       clearRrule: !local || _repeat == null,
       reminders: (_reminders.toList()..sort()),
@@ -370,6 +387,116 @@ class _EventEditorPageState extends State<EventEditorPage> {
     }
     services.calendar.select(startD);
     navigator.pop();
+  }
+
+  /// פרטי חזרה: ימים בשבוע, סוג חזרה חודשית, חודשים, כל כמה.
+  Widget _repeatDetails(BuildContext context) {
+    final startD = CivilDate.fromDateTime(_start);
+    final scheme = Theme.of(context).colorScheme;
+    final unit = switch (_repeat!) {
+      RepeatFreq.daily => 'ימים',
+      RepeatFreq.weekly => 'שבועות',
+      RepeatFreq.yearly || RepeatFreq.hebrewYearly => 'שנים',
+      _ => 'חודשים',
+    };
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      const SizedBox(height: 8),
+      if (_repeat == RepeatFreq.weekly) ...[
+        Text('בימים', style: Theme.of(context).textTheme.labelLarge),
+        const SizedBox(height: 6),
+        Wrap(spacing: 6, runSpacing: 6, children: [
+          for (var d = 0; d < 7; d++)
+            FilterChip(
+              key: ValueKey('byday-$d'),
+              label: Text(weekdayLettersHe[d]),
+              tooltip: 'יום ${weekdayNamesFull[d]}',
+              selected: _byDays.isEmpty
+                  ? d == startD.weekday
+                  : _byDays.contains(d),
+              selectedColor: scheme.primary.withValues(alpha: 0.14),
+              onSelected: (v) => setState(() {
+                if (_byDays.isEmpty) _byDays = {startD.weekday};
+                v ? _byDays.add(d) : _byDays.remove(d);
+                if (_byDays.isEmpty) _byDays = {startD.weekday};
+              }),
+            ),
+        ]),
+      ],
+      if (_repeat == RepeatFreq.monthly) ...[
+        DropdownButtonFormField<MonthlyMode>(
+          key: const ValueKey('monthly-mode'),
+          isExpanded: true,
+          initialValue: _monthMode,
+          decoration: const InputDecoration(labelText: 'באיזה יום'),
+          items: [
+            for (final m in MonthlyMode.values)
+              DropdownMenuItem(
+                  value: m, child: Text(Recurrence.monthlyLabel(m, startD))),
+          ],
+          onChanged: (v) => setState(() => _monthMode = v ?? _monthMode),
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('רק בחודשים מסוימים'),
+          value: _months.isNotEmpty,
+          onChanged: (v) =>
+              setState(() => _months = v ? {startD.month} : {}),
+        ),
+        if (_months.isNotEmpty)
+          Wrap(spacing: 6, runSpacing: 6, children: [
+            for (var m = 1; m <= 12; m++)
+              FilterChip(
+                label: Text(monthNamesHeShort[m - 1]),
+                selected: _months.contains(m),
+                selectedColor: scheme.primary.withValues(alpha: 0.14),
+                onSelected: (v) => setState(() {
+                  v ? _months.add(m) : _months.remove(m);
+                  if (_months.isEmpty) _months = {startD.month};
+                }),
+              ),
+          ]),
+      ],
+      ListTile(
+        contentPadding: EdgeInsets.zero,
+        title: Text(_interval == 1 ? 'בכל פעם' : 'כל $_interval $unit'),
+        trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+          IconButton(
+            tooltip: 'פחות',
+            icon: const Icon(LucideIcons.minus),
+            onPressed: _interval > 1
+                ? () => setState(() => _interval--)
+                : null,
+          ),
+          IconButton(
+            tooltip: 'יותר',
+            icon: const Icon(LucideIcons.plus),
+            onPressed: _interval < 30
+                ? () => setState(() => _interval++)
+                : null,
+          ),
+        ]),
+      ),
+      if (_until == null)
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(_count == null ? 'בלי הגבלת פעמים' : '$_count פעמים'),
+          trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+            IconButton(
+              tooltip: 'פחות פעמים',
+              icon: const Icon(LucideIcons.minus),
+              onPressed: _count == null
+                  ? null
+                  : () => setState(
+                      () => _count = _count! <= 2 ? null : _count! - 1),
+            ),
+            IconButton(
+              tooltip: 'הגבלת מספר פעמים',
+              icon: const Icon(LucideIcons.plus),
+              onPressed: () => setState(() => _count = (_count ?? 1) + 1),
+            ),
+          ]),
+        ),
+    ]);
   }
 
   String _catNames() {
@@ -870,8 +997,12 @@ class _EventEditorPageState extends State<EventEditorPage> {
                     DropdownMenuItem<RepeatFreq?>(
                         value: f, child: Text(f.label)),
                 ],
-                onChanged: (v) => setState(() => _repeat = v),
+                onChanged: (v) => setState(() {
+                  _repeat = v;
+                  _interval = 1;
+                }),
               ),
+              if (_repeat != null) _repeatDetails(context),
               if (_repeat != null)
                 ListTile(
                   contentPadding: EdgeInsets.zero,

@@ -1,7 +1,11 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 import '../app/format.dart';
@@ -159,16 +163,29 @@ class ReminderScheduler {
   Future<void> _init() async {
     if (_ready) return;
     await _plugin.initialize(
-      settings: const InitializationSettings(
-        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
-        iOS: DarwinInitializationSettings(
-          requestAlertPermission: false,
-          requestBadgePermission: false,
-          requestSoundPermission: false,
-        ),
-      ),
+      settings: notificationInitSettings,
+      onDidReceiveNotificationResponse: (r) => handleSnoozeAction(_plugin, r),
+      onDidReceiveBackgroundNotificationResponse: snoozeInBackground,
     );
+    await _installSounds();
     _ready = true;
+  }
+
+  /// iOS מחפש צלילים מותאמים בתיקיית Library/Sounds של האפליקציה.
+  Future<void> _installSounds() async {
+    if (defaultTargetPlatform != TargetPlatform.iOS) return;
+    try {
+      final lib = await getLibraryDirectory();
+      final dir = Directory('${lib.path}/Sounds');
+      await dir.create(recursive: true);
+      for (final s in AlertSound.values) {
+        if (s.file == null) continue;
+        final f = File('${dir.path}/${s.file}.wav');
+        if (await f.exists()) continue;
+        final data = await rootBundle.load('assets/sounds/${s.file}.wav');
+        await f.writeAsBytes(data.buffer.asUint8List());
+      }
+    } catch (_) {}
   }
 
   Future<void> _askPermission() async {
@@ -192,11 +209,15 @@ class ReminderScheduler {
       id: 9999,
       title: 'Calio - בדיקת התראות',
       body: 'אם רואים את זה, ההתראות עובדות',
-      notificationDetails: const NotificationDetails(
-        android: AndroidNotificationDetails('calio_reminders', 'תזכורות',
-            importance: Importance.high, priority: Priority.high),
-        iOS: DarwinNotificationDetails(presentAlert: true, presentSound: true),
-      ),
+      notificationDetails: notificationDetailsFor(
+          settings?.alertSound ?? AlertSound.system,
+          snoozeMinutes: settings?.snoozeMinutes ?? 10),
+      payload: jsonEncode({
+        't': 'Calio - בדיקת התראות',
+        'b': 'נודניק עובד',
+        's': (settings?.alertSound ?? AlertSound.system).name,
+        'm': settings?.snoozeMinutes ?? 10,
+      }),
     );
     await _reschedule();
     return (await _plugin.pendingNotificationRequests()).length;
@@ -232,16 +253,14 @@ class ReminderScheduler {
   Future<void> _reschedule() async {
     final list = plan(DateTime.now());
     await _init();
-    await _plugin.cancelAll();
+    // מבטלים רק את ההתראות המתוכננות - לא נודניקים שכבר נקבעו
+    for (final p in await _plugin.pendingNotificationRequests()) {
+      if (p.id < snoozeIdBase) await _plugin.cancel(id: p.id);
+    }
     if (list.isEmpty) return;
     await _askPermission();
-    const details = NotificationDetails(
-      android: AndroidNotificationDetails('calio_reminders', 'תזכורות',
-          channelDescription: 'תזכורות לאירועים ב-Calio',
-          importance: Importance.high,
-          priority: Priority.high),
-      iOS: DarwinNotificationDetails(),
-    );
+    final details = notificationDetailsFor(settings?.alertSound ?? AlertSound.system,
+        snoozeMinutes: settings?.snoozeMinutes ?? 10);
     var id = 1;
     for (final n in list) {
       await _plugin.zonedSchedule(
@@ -251,7 +270,88 @@ class ReminderScheduler {
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         title: n.title,
         body: n.body,
+        payload: jsonEncode({
+          't': n.title,
+          'b': n.body,
+          's': (settings?.alertSound ?? AlertSound.system).name,
+          'm': settings?.snoozeMinutes ?? 10,
+        }),
       );
     }
   }
+}
+
+/// מזהים מ-50000 ומעלה שמורים לנודניק.
+const snoozeIdBase = 50000;
+
+const notificationInitSettings = InitializationSettings(
+  android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+  iOS: DarwinInitializationSettings(
+    requestAlertPermission: false,
+    requestBadgePermission: false,
+    requestSoundPermission: false,
+    notificationCategories: [
+      DarwinNotificationCategory('calio_event', actions: [
+        DarwinNotificationAction.plain('snooze', 'נודניק'),
+        DarwinNotificationAction.plain('snooze60', 'עוד שעה'),
+      ]),
+    ],
+  ),
+);
+
+/// פרטי התראה לפי הצליל שנבחר (באנדרואיד ערוץ נפרד לכל צליל).
+NotificationDetails notificationDetailsFor(AlertSound sound,
+    {int snoozeMinutes = 10}) {
+  final file = sound.file;
+  return NotificationDetails(
+    android: AndroidNotificationDetails(
+      file == null ? 'calio_reminders' : 'calio_$file',
+      file == null ? 'תזכורות' : 'תזכורות - ${sound.label}',
+      channelDescription: 'תזכורות לאירועים ב-Calio',
+      importance: Importance.high,
+      priority: Priority.high,
+      sound: file == null ? null : RawResourceAndroidNotificationSound(file),
+      actions: [
+        AndroidNotificationAction('snooze', 'נודניק $snoozeMinutes דק׳'),
+        const AndroidNotificationAction('snooze60', 'עוד שעה'),
+      ],
+    ),
+    iOS: DarwinNotificationDetails(
+      presentAlert: true,
+      presentSound: true,
+      sound: file == null ? null : '$file.wav',
+      categoryIdentifier: 'calio_event',
+    ),
+  );
+}
+
+/// לחיצה על "נודניק": אותה התראה שוב בעוד כמה דקות.
+Future<void> handleSnoozeAction(
+    FlutterLocalNotificationsPlugin plugin, NotificationResponse r) async {
+  if (r.actionId != 'snooze' && r.actionId != 'snooze60') return;
+  final raw = r.payload;
+  if (raw == null || raw.isEmpty) return;
+  final p = jsonDecode(raw) as Map<String, dynamic>;
+  final minutes = r.actionId == 'snooze60' ? 60 : (p['m'] as int? ?? 10);
+  final sound = AlertSound.values.firstWhere((s) => s.name == p['s'],
+      orElse: () => AlertSound.system);
+  final at = tz.TZDateTime.now(tz.UTC).add(Duration(minutes: minutes));
+  await plugin.zonedSchedule(
+    id: snoozeIdBase + DateTime.now().millisecondsSinceEpoch % 40000,
+    scheduledDate: at,
+    notificationDetails:
+        notificationDetailsFor(sound, snoozeMinutes: p['m'] as int? ?? 10),
+    androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+    title: p['t'] as String? ?? 'Calio',
+    body: '${p['b'] ?? ''} (נודניק)',
+    payload: raw,
+  );
+}
+
+/// נודניק כשהאפליקציה סגורה (רץ ברקע).
+@pragma('vm:entry-point')
+Future<void> snoozeInBackground(NotificationResponse r) async {
+  final plugin = FlutterLocalNotificationsPlugin();
+  await plugin.initialize(settings: notificationInitSettings);
+  await handleSnoozeAction(plugin, r);
 }

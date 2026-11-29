@@ -26,6 +26,17 @@ enum AccentChoice {
   const AccentChoice(this.label);
 }
 
+/// צליל ההתראות.
+enum AlertSound {
+  system('צליל המערכת', null),
+  bell('פעמון קצר', 'calio_bell'),
+  chime('צלצול ארוך', 'calio_chime');
+
+  final String label;
+  final String? file;
+  const AlertSound(this.label, this.file);
+}
+
 /// מצב הסרגל התחתון - סעיף 3.2. ברירת המחדל: קבוע (העיצוב המאושר).
 /// אפליקציית ניווט לפתיחת יעד (סעיף 8).
 enum NavApp {
@@ -86,6 +97,10 @@ class AppSettings extends ChangeNotifier {
 
   /// צביעה אוטומטית לפי תנאים (לפי הסדר - הראשון שמתאים).
   List<ColorRule> colorRules = [];
+
+  /// צליל ההתראות וזמן הנודניק (בדקות).
+  AlertSound alertSound = AlertSound.system;
+  int snoozeMinutes = 10;
   bool showZmanim = false;
   bool tapOpensDay = false;
   int candleReminder = 0; // דקות לפני הדלקת נרות, 0 = כבוי
@@ -176,6 +191,9 @@ class AppSettings extends ChangeNotifier {
     leaveReminder = j['leaveReminder'] as bool? ?? leaveReminder;
     leaveMargin = j['leaveMargin'] as int? ?? leaveMargin;
     defaultTravel = j['defaultTravel'] as int? ?? defaultTravel;
+    alertSound =
+        _enumByName(AlertSound.values, j['alertSound'] as String?, alertSound);
+    snoozeMinutes = j['snoozeMinutes'] as int? ?? snoozeMinutes;
     final rules = j['colorRules'];
     if (rules is List) {
       colorRules = [
@@ -194,6 +212,8 @@ class AppSettings extends ChangeNotifier {
         'showHebrewDate': showHebrewDate,
         'showShabbatTimes': showShabbatTimes,
         'colorRules': colorRules.map((r) => r.toJson()).toList(),
+        'alertSound': alertSound.name,
+        'snoozeMinutes': snoozeMinutes,
         'showZmanim': showZmanim,
         'tapOpensDay': tapOpensDay,
         'candleReminder': candleReminder,

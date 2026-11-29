@@ -153,4 +153,36 @@ void main() {
             n.title == 'היום ב-Calio' && n.at == DateTime(2026, 12, 5, 7)),
         isFalse);
   });
+
+  group('חזרות מתקדמות', () {
+    const s = CivilDate(2026, 12, 1); // יום שלישי
+    test('שבועי בימים נבחרים', () {
+      const r = Recurrence(RepeatFreq.weekly, byDays: {0, 2});
+      final d = r.occurrences(s, s, const CivilDate(2026, 12, 15)).toList();
+      expect(d, const [
+        CivilDate(2026, 12, 1),
+        CivilDate(2026, 12, 6),
+        CivilDate(2026, 12, 8),
+        CivilDate(2026, 12, 13),
+      ]);
+      expect(Recurrence.decode(r.encode())!.byDays, {0, 2});
+    });
+    test('יום שלישי הראשון / האחרון / היום האחרון בחודש', () {
+      Recurrence m(MonthlyMode x) => Recurrence(RepeatFreq.monthly, monthlyMode: x);
+      expect(m(MonthlyMode.nthWeekday)
+          .occurrences(s, s, const CivilDate(2027, 2, 1)).toList(),
+          const [CivilDate(2026, 12, 1), CivilDate(2027, 1, 5)]);
+      expect(m(MonthlyMode.lastWeekday)
+          .occurrences(s, s, const CivilDate(2027, 2, 1)).toList(),
+          const [CivilDate(2026, 12, 29), CivilDate(2027, 1, 26)]);
+      expect(m(MonthlyMode.lastDay)
+          .occurrences(s, s, const CivilDate(2027, 3, 1)).toList(),
+          const [CivilDate(2026, 12, 31), CivilDate(2027, 1, 31), CivilDate(2027, 2, 28)]);
+    });
+    test('רק בחודשים מסוימים', () {
+      const r = Recurrence(RepeatFreq.monthly, months: {1, 3});
+      expect(r.occurrences(s, s, const CivilDate(2027, 4, 1)).toList(),
+          const [CivilDate(2027, 1, 1), CivilDate(2027, 3, 1)]);
+    });
+  });
 }
