@@ -15,6 +15,8 @@ class CalendarsPage extends StatelessWidget {
       appBar: AppBar(title: const Text('ניהול יומנים')),
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
       floatingActionButton: FloatingActionButton.extended(
+        // צורת גלולה - לא עיגול (העיגול מתאים רק לפלוס בלי טקסט)
+        shape: const StadiumBorder(),
         onPressed: () => _edit(context, null),
         icon: const Icon(LucideIcons.plus),
         label: const Text('יומן חדש'),

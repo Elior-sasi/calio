@@ -96,6 +96,7 @@ ThemeData buildTheme(AppSettings s, Brightness brightness) {
       foregroundColor: scheme.onPrimary,
       elevation: 2,
       shape: const CircleBorder(),
+      extendedTextStyle: const TextStyle(fontWeight: FontWeight.w700),
     ),
     listTileTheme: const ListTileThemeData(minVerticalPadding: 10),
     // צ׳יפים בלי סימן V שמגדיל את הצ׳יפ בלחיצה; בחירה = מסגרת עבה + רקע (לא רק צבע)
