@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/services.dart';
 import '../../domain/models.dart';
+import 'move_events_page.dart';
 
 /// ניהול יומנים: שם, צבע, הסתרה/הצגה, סדר, הוספת יומן מקומי.
 class CalendarsPage extends StatelessWidget {
@@ -12,7 +13,15 @@ class CalendarsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final services = CalioScope.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('ניהול יומנים')),
+      appBar: AppBar(title: const Text('ניהול יומנים'), actions: [
+        IconButton(
+          key: const ValueKey('move-events'),
+          tooltip: 'העברת אירועים בין יומנים',
+          icon: const Icon(LucideIcons.arrowLeftRight),
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => const MoveEventsPage())),
+        ),
+      ]),
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
       floatingActionButton: FloatingActionButton.extended(
         // צורת גלולה - לא עיגול (העיגול מתאים רק לפלוס בלי טקסט)
