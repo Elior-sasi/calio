@@ -865,15 +865,56 @@ class EventBlockLabel extends StatelessWidget {
     final location = event.location?.trim() ?? '';
     return LayoutBuilder(builder: (context, c) {
       final oneLine = c.maxHeight < lineH * 2.2;
-      final time = oneLine ? hhmm(start) : '${hhmm(start)}-${hhmm(end)}';
-      final withLocation = location.isNotEmpty && c.maxHeight >= lineH * 3.2;
+      double w(String t, TextStyle st) {
+        final tp = TextPainter(
+            text: TextSpan(text: t, style: st),
+            textDirection: TextDirection.rtl,
+            textScaler: MediaQuery.textScalerOf(context),
+            maxLines: 1)
+          ..layout();
+        final r = tp.width;
+        tp.dispose();
+        return r;
+      }
+
+      // עמודה צרה (שבוע): השעה לא נשברת לאותיות - טווח אם נכנס, אחרת התחלה,
+      // ואם גם היא לא נכנסת - בלי שעה (השעה ממילא מוקראת ונראית בציר).
+      final range = '${hhmm(start)}-${hhmm(end)}';
+      final time = !oneLine && w(range, _time) <= c.maxWidth
+          ? range
+          : (w(hhmm(start), _time) <= c.maxWidth ? hhmm(start) : null);
+      final narrow = c.maxWidth < w('אבגדהו', _title);
+      final withLocation =
+          !narrow && location.isNotEmpty && c.maxHeight >= lineH * 3.2;
+      if (narrow) {
+        // שם בשורות שלמות בלבד, בלי שבירת מילים לאותיות
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (time != null)
+              Text('\u200E$time\u200E',
+                  maxLines: 1, softWrap: false, style: _time),
+            Flexible(
+              child: WordWrapText(
+                  text: event.title,
+                  maxLines: math.max(
+                      1, ((c.maxHeight / lineH) - (time == null ? 0 : 1))
+                          .floor()),
+                  style: _title,
+                  strut: const StrutStyle(
+                      fontSize: 12, height: 1.2, forceStrutHeight: true)),
+            ),
+          ],
+        );
+      }
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Flexible(
             child: Text.rich(
               TextSpan(children: [
-                TextSpan(text: '\u200E$time\u200E ', style: _time),
+                if (time != null)
+                  TextSpan(text: '\u200E$time\u200E ', style: _time),
                 TextSpan(text: event.title, style: _title),
               ]),
               maxLines: oneLine ? 1 : null,

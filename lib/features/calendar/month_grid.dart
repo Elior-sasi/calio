@@ -509,11 +509,13 @@ class WordWrapText extends StatelessWidget {
   final String text;
   final int maxLines;
   final TextStyle style;
+  final StrutStyle strut;
   const WordWrapText(
       {super.key,
       required this.text,
       required this.maxLines,
-      required this.style});
+      required this.style,
+      this.strut = chipStrut});
 
   @override
   Widget build(BuildContext context) {
@@ -574,7 +576,7 @@ class WordWrapText extends StatelessWidget {
                 maxLines: 1,
                 softWrap: false,
                 overflow: TextOverflow.clip,
-                strutStyle: chipStrut,
+                strutStyle: strut,
                 style: st),
         ],
       );
