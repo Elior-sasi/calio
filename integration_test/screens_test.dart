@@ -7,7 +7,6 @@ import 'package:calio/domain/color_rules.dart';
 import 'package:calio/domain/hebrew_date.dart';
 import 'package:calio/domain/models.dart';
 import 'package:calio/domain/recurrence.dart';
-import 'package:calio/features/calendar/availability_page.dart';
 import 'package:calio/features/calendar/categories_ui.dart';
 import 'package:calio/features/calendar/event_editor.dart';
 import 'package:calio/features/calendar/extract_page.dart';
@@ -199,7 +198,6 @@ void main() {
                 '[28/11/2026, 21:03] דנה: יום הולדת לנועה 5.12 ב-17:00\n'
                 'מקום: הגן של סבתא, רעננה\n'
                 '[28/11/2026, 21:04] דנה: ולא לשכוח להביא עוגה'));
-    await page('new_availability', const AvailabilityPage());
     await page('new_categories', const CategoriesPage());
     await page('new_color_rules', const ColorRulesPage());
     await page('new_move_events', const MoveEventsPage());
