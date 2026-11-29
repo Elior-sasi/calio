@@ -19,6 +19,40 @@ class MainActivity : FlutterActivity() {
     private lateinit var channel: MethodChannel
     private var pendingPermission: MethodChannel.Result? = null
     private val permCode = 4711
+    private val contactsCode = 4712
+    private var pendingContacts: MethodChannel.Result? = null
+
+    private fun readBirthdays(): List<Map<String, Any?>> {
+        val out = ArrayList<Map<String, Any?>>()
+        val projection = arrayOf(
+            android.provider.ContactsContract.Data.CONTACT_ID,
+            android.provider.ContactsContract.Data.DISPLAY_NAME,
+            android.provider.ContactsContract.CommonDataKinds.Event.START_DATE,
+        )
+        val sel = "${android.provider.ContactsContract.Data.MIMETYPE}=? AND ${android.provider.ContactsContract.CommonDataKinds.Event.TYPE}=?"
+        val args = arrayOf(
+            android.provider.ContactsContract.CommonDataKinds.Event.CONTENT_ITEM_TYPE,
+            android.provider.ContactsContract.CommonDataKinds.Event.TYPE_BIRTHDAY.toString(),
+        )
+        try {
+            contentResolver.query(android.provider.ContactsContract.Data.CONTENT_URI, projection, sel, args, null)?.use { c ->
+                while (c.moveToNext()) {
+                    val date = c.getString(2) ?: continue
+                    // 1990-05-12 / --05-12 / 19900512
+                    val m = Regex("^(\\d{4}|--)-?(\\d{2})-?(\\d{2})").find(date) ?: continue
+                    val y = m.groupValues[1].toIntOrNull()
+                    out.add(mapOf(
+                        "id" to c.getLong(0).toString(),
+                        "name" to (c.getString(1) ?: ""),
+                        "year" to y,
+                        "month" to m.groupValues[2].toInt(),
+                        "day" to m.groupValues[3].toInt(),
+                    ))
+                }
+            }
+        } catch (_: Exception) {}
+        return out
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -30,6 +64,18 @@ class MainActivity : FlutterActivity() {
             }
         }
         readIcs(intent)
+        // ימי הולדת מאנשי הקשר
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "calio/contacts").setMethodCallHandler { call, result ->
+            when (call.method) {
+                "birthdays" -> {
+                    if (checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
+                        pendingContacts = result
+                        requestPermissions(arrayOf(Manifest.permission.READ_CONTACTS), contactsCode)
+                    } else result.success(readBirthdays())
+                }
+                else -> result.notImplemented()
+            }
+        }
         channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "calio/device_calendar")
         channel.setMethodCallHandler { call, result ->
             try {
@@ -104,6 +150,11 @@ class MainActivity : FlutterActivity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == contactsCode) {
+            val ok = checkSelfPermission(Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED
+            pendingContacts?.success(if (ok) readBirthdays() else null)
+            pendingContacts = null
+        }
         if (requestCode == permCode) {
             val ok = hasPermission()
             if (ok) registerObserver()

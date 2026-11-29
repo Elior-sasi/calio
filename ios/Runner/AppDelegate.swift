@@ -1,3 +1,4 @@
+import Contacts
 import EventKit
 import Flutter
 import UIKit
@@ -29,6 +30,9 @@ import flutter_local_notifications
     }
     if let r3 = engineBridge.pluginRegistry.registrar(forPlugin: "CalioOcr") {
       CalioOcr.register(r3)
+    }
+    if let r4 = engineBridge.pluginRegistry.registrar(forPlugin: "CalioContacts") {
+      CalioContacts.register(r4)
     }
   }
 }
@@ -285,6 +289,37 @@ enum CalioOcr {
           DispatchQueue.main.async {
             result(FlutterError(code: "ocr", message: error.localizedDescription, details: nil))
           }
+        }
+      }
+    }
+  }
+}
+
+
+/// ימי הולדת מאנשי הקשר. ערוץ: calio/contacts, מתודה birthdays -> [{id,name,year?,month,day}] או nil.
+enum CalioContacts {
+  static let store = CNContactStore()
+
+  static func register(_ registrar: FlutterPluginRegistrar) {
+    let ch = FlutterMethodChannel(name: "calio/contacts", binaryMessenger: registrar.messenger())
+    ch.setMethodCallHandler { call, result in
+      guard call.method == "birthdays" else { result(FlutterMethodNotImplemented); return }
+      store.requestAccess(for: .contacts) { ok, _ in
+        guard ok else { DispatchQueue.main.async { result(nil) }; return }
+        DispatchQueue.global(qos: .userInitiated).async {
+          var out: [[String: Any]] = []
+          let keys = [CNContactGivenNameKey, CNContactFamilyNameKey, CNContactNicknameKey,
+                      CNContactBirthdayKey] as [CNKeyDescriptor]
+          let req = CNContactFetchRequest(keysToFetch: keys)
+          try? store.enumerateContacts(with: req) { c, _ in
+            guard let b = c.birthday, let m = b.month, let d = b.day else { return }
+            var name = [c.givenName, c.familyName].filter { !$0.isEmpty }.joined(separator: " ")
+            if name.isEmpty { name = c.nickname }
+            var row: [String: Any] = ["id": c.identifier, "name": name, "month": m, "day": d]
+            if let y = b.year, y > 1800 { row["year"] = y }
+            out.append(row)
+          }
+          DispatchQueue.main.async { result(out) }
         }
       }
     }

@@ -8,6 +8,7 @@ import '../integrations/device_calendar.dart';
 import '../integrations/google_calendar.dart';
 import '../integrations/reminders.dart';
 import '../integrations/ai_extract.dart';
+import '../integrations/birthdays.dart';
 import '../integrations/task_import.dart';
 import 'settings.dart';
 
@@ -25,6 +26,10 @@ class AppServices {
 
   /// חילוץ אירועים בענן (Groq) - רק אם הוגדר מפתח.
   final AiExtractService ai = AiExtractService();
+
+  /// ימי הולדת מאנשי הקשר (לבחירה).
+  late final BirthdayService birthdays =
+      BirthdayService(repo, today: () => calendar.today);
 
   AppServices._(this.database, this.repo, this.settings, this.jewish,
       this.calendar, this.device, this.google, this.reminders, this.tasks);
@@ -58,8 +63,12 @@ class AppServices {
     final tasks = TaskImportService(repo, google);
     if (tasks.appleEnabled || tasks.googleEnabled)
       Future<void>.delayed(const Duration(seconds: 2), tasks.sync);
-    return AppServices._(
+    final out = AppServices._(
         db, repo, settings, jewish, cal, device, google, rem, tasks);
+    if (out.birthdays.enabled) {
+      Future<void>.delayed(const Duration(seconds: 3), out.birthdays.sync);
+    }
+    return out;
   }
 
   factory AppServices.inMemory({CivilDate? today}) =>
