@@ -481,6 +481,12 @@ String chipLabel(DayItem item) {
   }
 }
 
+/// מונע שבירת שורה באמצע מילה עברית עם גרש/גרשיים/מקף ("החבר׳ה", "ר״ח",
+/// "מר-חשוון"): מוסיף מצמיד מילים (U+2060) משני צידי הסימן.
+String keepWordsWhole(String s) =>
+    s.replaceAllMapped(RegExp(r"""(?<=\S)([׳״'"\-־])(?=\S)"""),
+        (m) => '\u2060${m[1]}\u2060');
+
 class _Chip extends StatelessWidget {
   final DayItem item;
   final double minHeight;
@@ -568,12 +574,12 @@ class _Chip extends StatelessWidget {
                                     .copyWith(color: fg)),
                           )
                         : Text(
-                            _fit(
+                            keepWordsWhole(_fit(
                                 context,
                                 c.maxWidth -
                                     (suffix == null
                                         ? 0
-                                        : scaler.scale(10) * 2.2)),
+                                        : scaler.scale(10) * 2.2))),
                             // שורה אחת לכל צ׳יפ - גובה צפוי, בלי צ׳יפ חתוך בתחתית התא
                             // כמה שורות שיש מקום בתא; תחילת הטקסט תמיד נראית (RTL)
                             softWrap: true,
