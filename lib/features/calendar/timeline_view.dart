@@ -953,19 +953,7 @@ class EventBlockLabel extends StatelessWidget {
       final withLocation =
           !narrow && location.isNotEmpty && c.maxHeight >= lineH * 3.2;
       if (narrow) {
-        // שם בשורות שלמות בלבד, בלי שבירת מילים לאותיות: אם אפילו מילה אחת
-        // לא נכנסת ברוחב - רק פס הצבע (והשעה אם נכנסת). הקשה פותחת את הפרטים.
-        final longest = event.title
-            .split(RegExp(r'\s+'))
-            .where((x) => x.isNotEmpty)
-            .map((x) => w(x, _title))
-            .fold<double>(0, math.max);
-        if (longest > c.maxWidth) {
-          return time == null
-              ? const SizedBox.shrink()
-              : Text('\u200E$time\u200E',
-                  maxLines: 1, softWrap: false, style: _time);
-        }
+        // שם בשורות שלמות בלבד: מילה שלא נכנסת ברוחב נחתכת בסופה (תחילתה נראית)
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

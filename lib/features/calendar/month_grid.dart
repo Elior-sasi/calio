@@ -223,7 +223,7 @@ class WeeksGrid extends StatelessWidget {
                         text: const TextSpan(
                             text: 'אב 12',
                             style: TextStyle(
-                                fontSize: 10, fontWeight: FontWeight.w600)),
+                                fontSize: 10, fontWeight: FontWeight.w500, letterSpacing: -0.2)),
                         strutStyle: chipStrut,
                         textDirection: TextDirection.rtl,
                         textScaler: MediaQuery.textScalerOf(context),
@@ -252,7 +252,7 @@ class WeeksGrid extends StatelessWidget {
 
     // שוליים דקים בצדדים - מסגרת היום הנבחר לא נחתכת בקצה המסך
     return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 2),
+        padding: const EdgeInsets.symmetric(horizontal: 1),
         child: Column(
           children: [
             if (rowHeight == null)
@@ -430,7 +430,7 @@ class _DayCell extends StatelessWidget {
                     : null,
               ),
               child: Container(
-                padding: const EdgeInsets.fromLTRB(1.5, 1, 1.5, 1),
+                padding: const EdgeInsets.fromLTRB(1, 1, 1, 1),
                 decoration: BoxDecoration(
                   // נבחר = רקע צבוע + מסגרת; היום = מסגרת בלבד (ומספר בצבע הדגשה).
                   color:
@@ -523,7 +523,7 @@ class _DayCell extends StatelessWidget {
                                         text: 'אב 12',
                                         style: TextStyle(
                                             fontSize: 10,
-                                            fontWeight: FontWeight.w600)),
+                                            fontWeight: FontWeight.w500, letterSpacing: -0.2)),
                                     strutStyle: chipStrut,
                                     textDirection: TextDirection.rtl,
                                     textScaler: scaler,
@@ -804,7 +804,7 @@ class _Chip extends StatelessWidget {
       text: TextSpan(
           text: full,
           style: DefaultTextStyle.of(context).style.merge(const TextStyle(
-              fontSize: 10, height: 1.15, fontWeight: FontWeight.w600))),
+              fontSize: 10, height: 1.15, fontWeight: FontWeight.w500, letterSpacing: -0.2))),
       textDirection: TextDirection.rtl,
       textScaler: MediaQuery.textScalerOf(context),
       maxLines: 1,
@@ -851,7 +851,7 @@ class _Chip extends StatelessWidget {
     return Container(
       constraints: BoxConstraints(minHeight: minHeight),
       margin: const EdgeInsets.only(bottom: 1),
-      padding: const EdgeInsets.symmetric(horizontal: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 1),
       decoration: BoxDecoration(
           color: stripe ? null : bg, borderRadius: BorderRadius.circular(2)),
       clipBehavior: Clip.hardEdge,
@@ -916,7 +916,7 @@ class _Chip extends StatelessWidget {
                                     style: const TextStyle(
                                             fontSize: 10,
                                             height: 1.15,
-                                            fontWeight: FontWeight.w600)
+                                            fontWeight: FontWeight.w500, letterSpacing: -0.2)
                                         .copyWith(color: fg)),
                               ),
                               // כשיש מקום: "הדלקת נרות" / "הבדלה" מתחת לשעה
@@ -935,7 +935,7 @@ class _Chip extends StatelessWidget {
                             final style = const TextStyle(
                                     fontSize: 10,
                                     height: 1.15,
-                                    fontWeight: FontWeight.w600)
+                                    fontWeight: FontWeight.w500, letterSpacing: -0.2)
                                 .copyWith(
                                     color: fg,
                                     decoration: item is TaskItem &&
