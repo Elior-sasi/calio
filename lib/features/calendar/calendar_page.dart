@@ -79,7 +79,7 @@ class CalendarPage extends StatelessWidget {
                                     : monthYearHe(sel.year, sel.month),
                                 style: Theme.of(context)
                                     .textTheme
-                                    .titleMedium
+                                    .titleLarge
                                     ?.copyWith(
                                         fontWeight: FontWeight.w800,
                                         color: Theme.of(context)
@@ -92,7 +92,7 @@ class CalendarPage extends StatelessWidget {
                                       ' · ${hebrewMonthRange(sel.year, sel.month)}',
                                   style: Theme.of(context)
                                       .textTheme
-                                      .bodySmall
+                                      .bodyLarge
                                       ?.copyWith(
                                           color: Theme.of(context)
                                               .colorScheme
