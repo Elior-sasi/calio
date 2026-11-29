@@ -227,8 +227,8 @@ class _PatternPainter extends CustomPainter {
     final center = size.center(Offset.zero);
     canvas.drawCircle(center, r, Paint()..color = const Color(0xFFFFF7EE));
     if (symbol case final sym?) {
-      drawJewishSymbol(canvas, sym, center - Offset(r * 0.6, r * 0.6), r * 1.2,
-          color);
+      drawJewishSymbol(
+          canvas, sym, center - Offset(r * 0.6, r * 0.6), r * 1.2, color);
       return;
     }
     final big = _glyph(r * 1.15, color);
@@ -242,7 +242,16 @@ class _PatternPainter extends CustomPainter {
 }
 
 /// סמלים יהודיים מצוירים (אין כאלה בגופן הסמלים): קו בעובי של Lucide.
-enum JewishSymbol { candles, havdalah, menorah, sukkah, torah, matzah, fast, memorial }
+enum JewishSymbol {
+  candles,
+  havdalah,
+  menorah,
+  sukkah,
+  torah,
+  matzah,
+  fast,
+  memorial
+}
 
 /// מצייר סמל בריבוע [size] שפינתו העליונה ב-[topLeft] (רשת 24x24 כמו Lucide).
 void drawJewishSymbol(
@@ -259,10 +268,9 @@ void drawJewishSymbol(
   final fill = Paint()..color = color;
   void l(double x1, double y1, double x2, double y2) =>
       canvas.drawLine(Offset(x1, y1), Offset(x2, y2), line);
-  void flame(double x, double y, [double r = 1.3]) =>
-      canvas.drawOval(
-          Rect.fromCenter(center: Offset(x, y), width: r * 1.6, height: r * 2.4),
-          fill);
+  void flame(double x, double y, [double r = 1.3]) => canvas.drawOval(
+      Rect.fromCenter(center: Offset(x, y), width: r * 1.6, height: r * 2.4),
+      fill);
   void star(double x, double y, double r) {
     final p = Path()
       ..moveTo(x, y - r)
