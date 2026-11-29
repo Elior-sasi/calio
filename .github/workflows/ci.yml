@@ -132,17 +132,8 @@ jobs:
       - name: build ios --no-codesign
         run: flutter build ios --release --no-codesign
 
-      # חתימה זמנית (ad-hoc) עם ההרשאות, כדי ש-Sideloadly ירשום את התיקייה
-      # המשותפת (App Group) לאפליקציה ולווידג׳ט בחתימה האמיתית
-      - name: הרשאות App Group לחתימה
-        run: |
-          APP=build/ios/iphoneos/Runner.app
-          if [ -d "$APP/PlugIns/CalioWidget.appex" ]; then
-            codesign -f -s - --entitlements ios/CalioWidget/CalioWidget.entitlements "$APP/PlugIns/CalioWidget.appex"
-          fi
-          codesign -f -s - --entitlements ios/Runner/Runner.entitlements "$APP"
-          codesign -d --entitlements - "$APP" || true
-
+      # בלי הרשאת App Group: עם חתימת Sideloadly (חשבון חינמי) הווידג׳טים לא עלו.
+      # הווידג׳טים קוראים את יומני האייפון ישירות.
       - name: אריזת IPA לא חתום (לחתימה ב-Sideloadly)
         run: |
           mkdir -p build/ipa/Payload
