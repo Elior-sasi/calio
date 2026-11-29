@@ -252,6 +252,45 @@ final class CalioDeviceCalendar: NSObject {
         DispatchQueue.main.async { result(out) }
       }
 
+    case "reminderSave":
+      // יצירה או עדכון של תזכורת באפליקציית התזכורות (סנכרון דו-כיווני)
+      let r: EKReminder
+      if let id = args["id"] as? String, let old = store.calendarItem(withIdentifier: id) as? EKReminder {
+        r = old
+      } else {
+        r = EKReminder(eventStore: store)
+        guard let cal = store.defaultCalendarForNewReminders() else {
+          result(FlutterError(code: "nocal", message: "no reminders list", details: nil)); return
+        }
+        r.calendar = cal
+      }
+      r.title = args["title"] as? String ?? ""
+      r.notes = args["notes"] as? String
+      if let due = args["due"] as? String {
+        let p = due.split(separator: "-").compactMap { Int($0) }
+        if p.count == 3 { r.dueDateComponents = DateComponents(year: p[0], month: p[1], day: p[2]) }
+      } else {
+        r.dueDateComponents = nil
+      }
+      r.isCompleted = args["done"] as? Bool ?? false
+      r.priority = (args["priority"] as? Int ?? 0) > 0 ? 1 : 0
+      do {
+        try store.save(r, commit: true)
+        result(r.calendarItemIdentifier)
+      } catch {
+        result(FlutterError(code: "save", message: error.localizedDescription, details: nil))
+      }
+
+    case "reminderDelete":
+      guard let id = args["id"] as? String,
+            let r = store.calendarItem(withIdentifier: id) as? EKReminder else { result(true); return }
+      do {
+        try store.remove(r, commit: true)
+        result(true)
+      } catch {
+        result(FlutterError(code: "delete", message: error.localizedDescription, details: nil))
+      }
+
     case "reminderSetDone":
       guard let id = args["id"] as? String, let done = args["done"] as? Bool,
             let r = store.calendarItem(withIdentifier: id) as? EKReminder else {

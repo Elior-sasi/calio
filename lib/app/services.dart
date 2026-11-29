@@ -77,6 +77,20 @@ class AppServices {
       Future<void>.delayed(const Duration(seconds: 2), tasks.sync);
     final out = AppServices._(
         db, repo, settings, jewish, cal, device, google, rem, tasks);
+    // "לדחות את האירוע" מההתראה: מזיז את האירוע (גם ביומן Google / המכשיר)
+    onDelayEvent = (id, by) async {
+      final e = repo.event(id);
+      if (e == null || e.allDay) return;
+      final moved =
+          e.copyWith(startUtc: e.startUtc!.add(by), endUtc: e.endUtc!.add(by));
+      if (e.calendarId.startsWith('${GoogleCalendarService.provider}:')) {
+        await google.saveToGoogle(moved);
+      } else if (e.calendarId.startsWith('${DeviceCalendarService.provider}:')) {
+        await device.saveToDevice(moved);
+      } else {
+        repo.saveEvent(moved);
+      }
+    };
     out.live; // נרשם למעקב אחרי יציאה לרקע
     if (out.weather.enabled) {
       Future<void>.delayed(const Duration(seconds: 2),

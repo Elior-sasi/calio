@@ -15,7 +15,9 @@ import '../../integrations/task_import.dart';
 import '../../integrations/share.dart';
 import '../../widgets/brand.dart';
 import '../../widgets/page_header.dart';
+import '../../widgets/place_field.dart';
 import '../calendar/categories_ui.dart';
+import '../calendar/event_editor.dart' show reminderLabel;
 import '../shell/home_shell.dart';
 import 'trash_page.dart';
 
@@ -203,6 +205,47 @@ class _SettingsPageState extends State<SettingsPage> {
         onChanged: (v) => s.update((x) => x.showIllustrations = v),
       ),
       SwitchListTile(
+        secondary: const Icon(LucideIcons.sparkles),
+        title: const Text('הסרת השעה מהכותרת'),
+        subtitle: const Text('"פגישה מחר ב-10" נשמר כ"פגישה" בשעה 10:00'),
+        value: s.removeTimesFromTitle,
+        onChanged: (v) => s.update((x) => x.removeTimesFromTitle = v),
+      ),
+      for (final (home, icon, name) in [
+        (true, LucideIcons.house, 'בית'),
+        (false, LucideIcons.briefcase, 'עבודה'),
+      ])
+        ListTile(
+          leading: Icon(icon),
+          title: Text(name),
+          subtitle: Text(decodePlace(home ? s.homePlace : s.workPlace)?.label ??
+              'לא נקבע - לבחירה מהירה במיקום ובתזכורת לפי מקום'),
+          trailing: (home ? s.homePlace : s.workPlace) == null
+              ? null
+              : IconButton(
+                  tooltip: 'הסרת $name',
+                  icon: const Icon(LucideIcons.x),
+                  onPressed: () => s.update((x) {
+                    if (home) {
+                      x.homePlace = null;
+                    } else {
+                      x.workPlace = null;
+                    }
+                  }),
+                ),
+          onTap: () async {
+            final p = await pickSavedPlace(context, name);
+            if (p == null) return;
+            s.update((x) {
+              if (home) {
+                x.homePlace = encodePlace(p);
+              } else {
+                x.workPlace = encodePlace(p);
+              }
+            });
+          },
+        ),
+      SwitchListTile(
         secondary: const Icon(LucideIcons.mapPin),
         title: const Text('שם המקום במקום כתובת'),
         subtitle: const Text('"סינמטק ירושלים" במקום הכתובת המלאה'),
@@ -378,6 +421,28 @@ class _SettingsPageState extends State<SettingsPage> {
           CalioScope.of(context).live.refresh();
         },
       ),
+      _MultiChoice(
+        title: 'תזכורת ברירת מחדל לאירוע חדש',
+        values: const [0, 5, 10, 15, 30, 60, 1440],
+        current: s.defaultReminders,
+        label: (m) => reminderLabel(m, false),
+        onChanged: (v) => s.update((x) => x.defaultReminders = v),
+      ),
+      _MultiChoice(
+        title: 'תזכורת ברירת מחדל לאירוע של כל היום',
+        values: const [120, 0, 780, 1440, 10080],
+        current: s.defaultAllDayReminders,
+        label: (m) => reminderLabel(m, true),
+        onChanged: (v) => s.update((x) => x.defaultAllDayReminders = v),
+      ),
+      if (Platform.isIOS)
+        SwitchListTile(
+          secondary: const Icon(LucideIcons.calendarDays),
+          title: const Text('התאריך של היום על האייקון'),
+          subtitle: const Text('מספר היום בחודש בתג של אייקון האפליקציה'),
+          value: s.dateBadge,
+          onChanged: (v) => s.update((x) => x.dateBadge = v),
+        ),
       _EnumChoice<AlertSound>(
         title: 'צליל התראה',
         values: AlertSound.values,
@@ -659,6 +724,45 @@ class _RadioTile<T> extends StatelessWidget {
   }
 }
 
+/// בחירה מרובה בצ׳יפים (למשל כמה תזכורות ברירת מחדל).
+class _MultiChoice extends StatelessWidget {
+  final String title;
+  final List<int> values;
+  final List<int> current;
+  final String Function(int) label;
+  final ValueChanged<List<int>> onChanged;
+  const _MultiChoice({
+    required this.title,
+    required this.values,
+    required this.current,
+    required this.label,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(title),
+        const SizedBox(height: 6),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final v in {...values, ...current})
+            FilterChip(
+              label: Text(label(v)),
+              selected: current.contains(v),
+              selectedColor: scheme.primary.withValues(alpha: 0.14),
+              onSelected: (on) => onChanged(on
+                  ? ([...current, v]..sort())
+                  : current.where((x) => x != v).toList()),
+            ),
+        ]),
+      ]),
+    );
+  }
+}
+
 class _EnumChoice<T> extends StatelessWidget {
   final String title;
   final List<T> values;
@@ -915,6 +1019,32 @@ class TaskImportTile extends StatelessWidget {
                   : 'כל הרשימות בחשבון Google. גם הדרך לייבא משימות מסמסונג: לסנכרן את התזכורות של סמסונג עם Google'),
               value: t.googleEnabled,
               onChanged: (v) => v ? t.enableGoogle() : t.disableGoogle(),
+            ),
+          // סנכרון דו-כיווני: איפה נשמרת משימה חדשה
+          if ((t.appleEnabled && TaskImportService.appleSupported) ||
+              t.googleEnabled)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('משימה חדשה נשמרת ב'),
+                  const SizedBox(height: 6),
+                  Wrap(spacing: 8, runSpacing: 8, children: [
+                    for (final (v, l) in [
+                      ('calio', 'Calio'),
+                      if (t.appleEnabled && TaskImportService.appleSupported)
+                        ('apple', 'תזכורות של אפל'),
+                      if (t.googleEnabled) ('google', 'Google Tasks'),
+                    ])
+                      ChoiceChip(
+                        label: Text(l),
+                        selected: t.newTasksTarget == v,
+                        onSelected: (_) => t.newTasksTarget = v,
+                      ),
+                  ]),
+                ],
+              ),
             ),
           if (t.syncing)
             const Padding(

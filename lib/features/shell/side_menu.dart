@@ -231,6 +231,33 @@ class SideMenu extends StatelessWidget {
                     ]);
                   },
                 ),
+                // סנכרון עכשיו (כמו בסמסונג): יומני המכשיר, Google ומשימות
+                ListTile(
+                  key: const ValueKey('sync-now'),
+                  leading:
+                      Icon(LucideIcons.refreshCw, color: scheme.onSurfaceVariant),
+                  title: const Text('סנכרון עכשיו'),
+                  onTap: () async {
+                    final messenger = ScaffoldMessenger.of(context);
+                    Navigator.of(context).pop();
+                    messenger.showSnackBar(
+                        const SnackBar(content: Text('מסנכרן...')));
+                    try {
+                      await Future.wait([
+                        if (services.device.connected) services.device.sync(),
+                        if (services.google.connected) services.google.sync(),
+                        services.tasks.sync(),
+                      ]);
+                      messenger.hideCurrentSnackBar();
+                      messenger.showSnackBar(
+                          const SnackBar(content: Text('הסנכרון הסתיים')));
+                    } catch (e) {
+                      messenger.hideCurrentSnackBar();
+                      messenger.showSnackBar(
+                          SnackBar(content: Text('הסנכרון נכשל: $e')));
+                    }
+                  },
+                ),
                 ListTile(
                   leading: Icon(LucideIcons.slidersHorizontal,
                       color: scheme.onSurfaceVariant),

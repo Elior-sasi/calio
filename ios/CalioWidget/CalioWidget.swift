@@ -132,6 +132,14 @@ struct HebrewDateView: View {
     switch family {
     case .accessoryInline:
       Text(hebrewDate(entry.date))
+    case .accessoryCircular:
+      // מסך הנעילה (עיגול): היום בחודש והתאריך העברי
+      VStack(spacing: 0) {
+        Text(dayNumber(entry.date)).font(.title2).bold()
+        Text(hebrewDayMonth(entry.date)).font(.system(size: 9)).lineLimit(1).minimumScaleFactor(0.5)
+      }
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel("\(weekdayGregorian(entry.date)), \(hebrewDate(entry.date))")
     case .accessoryRectangular:
       VStack(alignment: .leading) {
         Text(hebrewDate(entry.date)).font(.headline)
@@ -223,7 +231,7 @@ struct HebrewDateWidget: Widget {
     }
     .configurationDisplayName("תאריך עברי ושבת")
     .description("התאריך העברי, פרשת השבוע וזמני השבת. לחיצה ארוכה ← עריכה לבחירת יישוב.")
-    .supportedFamilies([.systemSmall, .systemMedium, .accessoryInline, .accessoryRectangular])
+    .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryInline, .accessoryRectangular])
   }
 }
 
@@ -622,7 +630,19 @@ struct EventsView: View {
       Text("פתח את Calio וחבר את יומני האייפון").font(.caption).multilineTextAlignment(.center)
     } else if entry.events.isEmpty {
       Text("אין אירועים קרובים").font(.subheadline).foregroundStyle(.secondary)
-    } else if family == .accessoryRectangular || family == .accessoryInline {
+    } else if family == .accessoryCircular {
+      // מסך הנעילה (עיגול): שעת האירוע הבא
+      let e = entry.events[0]
+      VStack(spacing: 0) {
+        Image(systemName: "calendar")
+        Text(e.allDay ? "היום" : hhmm(e.start)).font(.caption).bold().minimumScaleFactor(0.6)
+      }
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel("\(e.title), \(e.allDay ? "כל היום" : hhmm(e.start))")
+    } else if family == .accessoryInline {
+      let e = entry.events[0]
+      Text(e.allDay ? e.title : "\(hhmm(e.start)) \(e.title)")
+    } else if family == .accessoryRectangular {
       let e = entry.events[0]
       VStack(alignment: .leading) {
         Text(e.title).font(.headline).lineLimit(1)
@@ -706,7 +726,151 @@ struct NextEventsWidget: Widget {
     }
     .configurationDisplayName("האירועים הבאים")
     .description("האירועים הקרובים מיומני האייפון.")
-    .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular])
+    .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular, .accessoryInline])
+  }
+}
+
+// MARK: - ספירה לאחור (כמו בסמסונג): אירוע מיומני האייפון, או שם ותאריך ידניים
+
+/// אירוע מהשנה הקרובה ביומני האייפון, לבחירה בהגדרות הווידג׳ט.
+struct UpcomingEventEntity: AppEntity {
+  let id: String // מזהה|זמן התחלה
+  let title: String
+  let start: Date
+  static var typeDisplayRepresentation: TypeDisplayRepresentation = "אירוע"
+  var displayRepresentation: DisplayRepresentation {
+    let f = DateFormatter(); f.locale = Locale(identifier: "he"); f.dateFormat = "d.M.yy"
+    return DisplayRepresentation(title: "\(title)", subtitle: "\(f.string(from: start))")
+  }
+  static var defaultQuery = UpcomingEventQuery()
+}
+
+struct UpcomingEventQuery: EntityStringQuery {
+  func all() -> [UpcomingEventEntity] {
+    guard EKEventStore.authorizationStatus(for: .event) == .fullAccess else { return [] }
+    let store = EKEventStore()
+    let now = Date()
+    let pred = store.predicateForEvents(withStart: now, end: now.addingTimeInterval(366 * 86400), calendars: nil)
+    var seen = Set<String>()
+    return store.events(matching: pred)
+      .sorted { $0.startDate < $1.startDate }
+      .compactMap { e -> UpcomingEventEntity? in
+        let key = "\(e.eventIdentifier ?? "")|\(Int(e.startDate.timeIntervalSince1970))"
+        guard seen.insert(key).inserted else { return nil }
+        return UpcomingEventEntity(id: key, title: e.title ?? "", start: e.startDate)
+      }
+  }
+  func entities(for identifiers: [String]) async throws -> [UpcomingEventEntity] {
+    // גם אירוע שכבר עבר (ספירה קדימה) - לפי הזמן שבמזהה
+    identifiers.compactMap { id in
+      if let e = all().first(where: { $0.id == id }) { return e }
+      let parts = id.split(separator: "|")
+      guard parts.count == 2, let t = Double(parts[1]) else { return nil }
+      let ev = EKEventStore().event(withIdentifier: String(parts[0]))
+      return UpcomingEventEntity(id: id, title: ev?.title ?? "", start: Date(timeIntervalSince1970: t))
+    }
+  }
+  func entities(matching string: String) async throws -> [UpcomingEventEntity] {
+    all().filter { $0.title.localizedCaseInsensitiveContains(string) }
+  }
+  func suggestedEntities() async throws -> [UpcomingEventEntity] { Array(all().prefix(60)) }
+}
+
+struct CountdownConfig: WidgetConfigurationIntent {
+  static var title: LocalizedStringResource = "ספירה לאחור"
+  @Parameter(title: "אירוע מהיומן") var event: UpcomingEventEntity?
+  @Parameter(title: "או שם") var name: String?
+  @Parameter(title: "ותאריך") var date: Date?
+  @Parameter(title: "לכלול את יום האירוע (מ-1)", default: false) var includeDay: Bool
+  @Parameter(title: "ערכת צבעים", default: .system) var theme: ThemeOption
+}
+
+struct CountdownEntry: TimelineEntry {
+  let date: Date
+  let title: String
+  let target: Date?
+  var includeDay = false
+  var theme: ThemeOption = .system
+
+  /// ימים עד האירוע (שלילי = עבר), לפי ימים קלנדריים.
+  var days: Int? {
+    guard let t = target else { return nil }
+    let cal = Calendar.current
+    let n = cal.dateComponents([.day], from: cal.startOfDay(for: date), to: cal.startOfDay(for: t)).day ?? 0
+    return n + (includeDay ? (n >= 0 ? 1 : -1) : 0)
+  }
+  var phrase: String {
+    guard let n = days else { return "בחר אירוע בהגדרות" }
+    if n == 0 { return "היום" }
+    if n == 1 { return "מחר" }
+    if n > 0 { return "עוד \(n) ימים" }
+    return n == -1 ? "אתמול" : "לפני \(-n) ימים"
+  }
+}
+
+struct CountdownProvider: AppIntentTimelineProvider {
+  func placeholder(in context: Context) -> CountdownEntry {
+    CountdownEntry(date: Date(), title: "יום הולדת", target: Date().addingTimeInterval(12 * 86400))
+  }
+  func snapshot(for c: CountdownConfig, in context: Context) async -> CountdownEntry { make(c) }
+  func timeline(for c: CountdownConfig, in context: Context) async -> Timeline<CountdownEntry> {
+    Timeline(entries: [make(c)], policy: .after(nextMidnight(after: Date())))
+  }
+  func make(_ c: CountdownConfig) -> CountdownEntry {
+    let title = (c.name?.isEmpty == false ? c.name : nil) ?? c.event?.title ?? ""
+    let target = c.event?.start ?? c.date
+    return CountdownEntry(date: Date(), title: title, target: target, includeDay: c.includeDay, theme: c.theme)
+  }
+}
+
+struct CountdownView: View {
+  @Environment(\.widgetFamily) var family
+  let entry: CountdownEntry
+  var body: some View {
+    let n = entry.days
+    switch family {
+    case .accessoryInline:
+      Text("\(entry.title) · \(entry.phrase)")
+    case .accessoryCircular:
+      VStack(spacing: 0) {
+        Text(n.map { "\(abs($0))" } ?? "-").font(.title2).bold().minimumScaleFactor(0.5)
+        Text(n.map { $0 >= 0 ? "ימים" : "עברו" } ?? "").font(.caption2)
+      }
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel("\(entry.title), \(entry.phrase)")
+    case .accessoryRectangular:
+      VStack(alignment: .leading) {
+        Text(entry.title).font(.headline).lineLimit(1)
+        Text(entry.phrase).font(.body)
+      }
+      .accessibilityElement(children: .combine)
+    default:
+      VStack(spacing: 4) {
+        Text(entry.title).font(.headline).lineLimit(2).multilineTextAlignment(.center)
+        if let n = n, abs(n) > 1 {
+          Text("\(abs(n))").font(.system(size: 44, weight: .bold)).foregroundStyle(periwinkle)
+            .minimumScaleFactor(0.5)
+          Text(n > 0 ? "ימים נותרו" : "ימים עברו").font(.caption).foregroundStyle(.secondary)
+        } else {
+          Text(entry.phrase).font(.title).bold().foregroundStyle(periwinkle)
+        }
+      }
+      .environment(\.layoutDirection, .rightToLeft)
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel("\(entry.title), \(entry.phrase)")
+    }
+  }
+}
+
+struct CountdownWidget: Widget {
+  var body: some WidgetConfiguration {
+    AppIntentConfiguration(kind: "CalioCountdown", intent: CountdownConfig.self, provider: CountdownProvider()) { entry in
+      CountdownView(entry: entry).themed(entry.theme)
+        .containerBackground(for: .widget) { ThemedBg(theme: entry.theme) }
+    }
+    .configurationDisplayName("ספירה לאחור")
+    .description("כמה ימים נשארו לאירוע שבחרת.")
+    .supportedFamilies([.systemSmall, .accessoryCircular, .accessoryRectangular, .accessoryInline])
   }
 }
 
@@ -716,6 +880,7 @@ struct CalioWidgets: WidgetBundle {
     HebrewDateWidget()
     ShabbatWidget()
     NextEventsWidget()
+    CountdownWidget()
     NextEventLiveActivity()
   }
 }

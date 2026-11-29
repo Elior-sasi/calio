@@ -486,6 +486,7 @@ class CalTask {
   bool get done => completedAt != null;
 
   CalTask copyWith({
+    String? id,
     String? title,
     String? notes,
     CivilDate? dueDate,
@@ -498,7 +499,7 @@ class CalTask {
     List<Subtask>? subtasks,
   }) =>
       CalTask(
-        id: id,
+        id: id ?? this.id,
         title: title ?? this.title,
         notes: notes ?? this.notes,
         dueDate: clearDue ? null : (dueDate ?? this.dueDate),

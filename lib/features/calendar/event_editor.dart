@@ -67,6 +67,16 @@ class _EventEditorPageState extends State<EventEditorPage> {
     if (_geoLoaded) return;
     _geoLoaded = true;
     final e = widget.existing;
+    final services = CalioScope.of(context);
+    if (e == null && _reminders.isEmpty) {
+      _reminders.addAll(_allDay
+          ? services.settings.defaultAllDayReminders
+          : services.settings.defaultReminders);
+    }
+    if (e != null) {
+      _urgent = services.repo.setting('urgent:${CalioRepository.metaKey(e)}') ==
+          '1';
+    }
     if (e != null) {
       _geo = GeoReminders.load(
           CalioScope.of(context).repo, CalioRepository.metaKey(e));
@@ -88,6 +98,12 @@ class _EventEditorPageState extends State<EventEditorPage> {
   MonthlyMode _monthMode = MonthlyMode.day;
   Set<int> _months = {};
   final Set<int> _reminders = {};
+
+  /// המשתמש שינה תזכורות (אחרת באירוע חדש מתחלפות ברירות המחדל עם "כל היום").
+  bool _remindersTouched = false;
+
+  /// התראה בולטת ("רגיש לזמן") לאירוע הזה.
+  bool _urgent = false;
   String? _sticker;
   bool _countdown = false;
   bool _tentative = false;
@@ -240,7 +256,12 @@ class _EventEditorPageState extends State<EventEditorPage> {
   void _save() {
     // בהוספה מהירה - הכותרת בלי מילות הזמן
     final title =
-        (_quick != null && !_manualTime ? _quick!.title : _title.text).trim();
+        (_quick != null &&
+                !_manualTime &&
+                CalioScope.of(context).settings.removeTimesFromTitle
+            ? _quick!.title
+            : _title.text)
+        .trim();
     if (title.isEmpty) {
       setState(() => _error = 'נא להזין כותרת');
       return;
@@ -492,7 +513,8 @@ class _EventEditorPageState extends State<EventEditorPage> {
 
   String _remindersText() {
     final parts = [
-      for (final m in (_reminders.toList()..sort())) _reminderLabel(m, _allDay),
+      for (final m in (_reminders.toList()..sort()))
+        _reminderLabel(m, _allDay, start: _start),
       for (final g in _geo) g.label,
     ];
     return parts.isEmpty ? 'בלי תזכורת' : parts.join(', ');
@@ -679,19 +701,159 @@ class _EventEditorPageState extends State<EventEditorPage> {
     });
   }
 
+  /// תזכורת מותאמת: "X דקות/שעות/ימים/שבועות לפני", או "N ימים לפני בשעה".
+  Future<void> _addCustomReminder() async {
+    var exact = _allDay;
+    var amount = 1;
+    var unit = 60; // דקות ביחידה
+    var days = 1;
+    var time = const TimeOfDay(hour: 20, minute: 0);
+    final m = await showDialog<int>(
+      context: context,
+      builder: (c) => StatefulBuilder(
+        builder: (c, set) => AlertDialog(
+          title: const Text('תזכורת מותאמת'),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            if (!_allDay)
+              SegmentedButton<bool>(
+                segments: const [
+                  ButtonSegment(value: false, label: Text('לפני האירוע')),
+                  ButtonSegment(value: true, label: Text('בשעה מסוימת')),
+                ],
+                selected: {exact},
+                onSelectionChanged: (v) => set(() => exact = v.first),
+              ),
+            const SizedBox(height: 12),
+            if (!exact)
+              Row(children: [
+                SizedBox(
+                  width: 72,
+                  child: DropdownButtonFormField<int>(
+                    initialValue: amount,
+                    decoration: const InputDecoration(labelText: 'כמה'),
+                    items: [
+                      for (var i = 1; i <= 60; i++)
+                        DropdownMenuItem(value: i, child: Text('$i')),
+                    ],
+                    onChanged: (v) => set(() => amount = v ?? amount),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: DropdownButtonFormField<int>(
+                    initialValue: unit,
+                    decoration: const InputDecoration(labelText: 'יחידה'),
+                    items: const [
+                      DropdownMenuItem(value: 1, child: Text('דקות')),
+                      DropdownMenuItem(value: 60, child: Text('שעות')),
+                      DropdownMenuItem(value: 1440, child: Text('ימים')),
+                      DropdownMenuItem(value: 10080, child: Text('שבועות')),
+                    ],
+                    onChanged: (v) => set(() => unit = v ?? unit),
+                  ),
+                ),
+              ])
+            else ...[
+              DropdownButtonFormField<int>(
+                initialValue: days,
+                decoration: const InputDecoration(labelText: 'מתי'),
+                items: [
+                  for (var d = 0; d <= 14; d++)
+                    DropdownMenuItem(value: d, child: Text(_daysBefore(d))),
+                ],
+                onChanged: (v) => set(() => days = v ?? days),
+              ),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(LucideIcons.clock),
+                title: Text('בשעה ${_hm(time.hour * 60 + time.minute)}'),
+                onTap: () async {
+                  final t = await showTimePicker(
+                    context: c,
+                    initialTime: time,
+                    builder: (context, child) => MediaQuery(
+                        data: MediaQuery.of(context)
+                            .copyWith(alwaysUse24HourFormat: true),
+                        child: child!),
+                  );
+                  if (t != null) set(() => time = t);
+                },
+              ),
+            ],
+          ]),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(c), child: const Text('ביטול')),
+            FilledButton(
+              onPressed: () {
+                if (!exact) return Navigator.pop(c, amount * unit);
+                final atMin = time.hour * 60 + time.minute;
+                if (_allDay) {
+                  // יחסית ל-9:00 ביום האירוע
+                  return Navigator.pop(c, 9 * 60 - (atMin - days * 1440));
+                }
+                final day = DateTime(_start.year, _start.month, _start.day)
+                    .subtract(Duration(days: days));
+                final at = day.add(Duration(minutes: atMin));
+                final before = _start.difference(at).inMinutes;
+                if (before < 0) {
+                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                      content: Text('השעה הזו אחרי תחילת האירוע')));
+                  return;
+                }
+                Navigator.pop(c, before);
+              },
+              child: const Text('הוספה'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (m == null) return;
+    setState(() {
+      _remindersTouched = true;
+      _reminders.add(m);
+    });
+  }
+
   Future<void> _openRemindersSheet() => _sheet('תזכורות', (context) {
         return Column(mainAxisSize: MainAxisSize.min, children: [
-          for (final m in _allDay
-              ? const [0, 1440, 2880, 10080]
-              : const [0, 5, 10, 15, 30, 60, 120, 1440])
+          for (final m in {
+            ...(_allDay
+                ? const [0, 1440, 2880, 10080]
+                : const [0, 5, 10, 15, 30, 60, 120, 1440]),
+            ..._reminders,
+          }.toList()
+            ..sort())
             CheckboxListTile(
               key: ValueKey('reminder-$m'),
               contentPadding: EdgeInsets.zero,
-              title: Text(_reminderLabel(m, _allDay)),
+              title: Text(_reminderLabel(m, _allDay, start: _start)),
               value: _reminders.contains(m),
-              onChanged: (v) => setState(
-                  () => v == true ? _reminders.add(m) : _reminders.remove(m)),
+              onChanged: (v) => setState(() {
+                _remindersTouched = true;
+                v == true ? _reminders.add(m) : _reminders.remove(m);
+              }),
             ),
+          ListTile(
+            key: const ValueKey('custom-reminder'),
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(LucideIcons.plus,
+                color: Theme.of(context).colorScheme.primary),
+            title: Text('תזכורת מותאמת...',
+                style: TextStyle(color: Theme.of(context).colorScheme.primary)),
+            onTap: _addCustomReminder,
+          ),
+          // התראה בולטת: באייפון "רגיש לזמן" (עוקף מצב ריכוז), באנדרואיד דחופה
+          SwitchListTile(
+            key: const ValueKey('urgent-alert'),
+            contentPadding: EdgeInsets.zero,
+            secondary: const Icon(LucideIcons.bellRing),
+            title: const Text('התראה בולטת'),
+            subtitle: const Text('מגיעה גם במצב ריכוז (רגיש לזמן)'),
+            value: _urgent,
+            onChanged: (v) => setState(() => _urgent = v),
+          ),
           const Divider(),
           Align(
             alignment: AlignmentDirectional.centerStart,
@@ -1057,7 +1219,12 @@ class _EventEditorPageState extends State<EventEditorPage> {
   /// צבע, תזכורות וקטגוריות (התאריך נשאר).
   Widget _templates(BuildContext context) {
     final typed =
-        (_quick != null && !_manualTime ? _quick!.title : _title.text).trim();
+        (_quick != null &&
+                !_manualTime &&
+                CalioScope.of(context).settings.removeTimesFromTitle
+            ? _quick!.title
+            : _title.text)
+        .trim();
     final list = CalioScope.of(context)
         .repo
         .similarEvents(typed)
@@ -1210,7 +1377,7 @@ class _EventEditorPageState extends State<EventEditorPage> {
 
   /// אירוע חיצוני (Google / אייפון): "לא ודאי" וקטגוריות נשמרים מקומית.
   static void _remoteMeta(AppServices s, CalEvent e, CalEvent? base,
-      {List<GeoReminder>? geo}) {
+      {List<GeoReminder>? geo, bool? urgent}) {
     var target =
         base != null && _remote(base.calendarId) == _remote(e.calendarId)
             ? s.repo.event(base.id)
@@ -1238,6 +1405,59 @@ class _EventEditorPageState extends State<EventEditorPage> {
     if (geo != null) {
       GeoReminders.save(s.repo, CalioRepository.metaKey(target), geo, e.title);
     }
+    if (urgent != null) _saveUrgent(s, CalioRepository.metaKey(target), urgent);
+  }
+
+  static void _saveUrgent(AppServices s, String key, bool urgent) {
+    final k = 'urgent:$key';
+    if (urgent) {
+      s.repo.setSetting(k, '1');
+    } else if (s.repo.setting(k) != null) {
+      s.repo.setSetting(k, '0');
+    }
+    s.reminders?.schedule();
+  }
+
+  /// אחרי כמה אירועים חדשים ברצף עם אותה תזכורת שונה - מציעים לשנות ברירת מחדל
+  /// (כמו בסמסונג).
+  void _offerDefaultReminder(AppServices s, ScaffoldMessengerState messenger,
+      CalEvent e) {
+    final st = s.settings;
+    final defaults = e.allDay ? st.defaultAllDayReminders : st.defaultReminders;
+    final now = (e.reminders.toList()..sort());
+    if (now.join(',') == ([...defaults]..sort()).join(',')) {
+      if (st.reminderStreakCount != 0) {
+        st.update((x) {
+          x.reminderStreak = '';
+          x.reminderStreakCount = 0;
+        });
+      }
+      return;
+    }
+    final key = '${e.allDay ? 'a' : 't'}:${now.join(',')}';
+    final count = st.reminderStreak == key ? st.reminderStreakCount + 1 : 1;
+    st.update((x) {
+      x.reminderStreak = key;
+      x.reminderStreakCount = count >= 3 ? 0 : count;
+    });
+    if (count < 3) return;
+    final label = now.isEmpty
+        ? 'בלי תזכורת'
+        : now.map((m) => _reminderLabel(m, e.allDay)).join(', ');
+    messenger.showSnackBar(SnackBar(
+      duration: const Duration(seconds: 10),
+      content: Text('לשנות את ברירת המחדל ל"$label"?'),
+      action: SnackBarAction(
+        label: 'שינוי',
+        onPressed: () => st.update((x) {
+          if (e.allDay) {
+            x.defaultAllDayReminders = now;
+          } else {
+            x.defaultReminders = now;
+          }
+        }),
+      ),
+    ));
   }
 
   /// הספק החיצוני של יומן (device / google), או null ליומן מקומי.
@@ -1282,7 +1502,7 @@ class _EventEditorPageState extends State<EventEditorPage> {
       if (to != null) {
         await _saveRemote(to, from == to ? e : _detached(e));
         _remoteMeta(services, e, base,
-            geo: _geo.isNotEmpty || _geoHadAny ? _geo : null);
+            geo: _geo.isNotEmpty || _geoHadAny ? _geo : null, urgent: _urgent);
         if (base != null && from == null) services.repo.trashEvent(base.id);
         if (base != null && from != null && from != to)
           await _deleteRemote(base);
@@ -1295,9 +1515,11 @@ class _EventEditorPageState extends State<EventEditorPage> {
           GeoReminders.save(
               services.repo, CalioRepository.metaKey(e), _geo, e.title);
         }
+        _saveUrgent(services, CalioRepository.metaKey(e), _urgent);
       }
       services.calendar.select(startD);
       navigator.pop();
+      if (base == null) _offerDefaultReminder(services, messenger, e);
       // אירוע מקומי עם משתתפים חדשים: שליחת הזמנה כקובץ יומן
       final newPeople = e.attendees.where(
           (a) => !(base?.attendees.any((b) => b.email == a.email) ?? false));
@@ -1737,6 +1959,15 @@ class _EventEditorPageState extends State<EventEditorPage> {
                       style: TextStyle(color: scheme.onSurfaceVariant),
                     ),
                   ),
+                  // ביטול הזיהוי: הכותרת נשארת כמו שנכתבה (כמו בסמסונג)
+                  IconButton(
+                    tooltip: 'בלי זיהוי שעה',
+                    icon: const Icon(LucideIcons.x, size: 18),
+                    onPressed: () => setState(() {
+                      _quick = null;
+                      _manualTime = true;
+                    }),
+                  ),
                 ]),
               ),
             if (_isNew && !_templateUsed) _templates(context),
@@ -1746,7 +1977,18 @@ class _EventEditorPageState extends State<EventEditorPage> {
                 contentPadding: EdgeInsets.zero,
                 title: const Text('כל היום'),
                 value: _allDay,
-                onChanged: (v) => setState(() => _allDay = v),
+                onChanged: (v) => setState(() {
+                  _allDay = v;
+                  // אירוע חדש: ברירות המחדל של "כל היום" / אירוע בשעה
+                  if (_isNew && !_remindersTouched) {
+                    final st = CalioScope.of(context).settings;
+                    _reminders
+                      ..clear()
+                      ..addAll(v
+                          ? st.defaultAllDayReminders
+                          : st.defaultReminders);
+                  }
+                }),
               ),
               dateRows(startD, endD),
             ]),
@@ -2282,23 +2524,50 @@ const stickers = <(String, String)>[
   ('📌', 'נעוץ'),
 ];
 
-String reminderLabel(int m, bool allDay) => _reminderLabel(m, allDay);
+String reminderLabel(int m, bool allDay, {DateTime? start}) =>
+    _reminderLabel(m, allDay, start: start);
 
-String _reminderLabel(int m, bool allDay) {
-  if (allDay) {
-    return switch (m) {
-      0 => 'ביום עצמו 9:00',
-      1440 => 'יום לפני',
-      2880 => 'יומיים לפני',
-      10080 => 'שבוע לפני',
-      _ => '$m דק׳'
+String _hm(int minutes) =>
+    '${(minutes ~/ 60).toString().padLeft(2, '0')}:${(minutes % 60).toString().padLeft(2, '0')}';
+
+String _daysBefore(int d) => switch (d) {
+      0 => 'ביום עצמו',
+      1 => 'יום לפני',
+      2 => 'יומיים לפני',
+      _ => '$d ימים לפני',
     };
+
+/// תיאור תזכורת. כל היום: דקות לפני 9:00 של היום (כמו "ביום עצמו 9:00").
+/// אירוע בשעה: דקות לפני ההתחלה; עם [start] גם "יום לפני ב-20:00".
+String _reminderLabel(int m, bool allDay, {DateTime? start}) {
+  if (allDay) {
+    final t = 9 * 60 - m; // דקות מתחילת היום (שלילי = ימים קודמים)
+    final dayOff = (t / 1440).floor();
+    final time = t - dayOff * 1440;
+    return '${_daysBefore(-dayOff)} ב-${_hm(time)}';
   }
-  return switch (m) {
-    0 => 'בזמן האירוע',
-    60 => 'שעה לפני',
-    120 => 'שעתיים לפני',
-    1440 => 'יום לפני',
-    _ => '$m דקות לפני'
-  };
+  switch (m) {
+    case 0:
+      return 'בזמן האירוע';
+    case 60:
+      return 'שעה לפני';
+    case 120:
+      return 'שעתיים לפני';
+    case 1440:
+      return 'יום לפני';
+    case 10080:
+      return 'שבוע לפני';
+  }
+  if (m % 10080 == 0) return '${m ~/ 10080} שבועות לפני';
+  if (m % 1440 == 0) return '${m ~/ 1440} ימים לפני';
+  if (start != null && m >= 720) {
+    final at = start.subtract(Duration(minutes: m));
+    final days = DateTime(start.year, start.month, start.day)
+        .difference(DateTime(at.year, at.month, at.day))
+        .inDays;
+    return '${_daysBefore(days)} ב-${_hm(at.hour * 60 + at.minute)}';
+  }
+  if (m % 60 == 0) return '${m ~/ 60} שעות לפני';
+  if (m > 60) return '${m ~/ 60} שע׳ ו-${m % 60} דק׳ לפני';
+  return '$m דקות לפני';
 }

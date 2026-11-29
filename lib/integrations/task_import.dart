@@ -265,6 +265,117 @@ class TaskImportService extends ChangeNotifier {
     );
   }
 
+  /// לאן הולכת משימה חדשה: 'calio' (מקומית), 'apple' (התזכורות), 'google'.
+  String get newTasksTarget {
+    final v = repo.setting('tasks.target') ?? 'calio';
+    if (v == 'apple' && !(appleEnabled && appleSupported)) return 'calio';
+    if (v == 'google' && !(googleEnabled && google.connected)) return 'calio';
+    return v;
+  }
+
+  set newTasksTarget(String v) {
+    repo.setSetting('tasks.target', v);
+    notifyListeners();
+  }
+
+  /// משימה חדשה - ביעד שנבחר (סנכרון דו-כיווני, כמו ב-Calendars).
+  Future<void> create(CalTask t) async {
+    final target = newTasksTarget;
+    if (target == 'calio') {
+      repo.saveTask(t);
+      return;
+    }
+    repo.saveTask(t); // מיד, כדי שתופיע; מוחלפת במזהה מהמקור
+    try {
+      final remoteId = target == 'apple'
+          ? await _saveApple(t, null)
+          : await _saveGoogle(t, null, null);
+      if (remoteId == null) return;
+      repo.purgeTask(t.id);
+      repo.saveTask(t.copyWith(id: remoteId));
+    } catch (e) {
+      lastError = 'השמירה במקור נכשלה: $e';
+      notifyListeners();
+    }
+  }
+
+  /// שמירת עריכה: מקומית מיד, ובמקור (תזכורות / Google) ברקע.
+  Future<void> save(CalTask t) async {
+    repo.saveTask(t);
+    try {
+      if (t.id.startsWith('$applePrefix:')) {
+        await _saveApple(t, t.id.substring(applePrefix.length + 1));
+      } else if (t.id.startsWith('$googlePrefix:')) {
+        final (lid, tid) = _googleIds(t.id);
+        await _saveGoogle(t, lid, tid);
+      }
+    } catch (e) {
+      lastError = 'העדכון במקור נכשל: $e';
+      notifyListeners();
+    }
+  }
+
+  /// מחיקה: לסל מקומית, ומחיקה מהמקור.
+  Future<void> trash(CalTask t) async {
+    repo.trashTask(t.id);
+    try {
+      if (t.id.startsWith('$applePrefix:')) {
+        await _channel.invokeMethod('reminderDelete',
+            {'id': t.id.substring(applePrefix.length + 1)});
+      } else if (t.id.startsWith('$googlePrefix:')) {
+        final (lid, tid) = _googleIds(t.id);
+        await google.callApi('DELETE',
+            '$_tasksApi/lists/${Uri.encodeComponent(lid)}/tasks/${Uri.encodeComponent(tid)}');
+      }
+    } catch (e) {
+      lastError = 'המחיקה במקור נכשלה: $e';
+      notifyListeners();
+    }
+  }
+
+  (String, String) _googleIds(String id) {
+    final rest = id.substring(googlePrefix.length + 1);
+    final i = rest.indexOf(':');
+    return (rest.substring(0, i), rest.substring(i + 1));
+  }
+
+  Future<String?> _saveApple(CalTask t, String? id) async {
+    final r = await _channel.invokeMethod<String>('reminderSave', {
+      if (id != null) 'id': id,
+      'title': t.title,
+      'notes': t.notes,
+      'due': t.dueDate?.iso,
+      'done': t.done,
+      'priority': t.priority,
+    });
+    return r == null ? null : '$applePrefix:$r';
+  }
+
+  Future<String?> _saveGoogle(CalTask t, String? listId, String? id) async {
+    final body = {
+      'title': t.title,
+      'notes': t.notes,
+      'due': t.dueDate == null ? null : '${t.dueDate!.iso}T00:00:00.000Z',
+      'status': t.done ? 'completed' : 'needsAction',
+    };
+    if (listId != null && id != null) {
+      await google.callApi('PATCH',
+          '$_tasksApi/lists/${Uri.encodeComponent(listId)}/tasks/${Uri.encodeComponent(id)}',
+          body: body);
+      return null;
+    }
+    final res = await google.callApi('POST', '$_tasksApi/lists/@default/tasks',
+        body: body);
+    final newId = res['id'] as String?;
+    if (newId == null) return null;
+    // מזהה הרשימה האמיתי (ל-%40default אין מזהה קבוע)
+    final lists = await google.callApi('GET', '$_tasksApi/users/@me/lists',
+        query: const {'maxResults': '1'});
+    final first = (lists['items'] as List?)?.firstOrNull as Map?;
+    final lid = first?['id'] as String? ?? '@default';
+    return '$googlePrefix:$lid:$newId';
+  }
+
   /// סימון בוצע/לא בוצע: מקומית מיד, ובמקור (תזכורות / Google) ברקע.
   Future<void> setDone(CalTask t, bool done) async {
     repo.setTaskDone(t, done);

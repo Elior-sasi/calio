@@ -783,6 +783,23 @@ class CalioRepository extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// מתי נוצר פריט (הרישום הראשון ביומן השינויים), אם ידוע.
+  DateTime? createdAt(String entity, String id) {
+    final r = _sql.select(
+        'SELECT MIN(at) AS at FROM change_log WHERE entity = ? AND entity_id = ?',
+        [entity, id]);
+    final at = r.isEmpty ? null : r.first['at'] as int?;
+    return at == null
+        ? null
+        : DateTime.fromMillisecondsSinceEpoch(at, isUtc: true);
+  }
+
+  /// מחיקה סופית (משימה שהוחלפה במזהה מהמקור).
+  void purgeTask(String id) {
+    _sql.execute('DELETE FROM tasks WHERE id = ?', [id]);
+    notifyListeners();
+  }
+
   void restoreTask(String id) {
     _sql.execute('UPDATE tasks SET deleted_at = NULL WHERE id = ?', [id]);
     _log('task', id, 'restore');

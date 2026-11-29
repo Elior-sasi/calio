@@ -28,8 +28,21 @@ class PlannedNotification {
 
   /// מיקום האירוע - מוסיף להתראה כפתור "ניווט" (כמו בסמסונג).
   final String? location;
-  const PlannedNotification(this.at, this.title, this.body, {this.location});
+
+  /// התראה בולטת ("רגיש לזמן") לאירוע הזה.
+  final bool urgent;
+
+  /// מזהה אירוע שאפשר לדחות מההתראה ("לדחות בשעה"), אם בכלל.
+  final String? eventId;
+  const PlannedNotification(this.at, this.title, this.body,
+      {this.location, this.urgent = false, this.eventId});
 }
+
+/// מטפל "לדחות את האירוע" מההתראה (נקבע ב-AppServices).
+Future<void> Function(String eventId, Duration by)? onDelayEvent;
+
+/// מזהים 70000-70040: תג התאריך על האייקון (חצות בכל יום).
+const badgeIdBase = 70000;
 
 class ReminderScheduler {
   final CalioRepository repo;
@@ -67,6 +80,7 @@ class ReminderScheduler {
     }).toList();
     for (final r in upcoming(events, now, max: 200)) {
       final e = r.event;
+      final cal = repo.calendar(e.calendarId);
       out.add(PlannedNotification(
           r.at,
           e.isPrivate
@@ -75,7 +89,12 @@ class ReminderScheduler {
           _when(e, r.at),
           location: e.isPrivate || (e.location?.trim().isEmpty ?? true)
               ? null
-              : e.location!.trim()));
+              : e.location!.trim(),
+          urgent:
+              repo.setting('urgent:${CalioRepository.metaKey(e)}') == '1',
+          eventId: !e.allDay && e.seriesId == null && (cal?.writable ?? false)
+              ? e.id
+              : null));
     }
     // התראת יציאה: התחלה פחות זמן נסיעה ומרווח. הערכה ידנית - לא זמן אמת.
     if (s != null && s.transitEnabled && s.leaveReminder) {
@@ -182,6 +201,14 @@ class ReminderScheduler {
     );
     await _installSounds();
     _ready = true;
+    // האפליקציה נפתחה מפעולה בהתראה ("ניווט" / "לדחות")
+    final launch = await _plugin.getNotificationAppLaunchDetails();
+    final r = launch?.notificationResponse;
+    if ((launch?.didNotificationLaunchApp ?? false) &&
+        r != null &&
+        (r.actionId == 'nav' || r.actionId == 'delay')) {
+      await handleNotificationAction(_plugin, r);
+    }
   }
 
   /// iOS מחפש צלילים מותאמים בתיקיית Library/Sounds של האפליקציה.
@@ -270,19 +297,21 @@ class ReminderScheduler {
     for (final p in await _plugin.pendingNotificationRequests()) {
       if (p.id < snoozeIdBase) await _plugin.cancel(id: p.id);
     }
+    await _scheduleBadge();
     if (list.isEmpty) return;
     await _askPermission();
     final sound = settings?.alertSound ?? AlertSound.system;
     final snooze = settings?.snoozeMinutes ?? 10;
-    final details = notificationDetailsFor(sound, snoozeMinutes: snooze);
-    final withNav =
-        notificationDetailsFor(sound, snoozeMinutes: snooze, navigation: true);
     var id = 1;
     for (final n in list) {
       await _plugin.zonedSchedule(
         id: id++,
         scheduledDate: tz.TZDateTime.from(n.at, tz.local),
-        notificationDetails: n.location == null ? details : withNav,
+        notificationDetails: notificationDetailsFor(sound,
+            snoozeMinutes: snooze,
+            navigation: n.location != null,
+            delay: n.eventId != null,
+            urgent: n.urgent),
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         title: n.title,
         body: n.body,
@@ -293,7 +322,50 @@ class ReminderScheduler {
           'm': settings?.snoozeMinutes ?? 10,
           if (n.location != null) 'loc': n.location,
           if (n.location != null) 'nav': settings?.navApp.name,
+          if (n.eventId != null) 'eid': n.eventId,
+          if (n.urgent) 'u': 1,
         }),
+      );
+    }
+  }
+
+  /// התאריך של היום על אייקון האפליקציה: התראה שקטה בחצות עם מספר התג.
+  Future<void> _scheduleBadge() async {
+    if (defaultTargetPlatform != TargetPlatform.iOS) return;
+    for (var i = 0; i <= 40; i++) {
+      await _plugin.cancel(id: badgeIdBase + i);
+    }
+    NotificationDetails d(int n) => NotificationDetails(
+        iOS: DarwinNotificationDetails(
+            presentAlert: false,
+            presentBanner: false,
+            presentList: false,
+            presentSound: false,
+            badgeNumber: n));
+    if (!(settings?.dateBadge ?? false)) {
+      if (settings?.dateBadgeWasOn ?? false) {
+        // כיבוי: התראה שקטה שמאפסת את התג
+        await _plugin.show(id: badgeIdBase, notificationDetails: d(0));
+        await _plugin.cancel(id: badgeIdBase);
+        settings?.dateBadgeWasOn = false;
+      }
+      return;
+    }
+    await _plugin
+        .resolvePlatformSpecificImplementation<
+            IOSFlutterLocalNotificationsPlugin>()
+        ?.requestPermissions(badge: true);
+    settings?.dateBadgeWasOn = true;
+    final now = DateTime.now();
+    await _plugin.show(id: badgeIdBase, notificationDetails: d(now.day));
+    await _plugin.cancel(id: badgeIdBase);
+    for (var i = 1; i <= 30; i++) {
+      final day = DateTime(now.year, now.month, now.day + i);
+      await _plugin.zonedSchedule(
+        id: badgeIdBase + i,
+        scheduledDate: tz.TZDateTime.from(day, tz.local),
+        notificationDetails: d(day.day),
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
       );
     }
   }
@@ -313,42 +385,69 @@ final notificationInitSettings = InitializationSettings(
         DarwinNotificationAction.plain('snooze', 'נודניק'),
         DarwinNotificationAction.plain('snooze60', 'עוד שעה'),
       ]),
-      // אירוע עם מיקום: גם "ניווט" (פותח את האפליקציה ומשם את הניווט)
-      DarwinNotificationCategory('calio_event_nav', actions: [
-        DarwinNotificationAction.plain('nav', 'ניווט',
-            options: {DarwinNotificationActionOption.foreground}),
-        DarwinNotificationAction.plain('snooze', 'נודניק'),
-        DarwinNotificationAction.plain('snooze60', 'עוד שעה'),
-      ]),
+      // אירוע עם מיקום: גם "ניווט"; אירוע שאפשר להזיז: גם "לדחות את האירוע"
+      for (final (nav, delay) in const [(true, false), (false, true), (true, true)])
+        DarwinNotificationCategory(_category(nav, delay), actions: [
+          if (nav)
+            DarwinNotificationAction.plain('nav', 'ניווט',
+                options: {DarwinNotificationActionOption.foreground}),
+          if (delay)
+            DarwinNotificationAction.plain('delay', 'לדחות את האירוע בשעה',
+                options: {DarwinNotificationActionOption.foreground}),
+          DarwinNotificationAction.plain('snooze', 'נודניק'),
+          DarwinNotificationAction.plain('snooze60', 'עוד שעה'),
+        ]),
     ],
   ),
 );
 
+String _category(bool nav, bool delay) => nav && delay
+    ? 'calio_event_nav_delay'
+    : nav
+        ? 'calio_event_nav'
+        : delay
+            ? 'calio_event_delay'
+            : 'calio_event';
+
 /// פרטי התראה לפי הצליל שנבחר (באנדרואיד ערוץ נפרד לכל צליל).
+/// [urgent]: באייפון "רגיש לזמן" (עוקף מצב ריכוז), באנדרואיד ערוץ דחוף.
 NotificationDetails notificationDetailsFor(AlertSound sound,
-    {int snoozeMinutes = 10, bool navigation = false}) {
+    {int snoozeMinutes = 10,
+    bool navigation = false,
+    bool delay = false,
+    bool urgent = false}) {
   final file = sound.file;
+  final channel = file == null ? 'calio_reminders' : 'calio_$file';
+  final name = file == null ? 'תזכורות' : 'תזכורות - ${sound.label}';
   return NotificationDetails(
     android: AndroidNotificationDetails(
-      file == null ? 'calio_reminders' : 'calio_$file',
-      file == null ? 'תזכורות' : 'תזכורות - ${sound.label}',
+      urgent ? '${channel}_urgent' : channel,
+      urgent ? '$name (בולטות)' : name,
       channelDescription: 'תזכורות לאירועים ב-Calio',
-      importance: Importance.high,
-      priority: Priority.high,
+      importance: urgent ? Importance.max : Importance.high,
+      priority: urgent ? Priority.max : Priority.high,
+      category: urgent ? AndroidNotificationCategory.alarm : null,
       sound: file == null ? null : RawResourceAndroidNotificationSound(file),
+      // באנדרואיד מוצגות עד 3 פעולות
       actions: [
         if (navigation)
           const AndroidNotificationAction('nav', 'ניווט',
               showsUserInterface: true),
+        if (delay)
+          const AndroidNotificationAction('delay', 'לדחות בשעה',
+              showsUserInterface: true),
         AndroidNotificationAction('snooze', 'נודניק $snoozeMinutes דק׳'),
-        const AndroidNotificationAction('snooze60', 'עוד שעה'),
+        if (!navigation || !delay)
+          const AndroidNotificationAction('snooze60', 'עוד שעה'),
       ],
     ),
     iOS: DarwinNotificationDetails(
       presentAlert: true,
       presentSound: true,
       sound: file == null ? null : '$file.wav',
-      categoryIdentifier: navigation ? 'calio_event_nav' : 'calio_event',
+      categoryIdentifier: _category(navigation, delay),
+      interruptionLevel:
+          urgent ? InterruptionLevel.timeSensitive : InterruptionLevel.active,
     ),
   );
 }
@@ -356,6 +455,13 @@ NotificationDetails notificationDetailsFor(AlertSound sound,
 /// פעולה מהתראה: "ניווט" פותח את אפליקציית הניווט, "נודניק" מתזמן שוב.
 Future<void> handleNotificationAction(
     FlutterLocalNotificationsPlugin plugin, NotificationResponse r) async {
+  if (r.actionId == 'delay') {
+    final raw = r.payload;
+    if (raw == null || raw.isEmpty) return;
+    final id = (jsonDecode(raw) as Map<String, dynamic>)['eid'] as String?;
+    if (id != null) await onDelayEvent?.call(id, const Duration(hours: 1));
+    return;
+  }
   if (r.actionId == 'nav') {
     final raw = r.payload;
     if (raw == null || raw.isEmpty) return;
@@ -385,7 +491,10 @@ Future<void> handleSnoozeAction(
     id: snoozeIdBase + DateTime.now().millisecondsSinceEpoch % 40000,
     scheduledDate: at,
     notificationDetails: notificationDetailsFor(sound,
-        snoozeMinutes: p['m'] as int? ?? 10, navigation: p['loc'] != null),
+        snoozeMinutes: p['m'] as int? ?? 10,
+        navigation: p['loc'] != null,
+        delay: p['eid'] != null,
+        urgent: p['u'] == 1),
     androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
     title: p['t'] as String? ?? 'Calio',
     body: '${p['b'] ?? ''} (נודניק)',

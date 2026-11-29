@@ -168,6 +168,32 @@ class AppSettings extends ChangeNotifier {
   bool transitEnabled = false; // לבחירת המשתמש
   NavApp navApp = NavApp.moovit;
 
+  /// זמני תזכורת ברירת מחדל לאירוע חדש (דקות לפני; כמו בסמסונג).
+  List<int> defaultReminders = [10];
+
+  /// לאירוע של כל היום (דקות לפני 9:00 של היום; 0 = ב-9:00 ביום עצמו).
+  List<int> defaultAllDayReminders = [0];
+
+  /// כמה פעמים ברצף נבחרה אותה תזכורת שונה מברירת המחדל (להצעה לשנות).
+  String reminderStreak = '';
+  int reminderStreakCount = 0;
+
+  /// הוספה מהירה: השעה והתאריך שזוהו יוצאים מהכותרת.
+  bool removeTimesFromTitle = true;
+
+  /// התאריך של היום כמספר על אייקון האפליקציה (אייפון).
+  bool dateBadge = false;
+
+  /// התג הוצג (כדי לאפס אותו פעם אחת כשמכבים) - לא נשמר.
+  bool dateBadgeWasOn = true;
+
+  /// מקומות שמורים: "תווית|lat|lon".
+  String? homePlace;
+  String? workPlace;
+
+  /// חיפושים אחרונים (עד 8).
+  List<String> recentSearches = [];
+
   /// "ניווט" שואל באיזו אפליקציה, עד שבוחרים "לזכור את הבחירה".
   bool navAsk = true;
 
@@ -241,6 +267,21 @@ class AppSettings extends ChangeNotifier {
     }
     navApp = _enumByName(NavApp.values, j['navApp'] as String?, navApp);
     navAsk = j['navAsk'] as bool? ?? navAsk;
+    List<int> ints(Object? v, List<int> d) =>
+        v is List ? v.whereType<num>().map((x) => x.toInt()).toList() : d;
+    defaultReminders = ints(j['defaultReminders'], defaultReminders);
+    defaultAllDayReminders =
+        ints(j['defaultAllDayReminders'], defaultAllDayReminders);
+    reminderStreak = j['reminderStreak'] as String? ?? reminderStreak;
+    reminderStreakCount =
+        j['reminderStreakCount'] as int? ?? reminderStreakCount;
+    removeTimesFromTitle =
+        j['removeTimesFromTitle'] as bool? ?? removeTimesFromTitle;
+    dateBadge = j['dateBadge'] as bool? ?? dateBadge;
+    homePlace = j['homePlace'] as String? ?? homePlace;
+    workPlace = j['workPlace'] as String? ?? workPlace;
+    final rs = j['recentSearches'];
+    if (rs is List) recentSearches = rs.whereType<String>().toList();
     showPlaceNames = j['showPlaceNames'] as bool? ?? showPlaceNames;
     leaveReminder = j['leaveReminder'] as bool? ?? leaveReminder;
     leaveMargin = j['leaveMargin'] as int? ?? leaveMargin;
@@ -321,6 +362,15 @@ class AppSettings extends ChangeNotifier {
         'optInV1': true,
         'navApp': navApp.name,
         'navAsk': navAsk,
+        'defaultReminders': defaultReminders,
+        'defaultAllDayReminders': defaultAllDayReminders,
+        'reminderStreak': reminderStreak,
+        'reminderStreakCount': reminderStreakCount,
+        'removeTimesFromTitle': removeTimesFromTitle,
+        'dateBadge': dateBadge,
+        if (homePlace != null) 'homePlace': homePlace,
+        if (workPlace != null) 'workPlace': workPlace,
+        'recentSearches': recentSearches,
         'showPlaceNames': showPlaceNames,
         'leaveReminder': leaveReminder,
         'leaveMargin': leaveMargin,

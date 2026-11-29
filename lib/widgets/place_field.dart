@@ -6,6 +6,40 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../app/services.dart';
 import '../integrations/location.dart';
 
+/// מקום שמור בהגדרות: "תווית|lat|lon".
+String encodePlace(Place p) => '${p.label}|${p.lat}|${p.lon}';
+
+Place? decodePlace(String? v) {
+  if (v == null || v.isEmpty) return null;
+  final parts = v.split('|');
+  if (parts.length < 3) return null;
+  final lat = double.tryParse(parts[1]), lon = double.tryParse(parts[2]);
+  if (lat == null || lon == null) return null;
+  return Place(parts[0], '', lat, lon);
+}
+
+/// בחירת מקום שמור (בית / עבודה) מההגדרות.
+Future<Place?> pickSavedPlace(BuildContext context, String title) {
+  final ctrl = TextEditingController();
+  return showDialog<Place>(
+    context: context,
+    builder: (c) => AlertDialog(
+      title: Text(title),
+      content: SizedBox(
+        width: 400,
+        child: SingleChildScrollView(
+          child: PlaceField(
+              controller: ctrl, onPicked: (p) => Navigator.pop(c, p)),
+        ),
+      ),
+      actions: [
+        TextButton(
+            onPressed: () => Navigator.pop(c), child: const Text('ביטול')),
+      ],
+    ),
+  );
+}
+
 /// שדה מיקום עם הצעות בזמן הקלדה ו"המיקום הנוכחי" (כמו בסמסונג).
 /// בחירת מקום שומרת גם את הקואורדינטות (למפה ולתזכורת לפי מקום).
 class PlaceField extends StatefulWidget {
@@ -119,6 +153,24 @@ class _PlaceFieldState extends State<PlaceField> {
               : null,
         ),
       ),
+      // מקומות שמורים: בית ועבודה (כמו בסמסונג)
+      if (_focus.hasFocus)
+        for (final (icon, name, v) in [
+          (LucideIcons.house, 'בית', CalioScope.of(context).settings.homePlace),
+          (
+            LucideIcons.briefcase,
+            'עבודה',
+            CalioScope.of(context).settings.workPlace
+          ),
+        ])
+          if (decodePlace(v) case final p?)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(icon, color: scheme.primary),
+              title: Text(name),
+              subtitle: Text(p.label),
+              onTap: () => _pick(p),
+            ),
       if (_focus.hasFocus)
         ListTile(
           key: const ValueKey('place-current'),

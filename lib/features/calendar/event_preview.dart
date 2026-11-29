@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/format.dart';
@@ -163,6 +164,8 @@ class EventPreview extends StatelessWidget {
                   LucideIcons.mapPin,
                   InkWell(
                     onTap: () => showNavigationChooser(context, e.location!),
+                    onLongPress: () => copyToClipboard(
+                        context, e.location!, 'המיקום הועתק'),
                     child: Text(placeDisplay(s.settings, e.location!),
                         semanticsLabel: 'מיקום: ${e.location!}. ניווט',
                         style: TextStyle(
@@ -185,14 +188,29 @@ class EventPreview extends StatelessWidget {
             if (e.attendees.isNotEmpty)
               row(
                   LucideIcons.users,
-                  Text(e.attendees
-                      .map((a) => '${a.display} - ${a.statusLabel}')
-                      .join('\n'))),
+                  Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (final a in e.attendees)
+                          Semantics(
+                            onLongPressHint: 'העתקת האימייל',
+                            child: InkWell(
+                              onLongPress: () => copyToClipboard(
+                                  context, a.email, 'האימייל הועתק'),
+                              child: Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 2),
+                                child: Text('${a.display} - ${a.statusLabel}'),
+                              ),
+                            ),
+                          ),
+                      ])),
             if (e.reminders.isNotEmpty)
               row(
                   LucideIcons.bell,
                   Text((e.reminders.toList()..sort())
-                      .map((m) => reminderLabel(m, e.allDay))
+                      .map((m) => reminderLabel(m, e.allDay,
+                          start: e.allDay ? null : e.startUtc!.toLocal()))
                       .join('\n'))),
             if (s.repo.linkedContact(CalioRepository.metaKey(e)) case final lc?)
               row(
@@ -262,6 +280,23 @@ class EventPreview extends StatelessWidget {
                         SelectableText(e.description!.trim()),
                         ActionButtons(actions: TextActions.find(e.description)),
                       ])),
+            // נוצר / שונה לאחרונה (כמו בסמסונג), רק לאירוע של Calio
+            if (s.repo.calendar(e.calendarId)?.provider == 'local')
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Text(
+                  [
+                    if (s.repo.createdAt('event', e.seriesId ?? e.id)
+                        case final c?)
+                      'נוצר: ${dayLongHe(CivilDate.fromDateTime(c.toLocal()))} ${hhmm(c.toLocal())}',
+                    'שונה לאחרונה: ${dayLongHe(CivilDate.fromDateTime(e.updatedAt.toLocal()))} ${hhmm(e.updatedAt.toLocal())}',
+                  ].join('\n'),
+                  style: Theme.of(context)
+                      .textTheme
+                      .bodySmall
+                      ?.copyWith(color: scheme.onSurfaceVariant),
+                ),
+              ),
             // ספירה לאחור באפור (כמו בסמסונג: "5 ימים נותרו")
             if (sd.isAfter(s.calendar.today))
               Padding(
@@ -360,6 +395,12 @@ Future<void> showEventQuickActions(BuildContext context, CalEvent e) async {
               style: Theme.of(c).textTheme.titleMedium, maxLines: 2),
         ),
         ListTile(
+          leading: const Icon(LucideIcons.clipboardCopy),
+          title: const Text('העתקת טקסט'),
+          subtitle: const Text('האירוע כטקסט, להדבקה בהודעה'),
+          onTap: () => Navigator.pop(c, 'text'),
+        ),
+        ListTile(
           leading: const Icon(Icons.copy),
           title: const Text('העתקה ליום אחר'),
           onTap: () => Navigator.pop(c, 'copy'),
@@ -386,6 +427,10 @@ Future<void> showEventQuickActions(BuildContext context, CalEvent e) async {
     ),
   );
   if (choice == null || !context.mounted) return;
+  if (choice == 'text') {
+    copyToClipboard(context, ShareService.buildShareText(e), 'הטקסט הועתק');
+    return;
+  }
   final from =
       e.allDay ? e.startDate! : CivilDate.fromDateTime(e.startUtc!.toLocal());
   if (choice == 'multi') {
@@ -473,4 +518,11 @@ class ActionButtons extends StatelessWidget {
       child: Wrap(spacing: 8, runSpacing: 8, children: buttons),
     );
   }
+}
+
+/// העתקה ללוח, עם הודעה קצרה (גם ל-VoiceOver).
+void copyToClipboard(BuildContext context, String text, String done) {
+  Clipboard.setData(ClipboardData(text: text));
+  ScaffoldMessenger.of(context)
+      .showSnackBar(SnackBar(content: Text(done)));
 }

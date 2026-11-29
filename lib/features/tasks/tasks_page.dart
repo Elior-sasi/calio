@@ -33,7 +33,7 @@ class TasksPageState extends State<TasksPage> {
     final services = CalioScope.of(context);
     final t = _quick.text.trim();
     if (t.isEmpty) return;
-    services.repo.saveTask(CalTask.create(t, due: services.calendar.today));
+    services.tasks.create(CalTask.create(t, due: services.calendar.today));
     _quick.clear();
     _focus.requestFocus();
   }
@@ -47,7 +47,7 @@ class TasksPageState extends State<TasksPage> {
       t = t.copyWith(subtasks: list);
       // כל הצעדים בוצעו -> המשימה בוצעה
       final allDone = list.isNotEmpty && list.every((x) => x.done);
-      services.repo.saveTask(t);
+      services.tasks.save(t);
       if (allDone && !t.done) services.tasks.setDone(t, true);
     }
 
@@ -123,7 +123,7 @@ class TasksPageState extends State<TasksPage> {
       helpText: 'תאריך יעד',
     );
     if (d != null)
-      services.repo.saveTask(t.copyWith(dueDate: CivilDate.fromDateTime(d)));
+      services.tasks.save(t.copyWith(dueDate: CivilDate.fromDateTime(d)));
   }
 
   /// המרת משימה לאירוע יום שלם בתאריך היעד, ופתיחתו לעריכה.
@@ -136,7 +136,7 @@ class TasksPageState extends State<TasksPage> {
       description: t.notes,
     );
     services.repo.saveEvent(e);
-    services.repo.trashTask(t.id);
+    services.tasks.trash(t);
     Navigator.of(context).push(MaterialPageRoute<void>(
       builder: (_) => EventEditorPage(existing: e),
       fullscreenDialog: true,
@@ -216,10 +216,13 @@ class TasksPageState extends State<TasksPage> {
                           key: ValueKey(t.id),
                           background: Container(color: scheme.errorContainer),
                           onDismissed: (_) {
-                            services.repo.trashTask(t.id);
+                            final remote = t.id.contains(':');
+                            services.tasks.trash(t);
                             ScaffoldMessenger.of(context).showSnackBar(SnackBar(
                               content: Text('"${t.title}" נמחקה'),
-                              action: SnackBarAction(
+                              action: remote
+                                  ? null
+                                  : SnackBarAction(
                                   label: 'ביטול',
                                   onPressed: () =>
                                       services.repo.restoreTask(t.id)),
@@ -259,7 +262,7 @@ class TasksPageState extends State<TasksPage> {
                                   case 'date':
                                     _pickDue(t);
                                   case 'delete':
-                                    services.repo.trashTask(t.id);
+                                    services.tasks.trash(t);
                                   case 'event':
                                     _toEvent(t);
                                   case 'steps':
