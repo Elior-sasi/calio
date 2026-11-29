@@ -10,6 +10,7 @@ void main() {
     expect(shortBirthdayTitle('Ofek’s 18th Birthday'), 'Ofek 18');
     expect(shortBirthdayTitle('Ofek’s 18th Birthday on the Hebrew Calendar'),
         'Ofek 18 · עברי');
+    expect(shortBirthdayTitle('יום הולדת \u206827\u2069 של אופק'), 'אופק 27');
     expect(shortBirthdayTitle('פגישה'), 'פגישה');
   });
 }

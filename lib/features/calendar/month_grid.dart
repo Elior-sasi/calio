@@ -533,10 +533,17 @@ class WordWrapText extends StatelessWidget {
         return w;
       }
 
-      final words = keepWordsWhole(text)
-          .split(RegExp(r'\s+'))
-          .where((w) => w.isNotEmpty)
-          .toList();
+      final words = <String>[];
+      for (final w in keepWordsWhole(text).split(RegExp(r'\s+'))) {
+        if (w.isEmpty) continue;
+        // סימן פיסוק בודד ("-", "·") נצמד למילה שלפניו - לא שורה משלו
+        if (words.isNotEmpty &&
+            !RegExp(r'[\p{L}\p{N}]', unicode: true).hasMatch(w)) {
+          words[words.length - 1] = '${words.last}\u00A0$w';
+        } else {
+          words.add(w);
+        }
+      }
       var st = base;
       if (words.isNotEmpty && maxW.isFinite && maxW > 0) {
         final widest = words.map((w) => width(w, base)).reduce(math.max);
