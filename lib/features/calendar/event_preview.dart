@@ -47,9 +47,8 @@ class EventPreview extends StatelessWidget {
     final scheme = theme.colorScheme;
     final cal = s.repo.calendar(e.calendarId);
     final writable = cal?.writable ?? true;
-    final sd = e.allDay
-        ? e.startDate!
-        : CivilDate.fromDateTime(e.startUtc!.toLocal());
+    final sd =
+        e.allDay ? e.startDate! : CivilDate.fromDateTime(e.startUtc!.toLocal());
     final ed = e.allDay
         ? e.endDateExclusive!.addDays(-1)
         : CivilDate.fromDateTime(e.endUtc!.toLocal());
@@ -124,8 +123,7 @@ class EventPreview extends StatelessWidget {
               row(
                   LucideIcons.mapPin,
                   InkWell(
-                    onTap: () =>
-                        Links.navigate(e.location!, s.settings.navApp),
+                    onTap: () => Links.navigate(e.location!, s.settings.navApp),
                     child: Text(e.location!,
                         style: TextStyle(
                             color: scheme.primary,
@@ -138,8 +136,8 @@ class EventPreview extends StatelessWidget {
                     alignment: AlignmentDirectional.centerStart,
                     child: FilledButton.tonal(
                       onPressed: () => Links.open(e.joinUrl!),
-                      child: Text(
-                          'הצטרפות ב-${meetingServiceName(e.joinUrl!)}'),
+                      child:
+                          Text('הצטרפות ב-${meetingServiceName(e.joinUrl!)}'),
                     ),
                   )),
             if (e.attendees.isNotEmpty)
@@ -149,8 +147,7 @@ class EventPreview extends StatelessWidget {
                       .map((a) => '${a.display} - ${a.statusLabel}')
                       .join('\n'))),
             if (e.reminders.isNotEmpty)
-              row(LucideIcons.bell,
-                  Text('${e.reminders.length} תזכורות')),
+              row(LucideIcons.bell, Text('${e.reminders.length} תזכורות')),
             if (e.description != null && e.description!.trim().isNotEmpty)
               row(Icons.notes, SelectableText(e.description!.trim())),
             const SizedBox(height: 12),
@@ -217,9 +214,8 @@ Future<void> showEventQuickActions(BuildContext context, CalEvent e) async {
     ),
   );
   if (choice == null || !context.mounted) return;
-  final from = e.allDay
-      ? e.startDate!
-      : CivilDate.fromDateTime(e.startUtc!.toLocal());
+  final from =
+      e.allDay ? e.startDate! : CivilDate.fromDateTime(e.startUtc!.toLocal());
   CivilDate? to;
   if (choice == 'tomorrow') {
     to = from.addDays(1);

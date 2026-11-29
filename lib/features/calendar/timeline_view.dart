@@ -349,8 +349,7 @@ class _TopChip extends StatelessWidget {
       excludeSemantics: true,
       child: GestureDetector(
         onTap: switch (item) {
-          EventItem(:final event) => () =>
-              openEvent(context, event),
+          EventItem(:final event) => () => openEvent(context, event),
           TaskItem(:final task) => () =>
               services.tasks.setDone(task, !task.done),
           _ => null,
