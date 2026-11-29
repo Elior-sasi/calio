@@ -345,8 +345,7 @@ void drawJewishSymbol(
             Path()
               ..moveTo(x, 21)
               ..lineTo(x, 9)
-              ..arcToPoint(Offset(x + 8, 9),
-                  radius: const Radius.circular(4))
+              ..arcToPoint(Offset(x + 8, 9), radius: const Radius.circular(4))
               ..lineTo(x + 8, 21)
               ..close(),
             line);
