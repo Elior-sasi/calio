@@ -201,8 +201,8 @@ List<EventCategory> categoriesOf(AppServices s, CalEvent e) {
 
 String itemTitle(DayItem i) => switch (i) {
       EventItem(:final event) => event.sticker == null
-          ? (i as EventItem).displayTitle
-          : '${event.sticker} ${(i as EventItem).displayTitle}',
+          ? i.displayTitle
+          : '${event.sticker} ${i.displayTitle}',
       TaskItem(:final task) => task.title,
       HolidayItem(:final title) => title,
       ShabbatItem(:final time) => '${time.title} ${hhmm(time.time)}',
