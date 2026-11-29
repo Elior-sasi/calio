@@ -291,21 +291,40 @@ void drawJewishSymbol(
       l(12, 7, 12, 14);
       flame(12, 4.4, 0.9);
     case JewishSymbol.sukkah:
-      // סוכה (גרסה ב׳): סכך בקו ישר, קירות קרשים, פתח וקישוטים תלויים
+      // סוכה (גרסה א׳): קופסה פשוטה, סכך עלים מעל, פתח וקישוטים תלויים
       line.strokeWidth = 1.6;
-      l(2, 8, 22, 8);
-      l(3, 10, 21, 10);
-      l(4, 10, 4, 21);
-      l(20, 10, 20, 21);
-      l(2.5, 21, 21.5, 21);
-      for (final x in [7.0, 10.0, 14.0, 17.0]) {
-        l(x, 10, x, 21);
+      l(2, 10, 22, 10);
+      for (final (a, b, c, d) in [
+        (3.0, 4.0, 6.0, 6.5),
+        (6.0, 7.0, 10.0, 10.0),
+        (9.5, 10.5, 13.5, 14.5),
+        (14.0, 15.0, 17.5, 18.0),
+        (17.5, 18.5, 20.5, 21.0),
+      ]) {
+        canvas.drawPath(
+            Path()
+              ..moveTo(a, 10)
+              ..cubicTo(b, 6.8, c, 7, d, 10),
+            line);
       }
-      l(10, 14, 14, 14);
-      l(8.5, 10, 8.5, 11.5);
-      l(15.5, 10, 15.5, 11.5);
-      canvas.drawCircle(const Offset(8.5, 12.3), 0.9, fill);
-      canvas.drawCircle(const Offset(15.5, 12.3), 0.9, fill);
+      canvas.drawPath(
+          Path()
+            ..moveTo(4.5, 10)
+            ..lineTo(4.5, 21)
+            ..lineTo(19.5, 21)
+            ..lineTo(19.5, 10),
+          line);
+      canvas.drawPath(
+          Path()
+            ..moveTo(9.5, 21)
+            ..lineTo(9.5, 15)
+            ..lineTo(14.5, 15)
+            ..lineTo(14.5, 21),
+          line);
+      l(7.5, 10, 7.5, 12);
+      l(16.5, 10, 16.5, 12);
+      canvas.drawCircle(const Offset(7.5, 12.9), 1, fill);
+      canvas.drawCircle(const Offset(16.5, 12.9), 1, fill);
     case JewishSymbol.torah:
       // ספר תורה: שני עמודים וקלף ביניהם
       l(5, 3, 5, 21);
