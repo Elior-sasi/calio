@@ -526,10 +526,10 @@ class _DayCell extends StatelessWidget {
                                   final take = math.min(items.length, fit);
                                   final visible = items.take(take).toList();
                                   final hidden = items.length - visible.length;
-                                  // מקום פנוי בתא מנוצל לשם האירוע: עד 3 שורות לכל צ׳יפ
+                                  // מקום פנוי בתא מנוצל לשם האירוע: כל השורות הפנויות (עד 8)
                                   final lines = hidden > 0 || visible.isEmpty
                                       ? 1
-                                      : (fit ~/ visible.length).clamp(1, 3);
+                                      : (fit ~/ visible.length).clamp(1, 8);
 
                                   // גובה שורת מספר היום (לאן ש"+N" עולה)
                                   final numH = (TextPainter(
