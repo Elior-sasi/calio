@@ -483,9 +483,8 @@ String chipLabel(DayItem item) {
 
 /// מונע שבירת שורה באמצע מילה עברית עם גרש/גרשיים/מקף ("החבר׳ה", "ר״ח",
 /// "מר-חשוון"): מוסיף מצמיד מילים (U+2060) משני צידי הסימן.
-String keepWordsWhole(String s) =>
-    s.replaceAllMapped(RegExp(r"""(?<=\S)([׳״'"\-־])(?=\S)"""),
-        (m) => '\u2060${m[1]}\u2060');
+String keepWordsWhole(String s) => s.replaceAllMapped(
+    RegExp(r"""(?<=\S)([׳״'"\-־])(?=\S)"""), (m) => '\u2060${m[1]}\u2060');
 
 class _Chip extends StatelessWidget {
   final DayItem item;
