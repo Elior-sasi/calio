@@ -552,9 +552,59 @@ class _DayCell extends StatelessWidget {
                                   final visible = items.take(take).toList();
                                   final hidden = items.length - visible.length;
                                   // מקום פנוי בתא מנוצל לשם האירוע: כל השורות הפנויות (עד 8)
-                                  final lines = hidden > 0 || visible.isEmpty
-                                      ? 1
-                                      : (fit ~/ visible.length).clamp(1, 8);
+                                  // השורות הפנויות מחולקות לפי הצורך: אירוע עם שם ארוך מקבל
+                                  // יותר, ולא כל אירוע אותו מספר (כמו בסמסונג).
+                                  final lineStyle = DefaultTextStyle.of(context)
+                                      .style
+                                      .merge(const TextStyle(
+                                          fontSize: 10,
+                                          height: 1.15,
+                                          fontWeight: FontWeight.w500,
+                                          fontFamily: chipFont,
+                                          fontVariations: chipFontVariations));
+                                  int need(DayItem i) {
+                                    final t = chipLabel(i);
+                                    final n = i is ShabbatItem
+                                        ? wrapWordLines(i.time.title, lineStyle,
+                                                c.maxWidth - 3, scaler, 7)
+                                            .length
+                                        : wrapWordLines(keepWordsWhole(t),
+                                                lineStyle, c.maxWidth - 3,
+                                                scaler, 8)
+                                            .length;
+                                    final hasDetail = i is ShabbatItem ||
+                                        (i is EventItem &&
+                                            !isBirthdayCalendar(i.calendar) &&
+                                            (!i.event.allDay ||
+                                                (i.event.location
+                                                        ?.trim()
+                                                        .isNotEmpty ??
+                                                    false)));
+                                    return (n + (hasDetail ? 1 : 0))
+                                        .clamp(1, 8);
+                                  }
+
+                                  final alloc = {
+                                    for (final i in visible) i: 1
+                                  };
+                                  if (hidden == 0 && visible.isNotEmpty) {
+                                    final needs = {
+                                      for (final i in visible) i: need(i)
+                                    };
+                                    var spare = fit - visible.length;
+                                    var gave = true;
+                                    while (spare > 0 && gave) {
+                                      gave = false;
+                                      for (final i in visible) {
+                                        if (spare == 0) break;
+                                        if (alloc[i]! < needs[i]!) {
+                                          alloc[i] = alloc[i]! + 1;
+                                          spare--;
+                                          gave = true;
+                                        }
+                                      }
+                                    }
+                                  }
 
                                   // גובה שורת מספר היום (לאן ש"+N" עולה)
                                   final numH = (TextPainter(
@@ -616,7 +666,7 @@ class _DayCell extends StatelessWidget {
                                                     _Chip(
                                                         item: i,
                                                         minHeight: chipH,
-                                                        lines: lines,
+                                                        lines: alloc[i] ?? 1,
                                                         suffix: null)),
                                             ],
                                           ),
@@ -653,7 +703,6 @@ String? chipShortLabel(DayItem item) {
   }
   if (item case HolidayItem(:final title)) {
     if (title.startsWith('ראש חודש ')) return 'ר״ח';
-    if (title.startsWith('חנוכה: נר ')) return 'נר ${title.substring(10)}';
     if (title.startsWith('ספירת העומר: יום ')) return title.substring(17);
   }
   return null;
@@ -702,8 +751,18 @@ List<String> wrapWordLines(
   }
 
   final words = <String>[];
+  String? lead; // אימוג׳י/סמל בתחילת הכותרת - נצמד למילה הראשונה, לא שורה משלו
   for (final w in keepWordsWhole(text).split(RegExp(r'\s+'))) {
     if (w.isEmpty) continue;
+    if (words.isEmpty && !RegExp(r'[\p{L}\p{N}]', unicode: true).hasMatch(w)) {
+      lead = lead == null ? w : '$lead\u00A0$w';
+      continue;
+    }
+    if (lead != null) {
+      words.add('$lead\u00A0$w');
+      lead = null;
+      continue;
+    }
     // סימן פיסוק בודד ("-", "·") נצמד למילה שלפניו - לא שורה משלו
     if (words.isNotEmpty &&
         !RegExp(r'[\p{L}\p{N}]', unicode: true).hasMatch(w)) {
@@ -712,6 +771,7 @@ List<String> wrapWordLines(
       words.add(w);
     }
   }
+  if (lead != null) words.add(lead);
   // גודל אחיד תמיד (כמו בסמסונג): לא מכווצים ולא שוברים מילה לאותיות.
   // מילה שרחבה מהשורה מקבלת שורה משלה ונחתכת בקצה (סוף המילה).
   final st = base;
@@ -814,7 +874,8 @@ class _Chip extends StatelessWidget {
           if (loc.isNotEmpty)
             placeDisplay(CalioScope.of(context).settings, loc),
         ];
-        return parts.isEmpty ? null : parts.join(' · ');
+        // בלי "·": בשבירת שורה הוא נראה בתחילת השורה
+        return parts.isEmpty ? null : parts.join(' ');
       default:
         return null;
     }
@@ -936,10 +997,22 @@ class _Chip extends StatelessWidget {
                   Expanded(
                     child: item is ShabbatItem
                         // שעה תמיד שלמה: מוקטנת מעט במקום להיחתך
+                        // כמו אירוע: קודם השם ("הדלקת נרות"), השעה בשורה אחרונה
                         ? Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             mainAxisSize: MainAxisSize.min,
                             children: [
+                              if (lines >= 2)
+                                WordWrapText(
+                                    text: _detail(context) ?? '',
+                                    maxLines: lines - 1,
+                                    style: const TextStyle(
+                                            fontSize: 10,
+                                            height: 1.15,
+                                            fontWeight: FontWeight.w500,
+                                            fontFamily: chipFont,
+                                            fontVariations: chipFontVariations)
+                                        .copyWith(color: fg)),
                               FittedBox(
                                 fit: BoxFit.scaleDown,
                                 alignment: AlignmentDirectional.centerStart,
@@ -953,18 +1026,6 @@ class _Chip extends StatelessWidget {
                                             fontVariations: chipFontVariations)
                                         .copyWith(color: fg)),
                               ),
-                              // כשיש מקום: "הדלקת נרות" / "הבדלה" מתחת לשעה
-                              if (lines >= 2)
-                                WordWrapText(
-                                    text: _detail(context) ?? '',
-                                    maxLines: lines - 1,
-                                    style: const TextStyle(
-                                            fontSize: 10,
-                                            height: 1.15,
-                                            fontWeight: FontWeight.w500,
-                                            fontFamily: chipFont,
-                                            fontVariations: chipFontVariations)
-                                        .copyWith(color: fg)),
                             ],
                           )
                         : LayoutBuilder(builder: (context, tc) {

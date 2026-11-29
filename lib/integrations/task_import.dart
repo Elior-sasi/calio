@@ -205,9 +205,16 @@ class TaskImportService extends ChangeNotifier {
         for (final r in list)
           if (r['recurring'] == true) '$applePrefix:${r['id']}'
       ]);
-    repo.replaceProviderTasks(applePrefix, [
+    final again = repo.replaceProviderTasks(applePrefix, [
       for (final r in list) appleTask(r.cast<String, dynamic>()),
     ]);
+    // נמחקו ב-Calio אבל עדיין בתזכורות - מנסים שוב למחוק שם
+    for (final id in again) {
+      try {
+        await _channel.invokeMethod(
+            'reminderDelete', {'id': id.substring(applePrefix.length + 1)});
+      } catch (_) {}
+    }
   }
 
   @visibleForTesting
@@ -256,7 +263,14 @@ class TaskImportService extends ChangeNotifier {
         page = res['nextPageToken'] as String?;
       } while (page != null);
     }
-    repo.replaceProviderTasks(googlePrefix, out);
+    final again = repo.replaceProviderTasks(googlePrefix, out);
+    for (final id in again) {
+      try {
+        final (lid, tid) = _googleIds(id);
+        await google.callApi('DELETE',
+            '$_tasksApi/lists/${Uri.encodeComponent(lid)}/tasks/${Uri.encodeComponent(tid)}');
+      } catch (_) {}
+    }
   }
 
   @visibleForTesting

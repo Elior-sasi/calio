@@ -121,22 +121,14 @@ class EventPreview extends StatelessWidget {
                               style: theme.textTheme.headlineSmall),
                         ),
                       ),
-                      // נקודת הצבע בצד (כמו בסמסונג)
-                      Container(
-                        width: 16,
-                        height: 16,
-                        margin: const EdgeInsets.only(top: 8, right: 10),
-                        decoration: BoxDecoration(
-                            color: Color(e.color ?? cal?.color ?? 0xFF419CF5),
-                            shape: BoxShape.circle),
-                      ),
                     ])),
             row(
                 LucideIcons.clock,
                 Text([
                   dayLongHe(sd) +
                       (s.settings.showHebrewDate
-                          ? ' · ${HebrewDate.fromCivil(sd).format(withYear: false)}'
+                          // בשורה משלו - בלי "·" שנשבר לתחילת שורה
+                          ? '\n${HebrewDate.fromCivil(sd).format(withYear: false)}'
                           : ''),
                   if (ed != sd) 'עד ${dayLongHe(ed)}',
                   e.allDay
@@ -151,12 +143,30 @@ class EventPreview extends StatelessWidget {
             if (cal != null)
               row(
                   LucideIcons.calendar,
-                  Text([
-                    cal.displayName + (writable ? '' : ' · לקריאה בלבד'),
-                    // אותו אירוע ביומנים נוספים (אוחד בלוח)
-                    for (final o in duplicateCalendarsOf(s, e))
-                      'גם ב: ${o.displayName}',
-                  ].join('\n'))),
+                  // צבע האירוע ליד שם היומן (השם כתוב - לא צבע בלבד)
+                  Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          width: 14,
+                          height: 14,
+                          margin: const EdgeInsetsDirectional.only(
+                              top: 6, end: 8),
+                          decoration: BoxDecoration(
+                              color:
+                                  Color(e.color ?? cal.color ?? 0xFF419CF5),
+                              shape: BoxShape.circle),
+                        ),
+                        Expanded(
+                          child: Text([
+                            cal.displayName,
+                            if (!writable) 'לקריאה בלבד',
+                            // אותו אירוע ביומנים נוספים (אוחד בלוח)
+                            for (final o in duplicateCalendarsOf(s, e))
+                              'גם ב: ${o.displayName}',
+                          ].join('\n')),
+                        ),
+                      ])),
             if (e.tentative || cats.isNotEmpty)
               row(
                   LucideIcons.tag,

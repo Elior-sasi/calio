@@ -731,14 +731,26 @@ class CalioRepository extends ChangeNotifier {
       .toList();
 
   /// החלפת כל המשימות המיובאות מספק (מזהה שמתחיל ב-"prefix:") ברשימה חדשה.
-  void replaceProviderTasks(String prefix, List<CalTask> tasks) {
+  /// מחליף את המשימות של מקור; משימה שנמחקה ב-Calio נשארת מחוקה גם אם
+  /// עדיין קיימת במקור (המחיקה שם נכשלה או לא הסתיימה). מחזיר את המזהים האלה,
+  /// כדי לנסות שוב למחוק אותם במקור.
+  List<String> replaceProviderTasks(String prefix, List<CalTask> tasks) {
+    final trashed = {
+      for (final r in _sql.select(
+          'SELECT id, deleted_at FROM tasks WHERE id LIKE ? AND deleted_at IS NOT NULL',
+          ['$prefix:%']))
+        r['id'] as String: r['deleted_at'] as int,
+    };
+    final again = <String>[];
     _sql.execute('BEGIN');
     try {
       _sql.execute("DELETE FROM tasks WHERE id LIKE ?", ['$prefix:%']);
       for (final t in tasks) {
+        final del = trashed[t.id];
+        if (del != null) again.add(t.id);
         _sql.execute(
-          '''INSERT INTO tasks(id, title, notes, due_date, completed_at, priority, updated_at)
-             VALUES (?,?,?,?,?,?,?)''',
+          '''INSERT INTO tasks(id, title, notes, due_date, completed_at, priority, updated_at, deleted_at)
+             VALUES (?,?,?,?,?,?,?,?)''',
           [
             t.id,
             t.title.trim().isEmpty ? '(ללא כותרת)' : t.title,
@@ -747,6 +759,7 @@ class CalioRepository extends ChangeNotifier {
             t.completedAt?.millisecondsSinceEpoch,
             t.priority,
             t.updatedAt.millisecondsSinceEpoch,
+            del,
           ],
         );
       }
@@ -756,6 +769,7 @@ class CalioRepository extends ChangeNotifier {
       rethrow;
     }
     notifyListeners();
+    return again;
   }
 
   void setTaskDone(CalTask t, bool done) => saveTask(done
