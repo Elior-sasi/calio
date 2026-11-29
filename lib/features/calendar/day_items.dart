@@ -614,7 +614,6 @@ Widget shabbatTimeIcon(ShabbatTimeKind k, {double? size, Color? color}) =>
       _ => ShabbatCandlesIcon(size: size, color: color),
     };
 
-
 /// שמות ברירת מחדל באנגלית של יומנים (Google / אייפון) - בעברית.
 String calendarName(CalendarInfo c) => switch (c.displayName.trim()) {
       'Family' => 'משפחה',
