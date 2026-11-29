@@ -352,8 +352,8 @@ class _DayCell extends StatelessWidget {
 
   /// התאריך העברי מוצג בכל התאים או באף אחד: נבדק על המקרה הרחב ביותר ("28 כ״ח").
   /// המספר והתאריך העברי נכנסים יחד בשורה? (מדידה עם אותם גדלים כמו בתצוגה)
-  bool _hebFits(BuildContext context, double width, String day, String heb,
-      bool today) {
+  bool _hebFits(
+      BuildContext context, double width, String day, String heb, bool today) {
     final tp = TextPainter(
       text: TextSpan(children: [
         TextSpan(
@@ -470,64 +470,74 @@ class _DayCell extends StatelessWidget {
                         // טקסט אחד: המספר מימין והתאריך העברי אחריו. אם אין מקום -
                         // נחתך התאריך העברי (משמאל), המספר תמיד שלם.
                         // הבדיקה אם יש מקום - לפי הרוחב האמיתי של התא
-                        child: LayoutBuilder(builder: (context, hc) => Text.rich(
-                          TextSpan(children: [
-                            // היום: המספר בתוך מלבן מעוגל (כמו בסמסונג), לא מסגרת סביב התא
-                            if (isToday)
-                              WidgetSpan(
-                                alignment: PlaceholderAlignment.middle,
-                                child: Container(
-                                  padding:
-                                      const EdgeInsets.symmetric(horizontal: 3),
-                                  // לא גבוה משורת המספר - לא בולט מעל המסגרת
-                                  constraints: BoxConstraints(
-                                      maxHeight:
-                                          MediaQuery.textScalerOf(context)
-                                              .scale(13)),
-                                  decoration: BoxDecoration(
-                                      color: scheme.primary,
-                                      borderRadius: BorderRadius.circular(5)),
-                                  // בגובה השורה בדיוק - לא נוגע בקו השבוע
-                                  child: Text('${date.day}',
-                                      style: TextStyle(
+                        child: LayoutBuilder(
+                            builder: (context, hc) => Text.rich(
+                                  TextSpan(children: [
+                                    // היום: המספר בתוך מלבן מעוגל (כמו בסמסונג), לא מסגרת סביב התא
+                                    if (isToday)
+                                      WidgetSpan(
+                                        alignment: PlaceholderAlignment.middle,
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 3),
+                                          // לא גבוה משורת המספר - לא בולט מעל המסגרת
+                                          constraints: BoxConstraints(
+                                              maxHeight:
+                                                  MediaQuery.textScalerOf(
+                                                          context)
+                                                      .scale(13)),
+                                          decoration: BoxDecoration(
+                                              color: scheme.primary,
+                                              borderRadius:
+                                                  BorderRadius.circular(5)),
+                                          // בגובה השורה בדיוק - לא נוגע בקו השבוע
+                                          child: Text('${date.day}',
+                                              style: TextStyle(
+                                                  fontSize: 12,
+                                                  height: 1.0,
+                                                  leadingDistribution:
+                                                      TextLeadingDistribution
+                                                          .even,
+                                                  fontWeight: FontWeight.w800,
+                                                  color: scheme.onPrimary)),
+                                        ),
+                                      )
+                                    else
+                                      TextSpan(
+                                        text: '${date.day}',
+                                        style: TextStyle(
                                           fontSize: 12,
-                                          height: 1.0,
-                                          leadingDistribution:
-                                              TextLeadingDistribution.even,
                                           fontWeight: FontWeight.w800,
-                                          color: scheme.onPrimary)),
-                                ),
-                              )
-                            else
-                              TextSpan(
-                                text: '${date.day}',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w800,
-                                  color: fg,
-                                ),
-                              ),
-                            if (daySticker != null)
-                              TextSpan(
-                                  text: ' $daySticker',
-                                  style: const TextStyle(fontSize: 10)),
-                            if (showHeb && _hebFits(context, hc.maxWidth, '${date.day}', gematria(heb.day), isToday))
-                              TextSpan(
-                                text: ' ${gematria(heb.day)}',
-                                style: TextStyle(
-                                    fontSize: 9,
-                                    color: isToday
-                                        ? scheme.primary
-                                        : scheme.onSurfaceVariant),
-                              ),
-                          ]),
-                          maxLines: 1,
-                          strutStyle: dayNumberStrut,
-                          softWrap:
-                              true, // שורה ראשונה בלבד - תחילת הטקסט תמיד נראית (RTL)
-                          overflow: TextOverflow.clip,
-                          textDirection: TextDirection.rtl,
-                        )),
+                                          color: fg,
+                                        ),
+                                      ),
+                                    if (daySticker != null)
+                                      TextSpan(
+                                          text: ' $daySticker',
+                                          style: const TextStyle(fontSize: 10)),
+                                    if (showHeb &&
+                                        _hebFits(
+                                            context,
+                                            hc.maxWidth,
+                                            '${date.day}',
+                                            gematria(heb.day),
+                                            isToday))
+                                      TextSpan(
+                                        text: ' ${gematria(heb.day)}',
+                                        style: TextStyle(
+                                            fontSize: 9,
+                                            color: isToday
+                                                ? scheme.primary
+                                                : scheme.onSurfaceVariant),
+                                      ),
+                                  ]),
+                                  maxLines: 1,
+                                  strutStyle: dayNumberStrut,
+                                  softWrap:
+                                      true, // שורה ראשונה בלבד - תחילת הטקסט תמיד נראית (RTL)
+                                  overflow: TextOverflow.clip,
+                                  textDirection: TextDirection.rtl,
+                                )),
                       ),
                       const SizedBox(height: 1),
                       Expanded(

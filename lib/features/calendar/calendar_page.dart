@@ -96,21 +96,21 @@ class CalendarPage extends StatelessWidget {
                               if (showHeb)
                                 // מעבר שנה ("אלול תשפ״ו-תשרי תשפ״ז"): מוקטן מעט כדי שלא ייחתך
                                 FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Text(
-                                  hebrewMonthRange(sel.year, sel.month),
-                                  maxLines: 1,
-                                  softWrap: true,
-                                  overflow: TextOverflow.clip,
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .bodyMedium
-                                      ?.copyWith(
-                                          height: 1.15,
-                                          color: Theme.of(context)
-                                              .colorScheme
-                                              .onSurfaceVariant),
-                                )),
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
+                                      hebrewMonthRange(sel.year, sel.month),
+                                      maxLines: 1,
+                                      softWrap: true,
+                                      overflow: TextOverflow.clip,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodyMedium
+                                          ?.copyWith(
+                                              height: 1.15,
+                                              color: Theme.of(context)
+                                                  .colorScheme
+                                                  .onSurfaceVariant),
+                                    )),
                             ],
                           ),
                         ),
