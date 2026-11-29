@@ -56,7 +56,7 @@ class ReminderScheduler {
       if (c == null || !c.visible) return false;
       if (c.provider == 'local') return true;
       // זמני שבת מאפליקציה אחרת - Calio כבר מתריע עליהם בעצמו.
-      if ((s?.showShabbatTimes ?? false) && shabbatTitle.hasMatch(e.title)) {
+      if ((s?.showShabbatTimes ?? false) && isShabbatTitle(e.title)) {
         return false;
       }
       return s?.remindAllCalendars ?? false;

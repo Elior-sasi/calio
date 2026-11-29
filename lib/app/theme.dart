@@ -52,7 +52,8 @@ class CalioTokens {
 ThemeData buildTheme(AppSettings s, Brightness brightness) {
   final dark = brightness == Brightness.dark;
   final amoled = dark && s.theme == ThemeChoice.amoled;
-  final accent = CalioTokens.accent(s.accent, brightness);
+  // צבע בחירה אחד בלבד: לבנדר.
+  final accent = CalioTokens.accent(AccentChoice.periwinkle, brightness);
   final bg = amoled
       ? CalioTokens.bgAmoled
       : (dark ? CalioTokens.bgDark : CalioTokens.bgLight);

@@ -15,5 +15,15 @@ void main() {
     for (final t in ['ארוחת שבת', 'פגישה עם רוי', 'חג שמח']) {
       expect(shabbatTitle.hasMatch(t), isFalse, reason: t);
     }
+    for (final t in [
+      '🕯️ כניסת שבת',
+      'כניסת־שבת',
+      '\u200Fכניסת\u200F שבת',
+      'הַדְלָקַת נֵרוֹת',
+      '🕯🕯',
+    ]) {
+      expect(isShabbatTitle(t), isTrue, reason: t);
+    }
+    expect(isShabbatTitle('ארוחת שבת'), isFalse);
   });
 }

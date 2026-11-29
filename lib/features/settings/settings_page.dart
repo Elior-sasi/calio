@@ -140,13 +140,6 @@ class _SettingsPageState extends State<SettingsPage> {
         label: (v) => v.label,
         onChanged: (v) => s.update((x) => x.theme = v),
       ),
-      _EnumChoice<AccentChoice>(
-        title: 'צבע בחירה',
-        values: AccentChoice.values,
-        current: s.accent,
-        label: (v) => v.label,
-        onChanged: (v) => s.update((x) => x.accent = v),
-      ),
       const _Section('תצוגה וניווט', LucideIcons.panelBottom),
       for (final m in NavBarMode.values)
         _RadioTile<NavBarMode>(

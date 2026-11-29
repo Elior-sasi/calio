@@ -114,8 +114,7 @@ List<DayItem> itemsForDay(AppServices s, CivilDate d,
   // מוסתרים כשזמני השבת של Calio כבר מוצגים באותו יום.
   bool duplicateOfShabbat(CalEvent e) {
     if (!hebcalVisible || info.times.isEmpty) return false;
-    if (cals[e.calendarId]?.provider == 'local') return false;
-    if (!shabbatTitle.hasMatch(e.title)) return false;
+    if (!isShabbatTitle(e.title)) return false;
     final st = e.startUtc!;
     return info.times
         .any((t) => t.time.toUtc().difference(st).inMinutes.abs() <= 90);

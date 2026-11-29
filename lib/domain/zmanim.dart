@@ -252,5 +252,14 @@ const builtInLocations = <GeoLocation>[
 ];
 
 /// כותרות של זמני שבת/חג שאפליקציות אחרות כותבות ליומן.
+/// האם כותרת היא זמן שבת/חג (גם עם אימוג׳י, ניקוד, מקף עברי או סימני כיוון).
+bool isShabbatTitle(String title) {
+  if (title.contains('🕯')) return true;
+  final clean = title
+      .replaceAll(RegExp(r'[\u0591-\u05C7]'), '')
+      .replaceAll(RegExp(r'[^\u05D0-\u05EA]+'), ' ');
+  return shabbatTitle.hasMatch(clean);
+}
+
 final shabbatTitle = RegExp(
     r'(הדלקת\s*נרות|כניסת\s*(ה?שבת|ה?חג)|צאת\s*(ה?שבת|ה?חג)|יציאת\s*(ה?שבת|ה?חג)|הבדלה|תחילת\s*צום|סיום\s*צום|סוף\s*צום)');

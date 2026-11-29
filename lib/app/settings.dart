@@ -9,7 +9,7 @@ import '../domain/templates.dart';
 import '../domain/zmanim.dart';
 
 enum ThemeChoice {
-  system('לפי הטלפון'),
+  system('לפי המכשיר'),
   light('בהיר'),
   dark('כהה'),
   amoled('שחור מלא');
