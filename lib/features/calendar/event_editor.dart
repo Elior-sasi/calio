@@ -494,6 +494,88 @@ class _EventEditorPageState extends State<EventEditorPage> {
     ]);
   }
 
+  /// אירוע מיומן לקריאה בלבד: מסך פרטים (כמו בסמסונג), לא עורך עם שדות נעולים.
+  Widget _readOnlyView(BuildContext context) {
+    final services = CalioScope.of(context);
+    final e = widget.existing!;
+    final cal = services.repo.calendar(e.calendarId);
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final sd = e.allDay
+        ? e.startDate!
+        : CivilDate.fromDateTime(e.startUtc!.toLocal());
+    final ed = e.allDay
+        ? e.endDateExclusive!.addDays(-1)
+        : CivilDate.fromDateTime(e.endUtc!.toLocal());
+    String day(CivilDate d) => services.settings.showHebrewDate
+        ? '${dayLongHe(d)} · ${HebrewDate.fromCivil(d).format()}'
+        : dayLongHe(d);
+    final when = [
+      day(sd),
+      if (ed != sd) 'עד ${day(ed)}',
+      if (e.allDay)
+        'כל היום'
+      else
+        '${hhmm(e.startUtc!.toLocal())}-${hhmm(e.endUtc!.toLocal())}',
+    ];
+    Widget row(IconData icon, Widget child) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Icon(icon, color: scheme.onSurfaceVariant),
+            const SizedBox(width: 16),
+            Expanded(child: child),
+          ]),
+        );
+    return Scaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          tooltip: 'סגירה',
+          icon: const Icon(LucideIcons.x),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        title: const Text('פרטי אירוע'),
+        actions: [
+          PopupMenuButton<String>(
+            key: const ValueKey('event-more'),
+            tooltip: 'עוד',
+            icon: const Icon(LucideIcons.ellipsisVertical),
+            onSelected: _more,
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 'text', child: Text('שיתוף (וואטסאפ ועוד)')),
+              PopupMenuItem(value: 'ics', child: Text('שיתוף כקובץ יומן (ICS)')),
+            ],
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: ListView(padding: const EdgeInsets.all(16), children: [
+          Semantics(
+            header: true,
+            child: Text(e.title, style: theme.textTheme.headlineSmall),
+          ),
+          const SizedBox(height: 8),
+          row(LucideIcons.calendarDays, Text(when.join('\n'))),
+          if (cal != null)
+            row(
+                LucideIcons.calendar,
+                Text('${cal.displayName} · לקריאה בלבד',
+                    style: TextStyle(color: scheme.onSurfaceVariant))),
+          if (e.location != null && e.location!.isNotEmpty)
+            row(LucideIcons.mapPin, SelectableText(e.location!)),
+          if (e.description != null && e.description!.trim().isNotEmpty)
+            row(Icons.notes, SelectableText(e.description!.trim())),
+          const SizedBox(height: 16),
+          FilledButton.tonalIcon(
+            key: const ValueKey('duplicate-readonly'),
+            onPressed: () => _more('dup'),
+            icon: const Icon(Icons.copy),
+            label: const Text('העתקה ליומן שלי (לעריכה)'),
+          ),
+        ]),
+      ),
+    );
+  }
+
   String _catNames() {
     final all = {
       for (final c in CalioScope.of(context).repo.categories()) c.id: c.name
@@ -730,7 +812,11 @@ class _EventEditorPageState extends State<EventEditorPage> {
 
   void _duplicate() {
     final services = CalioScope.of(context);
-    final e = widget.existing!;
+    final src = widget.existing!;
+    // מיומן לקריאה בלבד - העותק נכנס ליומן האישי
+    final e = (services.repo.calendar(src.calendarId)?.writable ?? true)
+        ? src
+        : src.copyWith(calendarId: 'local-personal');
     final copy = e.allDay
         ? CalEvent.allDayEvent(
             calendarId: e.calendarId,
@@ -769,6 +855,7 @@ class _EventEditorPageState extends State<EventEditorPage> {
     final readOnly = widget.existing != null &&
         !(services.repo.calendar(widget.existing!.calendarId)?.writable ??
             true);
+    if (readOnly) return _readOnlyView(context);
     final startD = CivilDate.fromDateTime(_start);
     final endD = CivilDate.fromDateTime(_end);
 
