@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../app/category_colors.dart';
@@ -278,7 +280,7 @@ class _DayCell extends StatelessWidget {
               ),
               child: Container(
                 margin: const EdgeInsets.all(1),
-                padding: const EdgeInsets.fromLTRB(2, 3, 2, 2),
+                padding: const EdgeInsets.fromLTRB(2, 2, 2, 1),
                 decoration: BoxDecoration(
                   // נבחר = רקע צבוע + מסגרת; היום = מסגרת בלבד (ומספר בצבע הדגשה).
                   color:
@@ -330,7 +332,7 @@ class _DayCell extends StatelessWidget {
                           textDirection: TextDirection.rtl,
                         ),
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: 1),
                       Expanded(
                           // צ׳יפים מוגבלים לפי 1.15 בהגדלת טקסט: יותר אירועים נכנסים בתא,
                           // והפרטים המלאים בגודל מלא בסדר היום שמתחת ללוח.
@@ -356,13 +358,8 @@ class _DayCell extends StatelessWidget {
                                   tp.dispose();
                                   final fit =
                                       (c.maxHeight / chipH).floor().clamp(0, 8);
-                                  // אם לא הכול נכנס: שורה אחרונה למונה "+N"; בתא צר מאוד - המונה בפינה.
-                                  final overflow = items.length > fit;
-                                  // כשיש יותר מדי: שורה אחרונה היא "+N" נפרד (לא בתוך צ׳יפ);
-                                  // רק בתא שנכנס בו צ׳יפ אחד המונה מצטרף לצ׳יפ.
-                                  final take = !overflow
-                                      ? items.length
-                                      : (fit >= 2 ? fit - 1 : 1);
+                                  // כל השורות לאירועים; "+N" ליד מספר היום (לא תופס שורה).
+                                  final take = math.min(items.length, fit);
                                   final visible = items.take(take).toList();
                                   final hidden = items.length - visible.length;
                                   // מקום פנוי בתא מנוצל לשם האירוע: עד 3 שורות לכל צ׳יפ
@@ -370,8 +367,37 @@ class _DayCell extends StatelessWidget {
                                       ? 1
                                       : (fit ~/ visible.length).clamp(1, 3);
 
+                                  // גובה שורת מספר היום (לאן ש"+N" עולה)
+                                  final numH = (TextPainter(
+                                    text: const TextSpan(
+                                        text: '28',
+                                        style: TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w800)),
+                                    textDirection: TextDirection.rtl,
+                                    textScaler: scaler,
+                                  )..layout())
+                                      .height;
                                   return Stack(
+                                    clipBehavior: Clip.none,
                                     children: [
+                                      if (hidden > 0)
+                                        PositionedDirectional(
+                                          end: 1,
+                                          top: -numH - 1,
+                                          height: numH,
+                                          child: Center(
+                                            child: Text(
+                                              '\u2066+$hidden\u2069',
+                                              maxLines: 1,
+                                              style: TextStyle(
+                                                  fontSize: 10,
+                                                  fontWeight: FontWeight.w800,
+                                                  color: scheme
+                                                      .onSurfaceVariant),
+                                            ),
+                                          ),
+                                        ),
                                       Positioned.fill(
                                         child: SingleChildScrollView(
                                           physics:
@@ -388,41 +414,7 @@ class _DayCell extends StatelessWidget {
                                                         item: i,
                                                         minHeight: chipH,
                                                         lines: lines,
-                                                        suffix: hidden > 0 &&
-                                                                fit < 2 &&
-                                                                i ==
-                                                                    visible.last
-                                                            ? ' \u2066+$hidden\u2069'
-                                                            : null)),
-                                              if (hidden > 0 && fit >= 2)
-                                                Container(
-                                                  height: chipH - 1,
-                                                  padding: const EdgeInsets
-                                                      .symmetric(horizontal: 3),
-                                                  // צבע ניטרלי משלו - לא נראה כמו אירוע
-                                                  decoration: BoxDecoration(
-                                                      color: scheme
-                                                          .surfaceContainerHighest,
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                              2)),
-                                                  child: Align(
-                                                    alignment:
-                                                        AlignmentDirectional
-                                                            .centerStart,
-                                                    child: Text(
-                                                      '\u2066+$hidden\u2069 עוד',
-                                                      maxLines: 1,
-                                                      style: TextStyle(
-                                                          fontSize: 10,
-                                                          height: 1.15,
-                                                          fontWeight:
-                                                              FontWeight.w700,
-                                                          color: scheme
-                                                              .onSurfaceVariant),
-                                                    ),
-                                                  ),
-                                                ),
+                                                        suffix: null)),
                                             ],
                                           ),
                                         ),
