@@ -59,8 +59,8 @@ class _TimelineViewState extends State<TimelineView> {
 
   /// בכל מעבר ליום/תקופה: היום - שעה לפני עכשיו; אחרת - ישר לאירוע הראשון
   /// (חצי שעה לפניו); בלי אירועים - 07:00.
-  void _scrollToMorning(double hourH, CivilDate start, CivilDate today,
-      List<CalEvent> events) {
+  void _scrollToMorning(
+      double hourH, CivilDate start, CivilDate today, List<CalEvent> events) {
     if (_scrolledFor == start) return;
     _scrolledFor = start;
     final end = start.addDays(widget.days);
@@ -71,8 +71,7 @@ class _TimelineViewState extends State<TimelineView> {
     } else {
       final firsts = [
         for (final e in events)
-          if (!e.allDay && e.startUtc != null)
-            e.startUtc!.toLocal()
+          if (!e.allDay && e.startUtc != null) e.startUtc!.toLocal()
       ].where((t) {
         final d = CivilDate.fromDateTime(t);
         return !d.isBefore(start) && d.isBefore(end);
