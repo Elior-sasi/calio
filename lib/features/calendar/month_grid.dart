@@ -475,9 +475,9 @@ class _DayCell extends StatelessWidget {
                                       const EdgeInsets.symmetric(horizontal: 3),
                                   // לא גבוה משורת המספר - לא בולט מעל המסגרת
                                   constraints: BoxConstraints(
-                                      maxHeight: MediaQuery.textScalerOf(
-                                              context)
-                                          .scale(13)),
+                                      maxHeight:
+                                          MediaQuery.textScalerOf(context)
+                                              .scale(13)),
                                   alignment: Alignment.center,
                                   decoration: BoxDecoration(
                                       color: scheme.primary,
