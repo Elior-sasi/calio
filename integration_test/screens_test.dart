@@ -210,6 +210,16 @@ void main() {
         .firstWhere((e) => e.title == 'חוג יוגה');
     await page('new_editor_repeat', EventEditorPage(existing: yoga),
         scrolls: 2);
+    // סגירת החיפוש שנשאר פתוח
+    while (t.state<NavigatorState>(find.byType(Navigator).first).canPop()) {
+      t.state<NavigatorState>(find.byType(Navigator).first).pop();
+      await t.pumpAndSettle();
+    }
+    s.calendar.select(today);
+    s.calendar.setView(CalendarViewKind.day);
+    await shot(t, 'new_day_view');
+    s.calendar.setView(CalendarViewKind.agenda);
+    await shot(t, 'new_agenda');
     // גיליון החזרה (שורה קומפקטית כמו בסמסונג)
     t.state<NavigatorState>(find.byType(Navigator).first).push(
         MaterialPageRoute<void>(
@@ -224,11 +234,6 @@ void main() {
     await t.pumpAndSettle();
     t.state<NavigatorState>(find.byType(Navigator).first).pop();
     await t.pumpAndSettle();
-    s.calendar.select(today);
-    s.calendar.setView(CalendarViewKind.day);
-    await shot(t, 'new_day_view');
-    s.calendar.setView(CalendarViewKind.agenda);
-    await shot(t, 'new_agenda');
 
     // לא לדרוס את הצילומים ש-takeScreenshot שומר באותו מקום
     (binding.reportData ??= <String, dynamic>{})['truncated'] = truncated;
