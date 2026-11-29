@@ -996,7 +996,6 @@ class _GroqKeyTileState extends State<GroqKeyTile> {
   }
 }
 
-
 /// גיבוי ושחזור: קובץ אחד עם כל האירועים המקומיים, המשימות, הקטגוריות,
 /// התבניות וההגדרות.
 class BackupTiles extends StatelessWidget {

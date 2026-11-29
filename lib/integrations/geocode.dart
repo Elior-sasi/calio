@@ -24,10 +24,15 @@ class Geocoder {
     }
     try {
       final r = await http.get(
-          Uri.https('nominatim.openstreetmap.org', '/search',
-              {'q': q, 'format': 'json', 'limit': '1', 'accept-language': 'he'}),
-          headers: {'User-Agent': 'Calio calendar app (Elior-sasi/calio)'}).timeout(
-          const Duration(seconds: 10));
+          Uri.https('nominatim.openstreetmap.org', '/search', {
+            'q': q,
+            'format': 'json',
+            'limit': '1',
+            'accept-language': 'he'
+          }),
+          headers: {
+            'User-Agent': 'Calio calendar app (Elior-sasi/calio)'
+          }).timeout(const Duration(seconds: 10));
       if (r.statusCode != 200) return null;
       final list = jsonDecode(r.body) as List;
       if (list.isEmpty) {

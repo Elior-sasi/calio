@@ -141,20 +141,23 @@ class CalioRepository extends ChangeNotifier {
         'createdAt': DateTime.now().toUtc().toIso8601String(),
         for (final e in _backupTables.entries)
           e.key: [
-            for (final r in _sql.select('SELECT * FROM ${e.key} WHERE ${e.value}'))
+            for (final r
+                in _sql.select('SELECT * FROM ${e.key} WHERE ${e.value}'))
               {for (final c in r.keys) c: r[c]}
           ],
       };
 
   /// שחזור: מוסיף ומעדכן (לא מוחק מה שכבר קיים). מחזיר כמה שורות שוחזרו.
   int importBackup(Map<String, dynamic> j) {
-    if (j['app'] != 'calio') throw const FormatException('זה לא קובץ גיבוי של Calio');
+    if (j['app'] != 'calio')
+      throw const FormatException('זה לא קובץ גיבוי של Calio');
     var n = 0;
     for (final table in _backupTables.keys) {
       final rows = j[table];
       if (rows is! List) continue;
       final cols = {
-        for (final r in _sql.select('PRAGMA table_info($table)')) r['name'] as String
+        for (final r in _sql.select('PRAGMA table_info($table)'))
+          r['name'] as String
       };
       for (final row in rows.whereType<Map<String, dynamic>>()) {
         final keys = row.keys.where(cols.contains).toList();
@@ -173,15 +176,17 @@ class CalioRepository extends ChangeNotifier {
 
   // ---------- איש קשר מקושר ----------
   LinkedContact? linkedContact(String eventKey) {
-    final r = _sql.select(
-        'SELECT * FROM event_contacts WHERE event_key = ?', [eventKey]);
+    final r = _sql
+        .select('SELECT * FROM event_contacts WHERE event_key = ?', [eventKey]);
     if (r.isEmpty) return null;
-    return LinkedContact(r.first['name'] as String, r.first['phone'] as String?);
+    return LinkedContact(
+        r.first['name'] as String, r.first['phone'] as String?);
   }
 
   void setLinkedContact(String eventKey, LinkedContact? c) {
     if (c == null) {
-      _sql.execute('DELETE FROM event_contacts WHERE event_key = ?', [eventKey]);
+      _sql.execute(
+          'DELETE FROM event_contacts WHERE event_key = ?', [eventKey]);
     } else {
       _sql.execute(
           '''INSERT INTO event_contacts(event_key, name, phone) VALUES (?,?,?)

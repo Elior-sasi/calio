@@ -776,9 +776,7 @@ class _EventEditorPageState extends State<EventEditorPage> {
         .settings
         .templates
         .where((t) =>
-            typed.isEmpty ||
-            t.name.contains(typed) ||
-            t.title.contains(typed))
+            typed.isEmpty || t.name.contains(typed) || t.title.contains(typed))
         .toList();
     if (list.isEmpty && saved.isEmpty) return const SizedBox.shrink();
     return Padding(
@@ -873,8 +871,8 @@ class _EventEditorPageState extends State<EventEditorPage> {
           t,
         ]);
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('התבנית "${t.name}" נשמרה')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('התבנית "${t.name}" נשמרה')));
     }
   }
 

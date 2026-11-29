@@ -43,10 +43,12 @@ Future<void> printMonth(BuildContext context, int year, int month) async {
       children: [
         pw.Row(children: [
           pw.Text(monthYearHe(year, month),
-              style: pw.TextStyle(fontSize: 22, fontWeight: pw.FontWeight.bold)),
+              style:
+                  pw.TextStyle(fontSize: 22, fontWeight: pw.FontWeight.bold)),
           pw.SizedBox(width: 12),
           pw.Text(hebrewMonthRange(year, month),
-              style: const pw.TextStyle(fontSize: 14, color: PdfColors.grey700)),
+              style:
+                  const pw.TextStyle(fontSize: 14, color: PdfColors.grey700)),
         ]),
         pw.SizedBox(height: 8),
         pw.Table(

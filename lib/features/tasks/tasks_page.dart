@@ -75,8 +75,8 @@ class TasksPageState extends State<TasksPage> {
                   secondary: IconButton(
                     tooltip: 'מחיקת הצעד',
                     icon: const Icon(LucideIcons.x),
-                    onPressed: () => set(() =>
-                        save([...t.subtasks]..removeAt(i))),
+                    onPressed: () =>
+                        set(() => save([...t.subtasks]..removeAt(i))),
                   ),
                   onChanged: (v) => set(() {
                     final l = [...t.subtasks];

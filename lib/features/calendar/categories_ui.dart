@@ -329,8 +329,10 @@ class TemplatesPage extends StatelessWidget {
                       trailing: IconButton(
                         tooltip: 'מחיקת ${t.name}',
                         icon: const Icon(LucideIcons.trash2),
-                        onPressed: () => settings.update((x) => x.templates =
-                            x.templates.where((o) => o.name != t.name).toList()),
+                        onPressed: () => settings.update((x) => x.templates = x
+                            .templates
+                            .where((o) => o.name != t.name)
+                            .toList()),
                       ),
                     ),
                 ]),

@@ -173,8 +173,7 @@ class EventPreview extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         SelectableText(e.description!.trim()),
-                        ActionButtons(
-                            actions: TextActions.find(e.description)),
+                        ActionButtons(actions: TextActions.find(e.description)),
                       ])),
             const SizedBox(height: 12),
             Wrap(spacing: 8, runSpacing: 8, children: [
@@ -290,7 +289,6 @@ Future<void> showEventQuickActions(BuildContext context, CalEvent e) async {
   }
 }
 
-
 /// כפתורי פעולה: התקשרות / וואטסאפ / מייל / קישור.
 class ActionButtons extends StatelessWidget {
   final List<TextAction> actions;
@@ -310,8 +308,7 @@ class ActionButtons extends StatelessWidget {
           ));
           if (a.whatsappNumber != null && !a.value.startsWith('*')) {
             buttons.add(FilledButton.tonalIcon(
-              onPressed: () =>
-                  Links.open('https://wa.me/${a.whatsappNumber}'),
+              onPressed: () => Links.open('https://wa.me/${a.whatsappNumber}'),
               icon: const Icon(LucideIcons.messageCircle, size: 18),
               label: const Text('וואטסאפ'),
             ));
@@ -326,7 +323,8 @@ class ActionButtons extends StatelessWidget {
           buttons.add(FilledButton.tonalIcon(
             onPressed: () => Links.open(a.uri.toString()),
             icon: const Icon(LucideIcons.externalLink, size: 18),
-            label: Text('פתיחת ${a.value.length > 28 ? '${a.value.substring(0, 28)}…' : a.value}'),
+            label: Text(
+                'פתיחת ${a.value.length > 28 ? '${a.value.substring(0, 28)}…' : a.value}'),
           ));
       }
     }

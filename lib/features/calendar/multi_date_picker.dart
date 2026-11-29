@@ -73,7 +73,10 @@ class _MultiDateDialogState extends State<_MultiDateDialog> {
                 Expanded(child: _cell(start.addDays(w * 7 + i), scheme)),
             ]),
           const SizedBox(height: 8),
-          Text(_chosen.isEmpty ? 'לא נבחרו ימים' : 'נבחרו ${_chosen.length} ימים',
+          Text(
+              _chosen.isEmpty
+                  ? 'לא נבחרו ימים'
+                  : 'נבחרו ${_chosen.length} ימים',
               style: TextStyle(color: scheme.onSurfaceVariant)),
         ]),
       ),
@@ -82,9 +85,8 @@ class _MultiDateDialogState extends State<_MultiDateDialog> {
             onPressed: () => Navigator.pop(context),
             child: const Text('ביטול')),
         FilledButton(
-            onPressed: _chosen.isEmpty
-                ? null
-                : () => Navigator.pop(context, _chosen),
+            onPressed:
+                _chosen.isEmpty ? null : () => Navigator.pop(context, _chosen),
             child: Text('העתקה (${_chosen.length})')),
       ],
     );

@@ -10,8 +10,13 @@ void main() {
         title: t,
         start: DateTime(2026, 12, 1, h),
         end: DateTime(2026, 12, 1, h).add(Duration(minutes: dur)));
-    expect(LiveActivityService.nextEvent([ev('מאוחר', 15, 60), ev('קרוב', 12, 30)], now)!.title, 'קרוב');
-    expect(LiveActivityService.nextEvent([ev('עכשיו', 9, 120)], now)!.title, 'עכשיו');
+    expect(
+        LiveActivityService.nextEvent(
+                [ev('מאוחר', 15, 60), ev('קרוב', 12, 30)], now)!
+            .title,
+        'קרוב');
+    expect(LiveActivityService.nextEvent([ev('עכשיו', 9, 120)], now)!.title,
+        'עכשיו');
     expect(LiveActivityService.nextEvent([ev('רחוק', 14, 60)], now), isNull);
   });
 }

@@ -22,8 +22,8 @@ class TextAction {
         TextActionKind.phone =>
           Uri.parse('tel:${value.replaceAll(RegExp(r'[^\d+]'), '')}'),
         TextActionKind.email => Uri.parse('mailto:$value'),
-        TextActionKind.link => Uri.parse(
-            value.startsWith('http') ? value : 'https://$value'),
+        TextActionKind.link =>
+          Uri.parse(value.startsWith('http') ? value : 'https://$value'),
       };
 }
 

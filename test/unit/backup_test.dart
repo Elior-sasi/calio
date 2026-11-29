@@ -15,9 +15,10 @@ void main() {
         end: DateTime(2026, 12, 1, 11));
     a.saveEvent(e.copyWith(categories: ['c1']));
     a.saveCategory(const EventCategory(id: 'c1', name: 'עבודה', color: 1));
-    a.saveTask(CalTask.create('לקנות חלב')
-        .copyWith(subtasks: const [Subtask('חלב'), Subtask('לחם', done: true)]));
-    final json = jsonDecode(jsonEncode(a.exportBackup())) as Map<String, dynamic>;
+    a.saveTask(CalTask.create('לקנות חלב').copyWith(
+        subtasks: const [Subtask('חלב'), Subtask('לחם', done: true)]));
+    final json =
+        jsonDecode(jsonEncode(a.exportBackup())) as Map<String, dynamic>;
 
     final b = CalioRepository(CalioDatabase.inMemory());
     expect(b.importBackup(json), greaterThan(3));
