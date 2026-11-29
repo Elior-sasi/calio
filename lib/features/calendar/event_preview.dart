@@ -163,8 +163,7 @@ class EventPreview extends StatelessWidget {
                               (isBirthdayCalendar(cal)
                                   ? birthdayColor
                                   : null) ??
-                              cal.color ??
-                              0xFF419CF5),
+                              cal.color),
                           shape: BoxShape.circle),
                     ),
                     Expanded(

@@ -602,12 +602,6 @@ class _SettingsPageState extends State<SettingsPage> {
     ];
   }
 
-  Future<void> _pickLocation(BuildContext context) async {
-    final s = CalioScope.of(context).settings;
-    final picked = await showDialog<GeoLocation>(
-        context: context, builder: (_) => const _LocationDialog());
-    if (picked != null) s.update((x) => x.location = picked);
-  }
 }
 
 class _LocationDialog extends StatefulWidget {
