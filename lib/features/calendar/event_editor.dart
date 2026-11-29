@@ -448,6 +448,12 @@ class _EventEditorPageState extends State<EventEditorPage> {
         ),
       );
 
+  String _remindersText() => _reminders.isEmpty
+      ? 'בלי תזכורת'
+      : (_reminders.toList()..sort())
+          .map((m) => _reminderLabel(m, _allDay))
+          .join(', ');
+
   String _repeatSummary() {
     if (_repeat == null) return 'ללא';
     final r = Recurrence(_repeat!,
@@ -1276,14 +1282,17 @@ class _EventEditorPageState extends State<EventEditorPage> {
     }
 
     // כרטיס מעוגל (כמו בסמסונג): קבוצת שדות עם קו דק ביניהם
-    final cardColor = Theme.of(context).colorScheme.surfaceContainerHigh;
-    Widget card(List<Widget> children) => Material(
-        // Material (לא DecoratedBox) - כדי שאפקט הלחיצה של השורות ייראה
-        color: cardColor,
-        borderRadius: BorderRadius.circular(16),
-        clipBehavior: Clip.antiAlias,
+    // כמו בסמסונג: בלי כרטיסים - שורות עם סמל וקו דק ביניהן (וגם אחרי הקבוצה)
+    Widget card(List<Widget> children) => DecoratedBox(
+        decoration: BoxDecoration(
+            border: Border(
+                bottom: BorderSide(
+                    color: Theme.of(context)
+                        .colorScheme
+                        .outline
+                        .withValues(alpha: 0.2)))),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+          padding: EdgeInsets.zero,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -1382,15 +1391,12 @@ class _EventEditorPageState extends State<EventEditorPage> {
               decoration: InputDecoration(
                   // כרטיס מעוגל בלי קו (כמו בסמסונג); "כותרת" בלי משפט לדוגמה
                   hintText: 'כותרת',
-                  filled: true,
-                  fillColor: cardColor,
-                  border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      borderSide: BorderSide.none),
-                  focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      borderSide:
-                          BorderSide(color: scheme.primary, width: 1.5)),
+                  border: UnderlineInputBorder(
+                      borderSide: BorderSide(
+                          color: scheme.outline.withValues(alpha: 0.2))),
+                  enabledBorder: UnderlineInputBorder(
+                      borderSide: BorderSide(
+                          color: scheme.outline.withValues(alpha: 0.2))),
                   errorText: _error,
                   // נקודת צבע ליד הכותרת (כמו בסמסונג) - צבע ומדבקה
                   suffixIcon: Semantics(
@@ -1456,13 +1462,9 @@ class _EventEditorPageState extends State<EventEditorPage> {
                 key: const ValueKey('reminders-row'),
                 contentPadding: EdgeInsets.zero,
                 leading: Icon(LucideIcons.bell, color: scheme.onSurfaceVariant),
-                title: const Text('תזכורות'),
-                subtitle: Text(_reminders.isEmpty
-                    ? 'ללא'
-                    : (_reminders.toList()..sort())
-                        .map((m) => _reminderLabel(m, _allDay))
-                        .join(', ')),
-                trailing: const Icon(LucideIcons.chevronLeft, size: 18),
+                // הערך הוא השורה (כמו בסמסונג); VoiceOver: "תזכורות: ..."
+                title: Text(_remindersText(),
+                    semanticsLabel: 'תזכורות: ${_remindersText()}'),
                 onTap: _openRemindersSheet,
               ),
               if (_remote(_calendarId) == null)
@@ -1471,9 +1473,8 @@ class _EventEditorPageState extends State<EventEditorPage> {
                   contentPadding: EdgeInsets.zero,
                   leading:
                       Icon(LucideIcons.repeat, color: scheme.onSurfaceVariant),
-                  title: const Text('חזרה'),
-                  subtitle: Text(_repeatSummary()),
-                  trailing: const Icon(LucideIcons.chevronLeft, size: 18),
+                  title: Text(_repeat == null ? 'ללא חזרה' : _repeatSummary(),
+                      semanticsLabel: 'חזרה: ${_repeatSummary()}'),
                   onTap: _openRepeatSheet,
                 ),
               DropdownButtonFormField<String>(
