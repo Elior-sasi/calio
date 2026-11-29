@@ -6,6 +6,7 @@ import '../../app/settings.dart';
 import '../../domain/holidays.dart';
 import '../../domain/models.dart';
 import '../../widgets/brand.dart';
+import '../calendar/availability_page.dart';
 import '../calendar/calendars_page.dart';
 import '../calendar/extract_page.dart';
 
@@ -89,6 +90,16 @@ class SideMenu extends StatelessWidget {
                     Navigator.of(context).pop();
                     Navigator.of(context).push(MaterialPageRoute<void>(
                         builder: (_) => const ExtractPage()));
+                  },
+                ),
+                _MenuTile(
+                  icon: const Icon(LucideIcons.send),
+                  label: 'שליחת זמינות',
+                  selected: false,
+                  onTap: () {
+                    Navigator.of(context).pop();
+                    Navigator.of(context).push(MaterialPageRoute<void>(
+                        builder: (_) => const AvailabilityPage()));
                   },
                 ),
                 const Divider(),
