@@ -387,6 +387,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('repeat-weekly')));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('סיום').last);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('סיום').last);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('save-event')));
