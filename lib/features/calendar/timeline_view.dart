@@ -904,7 +904,10 @@ class EventBlockLabel extends StatelessWidget {
     final location = placeDisplay(
         CalioScope.of(context).settings, event.location?.trim() ?? '');
     return LayoutBuilder(builder: (context, c) {
-      final oneLine = c.maxHeight < lineH * 2.2;
+      // בלוק נמוך (פחות מ-3 שורות): שעת התחלה בתחילת הטקסט והשם ממשיך
+      // לשורות שיש, בלי שורה נפרדת לטווח השעות
+      final oneLine = c.maxHeight < lineH * 3;
+      final fitLines = math.max(1, (c.maxHeight / lineH).floor());
       double w(String t, TextStyle st) {
         final tp = TextPainter(
             text: TextSpan(text: t, style: st),
@@ -965,8 +968,9 @@ class EventBlockLabel extends StatelessWidget {
                       text: '\n$location',
                       style: _time.copyWith(fontWeight: FontWeight.w400)),
               ]),
-              maxLines: oneLine ? 1 : null,
-              softWrap: !oneLine,
+              // שורות שלמות בלבד; תחילת השם תמיד נראית (חיתוך רק בסוף)
+              maxLines: oneLine ? fitLines : null,
+              softWrap: true,
               overflow: TextOverflow.clip,
             ),
           ),
