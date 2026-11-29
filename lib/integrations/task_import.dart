@@ -183,7 +183,7 @@ class TaskImportService extends ChangeNotifier {
           ? 'צריך להתחבר שוב ל-Google כדי לאשר גישה למשימות'
           : 'Google Tasks: שגיאה ${e.status}';
     } catch (e) {
-      lastError = '$e';
+      lastError = friendlyError(e);
     } finally {
       syncing = false;
       notifyListeners();

@@ -2,6 +2,46 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/services.dart';
+import '../../data/repositories.dart';
+import '../../domain/models.dart';
+import '../../integrations/google_calendar.dart';
+
+/// שחזור: אירוע מקומי חוזר למקומו; אירוע מיומן האייפון / Google נוצר שם מחדש.
+Future<void> restoreAny(BuildContext context, CalEvent e) async {
+  final services = CalioScope.of(context);
+  final messenger = ScaffoldMessenger.of(context);
+  if (!e.id.startsWith(CalioRepository.remoteTrashPrefix)) {
+    services.repo.restoreEvent(e.id);
+    return;
+  }
+  final fresh = CalEvent(
+    id: newId(),
+    calendarId: e.calendarId,
+    title: e.title,
+    description: e.description,
+    location: e.location,
+    allDay: e.allDay,
+    startUtc: e.startUtc,
+    endUtc: e.endUtc,
+    startDate: e.startDate,
+    endDateExclusive: e.endDateExclusive,
+    timezone: e.timezone,
+    updatedAt: DateTime.now().toUtc(),
+    reminders: e.reminders,
+    meetingUrl: e.meetingUrl,
+  );
+  try {
+    if (e.calendarId.startsWith('${GoogleCalendarService.provider}:')) {
+      await services.google.saveToGoogle(fresh);
+    } else {
+      await services.device.saveToDevice(fresh);
+    }
+    services.repo.deleteEventHard(e.id);
+    messenger.showSnackBar(SnackBar(content: Text('"${e.title}" שוחזר')));
+  } catch (err) {
+    messenger.showSnackBar(SnackBar(content: Text('השחזור נכשל: $err')));
+  }
+}
 
 class TrashPage extends StatelessWidget {
   const TrashPage({super.key});
@@ -24,9 +64,11 @@ class TrashPage extends StatelessWidget {
               ListTile(
                 leading: const Icon(LucideIcons.calendar),
                 title: Text(e.title),
-                subtitle: const Text('אירוע'),
+                subtitle: Text(
+                    services.repo.calendar(e.calendarId)?.displayName ??
+                        'אירוע'),
                 trailing: TextButton.icon(
-                  onPressed: () => services.repo.restoreEvent(e.id),
+                  onPressed: () => restoreAny(context, e),
                   icon: const Icon(LucideIcons.undo2),
                   label: const Text('שחזור'),
                 ),

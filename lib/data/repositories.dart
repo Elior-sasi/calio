@@ -261,12 +261,42 @@ class CalioRepository extends ChangeNotifier {
     return rs.map(_eventFromRow).toList();
   }
 
+  /// עותק בסל המחזור של אירוע שנמחק מיומן האייפון / Google, כדי שאפשר יהיה לשחזר.
+  static const remoteTrashPrefix = 'rtrash:';
+
+  void trashRemoteCopy(CalEvent e) {
+    final copy = CalEvent(
+      id: '$remoteTrashPrefix${newId()}',
+      calendarId: e.calendarId,
+      title: e.title,
+      description: e.description,
+      location: e.location,
+      allDay: e.allDay,
+      startUtc: e.startUtc,
+      endUtc: e.endUtc,
+      startDate: e.startDate,
+      endDateExclusive: e.endDateExclusive,
+      timezone: e.timezone,
+      color: e.color,
+      updatedAt: DateTime.now().toUtc(),
+      deletedAt: DateTime.now().toUtc(),
+      reminders: e.reminders,
+      meetingUrl: e.meetingUrl,
+    );
+    saveEvent(copy);
+  }
+
   /// מחיקה לסל המחזור (30 יום).
   void trashEvent(String id) {
     _sql.execute(
         'UPDATE events SET deleted_at = ?, revision = revision + 1 WHERE id = ?',
         [DateTime.now().toUtc().millisecondsSinceEpoch, id]);
     _log('event', id, 'trash');
+    notifyListeners();
+  }
+
+  void deleteEventHard(String id) {
+    _sql.execute('DELETE FROM events WHERE id = ?', [id]);
     notifyListeners();
   }
 
@@ -323,7 +353,9 @@ class CalioRepository extends ChangeNotifier {
           .where((id) => !keepCals.contains(id))
           .toList();
       for (final id in stale) {
-        _sql.execute('DELETE FROM events WHERE calendar_id = ?', [id]);
+        _sql.execute(
+            "DELETE FROM events WHERE calendar_id = ? AND id NOT LIKE 'rtrash:%'",
+            [id]);
         _sql.execute('DELETE FROM calendars WHERE id = ?', [id]);
       }
       // אירועים בחלון שאינם עוד במקור
@@ -337,20 +369,22 @@ class CalioRepository extends ChangeNotifier {
       );
       for (final r in inWindow) {
         final id = r['id'] as String;
-        if (!ids.contains(id))
+        if (!ids.contains(id) && !id.startsWith(remoteTrashPrefix))
           _sql.execute('DELETE FROM events WHERE id = ?', [id]);
       }
       final now = DateTime.now().toUtc().millisecondsSinceEpoch;
       for (final e in events) {
         _sql.execute(
           '''INSERT INTO events(id, calendar_id, title, description, location, all_day, start_utc, end_utc,
-               start_date, end_date, timezone, color, provider_event_id, etag, revision, updated_at, deleted_at)
-             VALUES (?,?,?,?,?,?,?,?,?,?,?,NULL,?,?,1,?,NULL)
+               start_date, end_date, timezone, color, provider_event_id, etag, revision, updated_at, deleted_at,
+               reminders, meeting_url)
+             VALUES (?,?,?,?,?,?,?,?,?,?,?,NULL,?,?,1,?,NULL,?,?)
              ON CONFLICT(id) DO UPDATE SET calendar_id=excluded.calendar_id, title=excluded.title,
                description=excluded.description, location=excluded.location, all_day=excluded.all_day,
                start_utc=excluded.start_utc, end_utc=excluded.end_utc, start_date=excluded.start_date,
                end_date=excluded.end_date, timezone=excluded.timezone, provider_event_id=excluded.provider_event_id,
-               etag=excluded.etag, updated_at=excluded.updated_at, deleted_at=NULL''',
+               etag=excluded.etag, updated_at=excluded.updated_at, deleted_at=NULL,
+               reminders=excluded.reminders, meeting_url=excluded.meeting_url''',
           [
             e.id,
             e.calendarId,
@@ -366,6 +400,8 @@ class CalioRepository extends ChangeNotifier {
             e.providerEventId,
             e.etag,
             now,
+            e.reminders.isEmpty ? null : e.reminders.join(','),
+            e.meetingUrl,
           ],
         );
       }

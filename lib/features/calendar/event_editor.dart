@@ -407,9 +407,12 @@ class _EventEditorPageState extends State<EventEditorPage> {
       final navigator = Navigator.of(context);
       final messenger = ScaffoldMessenger.of(context);
       try {
+        // עותק בסל המחזור לפני המחיקה מהמקור - אפשר לשחזר 30 יום
+        services.repo.trashRemoteCopy(e);
         await _deleteRemote(e);
         navigator.pop();
-        messenger.showSnackBar(SnackBar(content: Text('"${e.title}" נמחק')));
+        messenger.showSnackBar(
+            SnackBar(content: Text('"${e.title}" הועבר לסל המחזור')));
       } catch (err) {
         messenger.showSnackBar(SnackBar(content: Text('המחיקה נכשלה: $err')));
       }

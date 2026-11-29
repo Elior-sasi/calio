@@ -87,7 +87,7 @@ class AppSettings extends ChangeNotifier {
   int candleReminder = 0; // דקות לפני הדלקת נרות, 0 = כבוי
   int? dailySummaryHour; // null = כבוי
   bool taskReminders = true;
-  bool muteOnShabbat = true;
+  bool muteOnShabbat = false; // לבחירת המשתמש
   // דף יומי כבוי כברירת מחדל (לוח משני שמפעילים בתפריט)
   Set<HolidayCategory> holidayCategories =
       HolidayCategory.values.where((c) => c != HolidayCategory.dafYomi).toSet();
@@ -106,7 +106,7 @@ class AppSettings extends ChangeNotifier {
   /// גובה שבועות בתצוגת חודש (צביטה או הגדרה): 1.0 רגיל עד 2.2.
   double monthZoom = 1.0;
 
-  bool transitEnabled = true;
+  bool transitEnabled = false; // לבחירת המשתמש
   NavApp navApp = NavApp.moovit;
   bool leaveReminder = true;
   int leaveMargin = 5;
@@ -163,6 +163,11 @@ class AppSettings extends ChangeNotifier {
     monthZoom =
         ((j['monthZoom'] as num?)?.toDouble() ?? monthZoom).clamp(1.0, 2.2);
     transitEnabled = j['transitEnabled'] as bool? ?? transitEnabled;
+    // פעם אחת: תחבורה והשתקה בשבת הופעלו בעבר בלי בחירה - מכבים עד שהמשתמש יפעיל
+    if (j['optInV1'] != true) {
+      transitEnabled = false;
+      muteOnShabbat = false;
+    }
     navApp = _enumByName(NavApp.values, j['navApp'] as String?, navApp);
     leaveReminder = j['leaveReminder'] as bool? ?? leaveReminder;
     leaveMargin = j['leaveMargin'] as int? ?? leaveMargin;
@@ -195,6 +200,7 @@ class AppSettings extends ChangeNotifier {
         'remindAllCalendars': remindAllCalendars,
         'monthZoom': monthZoom,
         'transitEnabled': transitEnabled,
+        'optInV1': true,
         'navApp': navApp.name,
         'leaveReminder': leaveReminder,
         'leaveMargin': leaveMargin,

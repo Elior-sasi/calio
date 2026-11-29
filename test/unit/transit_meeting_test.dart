@@ -47,7 +47,8 @@ void main() {
     final settings = AppSettings(repo)
       ..taskReminders = false
       ..candleReminder = 0
-      ..leaveMargin = 5;
+      ..leaveMargin = 5
+      ..transitEnabled = true;
     final sched = ReminderScheduler(repo,
         today: () => const CivilDate(2026, 12, 1), settings: settings);
     repo.saveEvent(CalEvent.timed(

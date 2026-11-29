@@ -113,7 +113,7 @@ class GoogleCalendarService extends ChangeNotifier {
     } on FlutterAppAuthUserCancelledException {
       return false;
     } catch (e) {
-      lastError = 'ההתחברות נכשלה: $e';
+      lastError = 'ההתחברות נכשלה: ${friendlyError(e)}';
       notifyListeners();
       return false;
     }
@@ -169,7 +169,7 @@ class GoogleCalendarService extends ChangeNotifier {
       GoogleConfig.redirectUrl,
       discoveryUrl: GoogleConfig.discovery,
       refreshToken: refresh,
-      scopes: GoogleConfig.scopes,
+      // בלי scopes: רענון מבקש רק את ההרשאות שכבר אושרו (אחרת invalid_scope)
     ));
     await _store(
         r.accessToken, r.accessTokenExpirationDateTime, r.refreshToken);
@@ -287,7 +287,7 @@ class GoogleCalendarService extends ChangeNotifier {
     } on GoogleAuthExpired {
       lastError = 'ההרשאה פגה - צריך להתחבר מחדש';
     } catch (e) {
-      lastError = '$e';
+      lastError = friendlyError(e);
     } finally {
       syncing = false;
       notifyListeners();
@@ -424,6 +424,19 @@ class GoogleCalendarService extends ChangeNotifier {
         '/calendars/$gid/events/${Uri.encodeComponent(e.providerEventId!)}');
     await sync();
   }
+}
+
+/// הודעת שגיאה קצרה וברורה במקום טקסט טכני ארוך.
+String friendlyError(Object e) {
+  final t = '$e';
+  if (t.contains('invalid_scope') || t.contains('invalid_grant')) {
+    return 'צריך להתחבר שוב ל-Google (לחיצה על "ניתוק" ואז "התחברות")';
+  }
+  if (t.contains('SocketException') || t.contains('Failed host lookup')) {
+    return 'אין חיבור לאינטרנט';
+  }
+  if (e is GoogleApiException) return 'Google החזיר שגיאה ${e.status}';
+  return t.length > 120 ? '${t.substring(0, 120)}…' : t;
 }
 
 class GoogleAuthExpired implements Exception {
