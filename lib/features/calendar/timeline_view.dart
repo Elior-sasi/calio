@@ -791,36 +791,36 @@ class _DraggableEventState extends State<_DraggableEvent> {
               ),
               // ידית לשינוי משך: מופיעה רק אחרי לחיצה ארוכה (כמו בגוגל/אפל)
               if (_selected || _resize != 0)
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: -_resize - 8,
-                height: 22,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onVerticalDragStart: (_) {
-                    HapticFeedback.selectionClick();
-                    _select(event.id);
-                    setState(() => _dragging = true);
-                  },
-                  onVerticalDragUpdate: (d) =>
-                      setState(() => _resize += d.delta.dy),
-                  onVerticalDragEnd: (_) {
-                    _select(event.id);
-                    _commitResize();
-                  },
-                  child: Center(
-                    child: Container(
-                      width: 28,
-                      height: 4,
-                      decoration: BoxDecoration(
-                          color:
-                              CategoryColors.chipText.withValues(alpha: 0.55),
-                          borderRadius: BorderRadius.circular(2)),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: -_resize - 8,
+                  height: 22,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onVerticalDragStart: (_) {
+                      HapticFeedback.selectionClick();
+                      _select(event.id);
+                      setState(() => _dragging = true);
+                    },
+                    onVerticalDragUpdate: (d) =>
+                        setState(() => _resize += d.delta.dy),
+                    onVerticalDragEnd: (_) {
+                      _select(event.id);
+                      _commitResize();
+                    },
+                    child: Center(
+                      child: Container(
+                        width: 28,
+                        height: 4,
+                        decoration: BoxDecoration(
+                            color:
+                                CategoryColors.chipText.withValues(alpha: 0.55),
+                            borderRadius: BorderRadius.circular(2)),
+                      ),
                     ),
                   ),
                 ),
-              ),
             ],
           ),
         ),
