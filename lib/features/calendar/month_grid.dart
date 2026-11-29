@@ -438,7 +438,8 @@ class _DayCell extends StatelessWidget {
                     : null,
               ),
               child: Container(
-                padding: const EdgeInsets.fromLTRB(1, 1, 1, 1),
+                // היום: עוד רווח קטן למעלה, כדי שכדור המספר לא יכסה את מסגרת הבחירה
+                padding: EdgeInsets.fromLTRB(1, isToday ? 2.5 : 1, 1, 1),
                 decoration: BoxDecoration(
                   // נבחר = רקע צבוע + מסגרת; היום = מסגרת בלבד (ומספר בצבע הדגשה).
                   color:
