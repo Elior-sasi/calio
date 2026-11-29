@@ -125,6 +125,9 @@ class AppSettings extends ChangeNotifier {
   double eventTextSize = 1.0;
   ColorIntensity colorIntensity = ColorIntensity.normal;
   ChipStyle chipStyle = ChipStyle.filled;
+
+  /// איורים לאירועים לפי מילים בשם (ארוחה, טיסה, רופא...).
+  bool showIllustrations = true;
   bool showWeekNumbers = false;
   bool verticalMonthScroll = false;
   bool hideDeclined = false;
@@ -238,6 +241,7 @@ class AppSettings extends ChangeNotifier {
         .clamp(0.8, 1.4);
     chipStyle =
         _enumByName(ChipStyle.values, j['chipStyle'] as String?, chipStyle);
+    showIllustrations = j['showIllustrations'] as bool? ?? showIllustrations;
     colorIntensity = _enumByName(
         ColorIntensity.values, j['colorIntensity'] as String?, colorIntensity);
     showWeekNumbers = j['showWeekNumbers'] as bool? ?? showWeekNumbers;
@@ -276,6 +280,7 @@ class AppSettings extends ChangeNotifier {
         'eventTextSize': eventTextSize,
         'colorIntensity': colorIntensity.name,
         'chipStyle': chipStyle.name,
+        'showIllustrations': showIllustrations,
         'showWeekNumbers': showWeekNumbers,
         'verticalMonthScroll': verticalMonthScroll,
         'hideDeclined': hideDeclined,

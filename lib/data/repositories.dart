@@ -827,6 +827,20 @@ class CalioRepository extends ChangeNotifier {
     return rs.isEmpty ? null : rs.first['value'] as String;
   }
 
+  /// מפתחות הגדרות לפי קידומת (למשל "georem:", "daysticker:").
+  List<String> settingKeys(String prefix) => [
+        for (final r in _sql.select(
+            "SELECT key FROM settings WHERE key LIKE ? ESCAPE '\\'",
+            ['${prefix.replaceAll('_', r'\_').replaceAll('%', r'\%')}%']))
+          r['key'] as String
+      ];
+
+  /// הגדרה שמשפיעה על התצוגה (מדבקה ליום) - מרעננת את המסכים.
+  void setSettingAndNotify(String key, String value) {
+    setSetting(key, value);
+    notifyListeners();
+  }
+
   void setSetting(String key, String value) {
     _sql.execute(
         'INSERT INTO settings(key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value',

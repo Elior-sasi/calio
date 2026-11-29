@@ -193,6 +193,14 @@ class _SettingsPageState extends State<SettingsPage> {
         label: (v) => v.label,
         onChanged: (v) => s.update((x) => x.chipStyle = v),
       ),
+      SwitchListTile(
+        key: const ValueKey('illustrations'),
+        secondary: const Icon(LucideIcons.image),
+        title: const Text('איורים לאירועים'),
+        subtitle: const Text('איור לפי מילים בשם: ארוחה, טיסה, רופא, כושר ועוד'),
+        value: s.showIllustrations,
+        onChanged: (v) => s.update((x) => x.showIllustrations = v),
+      ),
       _EnumChoice<ColorIntensity>(
         title: 'עוצמת צבעי האירועים',
         values: ColorIntensity.values,

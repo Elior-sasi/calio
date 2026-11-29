@@ -172,6 +172,90 @@ class _TodayIcon extends StatelessWidget {
   }
 }
 
+/// לחיצה ארוכה על יום: אירוע חדש, או מדבקה ליום (כמו בסמסונג).
+Future<void> showDayActions(BuildContext context, CivilDate d) async {
+  final repo = CalioScope.of(context).repo;
+  final choice = await showModalBottomSheet<String>(
+    context: context,
+    showDragHandle: true,
+    builder: (c) => SafeArea(
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Semantics(
+          header: true,
+          child: Text(dayLongHe(d), style: Theme.of(c).textTheme.titleMedium),
+        ),
+        const SizedBox(height: 8),
+        ListTile(
+          key: const ValueKey('day-new-event'),
+          leading: const Icon(LucideIcons.calendarPlus),
+          title: const Text('אירוע חדש'),
+          onTap: () => Navigator.pop(c, 'event'),
+        ),
+        ListTile(
+          key: const ValueKey('day-sticker'),
+          leading: const Icon(LucideIcons.smile),
+          title: const Text('מדבקה ליום'),
+          subtitle: dayStickerOf(repo, d) == null
+              ? null
+              : Text('עכשיו: ${dayStickerOf(repo, d)}'),
+          onTap: () => Navigator.pop(c, 'sticker'),
+        ),
+        TextButton(
+            onPressed: () => Navigator.pop(c), child: const Text('ביטול')),
+      ]),
+    ),
+  );
+  if (!context.mounted) return;
+  if (choice == 'event') openNewEvent(context, d);
+  if (choice == 'sticker') await pickDaySticker(context, d);
+}
+
+Future<void> pickDaySticker(BuildContext context, CivilDate d) async {
+  final repo = CalioScope.of(context).repo;
+  final scheme = Theme.of(context).colorScheme;
+  final current = dayStickerOf(repo, d);
+  final picked = await showModalBottomSheet<String>(
+    context: context,
+    showDragHandle: true,
+    builder: (c) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('מדבקה ליום ${d.day}.${d.month}',
+                  style: Theme.of(c).textTheme.titleLarge),
+              const SizedBox(height: 8),
+              Wrap(spacing: 6, runSpacing: 6, children: [
+                ChoiceChip(
+                  label: const Text('ללא'),
+                  selected: current == null,
+                  onSelected: (_) => Navigator.pop(c, ''),
+                ),
+                for (final (emoji, name) in stickers)
+                  ChoiceChip(
+                    label: Text(emoji,
+                        style: const TextStyle(fontSize: 20),
+                        semanticsLabel: name),
+                    tooltip: name,
+                    selected: current == emoji,
+                    selectedColor: scheme.primary.withValues(alpha: 0.14),
+                    onSelected: (_) => Navigator.pop(c, emoji),
+                  ),
+              ]),
+              const SizedBox(height: 12),
+              TextButton(
+                  onPressed: () => Navigator.pop(c),
+                  child: const Text('ביטול')),
+            ]),
+      ),
+    ),
+  );
+  if (picked == null) return;
+  repo.setSettingAndNotify('daysticker:${d.iso}', picked);
+}
+
 Future<void> openNewEvent(BuildContext context, CivilDate d) =>
     Navigator.of(context).push(MaterialPageRoute<void>(
       builder: (_) => EventEditorPage(initialDate: d),
@@ -341,7 +425,7 @@ class _MonthViewState extends State<MonthView> {
                   },
                   onLongPressDay: (d) {
                     cal.select(d);
-                    openNewEvent(context, d);
+                    showDayActions(context, d);
                   },
                 );
               },

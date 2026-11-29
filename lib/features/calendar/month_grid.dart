@@ -383,6 +383,8 @@ class _DayCell extends StatelessWidget {
     final label = StringBuffer(dayLongHe(date));
     if (showHeb) label.write(', ${heb.format(withYear: false)}');
     if (isToday) label.write(', היום');
+    final daySticker = dayStickerOf(services.repo, date);
+    if (daySticker != null) label.write(', מדבקה $daySticker');
     if (eventCount + spanLabels.length > 0) {
       label.write(', ${eventCount + spanLabels.length} אירועים');
     }
@@ -471,6 +473,10 @@ class _DayCell extends StatelessWidget {
                                   color: fg,
                                 ),
                               ),
+                            if (daySticker != null)
+                              TextSpan(
+                                  text: ' $daySticker',
+                                  style: const TextStyle(fontSize: 10)),
                             if (showHeb && _hebFits(context))
                               TextSpan(
                                 text: ' ${gematria(heb.day)}',

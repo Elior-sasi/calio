@@ -4,6 +4,10 @@
 	<dict>
 		<key>NSSupportsLiveActivities</key>
 		<true/>
+		<key>NSLocationWhenInUseUsageDescription</key>
+		<string>כדי למצוא מקומות לידך ולהוסיף את המיקום הנוכחי לאירוע</string>
+		<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+		<string>כדי להזכיר לך כשאתה מגיע למקום או יוצא ממנו, גם כשהאפליקציה סגורה</string>
 		<key>NSFaceIDUsageDescription</key>
 		<string>כדי להציג אירועים פרטיים רק לך</string>
 		<key>NSContactsUsageDescription</key>

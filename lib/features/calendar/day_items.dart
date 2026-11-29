@@ -5,6 +5,7 @@ import '../../app/category_colors.dart';
 import '../../app/format.dart';
 import '../../app/settings.dart';
 import '../../app/services.dart';
+import '../../data/repositories.dart';
 import '../../domain/hebrew_date.dart';
 import '../../domain/color_rules.dart';
 import '../../domain/holidays.dart';
@@ -18,6 +19,7 @@ import '../../integrations/links.dart';
 import '../../integrations/privacy_lock.dart';
 import 'event_editor.dart';
 import 'event_preview.dart';
+import 'illustrations.dart';
 
 /// פריט יום מאוחד לתצוגה: אירוע, משימה, מועד או זמן שבת.
 sealed class DayItem {
@@ -62,6 +64,12 @@ class EventItem extends DayItem {
   final total = lastIncl.fixed - first.fixed + 1;
   if (total < 2) return null;
   return (d.fixed - first.fixed + 1, total);
+}
+
+/// מדבקה ליום (כמו בסמסונג), או null.
+String? dayStickerOf(CalioRepository repo, CivilDate d) {
+  final v = repo.setting('daysticker:${d.iso}');
+  return (v == null || v.isEmpty) ? null : v;
 }
 
 /// ורוד לימי הולדת - מכל המקורות (אנשי קשר, לוח ימי ההולדת של האייפון / Google).
@@ -317,11 +325,23 @@ class DayItemTile extends StatelessWidget {
             ? 'כל היום'
             : '${hhmm(event.startUtc!.toLocal())}-${hhmm(event.endUtc!.toLocal())}';
         final cats = categoriesOf(services, event);
+        final th = services.settings.showIllustrations
+            ? themeFor(event.title)
+            : null;
         return ListTile(
           leading: event.tentative
               ? DashedBar(color: color, width: 4, height: 36)
-              : _Badge(
-                  color: color, child: const Icon(LucideIcons.calendarDays)),
+              // איור לפי שם האירוע (ארוחה, טיסה...) במקום הסמל הכללי
+              : th != null
+                  ? EventIllustration(
+                      icon: th.icon,
+                      color: color,
+                      height: 44,
+                      width: 44,
+                      radius: 12)
+                  : _Badge(
+                      color: color,
+                      child: const Icon(LucideIcons.calendarDays)),
           title: Row(children: [
             Flexible(child: Text(itemTitle(item))),
             if (cats.isNotEmpty) ...[

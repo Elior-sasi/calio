@@ -21,6 +21,9 @@ class MainActivity : FlutterFragmentActivity() {
     private val permCode = 4711
     private val contactsCode = 4712
     private val pickCode = 4713
+    private val locCode = 4714
+    private var pendingLoc: MethodChannel.Result? = null
+    private var pendingRegions: List<Map<String, Any?>>? = null
     private var pendingPick: MethodChannel.Result? = null
 
     @Deprecated("Deprecated in Java")
@@ -88,6 +91,37 @@ class MainActivity : FlutterFragmentActivity() {
             }
         }
         readIcs(intent)
+        // מיקום נוכחי ותזכורות לפי מקום
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "calio/location").setMethodCallHandler { call, result ->
+            val fine = Manifest.permission.ACCESS_FINE_LOCATION
+            when (call.method) {
+                "current" -> {
+                    if (checkSelfPermission(fine) != PackageManager.PERMISSION_GRANTED) {
+                        pendingLoc = result
+                        requestPermissions(arrayOf(fine, Manifest.permission.ACCESS_COARSE_LOCATION), locCode)
+                    } else {
+                        val l = CalioGeo.lastLocation(this)
+                        result.success(l?.let { mapOf("lat" to it.latitude, "lon" to it.longitude) })
+                    }
+                }
+                "syncRegions" -> {
+                    @Suppress("UNCHECKED_CAST")
+                    val list = (call.arguments as? List<Map<String, Any?>>) ?: emptyList()
+                    if (list.isNotEmpty() && checkSelfPermission(fine) != PackageManager.PERMISSION_GRANTED) {
+                        pendingRegions = list
+                        requestPermissions(arrayOf(fine, Manifest.permission.ACCESS_COARSE_LOCATION), locCode)
+                    } else {
+                        CalioGeo.sync(this, list)
+                        if (list.isNotEmpty() && android.os.Build.VERSION.SDK_INT >= 29 &&
+                            checkSelfPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+                            requestPermissions(arrayOf(Manifest.permission.ACCESS_BACKGROUND_LOCATION), locCode + 1)
+                        }
+                    }
+                    result.success(true)
+                }
+                else -> result.notImplemented()
+            }
+        }
         // ימי הולדת מאנשי הקשר
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "calio/contacts").setMethodCallHandler { call, result ->
             when (call.method) {
@@ -186,6 +220,13 @@ class MainActivity : FlutterFragmentActivity() {
             val ok = checkSelfPermission(Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED
             pendingContacts?.success(if (ok) readBirthdays() else null)
             pendingContacts = null
+        }
+        if (requestCode == locCode) {
+            val ok = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+            pendingLoc?.success(if (ok) CalioGeo.lastLocation(this)?.let { mapOf("lat" to it.latitude, "lon" to it.longitude) } else null)
+            pendingLoc = null
+            pendingRegions?.let { if (ok) CalioGeo.sync(this, it) }
+            pendingRegions = null
         }
         if (requestCode == permCode) {
             val ok = hasPermission()

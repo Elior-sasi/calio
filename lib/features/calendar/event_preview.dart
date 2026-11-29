@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -14,7 +16,9 @@ import '../../integrations/geocode.dart';
 import '../../integrations/links.dart';
 import '../../integrations/privacy_lock.dart';
 import '../../integrations/share.dart';
+import 'attachments_section.dart';
 import 'day_items.dart';
+import 'illustrations.dart';
 import 'event_actions.dart';
 import 'event_editor.dart';
 import 'multi_date_picker.dart';
@@ -88,6 +92,19 @@ class EventPreview extends StatelessWidget {
           controller: scroll,
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
           children: [
+            // איור לפי שם האירוע (קישוטי)
+            if (s.settings.showIllustrations)
+              if (themeFor(e.title) case final th?)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: EventIllustration(
+                      icon: th.icon,
+                      color: tunedColor(
+                          e.color ?? cal?.color ?? 0xFF419CF5,
+                          s.settings.colorIntensity),
+                      height: 96,
+                      radius: 16),
+                ),
             Container(
                 padding: const EdgeInsets.only(bottom: 12),
                 decoration: BoxDecoration(border: Border(bottom: divider)),
@@ -185,6 +202,52 @@ class EventPreview extends StatelessWidget {
                             TextAction(TextActionKind.phone, lc.phone!)
                           ]),
                       ])),
+            // תמונות וקבצים מצורפים (כמו בסמסונג): ממוזערות, לחיצה מגדילה
+            if (s.repo.attachments(CalioRepository.metaKey(e)) case final atts
+                when atts.isNotEmpty)
+              row(
+                  LucideIcons.paperclip,
+                  Wrap(spacing: 8, runSpacing: 8, children: [
+                    for (final a in atts)
+                      Semantics(
+                        button: true,
+                        label: a.isImage ? 'תמונה ${a.name}' : 'קובץ ${a.name}',
+                        excludeSemantics: true,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(8),
+                          onTap: () => openAttachment(context, a),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: a.isImage
+                                ? Image.file(File(a.path),
+                                    width: 72,
+                                    height: 72,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, __, ___) => const SizedBox(
+                                        width: 72,
+                                        height: 72,
+                                        child: Icon(LucideIcons.image)))
+                                : Container(
+                                    width: 72,
+                                    height: 72,
+                                    color: scheme.surfaceContainerHighest,
+                                    padding: const EdgeInsets.all(4),
+                                    child: Column(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        children: [
+                                          const Icon(LucideIcons.fileText),
+                                          Text(a.name,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                  fontSize: 10)),
+                                        ]),
+                                  ),
+                          ),
+                        ),
+                      ),
+                  ])),
             if (e.description != null && e.description!.trim().isNotEmpty)
               row(
                   Icons.notes,

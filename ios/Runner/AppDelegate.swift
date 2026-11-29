@@ -1,5 +1,6 @@
 import ActivityKit
 import Contacts
+import CoreLocation
 import ContactsUI
 import EventKit
 import Flutter
@@ -15,6 +16,8 @@ import flutter_local_notifications
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
     UNUserNotificationCenter.current().delegate = self
+    // תזכורות לפי מקום: מנהל המיקום נוצר מוקדם כדי לקבל כניסה/יציאה גם כשהאפליקציה סגורה
+    CalioLocation.shared.start()
     // נודניק כשהאפליקציה סגורה: הפעולה רצה ברקע ודורשת את התוספים
     FlutterLocalNotificationsPlugin.setPluginRegistrantCallback { registry in
       GeneratedPluginRegistrant.register(with: registry)
@@ -35,6 +38,9 @@ import flutter_local_notifications
     }
     if let r4 = engineBridge.pluginRegistry.registrar(forPlugin: "CalioContacts") {
       CalioContacts.register(r4)
+    }
+    if let r6 = engineBridge.pluginRegistry.registrar(forPlugin: "CalioLocation") {
+      CalioLocation.shared.register(r6)
     }
     if let r5 = engineBridge.pluginRegistry.registrar(forPlugin: "CalioLive") {
       CalioLiveActivity.register(r5)
@@ -424,4 +430,111 @@ enum CalioLiveActivity {
       }
     }
   }
+}
+
+
+/// ערוץ calio/location: current -> {lat,lon}; syncRegions [{id,lat,lon,radius,enter,title,body}].
+/// הגעה/יציאה מאזור -> התראה מקומית (גם כשהאפליקציה סגורה).
+final class CalioLocation: NSObject, CLLocationManagerDelegate {
+  static let shared = CalioLocation()
+  private let manager = CLLocationManager()
+  private var pending: [FlutterResult] = []
+  private var pendingRegions: [[String: Any]]?
+  private let store = UserDefaults.standard
+  private let prefix = "calio.geo."
+
+  func start() {
+    manager.delegate = self
+    manager.desiredAccuracy = kCLLocationAccuracyHundredMeters
+  }
+
+  func register(_ registrar: FlutterPluginRegistrar) {
+    let ch = FlutterMethodChannel(name: "calio/location", binaryMessenger: registrar.messenger())
+    ch.setMethodCallHandler { [weak self] call, result in
+      guard let self = self else { return }
+      switch call.method {
+      case "current":
+        self.pending.append(result)
+        if self.manager.authorizationStatus == .notDetermined {
+          self.manager.requestWhenInUseAuthorization()
+        } else {
+          self.manager.requestLocation()
+        }
+      case "syncRegions":
+        let list = (call.arguments as? [[String: Any]]) ?? []
+        self.apply(list)
+        result(true)
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
+  }
+
+  private func apply(_ list: [[String: Any]]) {
+    for r in manager.monitoredRegions where r.identifier.hasPrefix(prefix) {
+      manager.stopMonitoring(for: r)
+    }
+    guard !list.isEmpty else { return }
+    let status = manager.authorizationStatus
+    if status != .authorizedAlways {
+      pendingRegions = list
+      manager.requestAlwaysAuthorization()
+      if status != .authorizedWhenInUse { return }
+    }
+    for item in list.prefix(20) {
+      guard let id = item["id"] as? String,
+        let lat = item["lat"] as? Double, let lon = item["lon"] as? Double
+      else { continue }
+      let radius = min((item["radius"] as? Double) ?? 200, manager.maximumRegionMonitoringDistance)
+      let region = CLCircularRegion(
+        center: CLLocationCoordinate2D(latitude: lat, longitude: lon),
+        radius: radius, identifier: prefix + id)
+      let enter = (item["enter"] as? Bool) ?? true
+      region.notifyOnEntry = enter
+      region.notifyOnExit = !enter
+      store.set(["title": item["title"] as? String ?? "Calio",
+                 "body": item["body"] as? String ?? ""], forKey: prefix + id)
+      manager.startMonitoring(for: region)
+    }
+  }
+
+  func locationManagerDidChangeAuthorization(_ m: CLLocationManager) {
+    if !pending.isEmpty,
+      m.authorizationStatus == .authorizedWhenInUse || m.authorizationStatus == .authorizedAlways {
+      m.requestLocation()
+    } else if !pending.isEmpty, m.authorizationStatus == .denied || m.authorizationStatus == .restricted {
+      pending.forEach { $0(nil) }
+      pending.removeAll()
+    }
+    if let list = pendingRegions, m.authorizationStatus == .authorizedAlways {
+      pendingRegions = nil
+      apply(list)
+    }
+  }
+
+  func locationManager(_ m: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
+    guard let l = locations.last else { return }
+    pending.forEach { $0(["lat": l.coordinate.latitude, "lon": l.coordinate.longitude]) }
+    pending.removeAll()
+  }
+
+  func locationManager(_ m: CLLocationManager, didFailWithError error: Error) {
+    pending.forEach { $0(nil) }
+    pending.removeAll()
+  }
+
+  private func notify(_ region: CLRegion) {
+    guard region.identifier.hasPrefix(prefix),
+      let info = store.dictionary(forKey: region.identifier) else { return }
+    let c = UNMutableNotificationContent()
+    c.title = info["title"] as? String ?? "Calio"
+    c.body = info["body"] as? String ?? ""
+    c.sound = .default
+    UNUserNotificationCenter.current().add(
+      UNNotificationRequest(identifier: region.identifier + "." + UUID().uuidString,
+                            content: c, trigger: nil))
+  }
+
+  func locationManager(_ m: CLLocationManager, didEnterRegion region: CLRegion) { notify(region) }
+  func locationManager(_ m: CLLocationManager, didExitRegion region: CLRegion) { notify(region) }
 }

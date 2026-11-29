@@ -12,6 +12,8 @@ import '../../domain/templates.dart';
 import '../../integrations/device_calendar.dart';
 import '../../integrations/google_calendar.dart';
 import '../../integrations/links.dart';
+import '../../integrations/location.dart';
+import '../../widgets/place_field.dart';
 import '../../integrations/privacy_lock.dart';
 import '../../integrations/share.dart';
 import '../../data/repositories.dart';
@@ -44,6 +46,25 @@ class _EventEditorPageState extends State<EventEditorPage> {
   bool _manualTime = false;
   bool _conflictOk = false;
   late final TextEditingController _location;
+
+  /// תזכורות לפי מקום ("כשאגיע אל" / "כשאצא מ").
+  List<GeoReminder> _geo = [];
+  bool _geoLoaded = false;
+  bool _geoHadAny = false;
+  Place? _pickedPlace;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_geoLoaded) return;
+    _geoLoaded = true;
+    final e = widget.existing;
+    if (e != null) {
+      _geo = GeoReminders.load(
+          CalioScope.of(context).repo, CalioRepository.metaKey(e));
+      _geoHadAny = _geo.isNotEmpty;
+    }
+  }
   late final TextEditingController _description;
   late bool _allDay;
   late DateTime _start; // מקומי
@@ -460,11 +481,13 @@ class _EventEditorPageState extends State<EventEditorPage> {
         ),
       );
 
-  String _remindersText() => _reminders.isEmpty
-      ? 'בלי תזכורת'
-      : (_reminders.toList()..sort())
-          .map((m) => _reminderLabel(m, _allDay))
-          .join(', ');
+  String _remindersText() {
+    final parts = [
+      for (final m in (_reminders.toList()..sort())) _reminderLabel(m, _allDay),
+      for (final g in _geo) g.label,
+    ];
+    return parts.isEmpty ? 'בלי תזכורת' : parts.join(', ');
+  }
 
   String _repeatSummary() {
     if (_repeat == null) return 'ללא';
@@ -548,8 +571,126 @@ class _EventEditorPageState extends State<EventEditorPage> {
               onChanged: (v) => setState(
                   () => v == true ? _reminders.add(m) : _reminders.remove(m)),
             ),
+          const Divider(),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: Text('לפי מקום',
+                style: Theme.of(context).textTheme.labelLarge),
+          ),
+          for (final g in _geo)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(LucideIcons.mapPin),
+              title: Text(g.label),
+              trailing: IconButton(
+                tooltip: 'הסרה',
+                icon: const Icon(LucideIcons.x),
+                onPressed: () => setState(() => _geo.remove(g)),
+              ),
+            ),
+          ListTile(
+            key: const ValueKey('add-geo'),
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(LucideIcons.plus,
+                color: Theme.of(context).colorScheme.primary),
+            title: Text('תזכורת כשאגיע למקום או אצא ממנו',
+                style:
+                    TextStyle(color: Theme.of(context).colorScheme.primary)),
+            onTap: _addGeo,
+          ),
         ]);
       });
+
+  /// הוספת תזכורת לפי מקום: מקום, הגעה/יציאה, רדיוס.
+  Future<void> _addGeo() async {
+    final repo = CalioScope.of(context).repo;
+    final ctrl = TextEditingController(text: _location.text);
+    Place? place = _pickedPlace;
+    if (place == null && _location.text.trim().isNotEmpty) {
+      final c = repo.setting('geo:${_location.text.trim()}');
+      if (c != null && c != '-') {
+        final p = c.split(',');
+        place = Place(_location.text.trim(), '', double.parse(p[0]),
+            double.parse(p[1]));
+      }
+    }
+    var enter = true;
+    var radius = 200;
+    final added = await showModalBottomSheet<GeoReminder>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (c) => StatefulBuilder(
+        builder: (c, set) => SafeArea(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+                16, 0, 16, 16 + MediaQuery.viewInsetsOf(c).bottom),
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text('תזכורת לפי מקום',
+                      style: Theme.of(c).textTheme.titleLarge),
+                  const SizedBox(height: 8),
+                  PlaceField(
+                      controller: ctrl,
+                      onPicked: (p) => set(() => place = p)),
+                  if (place == null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text('בחר מקום מהרשימה או "המיקום הנוכחי"',
+                          style: TextStyle(
+                              color: Theme.of(c).colorScheme.onSurfaceVariant)),
+                    ),
+                  const SizedBox(height: 12),
+                  SegmentedButton<bool>(
+                    showSelectedIcon: false,
+                    segments: const [
+                      ButtonSegment(value: true, label: Text('כשאגיע')),
+                      ButtonSegment(value: false, label: Text('כשאצא')),
+                    ],
+                    selected: {enter},
+                    onSelectionChanged: (v) => set(() => enter = v.first),
+                  ),
+                  const SizedBox(height: 12),
+                  Text('רדיוס', style: Theme.of(c).textTheme.labelLarge),
+                  Wrap(spacing: 8, children: [
+                    for (final r in const [100, 200, 500, 1000])
+                      ChoiceChip(
+                        label: Text(r >= 1000 ? '1 ק״מ' : '$r מ׳'),
+                        selected: radius == r,
+                        onSelected: (_) => set(() => radius = r),
+                      ),
+                  ]),
+                  const SizedBox(height: 8),
+                  Text(
+                      'האייפון ישאל פעם אחת על הרשאת מיקום "תמיד" - כדי להזכיר גם כשהאפליקציה סגורה.',
+                      style: TextStyle(
+                          fontSize: 12,
+                          color: Theme.of(c).colorScheme.onSurfaceVariant)),
+                  const SizedBox(height: 12),
+                  FilledButton(
+                    onPressed: place == null
+                        ? null
+                        : () => Navigator.pop(
+                            c,
+                            GeoReminder(place!.name, place!.lat, place!.lon,
+                                radius: radius, onEnter: enter)),
+                    child: const Text('הוספה'),
+                  ),
+                  TextButton(
+                      onPressed: () => Navigator.pop(c),
+                      child: const Text('ביטול')),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    ctrl.dispose();
+    if (added != null) setState(() => _geo.add(added));
+  }
 
   /// פרטי חזרה: ימים בשבוע, סוג חזרה חודשית, חודשים, כל כמה.
   Widget _repeatDetails(BuildContext context) {
@@ -935,7 +1076,8 @@ class _EventEditorPageState extends State<EventEditorPage> {
   }
 
   /// אירוע חיצוני (Google / אייפון): "לא ודאי" וקטגוריות נשמרים מקומית.
-  static void _remoteMeta(AppServices s, CalEvent e, CalEvent? base) {
+  static void _remoteMeta(AppServices s, CalEvent e, CalEvent? base,
+      {List<GeoReminder>? geo}) {
     var target =
         base != null && _remote(base.calendarId) == _remote(e.calendarId)
             ? s.repo.event(base.id)
@@ -960,6 +1102,9 @@ class _EventEditorPageState extends State<EventEditorPage> {
         tentative: e.tentative,
         categories: e.categories,
         isPrivate: e.isPrivate);
+    if (geo != null) {
+      GeoReminders.save(s.repo, CalioRepository.metaKey(target), geo, e.title);
+    }
   }
 
   /// הספק החיצוני של יומן (device / google), או null ליומן מקומי.
@@ -1003,7 +1148,8 @@ class _EventEditorPageState extends State<EventEditorPage> {
     try {
       if (to != null) {
         await _saveRemote(to, from == to ? e : _detached(e));
-        _remoteMeta(services, e, base);
+        _remoteMeta(services, e, base,
+            geo: _geo.isNotEmpty || _geoHadAny ? _geo : null);
         if (base != null && from == null) services.repo.trashEvent(base.id);
         if (base != null && from != null && from != to)
           await _deleteRemote(base);
@@ -1012,6 +1158,10 @@ class _EventEditorPageState extends State<EventEditorPage> {
         await _deleteRemote(base!);
       } else {
         services.repo.saveEvent(e);
+        if (_geo.isNotEmpty || _geoHadAny) {
+          GeoReminders.save(
+              services.repo, CalioRepository.metaKey(e), _geo, e.title);
+        }
       }
       services.calendar.select(startD);
       navigator.pop();
@@ -1516,13 +1666,10 @@ class _EventEditorPageState extends State<EventEditorPage> {
             ]),
             const SizedBox(height: 8),
             card([
-              TextField(
+              PlaceField(
                 controller: _location,
-                decoration: const InputDecoration(
-                    hintText: 'מיקום',
-                    border: InputBorder.none,
-                    prefixIcon: Icon(LucideIcons.mapPin)),
-                textInputAction: TextInputAction.next,
+                border: InputBorder.none,
+                onPicked: (p) => _pickedPlace = p,
               ),
             ]),
             const SizedBox(height: 4),
