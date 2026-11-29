@@ -71,6 +71,7 @@ const eventThemes = <EventTheme>[
       LucideIcons.graduationCap,
       [
         'שיעור',
+      'בית ספר',
         'מבחן',
         'בוחן',
         'הרצאה',
@@ -115,6 +116,19 @@ const eventThemes = <EventTheme>[
   EventTheme(
       LucideIcons.creditCard, ['תשלום', 'חשבון', 'משכורת', 'payment'], '💳'),
   EventTheme(LucideIcons.waves, ['ים', 'חוף', 'בריכה', 'beach'], '🏖️'),
+  EventTheme(LucideIcons.landmark,
+      ['תערוכה', 'מוזיאון', 'גלריה', 'museum', 'exhibition'], '🖼️'),
+  EventTheme(LucideIcons.tv,
+      ['אנימה', 'כנס', 'קומיקון', 'מתחם', 'פסטיבל', 'anime', 'con'], '🎌'),
+  EventTheme(LucideIcons.trophy,
+      ['משחק', 'כדורגל', 'כדורסל', 'ספורט', 'טורניר', 'game', 'match'], '⚽'),
+  EventTheme(LucideIcons.baby, ['גן', 'ילדים', 'בייביסיטר', 'הורים'], '🧸'),
+  EventTheme(LucideIcons.flame,
+      ['חג', 'בית כנסת', 'תפילה', 'סעודה', 'קידוש', 'הדלקה'], '🕯️'),
+  EventTheme(LucideIcons.bookOpen, ['ספר', 'קריאה', 'ספרייה', 'book'], '📚'),
+  EventTheme(LucideIcons.scissors,
+      ['מספרה', 'תספורת', 'ציפורניים', 'מניקור', 'קוסמטיקאית', 'haircut'], '💇'),
+  EventTheme(LucideIcons.phone, ['שיחה', 'להתקשר', 'טלפון', 'call'], '📞'),
 ];
 
 /// הנושא שמתאים לשם האירוע, או null.
