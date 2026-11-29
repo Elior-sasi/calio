@@ -463,9 +463,7 @@ class DayItemTile extends StatelessWidget {
         return ListTile(
           leading: _Badge(
             color: CategoryColors.shabbat(time.kind),
-            child: time.kind == ShabbatTimeKind.havdalah
-                ? const HavdalahStarsIcon()
-                : const ShabbatCandlesIcon(),
+            child: shabbatTimeIcon(time.kind),
           ),
           title: Text('${time.title} ${hhmm(time.time)}'),
           subtitle: Text(services.settings.location.name),
@@ -569,3 +567,14 @@ Widget? _quickAction(BuildContext context, CalEvent event) {
   }
   return null;
 }
+
+
+/// סמל לזמן: נרות (הדלקה), כוכבים (הבדלה), צלחת חצויה (צום).
+Widget shabbatTimeIcon(ShabbatTimeKind k, {double? size, Color? color}) =>
+    switch (k) {
+      ShabbatTimeKind.havdalah => HavdalahStarsIcon(size: size, color: color),
+      ShabbatTimeKind.fastStart ||
+      ShabbatTimeKind.fastEnd =>
+        Icon(LucideIcons.utensilsCrossed, size: size, color: color),
+      _ => ShabbatCandlesIcon(size: size, color: color),
+    };

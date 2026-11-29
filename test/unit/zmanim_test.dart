@@ -103,6 +103,15 @@ void main() {
             withTimes: true)
         .times;
 
+    test('צומות: צום גדליה מעלות השחר עד צאת; תשעה באב מהשקיעה של אתמול', () {
+      expect(times(const CivilDate(2027, 10, 4)).map((t) => t.kind),
+          [ShabbatTimeKind.fastStart, ShabbatTimeKind.fastEnd]);
+      expect(times(const CivilDate(2027, 8, 11)).map((t) => t.kind),
+          [ShabbatTimeKind.fastStart]);
+      expect(times(const CivilDate(2027, 8, 12)).map((t) => t.kind),
+          [ShabbatTimeKind.fastEnd]);
+    });
+
     test('שישי רגיל - הדלקה, שבת - הבדלה', () {
       expect(times(const CivilDate(2026, 12, 4)).single.kind,
           ShabbatTimeKind.candleLighting);

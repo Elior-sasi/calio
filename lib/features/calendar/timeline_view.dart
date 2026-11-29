@@ -12,9 +12,7 @@ import '../../app/format.dart';
 import '../../app/services.dart';
 import '../../widgets/event_marks.dart';
 import '../../domain/hebrew_date.dart';
-import '../../domain/jewish_day_service.dart';
 import '../../domain/models.dart';
-import '../../widgets/brand.dart';
 import '../../widgets/event_map.dart';
 import '../shell/home_shell.dart';
 import 'day_items.dart';
@@ -637,11 +635,8 @@ class _Block extends StatelessWidget {
               final full = c.maxWidth >= 80;
               return Row(children: [
                 if (withIcon) ...[
-                  time.kind == ShabbatTimeKind.havdalah
-                      ? const HavdalahStarsIcon(
-                          size: 14, color: CategoryColors.chipText)
-                      : const ShabbatCandlesIcon(
-                          size: 14, color: CategoryColors.chipText),
+                  shabbatTimeIcon(time.kind,
+                      size: 14, color: CategoryColors.chipText),
                   const SizedBox(width: 3),
                 ],
                 Expanded(

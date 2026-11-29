@@ -335,6 +335,8 @@ class TasksPageState extends State<TasksPage> {
                             final remote = t.id.contains(':');
                             services.tasks.trash(t);
                             ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          // נעלם לבד (עם "ביטול" Flutter משאיר אותו עד לחיצה)
+          persist: false, duration: const Duration(seconds: 5),
                               content: Text('"${t.title}" נמחקה'),
                               action: remote
                                   ? null

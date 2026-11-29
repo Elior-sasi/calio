@@ -8,9 +8,7 @@ import '../../app/format.dart';
 import '../../app/services.dart';
 import '../../app/settings.dart';
 import '../../domain/hebrew_date.dart';
-import '../../domain/jewish_day_service.dart';
 import '../../domain/models.dart';
-import '../../widgets/brand.dart';
 import '../../widgets/event_map.dart';
 import '../../widgets/event_marks.dart';
 import 'day_items.dart';
@@ -957,9 +955,7 @@ class _Chip extends StatelessWidget {
         ((item as EventItem).event.seriesId != null ||
             (item as EventItem).event.rrule != null);
     final icon = switch (item) {
-      ShabbatItem s => s.time.kind == ShabbatTimeKind.havdalah
-          ? HavdalahStarsIcon(size: iconSize, color: fg)
-          : ShabbatCandlesIcon(size: iconSize, color: fg),
+      ShabbatItem s => shabbatTimeIcon(s.time.kind, size: iconSize, color: fg),
       // סמלים קטנים בתוך הצ׳יפ (כמו בגוגל) במקום אימוג׳י בטקסט
       _ when isBirthday => Icon(LucideIcons.cake, size: iconSize, color: fg),
       _ when recurring =>

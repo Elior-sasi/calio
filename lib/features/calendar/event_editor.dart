@@ -1467,6 +1467,8 @@ class _EventEditorPageState extends State<EventEditorPage> {
         ? 'בלי תזכורת'
         : now.map((m) => _reminderLabel(m, e.allDay)).join(', ');
     messenger.showSnackBar(SnackBar(
+          // נעלם לבד (עם "ביטול" Flutter משאיר אותו עד לחיצה)
+          persist: false,
       duration: const Duration(seconds: 10),
       content: Text('לשנות את ברירת המחדל ל"$label"?'),
       action: SnackBarAction(
@@ -1549,6 +1551,8 @@ class _EventEditorPageState extends State<EventEditorPage> {
           (a) => !(base?.attendees.any((b) => b.email == a.email) ?? false));
       if (to == null && newPeople.isNotEmpty) {
         messenger.showSnackBar(SnackBar(
+          // נעלם לבד (עם "ביטול" Flutter משאיר אותו עד לחיצה)
+          persist: false,
           content: const Text('לשלוח הזמנה למשתתפים?'),
           duration: const Duration(seconds: 8),
           action: SnackBarAction(
@@ -1561,6 +1565,8 @@ class _EventEditorPageState extends State<EventEditorPage> {
       // ביטול עריכה: החזרת הגרסה הקודמת
       if (base != null && to == from) {
         messenger.showSnackBar(SnackBar(
+          // נעלם לבד (עם "ביטול" Flutter משאיר אותו עד לחיצה)
+          persist: false, duration: const Duration(seconds: 5),
           content: Text('"${e.title}" נשמר'),
           action: SnackBarAction(
             label: 'ביטול',
@@ -1660,6 +1666,8 @@ class _EventEditorPageState extends State<EventEditorPage> {
     final messenger = ScaffoldMessenger.of(context);
     Navigator.of(context).pop();
     messenger.showSnackBar(SnackBar(
+          // נעלם לבד (עם "ביטול" Flutter משאיר אותו עד לחיצה)
+          persist: false, duration: const Duration(seconds: 5),
       content: Text('"${e.title}" הועבר לסל המחזור'),
       action: SnackBarAction(
           label: 'ביטול', onPressed: () => services.repo.restoreEvent(e.id)),
@@ -1692,6 +1700,8 @@ class _EventEditorPageState extends State<EventEditorPage> {
         services.repo.trashEvent(e.id);
         navigator.pop();
         messenger.showSnackBar(SnackBar(
+          // נעלם לבד (עם "ביטול" Flutter משאיר אותו עד לחיצה)
+          persist: false, duration: const Duration(seconds: 5),
           content: Text('"${e.title}" הומר למשימה'),
           action: SnackBarAction(
             label: 'ביטול',

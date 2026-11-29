@@ -103,6 +103,8 @@ class EventActions {
       if (offerUndo && context.mounted) {
         messenger.hideCurrentSnackBar();
         messenger.showSnackBar(SnackBar(
+          // נעלם לבד (עם "ביטול" Flutter משאיר אותו עד לחיצה)
+          persist: false, duration: const Duration(seconds: 5),
           content: Text('"${e.title}" הוזז ל-${_when(moved)}'),
           action: SnackBarAction(
             label: 'ביטול',
@@ -113,6 +115,7 @@ class EventActions {
       }
       return true;
     } catch (err) {
+      messenger.hideCurrentSnackBar();
       messenger.showSnackBar(SnackBar(content: Text('השינוי נכשל: $err')));
       return false;
     }
