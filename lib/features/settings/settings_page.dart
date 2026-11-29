@@ -601,7 +601,6 @@ class _SettingsPageState extends State<SettingsPage> {
       ...footer,
     ];
   }
-
 }
 
 class _LocationDialog extends StatefulWidget {
