@@ -50,6 +50,7 @@ class _EventEditorPageState extends State<EventEditorPage> {
   String? _sticker;
   bool _countdown = false;
   bool _tentative = false;
+  bool _templateUsed = false;
   List<String> _cats = [];
   late final TextEditingController _meeting;
   int? _travel;
@@ -576,6 +577,61 @@ class _EventEditorPageState extends State<EventEditorPage> {
     );
   }
 
+  /// תבניות חכמות: אירוע קודם עם כותרת דומה - לחיצה ממלאת משך, מיקום, יומן,
+  /// צבע, תזכורות וקטגוריות (התאריך נשאר).
+  Widget _templates(BuildContext context) {
+    final typed =
+        (_quick != null && !_manualTime ? _quick!.title : _title.text).trim();
+    final list = CalioScope.of(context)
+        .repo
+        .similarEvents(typed)
+        .where((e) => e.title.trim() != typed || e.location != null)
+        .toList();
+    if (list.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Wrap(spacing: 8, runSpacing: 8, children: [
+        for (final e in list)
+          ActionChip(
+            avatar: const Icon(Icons.history, size: 16),
+            tooltip: 'מילוי לפי אירוע קודם',
+            label: Text(e.allDay
+                ? e.title
+                : '${e.title} · ${e.endUtc!.difference(e.startUtc!).inMinutes} דק׳'),
+            onPressed: () => _applyTemplate(e),
+          ),
+      ]),
+    );
+  }
+
+  void _applyTemplate(CalEvent t) {
+    setState(() {
+      _templateUsed = true;
+      _title.text = t.title;
+      _quick = null;
+      _manualTime = true;
+      _allDay = t.allDay;
+      if (!t.allDay) {
+        _end = _start.add(t.endUtc!.difference(t.startUtc!));
+      }
+      if (t.location != null) _location.text = t.location!;
+      if (t.description != null && _description.text.isEmpty) {
+        _description.text = t.description!;
+      }
+      if (CalioScope.of(context).repo.calendar(t.calendarId)?.writable ??
+          false) {
+        _calendarId = t.calendarId;
+      }
+      _color = t.color;
+      _sticker = t.sticker;
+      _reminders
+        ..clear()
+        ..addAll(t.reminders);
+      _cats = [...t.categories];
+      _meeting.text = t.meetingUrl == createMeetMarker ? '' : (t.meetingUrl ?? '');
+    });
+  }
+
   String _catNames() {
     final all = {
       for (final c in CalioScope.of(context).repo.categories()) c.id: c.name
@@ -987,6 +1043,7 @@ class _EventEditorPageState extends State<EventEditorPage> {
                   ),
                 ]),
               ),
+            if (_isNew && !_templateUsed) _templates(context),
             const SizedBox(height: 8),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,

@@ -327,6 +327,28 @@ class CalioRepository extends ChangeNotifier {
   }
 
   /// כל האירועים המקומיים השמורים (סדרות כאירוע אחד) - לייצוא.
+  /// תבניות חכמות: אירועים קודמים שהכותרת שלהם מתחילה/מכילה את הטקסט,
+  /// אחד לכל כותרת, האחרונים קודם.
+  List<CalEvent> similarEvents(String text, {int limit = 3}) {
+    final t = text.trim();
+    if (t.length < 2) return const [];
+    final rs = _sql.select(
+        '''SELECT * FROM events WHERE deleted_at IS NULL AND title LIKE ?
+           AND id NOT LIKE 'rtrash:%'
+           ORDER BY updated_at DESC LIMIT 60''',
+        ['%${t.replaceAll('%', '').replaceAll('_', '')}%']);
+    final seen = <String>{};
+    final out = <CalEvent>[];
+    for (final r in rs) {
+      final e = _eventFromRow(r);
+      if (seen.add(e.title.trim())) out.add(e);
+      if (out.length >= limit) break;
+    }
+    out.sort((a, b) => (b.title.startsWith(t) ? 1 : 0)
+        .compareTo(a.title.startsWith(t) ? 1 : 0));
+    return out;
+  }
+
   List<CalEvent> allLocalEvents() => _sql
       .select(
           '''SELECT e.* FROM events e JOIN calendars c ON c.id = e.calendar_id
