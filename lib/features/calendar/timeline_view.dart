@@ -641,10 +641,16 @@ class _Block extends StatelessWidget {
             onTap: () => openEvent(context, event),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-              decoration: BoxDecoration(
-                  color: color, borderRadius: BorderRadius.circular(6)),
+              decoration: eventBlockDecoration(context, color),
               clipBehavior: Clip.hardEdge,
-              child: EventBlockLabel(event: event, start: s, end: e),
+              child: eventBlockBar(
+                  context,
+                  color,
+                  EventBlockLabel(
+                      event: event,
+                      start: s,
+                      end: e,
+                      fg: eventBlockText(context))),
             ),
           ),
         );
@@ -659,7 +665,7 @@ class _Block extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                 decoration: BoxDecoration(
-                    color: c, borderRadius: BorderRadius.circular(6)),
+                    color: c, borderRadius: BorderRadius.circular(3)),
                 clipBehavior: Clip.hardEdge,
                 // בעמודה צרה (שבוע): בלי הסמל, והשעה תמיד שלמה (לא "16" חתוך)
                 child: LayoutBuilder(builder: (context, c) {
@@ -845,22 +851,29 @@ class _DraggableEventState extends State<_DraggableEvent> {
                 child: Container(
                   padding:
                       const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: color,
-                    borderRadius: BorderRadius.circular(6),
-                    // נבחר לעריכה: מסגרת דקה בגוון כהה של האירוע (לא לבן בולט)
-                    border: _dragging || _selected
-                        ? Border.all(
-                            color:
-                                CategoryColors.chipText.withValues(alpha: 0.55),
-                            width: 1.5)
-                        : null,
-                  ),
+                  decoration: eventBlockDecoration(context, color,
+                      // נבחר לעריכה: מסגרת דקה בגוון כהה (לא לבן בולט)
+                      border: _dragging || _selected
+                          ? Border.all(
+                              color: eventBlockText(context)
+                                  .withValues(alpha: 0.55),
+                              width: 1.5)
+                          : null),
                   clipBehavior: Clip.hardEdge,
                   child: LayoutBuilder(
                       builder: (context, bc) => Row(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
+                              // סגנון "פס בצד": פס צבע בתחילת הבלוק
+                              if (_barStyle(context) && bc.maxWidth >= 12)
+                                Container(
+                                    width: 3,
+                                    margin: const EdgeInsetsDirectional.only(
+                                        end: 4),
+                                    decoration: BoxDecoration(
+                                        color: color,
+                                        borderRadius:
+                                            BorderRadius.circular(1.5))),
                               if (event.tentative && bc.maxWidth >= 24)
                                 const Padding(
                                   padding: EdgeInsetsDirectional.only(end: 3),
@@ -888,6 +901,7 @@ class _DraggableEventState extends State<_DraggableEvent> {
                                       ),
                                     Expanded(
                                       child: EventBlockLabel(
+                                          fg: eventBlockText(context),
                                           event: event,
                                           start: _dragging || _resize != 0
                                               ? previewStart
@@ -949,8 +963,14 @@ class EventBlockLabel extends StatelessWidget {
   final CalEvent event;
   final DateTime start;
   final DateTime end;
+  /// צבע הטקסט (כהה על בלוק מלא; צבע הטקסט הרגיל בסגנון "פס בצד")
+  final Color fg;
   const EventBlockLabel(
-      {super.key, required this.event, required this.start, required this.end});
+      {super.key,
+      required this.event,
+      required this.start,
+      required this.end,
+      this.fg = CategoryColors.chipText});
 
   static const _title = TextStyle(
       fontSize: 12,
@@ -971,6 +991,11 @@ class EventBlockLabel extends StatelessWidget {
     final location = placeDisplay(
         CalioScope.of(context).settings, event.location?.trim() ?? '');
     return LayoutBuilder(builder: (context, c) {
+      // עמודה צרה (שבוע): 11 כמו בסמסונג; יום: 12
+      final small = c.maxWidth < 100;
+      final _title = EventBlockLabel._title
+          .copyWith(color: fg, fontSize: small ? 11 : 12);
+      final _time = EventBlockLabel._time.copyWith(color: fg);
       // בלוק נמוך (פחות מ-3 שורות): שעת התחלה בתחילת הטקסט והשם ממשיך
       // לשורות שיש, בלי שורה נפרדת לטווח השעות
       final oneLine = c.maxHeight < lineH * 3;
@@ -1142,3 +1167,40 @@ Color nowLineColor(BuildContext context) =>
     Theme.of(context).brightness == Brightness.dark
         ? const Color(0xFFF76F68)
         : const Color(0xFFFF5252);
+
+
+/// סגנון "פס בצד" (כמו בסמסונג): רקע בהיר בגוון האירוע ופס צבע בצד.
+bool _barStyle(BuildContext context) =>
+    CalioScope.of(context).settings.timelineBarStyle;
+
+/// רקע בלוק בציר השעות: מלא בצבע, או גוון בהיר עם פס (לפי ההגדרה). פינות 3.
+BoxDecoration eventBlockDecoration(BuildContext context, Color color,
+    {Border? border}) {
+  final bar = _barStyle(context);
+  return BoxDecoration(
+    color: bar
+        ? Color.alphaBlend(color.withValues(alpha: 0.3),
+            Theme.of(context).colorScheme.surface)
+        : color,
+    borderRadius: BorderRadius.circular(3),
+    border: border,
+  );
+}
+
+/// צבע טקסט על הבלוק: כהה על צבע מלא; הצבע הרגיל של הטקסט על גוון בהיר.
+Color eventBlockText(BuildContext context) => _barStyle(context)
+    ? Theme.of(context).colorScheme.onSurface
+    : CategoryColors.chipText;
+
+/// בסגנון "פס בצד": פס צבע ברוחב 3 בתחילת הבלוק.
+Widget eventBlockBar(BuildContext context, Color color, Widget child) {
+  if (!_barStyle(context)) return child;
+  return Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    Container(
+        width: 3,
+        margin: const EdgeInsetsDirectional.only(end: 4),
+        decoration: BoxDecoration(
+            color: color, borderRadius: BorderRadius.circular(1.5))),
+    Expanded(child: child),
+  ]);
+}

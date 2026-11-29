@@ -154,6 +154,13 @@ class _SettingsPageState extends State<SettingsPage> {
         label: (v) => v.label,
         onChanged: (v) => s.update((x) => x.colorIntensity = v),
       ),
+      _EnumChoice<bool>(
+        title: 'סגנון האירועים בתצוגת יום ושבוע',
+        values: const [false, true],
+        current: s.timelineBarStyle,
+        label: (v) => v ? 'פס צבע בצד' : 'צבע מלא',
+        onChanged: (v) => s.update((x) => x.timelineBarStyle = v),
+      ),
       _EnumChoice<double>(
         title: 'גודל כותרות האירועים בלוח',
         values: const [0.85, 1.0, 1.15, 1.3],

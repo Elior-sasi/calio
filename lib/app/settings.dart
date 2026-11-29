@@ -123,6 +123,9 @@ class AppSettings extends ChangeNotifier {
 
   /// גודל כותרות האירועים בלוח (בנוסף לגודל הטקסט של הטלפון).
   double eventTextSize = 1.0;
+
+  /// ציר השעות: בלוק בצבע מלא (false) או גוון בהיר עם פס צבע בצד (true, כמו בסמסונג).
+  bool timelineBarStyle = false;
   ColorIntensity colorIntensity = ColorIntensity.normal;
   ChipStyle chipStyle = ChipStyle.filled;
 
@@ -296,6 +299,7 @@ class AppSettings extends ChangeNotifier {
     alertSound =
         _enumByName(AlertSound.values, j['alertSound'] as String?, alertSound);
     snoozeMinutes = j['snoozeMinutes'] as int? ?? snoozeMinutes;
+    timelineBarStyle = j['timelineBarStyle'] as bool? ?? timelineBarStyle;
     eventTextSize = ((j['eventTextSize'] as num?)?.toDouble() ?? eventTextSize)
         .clamp(0.8, 1.4);
     // סגנון "פס צבע" הוסר (מבלבל) - תמיד מלא בצבע
@@ -339,6 +343,7 @@ class AppSettings extends ChangeNotifier {
         'alertSound': alertSound.name,
         'snoozeMinutes': snoozeMinutes,
         'eventTextSize': eventTextSize,
+        'timelineBarStyle': timelineBarStyle,
         'colorIntensity': colorIntensity.name,
         'chipStyle': chipStyle.name,
         'showIllustrations': showIllustrations,
