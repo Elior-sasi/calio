@@ -48,7 +48,7 @@ class PrintOptions {
   final bool landscape;
   final bool includeDone;
 
-  const PrintOptions({
+  PrintOptions({
     required this.template,
     required this.start,
     this.count = 1,
