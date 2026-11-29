@@ -323,6 +323,37 @@ class _TimelineViewState extends State<TimelineView> {
                   now: now,
                 ),
               ),
+            // השעה עכשיו בעמודת השעות - תווית אדומה עם השעה המדויקת (כמו בסמסונג)
+            if (days.contains(cal.today))
+              PositionedDirectional(
+                top: (now.hour * 60 + now.minute) / 60 * hourH,
+                start: 4,
+                width: labelW - 6,
+                child: FractionalTranslation(
+                  translation: const Offset(0, -0.5),
+                  child: Center(
+                    child: ExcludeSemantics(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 5, vertical: 1),
+                        decoration: BoxDecoration(
+                            color: nowLineColor(context),
+                            borderRadius: BorderRadius.circular(6)),
+                        child: Text(
+                          hhmm(now),
+                          maxLines: 1,
+                          textScaler: labelScaler,
+                          style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              fontFeatures: [FontFeature.tabularFigures()],
+                              color: CategoryColors.chipText),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
           ],
         );
       }),
@@ -564,7 +595,7 @@ class _DayColumn extends StatelessWidget {
             height: 2,
             child: Semantics(
               label: 'השעה עכשיו ${hhmm(now)}',
-              child: ColoredBox(color: scheme.error),
+              child: ColoredBox(color: nowLineColor(context)),
             ),
           ),
       ],
@@ -1105,3 +1136,10 @@ class _CreateLayerState extends State<_CreateLayer> {
     );
   }
 }
+
+
+/// צבע קו "עכשיו" - האדום של סמסונג (בהיר / כהה).
+Color nowLineColor(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark
+        ? const Color(0xFFF76F68)
+        : const Color(0xFFFF5252);
