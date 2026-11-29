@@ -890,7 +890,8 @@ class EventBlockLabel extends StatelessWidget {
       if (!showEnd) return top;
       return Stack(children: [
         Positioned.fill(
-            bottom: lineH, child: Align(alignment: AlignmentDirectional.topStart, child: top)),
+            bottom: lineH,
+            child: Align(alignment: AlignmentDirectional.topStart, child: top)),
         PositionedDirectional(
           start: 0,
           bottom: 0,
