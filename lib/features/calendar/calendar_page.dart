@@ -415,7 +415,14 @@ class _MonthViewState extends State<MonthView> {
                     ? (sel.year == start.year && sel.month == start.month)
                     : (!sel.isBefore(start) &&
                         sel.isBefore(start.addDays(7 * widget.weeks!)));
-                if (!inRange) cal.select(start);
+                if (inRange) return;
+                // חודש שבו נמצא היום -> היום נבחר; אחרת היום הראשון בטווח
+                final today = cal.today;
+                final hasToday = widget.weeks == null
+                    ? (today.year == start.year && today.month == start.month)
+                    : (!today.isBefore(start) &&
+                        today.isBefore(start.addDays(7 * widget.weeks!)));
+                cal.select(hasToday ? today : start);
               },
               itemBuilder: (context, p) {
                 final start = _pageStart(p);
