@@ -671,8 +671,8 @@ String keepWordsWhole(String s) => s.replaceAllMapped(
     RegExp(r"""(?<=\S)([׳״'"\-־])(?=\S)"""), (m) => '\u2060${m[1]}\u2060');
 
 /// שבירת טקסט לשורות בין מילים (כמו [WordWrapText]) - גם למדידה מראש.
-List<String> wrapWordLines(String text, TextStyle base, double maxW,
-    TextScaler scaler, int maxLines) {
+List<String> wrapWordLines(
+    String text, TextStyle base, double maxW, TextScaler scaler, int maxLines) {
   double width(String t, TextStyle st) {
     final tp = TextPainter(
         text: TextSpan(text: t, style: st),
@@ -707,9 +707,7 @@ List<String> wrapWordLines(String text, TextStyle base, double maxW,
     }
     var part = '';
     for (final ch in w.characters) {
-      if (part.isNotEmpty &&
-          ch != '\u2060' &&
-          width(part + ch, st) > maxW) {
+      if (part.isNotEmpty && ch != '\u2060' && width(part + ch, st) > maxW) {
         pieces.add(part);
         part = ch;
       } else {
