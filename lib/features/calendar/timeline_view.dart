@@ -963,6 +963,7 @@ class EventBlockLabel extends StatelessWidget {
   final CalEvent event;
   final DateTime start;
   final DateTime end;
+
   /// צבע הטקסט (כהה על בלוק מלא; צבע הטקסט הרגיל בסגנון "פס בצד")
   final Color fg;
   const EventBlockLabel(
@@ -993,8 +994,8 @@ class EventBlockLabel extends StatelessWidget {
     return LayoutBuilder(builder: (context, c) {
       // עמודה צרה (שבוע): 11 כמו בסמסונג; יום: 12
       final small = c.maxWidth < 100;
-      final _title = EventBlockLabel._title
-          .copyWith(color: fg, fontSize: small ? 11 : 12);
+      final _title =
+          EventBlockLabel._title.copyWith(color: fg, fontSize: small ? 11 : 12);
       final _time = EventBlockLabel._time.copyWith(color: fg);
       // בלוק נמוך (פחות מ-3 שורות): שעת התחלה בתחילת הטקסט והשם ממשיך
       // לשורות שיש, בלי שורה נפרדת לטווח השעות
@@ -1168,7 +1169,6 @@ Color nowLineColor(BuildContext context) =>
         ? const Color(0xFFF76F68)
         : const Color(0xFFFF5252);
 
-
 /// סגנון "פס בצד" (כמו בסמסונג): רקע בהיר בגוון האירוע ופס צבע בצד.
 bool _barStyle(BuildContext context) =>
     CalioScope.of(context).settings.timelineBarStyle;
@@ -1179,8 +1179,8 @@ BoxDecoration eventBlockDecoration(BuildContext context, Color color,
   final bar = _barStyle(context);
   return BoxDecoration(
     color: bar
-        ? Color.alphaBlend(color.withValues(alpha: 0.3),
-            Theme.of(context).colorScheme.surface)
+        ? Color.alphaBlend(
+            color.withValues(alpha: 0.3), Theme.of(context).colorScheme.surface)
         : color,
     borderRadius: BorderRadius.circular(3),
     border: border,
