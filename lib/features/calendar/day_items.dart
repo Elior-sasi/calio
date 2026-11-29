@@ -108,7 +108,7 @@ class DayItemsList extends StatelessWidget {
                     style: const TextStyle(fontWeight: FontWeight.w700)),
                 if (services.settings.showHebrewDate)
                   TextSpan(
-                      text: '  ·  ${heb.format()}',
+                      text: '\n${heb.format()}',
                       style: TextStyle(color: scheme.onSurfaceVariant)),
               ])),
             ),
