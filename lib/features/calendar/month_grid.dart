@@ -750,17 +750,14 @@ class WordWrapText extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           for (final l in lines.take(maxLines))
-            // חיתוך בסוף בלבד: הטקסט צמוד לתחילת השורה (ימין) וגולש שמאלה
-            ClipRect(
-              child: OverflowBox(
-                alignment: AlignmentDirectional.centerStart,
-                minWidth: 0,
-                maxWidth: double.infinity,
-                fit: OverflowBoxFit.deferToChild,
-                child: Text(l,
-                    maxLines: 1, softWrap: false, strutStyle: strut, style: st),
-              ),
-            ),
+            // חיתוך בסוף בלבד: softWrap ושורה אחת - מילה ארוכה נשברת אחרי
+            // האותיות שנכנסות ורק השורה הראשונה מוצגת (תחילת המילה תמיד נראית)
+            Text(l,
+                maxLines: 1,
+                softWrap: true,
+                overflow: TextOverflow.clip,
+                strutStyle: strut,
+                style: st),
         ],
       );
     });
