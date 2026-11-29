@@ -58,6 +58,7 @@ flutter:
   assets:
     - assets/brand/
     - assets/sounds/
+    - assets/fonts/pdf/
   fonts:
     - family: Outfit
       fonts:

@@ -12,6 +12,7 @@ import 'package:calio/features/calendar/categories_ui.dart';
 import 'package:calio/features/calendar/event_editor.dart';
 import 'package:calio/features/calendar/extract_page.dart';
 import 'package:calio/features/calendar/move_events_page.dart';
+import 'package:calio/features/calendar/print_month.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -202,6 +203,7 @@ void main() {
     await page('new_categories', const CategoriesPage());
     await page('new_color_rules', const ColorRulesPage());
     await page('new_move_events', const MoveEventsPage());
+    await page('new_print', const PrintPage(initial: today), scrolls: 2);
     await page('new_editor_collapsed', const EventEditorPage());
     final roy = s.repo
         .eventsInRange(today, today.addDays(1))

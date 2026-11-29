@@ -95,7 +95,7 @@ class SideMenu extends StatelessWidget {
                 ),
                 _MenuTile(
                   icon: const Icon(LucideIcons.printer),
-                  label: 'הדפסה / PDF של החודש',
+                  label: 'הדפסה / PDF',
                   selected: false,
                   onTap: () {
                     final d = services.calendar.selected;
