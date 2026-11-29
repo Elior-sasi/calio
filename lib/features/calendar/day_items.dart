@@ -31,7 +31,28 @@ class EventItem extends DayItem {
   /// צבע מכלל צביעה אוטומטית (כשאין צבע ידני).
   final int? ruleColor;
   const EventItem(this.event, this.calendar, {this.ruleColor});
-  int get color => event.color ?? ruleColor ?? calendar?.color ?? 0xFF419CF5;
+  int get color =>
+      event.color ??
+      ruleColor ??
+      (isBirthdayCalendar(calendar) ? birthdayColor : null) ??
+      calendar?.color ??
+      0xFF419CF5;
+
+  /// כותרת להצגה: יום הולדת מקבל 🎂 (לא מזהים לפי צבע בלבד).
+  String get displayTitle =>
+      isBirthdayCalendar(calendar) && !event.title.contains('🎂')
+          ? '🎂 ${event.title}'
+          : event.title;
+}
+
+/// ורוד לימי הולדת - מכל המקורות (אנשי קשר, לוח ימי ההולדת של האייפון / Google).
+const birthdayColor = 0xFFF48FB1;
+
+bool isBirthdayCalendar(CalendarInfo? c) {
+  if (c == null) return false;
+  if (c.id == 'birthdays:contacts') return true;
+  final n = c.displayName.trim().toLowerCase();
+  return n == 'ימי הולדת' || n == 'birthdays' || n == 'יומן ימי הולדת';
 }
 
 /// צבע אירוע לפי "עוצמת צבעים" בהגדרות. הטקסט על הצ׳יפ כהה - גם בהירים וגם
@@ -152,8 +173,9 @@ List<EventCategory> categoriesOf(AppServices s, CalEvent e) {
 }
 
 String itemTitle(DayItem i) => switch (i) {
-      EventItem(:final event) =>
-        event.sticker == null ? event.title : '${event.sticker} ${event.title}',
+      EventItem(:final event) => event.sticker == null
+          ? (i as EventItem).displayTitle
+          : '${event.sticker} ${(i as EventItem).displayTitle}',
       TaskItem(:final task) => task.title,
       HolidayItem(:final title) => title,
       ShabbatItem(:final time) => '${time.title} ${hhmm(time.time)}',
