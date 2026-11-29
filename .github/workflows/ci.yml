@@ -214,6 +214,11 @@ jobs:
           xcrun simctl ui "$UDID" content_size accessibility-large
           SHOTS_DIR=ios_shots/large flutter drive --driver=test_driver/integration_test.dart --target=integration_test/screens_test.dart -d "$UDID"
 
+      - name: צילום - הטקסט הגדול ביותר (נגישות)
+        run: |
+          xcrun simctl ui "$UDID" content_size accessibility-extra-extra-extra-large
+          SHOTS_DIR=ios_shots/xl flutter drive --driver=test_driver/integration_test.dart --target=integration_test/screens_test.dart -d "$UDID"
+
       - name: פרסום לענף screenshots-ios
         if: always() && github.event_name == 'push'
         run: |

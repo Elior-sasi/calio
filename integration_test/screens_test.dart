@@ -12,6 +12,12 @@ import 'package:calio/features/calendar/event_editor.dart';
 import 'package:calio/features/calendar/extract_page.dart';
 import 'package:calio/features/calendar/move_events_page.dart';
 import 'package:calio/features/calendar/print_month.dart';
+import 'package:calio/features/calendar/calendar_page.dart' show showDayActions;
+import 'package:calio/features/calendar/event_preview.dart'
+    show showEventQuickActions;
+import 'package:calio/features/settings/dedupe_page.dart';
+import 'package:calio/features/settings/settings_page.dart'
+    show ShabbatSettingsPage;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -106,6 +112,43 @@ void main() {
     s.settings.update((x) => x.colorRules = const [
           ColorRule(ColorRuleField.title, 'יוגה', 0xFF81C784)
         ]);
+    // QA: זמני שבת, חגים, שמות ארוכים, כפילות מיומן חיצוני, יום הולדת מהאייפון
+    s.settings.update((x) => x.showShabbatTimes = true);
+    s.repo.saveEvent(CalEvent.timed(
+        calendarId: 'local-personal',
+        title: 'מתחם ONE PIECE – פסטיבל אנימה',
+        start: DateTime(2026, 12, 9, 10),
+        end: DateTime(2026, 12, 9, 18)));
+    s.repo.saveEvent(CalEvent.timed(
+            calendarId: 'local-personal',
+            title: 'טארה - סטרונג מאסטר',
+            start: DateTime(2026, 11, 3, 17),
+            end: DateTime(2026, 11, 3, 19))
+        .copyWith(sticker: '🎤', location: 'סינמטק ירושלים'));
+    s.repo.saveCalendar(const CalendarInfo(
+        id: 'device:qa',
+        provider: 'eventkit',
+        displayName: 'אייפון',
+        color: 0xFF7E57C2));
+    s.repo.saveCalendar(const CalendarInfo(
+        id: 'device:bd',
+        provider: 'eventkit',
+        displayName: 'ימי הולדת',
+        color: 0xFF9E9E9E));
+    s.repo.saveEvent(CalEvent.timed(
+        calendarId: 'device:qa',
+        title: 'פגישה עם דנה',
+        start: DateTime(2026, 11, 28, 10),
+        end: DateTime(2026, 11, 28, 11)));
+    s.repo.saveEvent(CalEvent.allDayEvent(
+        calendarId: 'device:bd',
+        title: 'יום הולדת 27 של נהוראי גניש בלוח השנה העברי',
+        start: const CivilDate(2026, 11, 17)));
+    s.repo.saveEvent(CalEvent.timed(
+        calendarId: 'device:qa',
+        title: '✨ צאת פסח',
+        start: DateTime(2027, 4, 22, 19, 51),
+        end: DateTime(2027, 4, 22, 20, 1)));
     await t.pumpWidget(CalioApp(services: s));
     await t.pumpAndSettle();
 
@@ -152,9 +195,27 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.byKey(const ValueKey('menu-settings')));
     await shot(t, 'settings_1');
-    for (var i = 2; i <= 10; i++) {
+    // כל נושא בהגדרות נפתח בדף משלו
+    for (final g in [
+      'חשבונות ויומנים',
+      'מראה ותצוגה',
+      'התראות',
+      'משימות',
+      'מקומות וניווט',
+      'נגישות',
+      'ארגון אירועים',
+      'נתונים',
+    ]) {
+      final tile = find.byKey(ValueKey('settings-group-$g'));
+      await t.scrollUntilVisible(tile, 200,
+          scrollable: find.byType(Scrollable).last);
+      await t.tap(tile);
+      await t.pumpAndSettle();
+      await shot(t, 'settings_$g');
       await t.drag(find.byType(ListView).last, const Offset(0, -550));
-      await shot(t, 'settings_$i');
+      await shot(t, 'settings_${g}_2');
+      t.state<NavigatorState>(find.byType(Navigator).first).pop();
+      await t.pumpAndSettle();
     }
     // משימות
     await t.tap(find.byKey(const ValueKey('menu-button')).first);
@@ -234,6 +295,48 @@ void main() {
     await shot(t, 'new_repeat_sheet');
     await t.tap(find.text('סיום').last);
     await t.pumpAndSettle();
+    t.state<NavigatorState>(find.byType(Navigator).first).pop();
+    await t.pumpAndSettle();
+
+    // QA: דפים נוספים
+    await page('qa_dedupe', const DedupePage());
+    await page('qa_shabbat_settings', const ShabbatSettingsPage(), scrolls: 1);
+
+    // QA: חודשים מיוחדים - מעבר שנה עברית, חנוכה, פסח
+    s.calendar.setView(CalendarViewKind.month);
+    for (final (name, d) in [
+      ('qa_month_sep_year_change', const CivilDate(2026, 9, 12)),
+      ('qa_month_dec_hanukkah', const CivilDate(2026, 12, 6)),
+      ('qa_month_apr_pesach', const CivilDate(2027, 4, 22)),
+      ('qa_month_aug_tisha', const CivilDate(2027, 8, 12)),
+    ]) {
+      s.calendar.jumpTo(d);
+      await shot(t, name);
+    }
+    // יום של חג עם אירוע "צאת פסח" מיומן חיצוני (לא אמור להופיע פעמיים)
+    s.calendar.jumpTo(const CivilDate(2027, 4, 22));
+    s.calendar.setView(CalendarViewKind.day);
+    await shot(t, 'qa_day_pesach');
+    // סדר יום עם איורי חגים וצומות
+    s.calendar.setView(CalendarViewKind.agenda);
+    s.calendar.jumpTo(const CivilDate(2026, 12, 4));
+    await shot(t, 'qa_agenda_hanukkah');
+    s.calendar.jumpTo(const CivilDate(2027, 8, 11));
+    await shot(t, 'qa_agenda_tisha');
+    // חלונות פעולות (לחיצה ארוכה) - צריכים להיגלל, לא להיחתך
+    s.calendar.jumpTo(today);
+    s.calendar.setView(CalendarViewKind.month);
+    await t.pumpAndSettle();
+    final ctx = t.element(find.byType(Scaffold).first);
+    final dana = s.repo
+        .eventsInRange(today, today.addDays(1))
+        .firstWhere((e) => e.title == 'פגישה עם דנה');
+    showEventQuickActions(ctx, dana);
+    await shot(t, 'qa_event_actions');
+    t.state<NavigatorState>(find.byType(Navigator).first).pop();
+    await t.pumpAndSettle();
+    showDayActions(ctx, today);
+    await shot(t, 'qa_day_actions');
     t.state<NavigatorState>(find.byType(Navigator).first).pop();
     await t.pumpAndSettle();
 
