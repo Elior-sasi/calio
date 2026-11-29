@@ -100,8 +100,7 @@ void main() {
     await tester
         .tap(find.byKey(const ValueKey('menu-button')).hitTestable().first);
     await tester.pumpAndSettle();
-    await tester.tap(find.descendant(
-        of: find.byType(Drawer), matching: find.text('הגדרות')));
+    await tester.tap(find.byKey(const ValueKey('menu-settings')));
     await tester.pumpAndSettle();
     expect(find.text('חשבונות ויומנים'), findsOneWidget);
   });
@@ -386,6 +385,9 @@ void main() {
 
     await tester.tap(find.descendant(
         of: find.byType(FloatingCapsuleNav), matching: find.text('הגדרות')));
+    await tester.pumpAndSettle();
+    // ההגדרות מחולקות לדפים - "מראה ותצוגה"
+    await tester.tap(find.text('מראה ותצוגה'));
     await tester.pumpAndSettle();
     final chip = find.widgetWithText(ChoiceChip, 'כהה');
     final chipBefore = tester.getSize(chip);

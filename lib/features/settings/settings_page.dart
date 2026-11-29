@@ -121,7 +121,11 @@ class _SettingsPageState extends State<SettingsPage> {
           Expanded(
             child: ListView(
               padding: EdgeInsets.only(bottom: contentBottomPadding(context)),
-              children: _settingsItems(context, s),
+              // בלי חיפוש: רשימת נושאים, כל נושא נפתח בדף משלו (כמו בסמסונג ובאייפון).
+              // בחיפוש: כל ההגדרות שמתאימות, מכל הדפים.
+              children: _query.trim().isEmpty
+                  ? _categories(context, s)
+                  : _settingsItems(context, s),
             ),
           ),
         ],
@@ -134,8 +138,7 @@ class _SettingsPageState extends State<SettingsPage> {
       const _Section('חשבונות ויומנים', LucideIcons.refreshCw),
       const DeviceCalendarTile(),
       if (GoogleConfig.configured) const GoogleCalendarTile(),
-      const TaskImportTile(),
-      const _Section('מראה', LucideIcons.palette),
+      const _Section('מראה ותצוגה', LucideIcons.palette),
       _EnumChoice<ThemeChoice>(
         title: 'ערכת נושא',
         values: ThemeChoice.values,
@@ -143,7 +146,35 @@ class _SettingsPageState extends State<SettingsPage> {
         label: (v) => v.label,
         onChanged: (v) => s.update((x) => x.theme = v),
       ),
-      const _Section('תצוגה', LucideIcons.panelBottom),
+      _EnumChoice<ColorIntensity>(
+        title: 'עוצמת צבעי האירועים',
+        values: ColorIntensity.values,
+        current: s.colorIntensity,
+        label: (v) => v.label,
+        onChanged: (v) => s.update((x) => x.colorIntensity = v),
+      ),
+      _EnumChoice<double>(
+        title: 'גודל כותרות האירועים בלוח',
+        values: const [0.85, 1.0, 1.15, 1.3],
+        current: [0.85, 1.0, 1.15, 1.3].reduce((a, b) =>
+            (a - s.eventTextSize).abs() <= (b - s.eventTextSize).abs() ? a : b),
+        label: (v) => switch (v) {
+          0.85 => 'קטן',
+          1.0 => 'רגיל',
+          1.15 => 'גדול',
+          _ => 'גדול מאוד',
+        },
+        onChanged: (v) => s.update((x) => x.eventTextSize = v),
+      ),
+      SwitchListTile(
+        key: const ValueKey('illustrations'),
+        secondary: const Icon(LucideIcons.image),
+        title: const Text('איורים לאירועים'),
+        subtitle:
+            const Text('איור לפי מילים בשם: ארוחה, טיסה, רופא, כושר ועוד'),
+        value: s.showIllustrations,
+        onChanged: (v) => s.update((x) => x.showIllustrations = v),
+      ),
       SwitchListTile(
         secondary: const Icon(LucideIcons.history),
         title: const Text('הסתרת אירועים מימים שעברו'),
@@ -172,27 +203,25 @@ class _SettingsPageState extends State<SettingsPage> {
         },
         onChanged: (v) => s.update((x) => x.monthZoom = v),
       ),
-      _EnumChoice<double>(
-        title: 'גודל כותרות האירועים בלוח',
-        values: const [0.85, 1.0, 1.15, 1.3],
-        current: [0.85, 1.0, 1.15, 1.3].reduce((a, b) =>
-            (a - s.eventTextSize).abs() <= (b - s.eventTextSize).abs() ? a : b),
-        label: (v) => switch (v) {
-          0.85 => 'קטן',
-          1.0 => 'רגיל',
-          1.15 => 'גדול',
-          _ => 'גדול מאוד',
-        },
-        onChanged: (v) => s.update((x) => x.eventTextSize = v),
+      SwitchListTile(
+        secondary: const Icon(LucideIcons.arrowUpDown),
+        title: const Text('מעבר בין חודשים בגלילה אנכית'),
+        subtitle: const Text('כבוי: החלקה ימינה ושמאלה'),
+        value: s.verticalMonthScroll,
+        onChanged: (v) => s.update((x) => x.verticalMonthScroll = v),
       ),
       SwitchListTile(
-        key: const ValueKey('illustrations'),
-        secondary: const Icon(LucideIcons.image),
-        title: const Text('איורים לאירועים'),
-        subtitle:
-            const Text('איור לפי מילים בשם: ארוחה, טיסה, רופא, כושר ועוד'),
-        value: s.showIllustrations,
-        onChanged: (v) => s.update((x) => x.showIllustrations = v),
+        secondary: const Icon(LucideIcons.eyeOff),
+        title: const Text('הסתרת אירועים שסירבתי להם'),
+        value: s.hideDeclined,
+        onChanged: (v) => s.update((x) => x.hideDeclined = v),
+      ),
+      SwitchListTile(
+        secondary: const Icon(LucideIcons.hash),
+        title: const Text('מספרי שבועות'),
+        subtitle: const Text('מספר השבוע בשנה בצד של תצוגת החודש'),
+        value: s.showWeekNumbers,
+        onChanged: (v) => s.update((x) => x.showWeekNumbers = v),
       ),
       SwitchListTile(
         secondary: const Icon(LucideIcons.sparkles),
@@ -201,6 +230,119 @@ class _SettingsPageState extends State<SettingsPage> {
         value: s.removeTimesFromTitle,
         onChanged: (v) => s.update((x) => x.removeTimesFromTitle = v),
       ),
+      const _Section('התראות', LucideIcons.bell),
+      _MultiChoice(
+        title: 'תזכורת ברירת מחדל לאירוע חדש',
+        values: const [0, 5, 10, 15, 30, 60, 1440],
+        current: s.defaultReminders,
+        label: (m) => reminderLabel(m, false),
+        onChanged: (v) => s.update((x) => x.defaultReminders = v),
+      ),
+      _MultiChoice(
+        title: 'תזכורת ברירת מחדל לאירוע של כל היום',
+        values: const [120, 0, 780, 1440, 10080],
+        current: s.defaultAllDayReminders,
+        label: (m) => reminderLabel(m, true),
+        onChanged: (v) => s.update((x) => x.defaultAllDayReminders = v),
+      ),
+      _EnumChoice<int>(
+        title: 'תקציר יומי בבוקר',
+        values: const [-1, 6, 7, 8, 9],
+        current: s.dailySummaryHour ?? -1,
+        label: (v) => v < 0 ? 'כבוי' : '$v:00',
+        onChanged: (v) =>
+            s.update((x) => x.dailySummaryHour = v < 0 ? null : v),
+      ),
+      SwitchListTile(
+        secondary: const Icon(LucideIcons.calendarCheck),
+        title: const Text('התראות לכל היומנים'),
+        subtitle: const Text(
+            'גם לאירועים מיומן האייפון ומ-Google. כדי שלא יגיעו פעמיים - לכבות את ההתראות של אפליקציית היומן בהגדרות הטלפון'),
+        value: s.remindAllCalendars,
+        onChanged: (v) => s.update((x) => x.remindAllCalendars = v),
+      ),
+      SwitchListTile(
+        key: const ValueKey('next-event-lock'),
+        secondary: const Icon(LucideIcons.smartphone),
+        title: const Text('האירוע הבא במסך הנעילה'),
+        subtitle: const Text(
+            'מ-3 שעות לפני האירוע: שם האירוע וספירה לאחור, גם ב-Dynamic Island'),
+        value: s.nextEventLockScreen,
+        onChanged: (v) {
+          s.update((x) => x.nextEventLockScreen = v);
+          CalioScope.of(context).live.refresh();
+        },
+      ),
+      // באייפון: התראות שעוברות גם במצב ריכוז - דרך הגדרות המערכת
+      if (Platform.isIOS)
+        ListTile(
+          leading: const Icon(LucideIcons.moon),
+          title: const Text('התראות גם במצב ריכוז'),
+          subtitle: const Text(
+              'בהגדרות האייפון: ריכוז > בוחרים מצב (למשל "לא להפריע") > אפליקציות > הוספה > Calio. '
+              'מעכשיו כל התזכורות של Calio יעברו גם כשהמצב פעיל.'),
+          isThreeLine: true,
+          trailing: const Icon(LucideIcons.externalLink),
+          onTap: () => launchUrl(Uri.parse('app-settings:')),
+        ),
+      if (Platform.isIOS)
+        SwitchListTile(
+          secondary: const Icon(LucideIcons.calendarDays),
+          title: const Text('התאריך של היום על האייקון'),
+          subtitle: const Text('מספר היום בחודש בתג של אייקון האפליקציה'),
+          value: s.dateBadge,
+          onChanged: (v) => s.update((x) => x.dateBadge = v),
+        ),
+      _EnumChoice<AlertSound>(
+        title: 'צליל התראה',
+        values: AlertSound.values,
+        current: s.alertSound,
+        label: (v) => v.label,
+        onChanged: (v) => s.update((x) => x.alertSound = v),
+      ),
+      _EnumChoice<int>(
+        title: 'נודניק',
+        values: const [5, 10, 15, 30],
+        current: s.snoozeMinutes,
+        label: (v) => '$v דקות',
+        onChanged: (v) => s.update((x) => x.snoozeMinutes = v),
+      ),
+      ListTile(
+        key: const ValueKey('test-notification'),
+        leading: const Icon(LucideIcons.bellRing),
+        title: const Text('בדיקת התראות'),
+        subtitle: const Text('שולח התראה עכשיו ומראה כמה מתוזמנות'),
+        onTap: () async {
+          final r = CalioScope.of(context).reminders;
+          final messenger = ScaffoldMessenger.of(context);
+          if (r == null) return;
+          try {
+            final n = await r.sendTest();
+            messenger.showSnackBar(SnackBar(
+                content: Text('נשלחה התראת בדיקה. מתוזמנות עוד $n התראות')));
+          } catch (e) {
+            messenger
+                .showSnackBar(SnackBar(content: Text('ההתראות לא עובדות: $e')));
+          }
+        },
+      ),
+      const _Section('משימות', LucideIcons.listChecks),
+      const TaskImportTile(),
+      SwitchListTile(
+        secondary: const Icon(LucideIcons.listChecks),
+        title: const Text('העברת משימות פתוחות להיום'),
+        subtitle: const Text('משימה שעבר מועדה ולא הושלמה עוברת להיום בפתיחה'),
+        value: s.rollOverTasks,
+        onChanged: (v) => s.update((x) => x.rollOverTasks = v),
+      ),
+      SwitchListTile(
+        secondary: const Icon(LucideIcons.bellRing),
+        title: const Text('תזכורת למשימות'),
+        subtitle: const Text('ב-9:00 ביום היעד'),
+        value: s.taskReminders,
+        onChanged: (v) => s.update((x) => x.taskReminders = v),
+      ),
+      const _Section('מקומות וניווט', LucideIcons.mapPin),
       for (final (home, icon, name) in [
         (true, LucideIcons.house, 'בית'),
         (false, LucideIcons.briefcase, 'עבודה'),
@@ -255,69 +397,6 @@ class _SettingsPageState extends State<SettingsPage> {
         value: s.navAsk,
         onChanged: (v) => s.update((x) => x.navAsk = v),
       ),
-      _EnumChoice<ColorIntensity>(
-        title: 'עוצמת צבעי האירועים',
-        values: ColorIntensity.values,
-        current: s.colorIntensity,
-        label: (v) => v.label,
-        onChanged: (v) => s.update((x) => x.colorIntensity = v),
-      ),
-      SwitchListTile(
-        secondary: const Icon(LucideIcons.arrowUpDown),
-        title: const Text('מעבר בין חודשים בגלילה אנכית'),
-        subtitle: const Text('כבוי: החלקה ימינה ושמאלה'),
-        value: s.verticalMonthScroll,
-        onChanged: (v) => s.update((x) => x.verticalMonthScroll = v),
-      ),
-      SwitchListTile(
-        secondary: const Icon(LucideIcons.eyeOff),
-        title: const Text('הסתרת אירועים שסירבתי להם'),
-        value: s.hideDeclined,
-        onChanged: (v) => s.update((x) => x.hideDeclined = v),
-      ),
-      SwitchListTile(
-        secondary: const Icon(LucideIcons.hash),
-        title: const Text('מספרי שבועות'),
-        subtitle: const Text('מספר השבוע בשנה בצד של תצוגת החודש'),
-        value: s.showWeekNumbers,
-        onChanged: (v) => s.update((x) => x.showWeekNumbers = v),
-      ),
-      SwitchListTile(
-        secondary: const Icon(LucideIcons.listChecks),
-        title: const Text('העברת משימות פתוחות להיום'),
-        subtitle: const Text('משימה שעבר מועדה ולא הושלמה עוברת להיום בפתיחה'),
-        value: s.rollOverTasks,
-        onChanged: (v) => s.update((x) => x.rollOverTasks = v),
-      ),
-      // שבת וחג - בתפריט משלו (כבוי כברירת מחדל)
-      ListTile(
-        key: const ValueKey('shabbat-settings'),
-        leading: const ShabbatCandlesIcon(size: 22),
-        title: const Text('שבת וחג'),
-        subtitle: Text(s.showShabbatTimes
-            ? 'פעיל · ${s.location.name}'
-            : 'כבוי - הדלקת נרות, הבדלה, זמני היום והשתקה'),
-        trailing: const Icon(LucideIcons.chevronLeft),
-        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-            builder: (_) => const ShabbatSettingsPage())),
-      ),
-      const _Section('התראות', LucideIcons.bell),
-      SwitchListTile(
-        secondary: const Icon(LucideIcons.bellRing),
-        title: const Text('תזכורת למשימות'),
-        subtitle: const Text('ב-9:00 ביום היעד'),
-        value: s.taskReminders,
-        onChanged: (v) => s.update((x) => x.taskReminders = v),
-      ),
-      _EnumChoice<int>(
-        title: 'תקציר יומי בבוקר',
-        values: const [-1, 6, 7, 8, 9],
-        current: s.dailySummaryHour ?? -1,
-        label: (v) => v < 0 ? 'כבוי' : '$v:00',
-        onChanged: (v) =>
-            s.update((x) => x.dailySummaryHour = v < 0 ? null : v),
-      ),
-      const _Section('תחבורה וניווט', LucideIcons.bus),
       SwitchListTile(
         secondary: const Icon(LucideIcons.bus),
         title: const Text('תחבורה וניווט'),
@@ -342,92 +421,19 @@ class _SettingsPageState extends State<SettingsPage> {
           onChanged: (v) => s.update((x) => x.leaveMargin = v),
         ),
       ],
-      SwitchListTile(
-        secondary: const Icon(LucideIcons.calendarCheck),
-        title: const Text('התראות לכל היומנים'),
-        subtitle: const Text(
-            'גם לאירועים מיומן האייפון ומ-Google. כדי שלא יגיעו פעמיים - לכבות את ההתראות של אפליקציית היומן בהגדרות הטלפון'),
-        value: s.remindAllCalendars,
-        onChanged: (v) => s.update((x) => x.remindAllCalendars = v),
-      ),
-      SwitchListTile(
-        key: const ValueKey('next-event-lock'),
-        secondary: const Icon(LucideIcons.smartphone),
-        title: const Text('האירוע הבא במסך הנעילה'),
-        subtitle: const Text(
-            'מ-3 שעות לפני האירוע: שם האירוע וספירה לאחור, גם ב-Dynamic Island'),
-        value: s.nextEventLockScreen,
-        onChanged: (v) {
-          s.update((x) => x.nextEventLockScreen = v);
-          CalioScope.of(context).live.refresh();
-        },
-      ),
-      _MultiChoice(
-        title: 'תזכורת ברירת מחדל לאירוע חדש',
-        values: const [0, 5, 10, 15, 30, 60, 1440],
-        current: s.defaultReminders,
-        label: (m) => reminderLabel(m, false),
-        onChanged: (v) => s.update((x) => x.defaultReminders = v),
-      ),
-      _MultiChoice(
-        title: 'תזכורת ברירת מחדל לאירוע של כל היום',
-        values: const [120, 0, 780, 1440, 10080],
-        current: s.defaultAllDayReminders,
-        label: (m) => reminderLabel(m, true),
-        onChanged: (v) => s.update((x) => x.defaultAllDayReminders = v),
-      ),
-      // באייפון: התראות שעוברות גם במצב ריכוז - דרך הגדרות המערכת
-      if (Platform.isIOS)
-        ListTile(
-          leading: const Icon(LucideIcons.moon),
-          title: const Text('התראות גם במצב ריכוז'),
-          subtitle: const Text(
-              'בהגדרות האייפון: ריכוז > בוחרים מצב (למשל "לא להפריע") > אפליקציות > הוספה > Calio. '
-              'מעכשיו כל התזכורות של Calio יעברו גם כשהמצב פעיל.'),
-          isThreeLine: true,
-          trailing: const Icon(LucideIcons.externalLink),
-          onTap: () => launchUrl(Uri.parse('app-settings:')),
-        ),
-      if (Platform.isIOS)
-        SwitchListTile(
-          secondary: const Icon(LucideIcons.calendarDays),
-          title: const Text('התאריך של היום על האייקון'),
-          subtitle: const Text('מספר היום בחודש בתג של אייקון האפליקציה'),
-          value: s.dateBadge,
-          onChanged: (v) => s.update((x) => x.dateBadge = v),
-        ),
-      _EnumChoice<AlertSound>(
-        title: 'צליל התראה',
-        values: AlertSound.values,
-        current: s.alertSound,
-        label: (v) => v.label,
-        onChanged: (v) => s.update((x) => x.alertSound = v),
-      ),
-      _EnumChoice<int>(
-        title: 'נודניק',
-        values: const [5, 10, 15, 30],
-        current: s.snoozeMinutes,
-        label: (v) => '$v דקות',
-        onChanged: (v) => s.update((x) => x.snoozeMinutes = v),
-      ),
+      _Section('שבת וחג', null,
+          custom: const ShabbatCandlesIcon(size: 20)),
+      // שבת וחג - בתפריט משלו (כבוי כברירת מחדל)
       ListTile(
-        key: const ValueKey('test-notification'),
-        leading: const Icon(LucideIcons.bellRing),
-        title: const Text('בדיקת התראות'),
-        subtitle: const Text('שולח התראה עכשיו ומראה כמה מתוזמנות'),
-        onTap: () async {
-          final r = CalioScope.of(context).reminders;
-          final messenger = ScaffoldMessenger.of(context);
-          if (r == null) return;
-          try {
-            final n = await r.sendTest();
-            messenger.showSnackBar(SnackBar(
-                content: Text('נשלחה התראת בדיקה. מתוזמנות עוד $n התראות')));
-          } catch (e) {
-            messenger
-                .showSnackBar(SnackBar(content: Text('ההתראות לא עובדות: $e')));
-          }
-        },
+        key: const ValueKey('shabbat-settings'),
+        leading: const ShabbatCandlesIcon(size: 22),
+        title: const Text('שבת וחג'),
+        subtitle: Text(s.showShabbatTimes
+            ? 'פעיל · ${s.location.name}'
+            : 'כבוי - הדלקת נרות, הבדלה, זמני היום והשתקה'),
+        trailing: const Icon(LucideIcons.chevronLeft),
+        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => const ShabbatSettingsPage())),
       ),
       const _Section('נגישות', LucideIcons.accessibility),
       ListTile(
@@ -525,6 +531,76 @@ class _SettingsPageState extends State<SettingsPage> {
       ];
     }
     return found;
+  }
+
+  /// חלוקה לקבוצות לפי כותרות הקטעים; מה שאחרי הקבוצה האחרונה (לוגו, גרסה) - סיום.
+  (List<(_Section, List<Widget>)>, List<Widget>) _groups(List<Widget> items) {
+    final out = <(_Section, List<Widget>)>[];
+    final footer = <Widget>[];
+    for (final w in items) {
+      if (w is _Section) {
+        out.add((w, <Widget>[]));
+      } else if (w is SizedBox || w is Center) {
+        footer.add(w);
+      } else if (out.isNotEmpty) {
+        out.last.$2.add(w);
+      }
+    }
+    return (out, footer);
+  }
+
+  List<Widget> _categories(BuildContext context, AppSettings s) {
+    final (groups, footer) = _groups(_settingsItems(context, s));
+    final scheme = Theme.of(context).colorScheme;
+    return [
+      for (final (sec, items) in groups)
+        ListTile(
+          key: ValueKey('settings-group-${sec.title}'),
+          leading: IconTheme(
+            data: IconThemeData(color: scheme.primary, size: 24),
+            child: sec.custom ?? Icon(sec.icon),
+          ),
+          title: Text(sec.title,
+              style: const TextStyle(fontWeight: FontWeight.w700)),
+          subtitle: Text(
+            items
+                .map((w) => _textOf(w).trim().split(RegExp(r'\s{2,}')).first)
+                .where((t) => t.isNotEmpty)
+                .take(3)
+                .join(' · '),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+          trailing: const Icon(LucideIcons.chevronLeft),
+          onTap: () {
+            // קבוצה של פריט אחד שפותח דף משלו (שבת וחג) - ישר אליו
+            if (items.length == 1 && items.first is ListTile) {
+              (items.first as ListTile).onTap?.call();
+              return;
+            }
+            Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => Scaffold(
+                appBar: AppBar(title: Text(sec.title)),
+                body: ListenableBuilder(
+                  listenable: s,
+                  builder: (ctx, _) {
+                    final (gs, _) = _groups(_settingsItems(ctx, s));
+                    final mine = gs
+                        .where((g) => g.$1.title == sec.title)
+                        .map((g) => g.$2)
+                        .firstOrNull;
+                    return ListView(
+                      padding: const EdgeInsets.only(bottom: 32),
+                      children: mine ?? const [],
+                    );
+                  },
+                ),
+              ),
+            ));
+          },
+        ),
+      ...footer,
+    ];
   }
 
   Future<void> _pickLocation(BuildContext context) async {

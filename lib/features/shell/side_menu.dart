@@ -46,13 +46,15 @@ class SideMenu extends StatelessWidget {
                       ),
                     ),
                     // הגדרות למעלה, כמו בסמסונג
-                    TextButton.icon(
+                    // רק גלגל שיניים (כמו בסמסונג); VoiceOver: "הגדרות"
+                    IconButton(
                       key: const ValueKey('menu-settings'),
+                      tooltip: 'הגדרות',
                       icon: Icon(LucideIcons.settings,
+                          size: 26,
                           color: currentTab == 2
                               ? scheme.primary
                               : scheme.onSurfaceVariant),
-                      label: const Text('הגדרות'),
                       onPressed: () {
                         Navigator.of(context).pop();
                         onSelectTab(2);
