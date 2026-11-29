@@ -170,6 +170,11 @@ class DayItemsList extends StatelessWidget {
                 TextSpan(
                     text: dayLongHe(date),
                     style: const TextStyle(fontWeight: FontWeight.w700)),
+                if (services.weather.on(date) case final w?)
+                  TextSpan(
+                      text: '   ${w.short}',
+                      semanticsLabel: ', ${w.spoken}',
+                      style: TextStyle(color: scheme.onSurfaceVariant)),
                 if (services.settings.showHebrewDate)
                   TextSpan(
                       text: '\n${heb.format()}',

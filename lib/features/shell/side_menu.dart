@@ -145,7 +145,8 @@ class SideMenu extends StatelessWidget {
                 // לוחות משניים: כל אחד מופעל ומכובה בנפרד (כמו "לוחות חלופיים" בסמסונג)
                 _SectionTitle('לוחות משניים'),
                 ListenableBuilder(
-                  listenable: Listenable.merge([services.settings, services.birthdays]),
+                  listenable: Listenable.merge(
+                      [services.settings, services.birthdays, services.weather]),
                   builder: (context, _) {
                     final st = services.settings;
                     Widget toggle(String label, bool value,
@@ -210,6 +211,12 @@ class SideMenu extends StatelessWidget {
                             }
                           },
                           key: const ValueKey('alt-birthdays')),
+                      toggle(
+                          'מזג אוויר (7 ימים)',
+                          services.weather.enabled,
+                          (v) => services.weather
+                              .setEnabled(v, services.settings.location),
+                          key: const ValueKey('alt-weather')),
                       if (services.birthdays.enabled)
                         toggle(
                             'גם יום הולדת עברי',

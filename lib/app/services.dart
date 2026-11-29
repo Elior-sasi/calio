@@ -10,6 +10,7 @@ import '../integrations/reminders.dart';
 import '../integrations/ai_extract.dart';
 import '../integrations/birthdays.dart';
 import '../integrations/task_import.dart';
+import '../integrations/weather.dart';
 import 'settings.dart';
 
 /// מכלול השירותים של האפליקציה. נבנה פעם אחת ב-main או בבדיקה.
@@ -26,6 +27,9 @@ class AppServices {
 
   /// חילוץ אירועים בענן (Groq) - רק אם הוגדר מפתח.
   final AiExtractService ai = AiExtractService();
+
+  /// תחזית מזג אוויר (לבחירה).
+  late final WeatherService weather = WeatherService(repo);
 
   /// ימי הולדת מאנשי הקשר (לבחירה).
   late final BirthdayService birthdays =
@@ -65,6 +69,10 @@ class AppServices {
       Future<void>.delayed(const Duration(seconds: 2), tasks.sync);
     final out = AppServices._(
         db, repo, settings, jewish, cal, device, google, rem, tasks);
+    if (out.weather.enabled) {
+      Future<void>.delayed(const Duration(seconds: 2),
+          () => out.weather.refresh(settings.location));
+    }
     if (out.birthdays.enabled) {
       Future<void>.delayed(const Duration(seconds: 3), out.birthdays.sync);
     }
