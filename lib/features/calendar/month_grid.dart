@@ -226,7 +226,7 @@ class WeeksGrid extends StatelessWidget {
                                 fontSize: 10,
                                 fontWeight: FontWeight.w500,
                                 fontFamily: chipFont,
-    fontVariations: chipFontVariations)),
+                                fontVariations: chipFontVariations)),
                         strutStyle: chipStrut,
                         textDirection: TextDirection.rtl,
                         textScaler: MediaQuery.textScalerOf(context),
@@ -533,7 +533,8 @@ class _DayCell extends StatelessWidget {
                                             fontSize: 10,
                                             fontWeight: FontWeight.w500,
                                             fontFamily: chipFont,
-    fontVariations: chipFontVariations)),
+                                            fontVariations:
+                                                chipFontVariations)),
                                     strutStyle: chipStrut,
                                     textDirection: TextDirection.rtl,
                                     textScaler: scaler,
@@ -815,7 +816,7 @@ class _Chip extends StatelessWidget {
               height: 1.15,
               fontWeight: FontWeight.w500,
               fontFamily: chipFont,
-    fontVariations: chipFontVariations))),
+              fontVariations: chipFontVariations))),
       textDirection: TextDirection.rtl,
       textScaler: MediaQuery.textScalerOf(context),
       maxLines: 1,
@@ -929,7 +930,7 @@ class _Chip extends StatelessWidget {
                                             height: 1.15,
                                             fontWeight: FontWeight.w500,
                                             fontFamily: chipFont,
-    fontVariations: chipFontVariations)
+                                            fontVariations: chipFontVariations)
                                         .copyWith(color: fg)),
                               ),
                               // כשיש מקום: "הדלקת נרות" / "הבדלה" מתחת לשעה
@@ -952,7 +953,7 @@ class _Chip extends StatelessWidget {
                                     height: 1.15,
                                     fontWeight: FontWeight.w500,
                                     fontFamily: chipFont,
-    fontVariations: chipFontVariations)
+                                    fontVariations: chipFontVariations)
                                 .copyWith(
                                     color: fg,
                                     decoration: item is TaskItem &&
