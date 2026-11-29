@@ -72,6 +72,7 @@ class EventPreview extends StatelessWidget {
       Navigator.pop(context);
       _editor(hostContext, e, a);
     }
+
     void edit() {
       Navigator.pop(context);
       _editor(hostContext, e);
@@ -88,27 +89,31 @@ class EventPreview extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
           children: [
             Container(
-              padding: const EdgeInsets.only(bottom: 12),
-              decoration: BoxDecoration(border: Border(bottom: divider)),
-              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Expanded(
-                child: Semantics(
-                  header: true,
-                  child: Text(
-                      e.sticker == null ? e.title : '${e.sticker} ${e.title}',
-                      style: theme.textTheme.headlineSmall),
-                ),
-              ),
-              // נקודת הצבע בצד (כמו בסמסונג)
-              Container(
-                width: 16,
-                height: 16,
-                margin: const EdgeInsets.only(top: 8, right: 10),
-                decoration: BoxDecoration(
-                    color: Color(e.color ?? cal?.color ?? 0xFF419CF5),
-                    shape: BoxShape.circle),
-              ),
-            ])),
+                padding: const EdgeInsets.only(bottom: 12),
+                decoration: BoxDecoration(border: Border(bottom: divider)),
+                child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Semantics(
+                          header: true,
+                          child: Text(
+                              e.sticker == null
+                                  ? e.title
+                                  : '${e.sticker} ${e.title}',
+                              style: theme.textTheme.headlineSmall),
+                        ),
+                      ),
+                      // נקודת הצבע בצד (כמו בסמסונג)
+                      Container(
+                        width: 16,
+                        height: 16,
+                        margin: const EdgeInsets.only(top: 8, right: 10),
+                        decoration: BoxDecoration(
+                            color: Color(e.color ?? cal?.color ?? 0xFF419CF5),
+                            shape: BoxShape.circle),
+                      ),
+                    ])),
             row(
                 LucideIcons.clock,
                 Text([
@@ -262,8 +267,7 @@ class _ActionItem extends StatelessWidget {
                   Icon(icon, size: 22),
                   const SizedBox(height: 4),
                   FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(label, maxLines: 1)),
+                      fit: BoxFit.scaleDown, child: Text(label, maxLines: 1)),
                 ],
               ),
             ),
