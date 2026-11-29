@@ -52,8 +52,7 @@ class OpenFileHandler {
     if (!context.mounted) return;
     Navigator.of(context).push(MaterialPageRoute<void>(
       builder: (_) => ExtractPage(
-          initialText: text,
-          initialImage: image is Uint8List ? image : null),
+          initialText: text, initialImage: image is Uint8List ? image : null),
     ));
   }
 
