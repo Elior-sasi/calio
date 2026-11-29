@@ -897,9 +897,8 @@ class EventBlockLabel extends StatelessWidget {
             Flexible(
               child: WordWrapText(
                   text: event.title,
-                  maxLines: math.max(
-                      1, ((c.maxHeight / lineH) - (time == null ? 0 : 1))
-                          .floor()),
+                  maxLines: math.max(1,
+                      ((c.maxHeight / lineH) - (time == null ? 0 : 1)).floor()),
                   style: _title,
                   strut: const StrutStyle(
                       fontSize: 12, height: 1.2, forceStrutHeight: true)),
