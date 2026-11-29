@@ -76,8 +76,8 @@ class _EventEditorPageState extends State<EventEditorPage> {
           : services.settings.defaultReminders);
     }
     if (e != null) {
-            _urgent = services.repo.setting('urgent:${CalioRepository.metaKey(e)}') ==
-          '1';
+      _urgent =
+          services.repo.setting('urgent:${CalioRepository.metaKey(e)}') == '1';
       _pause =
           services.repo.setting('pause:${CalioRepository.metaKey(e)}') == '1';
     }

@@ -194,9 +194,8 @@ class ReminderScheduler {
     final muted = s?.muteOnShabbat ?? false;
     bool inHoly(DateTime at) =>
         holy.any((w) => !at.isBefore(w.$1) && at.isBefore(w.$2));
-    final filtered = out
-        .where((n) => !((muted || n.pauseOnHoly) && inHoly(n.at)))
-        .toList();
+    final filtered =
+        out.where((n) => !((muted || n.pauseOnHoly) && inHoly(n.at))).toList();
     filtered.sort((a, b) => a.at.compareTo(b.at));
     return filtered.take(60).toList();
   }

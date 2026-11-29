@@ -229,8 +229,8 @@ class TasksPageState extends State<TasksPage> {
               actions: _selecting
                   ? [
                       TextButton(
-                        onPressed: () => setState(
-                            () => _sel.addAll(tasks.map((t) => t.id))),
+                        onPressed: () =>
+                            setState(() => _sel.addAll(tasks.map((t) => t.id))),
                         child: const Text('בחירת הכל'),
                       ),
                       IconButton(
@@ -240,37 +240,39 @@ class TasksPageState extends State<TasksPage> {
                       ),
                     ]
                   : [
-                PopupMenuButton<String>(
-                  tooltip: 'עוד',
-                  icon: const Icon(LucideIcons.ellipsisVertical),
-                  onSelected: (a) {
-                    if (a == 'select') {
-                      setState(() => _sel.addAll(tasks.take(1).map((t) => t.id)));
-                    } else if (a == 'clearDone') {
-                      _trashMany(services.repo
-                          .tasks()
-                          .where((t) => t.done)
-                          .toList());
-                    }
-                  },
-                  itemBuilder: (_) => const [
-                    PopupMenuItem(
-                        value: 'select', child: Text('בחירת כמה משימות')),
-                    PopupMenuItem(
-                        value: 'clearDone',
-                        child: Text('מחיקת כל המשימות שבוצעו')),
-                  ],
-                ),
-                IconButton(
-                  tooltip: _showCompleted
-                      ? 'הסתרת משימות שהושלמו'
-                      : 'הצגת משימות שהושלמו',
-                  icon: Icon(
-                      _showCompleted ? LucideIcons.eye : LucideIcons.eyeOff),
-                  onPressed: () =>
-                      setState(() => _showCompleted = !_showCompleted),
-                ),
-              ],
+                      PopupMenuButton<String>(
+                        tooltip: 'עוד',
+                        icon: const Icon(LucideIcons.ellipsisVertical),
+                        onSelected: (a) {
+                          if (a == 'select') {
+                            setState(() =>
+                                _sel.addAll(tasks.take(1).map((t) => t.id)));
+                          } else if (a == 'clearDone') {
+                            _trashMany(services.repo
+                                .tasks()
+                                .where((t) => t.done)
+                                .toList());
+                          }
+                        },
+                        itemBuilder: (_) => const [
+                          PopupMenuItem(
+                              value: 'select', child: Text('בחירת כמה משימות')),
+                          PopupMenuItem(
+                              value: 'clearDone',
+                              child: Text('מחיקת כל המשימות שבוצעו')),
+                        ],
+                      ),
+                      IconButton(
+                        tooltip: _showCompleted
+                            ? 'הסתרת משימות שהושלמו'
+                            : 'הצגת משימות שהושלמו',
+                        icon: Icon(_showCompleted
+                            ? LucideIcons.eye
+                            : LucideIcons.eyeOff),
+                        onPressed: () =>
+                            setState(() => _showCompleted = !_showCompleted),
+                      ),
+                    ],
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
@@ -344,75 +346,82 @@ class TasksPageState extends State<TasksPage> {
                           },
                           // לחיצה ארוכה: מצב בחירה של כמה משימות (כמו בסמסונג)
                           child: Semantics(
-                            onLongPressHint: 'בחירה של כמה משימות',
-                            child: GestureDetector(
-                            onLongPress: () => setState(() => _sel.add(t.id)),
-                            child: CheckboxListTile(
-                            controlAffinity: ListTileControlAffinity.leading,
-                            value: t.done,
-                            onChanged: (v) =>
-                                services.tasks.setDone(t, v ?? false),
-                            title: Text(
-                              t.title,
-                              style: t.done
-                                  ? TextStyle(
-                                      decoration: TextDecoration.lineThrough,
-                                      color: scheme.onSurfaceVariant)
-                                  : null,
-                            ),
-                            subtitle: Text(
-                                [
-                                  overdue ? '$dueText · באיחור' : dueText,
-                                  if (alert != null)
-                                    'תזכורת ${(alert ~/ 60).toString().padLeft(2, '0')}:${(alert % 60).toString().padLeft(2, '0')}',
-                                  if (recurring) 'חוזרת',
-                                  if (t.subtasks.isNotEmpty)
-                                    '${t.subtasks.where((x) => x.done).length}/${t.subtasks.length} צעדים',
-                                ].join(' · '),
-                                style: overdue
-                                    ? TextStyle(
-                                        color: scheme.error,
-                                        fontWeight: FontWeight.w600)
-                                    : null),
-                            secondary: PopupMenuButton<String>(
-                              tooltip: 'פעולות',
-                              icon: const Icon(LucideIcons.ellipsisVertical),
-                              onSelected: (a) {
-                                switch (a) {
-                                  case 'tomorrow':
-                                    services.repo.postponeTask(t, today);
-                                  case 'date':
-                                    _pickDue(t);
-                                  case 'delete':
-                                    _trashMany([t]);
-                                  case 'alert':
-                                    _pickAlert(t);
-                                  case 'event':
-                                    _toEvent(t);
-                                  case 'steps':
-                                    _steps(t);
-                                }
-                              },
-                              itemBuilder: (_) => const [
-                                PopupMenuItem(
-                                    value: 'steps',
-                                    child: Text('צעדים (תת-משימות)')),
-                                PopupMenuItem(
-                                    value: 'tomorrow',
-                                    child: Text('דחייה למחר')),
-                                PopupMenuItem(
-                                    value: 'date', child: Text('בחירת תאריך')),
-                                PopupMenuItem(
-                                    value: 'alert',
-                                    child: Text('שעת תזכורת')),
-                                PopupMenuItem(
-                                    value: 'event', child: Text('המרה לאירוע')),
-                                PopupMenuItem(
-                                    value: 'delete', child: Text('מחיקה')),
-                              ],
-                            ),
-                          ),
-                          )),
+                              onLongPressHint: 'בחירה של כמה משימות',
+                              child: GestureDetector(
+                                onLongPress: () =>
+                                    setState(() => _sel.add(t.id)),
+                                child: CheckboxListTile(
+                                  controlAffinity:
+                                      ListTileControlAffinity.leading,
+                                  value: t.done,
+                                  onChanged: (v) =>
+                                      services.tasks.setDone(t, v ?? false),
+                                  title: Text(
+                                    t.title,
+                                    style: t.done
+                                        ? TextStyle(
+                                            decoration:
+                                                TextDecoration.lineThrough,
+                                            color: scheme.onSurfaceVariant)
+                                        : null,
+                                  ),
+                                  subtitle: Text(
+                                      [
+                                        overdue ? '$dueText · באיחור' : dueText,
+                                        if (alert != null)
+                                          'תזכורת ${(alert ~/ 60).toString().padLeft(2, '0')}:${(alert % 60).toString().padLeft(2, '0')}',
+                                        if (recurring) 'חוזרת',
+                                        if (t.subtasks.isNotEmpty)
+                                          '${t.subtasks.where((x) => x.done).length}/${t.subtasks.length} צעדים',
+                                      ].join(' · '),
+                                      style: overdue
+                                          ? TextStyle(
+                                              color: scheme.error,
+                                              fontWeight: FontWeight.w600)
+                                          : null),
+                                  secondary: PopupMenuButton<String>(
+                                    tooltip: 'פעולות',
+                                    icon: const Icon(
+                                        LucideIcons.ellipsisVertical),
+                                    onSelected: (a) {
+                                      switch (a) {
+                                        case 'tomorrow':
+                                          services.repo.postponeTask(t, today);
+                                        case 'date':
+                                          _pickDue(t);
+                                        case 'delete':
+                                          _trashMany([t]);
+                                        case 'alert':
+                                          _pickAlert(t);
+                                        case 'event':
+                                          _toEvent(t);
+                                        case 'steps':
+                                          _steps(t);
+                                      }
+                                    },
+                                    itemBuilder: (_) => const [
+                                      PopupMenuItem(
+                                          value: 'steps',
+                                          child: Text('צעדים (תת-משימות)')),
+                                      PopupMenuItem(
+                                          value: 'tomorrow',
+                                          child: Text('דחייה למחר')),
+                                      PopupMenuItem(
+                                          value: 'date',
+                                          child: Text('בחירת תאריך')),
+                                      PopupMenuItem(
+                                          value: 'alert',
+                                          child: Text('שעת תזכורת')),
+                                      PopupMenuItem(
+                                          value: 'event',
+                                          child: Text('המרה לאירוע')),
+                                      PopupMenuItem(
+                                          value: 'delete',
+                                          child: Text('מחיקה')),
+                                    ],
+                                  ),
+                                ),
+                              )),
                         );
                       },
                     ),
@@ -447,8 +456,8 @@ class TasksPageState extends State<TasksPage> {
                               case 'date':
                                 final d = await showDatePicker(
                                   context: context,
-                                  initialDate: services.calendar.today
-                                      .toLocalDateTime(),
+                                  initialDate:
+                                      services.calendar.today.toLocalDateTime(),
                                   firstDate: DateTime(1900),
                                   lastDate: DateTime(2200),
                                   helpText: 'תאריך יעד',

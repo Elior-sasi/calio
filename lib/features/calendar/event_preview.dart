@@ -540,8 +540,9 @@ String? homeTimeLine(AppSettings settings, CalEvent e) {
     if (hs.timeZoneOffset == e.startUtc!.toLocal().timeZoneOffset) return null;
     String f(DateTime d) =>
         '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
-    final name =
-        settings.homeTimezone == 'Asia/Jerusalem' ? 'ישראל' : settings.homeTimezone;
+    final name = settings.homeTimezone == 'Asia/Jerusalem'
+        ? 'ישראל'
+        : settings.homeTimezone;
     return 'בשעון $name: ${f(hs)}-${f(he)}';
   } catch (_) {
     return null;

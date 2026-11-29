@@ -15,86 +15,105 @@ class EventTheme {
 }
 
 const eventThemes = <EventTheme>[
-  EventTheme(LucideIcons.cake,
-      ['יום הולדת', 'יומולדת', 'מסיבה', 'חגיגה', 'birthday', 'party', '🎂'], '🎂'),
+  EventTheme(
+      LucideIcons.cake,
+      ['יום הולדת', 'יומולדת', 'מסיבה', 'חגיגה', 'birthday', 'party', '🎂'],
+      '🎂'),
   EventTheme(LucideIcons.plane,
       ['טיסה', 'נמל תעופה', 'נתב״ג', 'נתב"ג', 'חופשה', 'חו״ל', 'flight'], '✈️'),
-  EventTheme(LucideIcons.stethoscope, [
-    'רופא',
-    'רופאה',
-    'מרפאה',
-    'בדיקה',
-    'בדיקת',
-    'קופ״ח',
-    'קופת חולים',
-    'שיניים',
-    'אחות',
-    'doctor'
-  ], '🩺'),
-  EventTheme(LucideIcons.dumbbell, [
-    'כושר',
-    'חדר כושר',
-    'אימון',
-    'ריצה',
-    'יוגה',
-    'פילאטיס',
-    'שחייה',
-    'gym',
-    'workout'
-  ], '🏋️'),
-  EventTheme(LucideIcons.utensils, [
-    'ארוחה',
-    'ארוחת',
-    'מסעדה',
-    'בראנץ',
-    'דייט',
-    'dinner',
-    'lunch',
-    'breakfast'
-  ], '🍽️'),
+  EventTheme(
+      LucideIcons.stethoscope,
+      [
+        'רופא',
+        'רופאה',
+        'מרפאה',
+        'בדיקה',
+        'בדיקת',
+        'קופ״ח',
+        'קופת חולים',
+        'שיניים',
+        'אחות',
+        'doctor'
+      ],
+      '🩺'),
+  EventTheme(
+      LucideIcons.dumbbell,
+      [
+        'כושר',
+        'חדר כושר',
+        'אימון',
+        'ריצה',
+        'יוגה',
+        'פילאטיס',
+        'שחייה',
+        'gym',
+        'workout'
+      ],
+      '🏋️'),
+  EventTheme(
+      LucideIcons.utensils,
+      [
+        'ארוחה',
+        'ארוחת',
+        'מסעדה',
+        'בראנץ',
+        'דייט',
+        'dinner',
+        'lunch',
+        'breakfast'
+      ],
+      '🍽️'),
   EventTheme(LucideIcons.coffee, ['קפה', 'coffee'], '☕'),
   EventTheme(LucideIcons.users, ['פגישה', 'ישיבה', 'ראיון', 'meeting'], '🤝'),
-  EventTheme(LucideIcons.video, ['זום', 'zoom', 'שיחת וידאו', 'teams', 'meet'], '💻'),
-  EventTheme(LucideIcons.graduationCap, [
-    'שיעור',
-    'מבחן',
-    'בוחן',
-    'הרצאה',
-    'לימודים',
-    'ללמוד',
-    'קורס',
-    'בגרות',
-    'תרגול',
-    'שיעורי בית',
-    'סמינר',
-    'אוניברסיטה',
-    'מכללה',
-    'class',
-    'exam',
-    'study'
-  ], '🎓'),
-  EventTheme(LucideIcons.briefcase, [
-    'עבודה',
-    'משמרת',
-    'משרד',
-    'דדליין',
-    'דד-ליין',
-    'הגשה',
-    'דוח',
-    'לקוח',
-    'פרויקט',
-    'work',
-    'shift',
-    'deadline'
-  ], '💼'),
   EventTheme(
-      LucideIcons.shoppingBag, ['קניות', 'סופר', 'קנייה', 'מתנה', 'shopping'], '🛍️'),
+      LucideIcons.video, ['זום', 'zoom', 'שיחת וידאו', 'teams', 'meet'], '💻'),
+  EventTheme(
+      LucideIcons.graduationCap,
+      [
+        'שיעור',
+        'מבחן',
+        'בוחן',
+        'הרצאה',
+        'לימודים',
+        'ללמוד',
+        'קורס',
+        'בגרות',
+        'תרגול',
+        'שיעורי בית',
+        'סמינר',
+        'אוניברסיטה',
+        'מכללה',
+        'class',
+        'exam',
+        'study'
+      ],
+      '🎓'),
+  EventTheme(
+      LucideIcons.briefcase,
+      [
+        'עבודה',
+        'משמרת',
+        'משרד',
+        'דדליין',
+        'דד-ליין',
+        'הגשה',
+        'דוח',
+        'לקוח',
+        'פרויקט',
+        'work',
+        'shift',
+        'deadline'
+      ],
+      '💼'),
+  EventTheme(LucideIcons.shoppingBag,
+      ['קניות', 'סופר', 'קנייה', 'מתנה', 'shopping'], '🛍️'),
   EventTheme(LucideIcons.car, ['נסיעה', 'טסט', 'מוסך', 'רכב', 'טיול'], '🚗'),
-  EventTheme(
-      LucideIcons.clapperboard, ['סרט', 'קולנוע', 'הצגה', 'תיאטרון', 'movie'], '🎬'),
+  EventTheme(LucideIcons.clapperboard,
+      ['סרט', 'קולנוע', 'הצגה', 'תיאטרון', 'movie'], '🎬'),
   EventTheme(LucideIcons.music, ['הופעה', 'קונצרט', 'מוזיקה', 'concert'], '🎵'),
   EventTheme(LucideIcons.heart, ['חתונה', 'אירוסין', 'wedding'], '💍'),
-  EventTheme(LucideIcons.creditCard, ['תשלום', 'חשבון', 'משכורת', 'payment'], '💳'),
+  EventTheme(
+      LucideIcons.creditCard, ['תשלום', 'חשבון', 'משכורת', 'payment'], '💳'),
   EventTheme(LucideIcons.waves, ['ים', 'חוף', 'בריכה', 'beach'], '🏖️'),
 ];
 
