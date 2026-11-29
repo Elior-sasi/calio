@@ -14,7 +14,7 @@ class PageHeader extends StatelessWidget {
     return SafeArea(
       bottom: false,
       child: Padding(
-        padding: const EdgeInsetsDirectional.only(start: 4, end: 4, top: 4),
+        padding: const EdgeInsetsDirectional.only(start: 4, end: 4),
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 56),
           child: Row(

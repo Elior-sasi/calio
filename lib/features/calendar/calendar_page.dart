@@ -274,7 +274,7 @@ class _MonthViewState extends State<MonthView> {
           widget.weeks ?? weeksInMonth(cal.selected.year, cal.selected.month);
       // צביטה מגדילה את גובה השבועות (כמו בסמסונג); הלוח נגלל עם סדר היום
       final zoom = services.settings.monthZoom;
-      final gridH = (c.maxHeight * (widget.weeks == null ? 0.58 : 0.34) * zoom)
+      final gridH = (c.maxHeight * (widget.weeks == null ? 0.70 : 0.34) * zoom)
           .clamp(minRow * weeksShown * 0.6, 2400.0);
       final rowH = (gridH - weekdayHeaderHeight(context)) / weeksShown;
       final expand = rowH >= minRow;
@@ -357,7 +357,7 @@ class _MonthViewState extends State<MonthView> {
             SliverToBoxAdapter(
               child: _MonthResizeHandle(
                 zoom: services.settings.monthZoom,
-                pixelsPerZoom: c.maxHeight * 0.58,
+                pixelsPerZoom: c.maxHeight * 0.70,
                 onChanged: (z) =>
                     services.settings.update((s) => s.monthZoom = z),
               ),
