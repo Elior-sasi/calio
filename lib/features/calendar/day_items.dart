@@ -17,6 +17,7 @@ import '../../widgets/brand.dart';
 import '../../widgets/event_marks.dart';
 import '../../integrations/links.dart';
 import '../../integrations/privacy_lock.dart';
+import '../../widgets/event_map.dart';
 import 'event_editor.dart';
 import 'event_preview.dart';
 import 'illustrations.dart';
@@ -410,7 +411,7 @@ class DayItemTile extends StatelessWidget {
               countdownText(event.occurrenceDate, services.calendar.today),
             if (calendar != null) calendar.displayName,
             if (event.location != null && event.location!.isNotEmpty)
-              event.location!
+              placeDisplay(services.settings, event.location!)
           ].join(' · ')),
           // פעולה מהירה: הצטרפות לפגישה, או ניווט למיקום
           trailing: _quickAction(context, event),
@@ -547,9 +548,9 @@ Widget? _quickAction(BuildContext context, CalEvent event) {
   final loc = event.location?.trim() ?? '';
   if (settings.transitEnabled && loc.isNotEmpty) {
     return IconButton(
-      tooltip: 'ניווט ל$loc ב-${settings.navApp.label}',
+      tooltip: 'ניווט ל${placeDisplay(settings, loc)}',
       icon: const Icon(LucideIcons.navigation),
-      onPressed: () => Links.navigate(loc, settings.navApp),
+      onPressed: () => showNavigationChooser(context, loc),
     );
   }
   return null;

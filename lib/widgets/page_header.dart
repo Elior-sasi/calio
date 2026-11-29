@@ -11,12 +11,14 @@ class PageHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      bottom: false,
+    // אזור הבטוח באייפון גבוה מעט מתוכן שורת המצב - מנצלים 6 נק׳ ממנו
+    final top = MediaQuery.paddingOf(context).top;
+    return Padding(
+      padding: EdgeInsets.only(top: top > 24 ? top - 6 : top),
       child: Padding(
         padding: const EdgeInsetsDirectional.only(start: 4, end: 4),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 56),
+          constraints: const BoxConstraints(minHeight: 48),
           child: Row(
             children: [
               IconButton(

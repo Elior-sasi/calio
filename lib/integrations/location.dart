@@ -76,7 +76,7 @@ class LocationService {
               Uri.https('nominatim.openstreetmap.org', '/search', {
                 'q': q.trim(),
                 'format': 'json',
-                'limit': '6',
+                'limit': near == null ? '6' : '10',
                 'addressdetails': '1',
                 'accept-language': 'he',
                 if (near != null)
@@ -86,11 +86,19 @@ class LocationService {
               headers: _headers)
           .timeout(const Duration(seconds: 8));
       if (r.statusCode != 200) return const [];
-      return [
+      final out = [
         for (final m
             in (jsonDecode(r.body) as List).cast<Map<String, dynamic>>())
           _place(m)
       ];
+      // הקרובים קודם (כמו "קרוב אליי" בסמסונג)
+      if (near != null) {
+        double d(Place p) =>
+            (p.lat - near.$1) * (p.lat - near.$1) +
+            (p.lon - near.$2) * (p.lon - near.$2);
+        out.sort((a, b) => d(a).compareTo(d(b)));
+      }
+      return out.take(6).toList();
     } catch (_) {
       return const [];
     }

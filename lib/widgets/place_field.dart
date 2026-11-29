@@ -31,6 +31,7 @@ class _PlaceFieldState extends State<PlaceField> {
   bool _loading = false;
   bool _locating = false;
   String _lastQuery = '';
+  (double, double)? _near;
 
   @override
   void initState() {
@@ -54,7 +55,10 @@ class _PlaceFieldState extends State<PlaceField> {
     _debounce = Timer(const Duration(milliseconds: 450), () async {
       _lastQuery = q;
       setState(() => _loading = true);
-      final r = await LocationService.search(q);
+      // "קרוב אליי": המיקום האחרון שידוע, או עיר זמני השבת מההגדרות
+      final s = CalioScope.of(context).settings;
+      final near = _near ?? (s.location.latitude, s.location.longitude);
+      final r = await LocationService.search(q, near: near);
       if (!mounted || _lastQuery != q) return;
       setState(() {
         _results = r;
@@ -83,6 +87,7 @@ class _PlaceFieldState extends State<PlaceField> {
           content: Text('לא הצלחתי לקבל את המיקום. בדוק את הרשאת המיקום.')));
       return;
     }
+    _near = pos;
     final p = await LocationService.reverse(pos.$1, pos.$2) ??
         Place('המיקום הנוכחי', '', pos.$1, pos.$2);
     if (!mounted) return;

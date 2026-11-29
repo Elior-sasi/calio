@@ -202,6 +202,26 @@ class _SettingsPageState extends State<SettingsPage> {
         value: s.showIllustrations,
         onChanged: (v) => s.update((x) => x.showIllustrations = v),
       ),
+      SwitchListTile(
+        secondary: const Icon(LucideIcons.mapPin),
+        title: const Text('שם המקום במקום כתובת'),
+        subtitle: const Text('"סינמטק ירושלים" במקום הכתובת המלאה'),
+        value: s.showPlaceNames,
+        onChanged: (v) => s.update((x) => x.showPlaceNames = v),
+      ),
+      _EnumChoice<NavApp>(
+        title: 'אפליקציית ניווט',
+        values: NavApp.values,
+        current: s.navApp,
+        label: (v) => v.label,
+        onChanged: (v) => s.update((x) => x.navApp = v),
+      ),
+      SwitchListTile(
+        secondary: const Icon(LucideIcons.navigation),
+        title: const Text('לשאול באיזו אפליקציה לנווט'),
+        value: s.navAsk,
+        onChanged: (v) => s.update((x) => x.navAsk = v),
+      ),
       _EnumChoice<ColorIntensity>(
         title: 'עוצמת צבעי האירועים',
         values: ColorIntensity.values,
@@ -322,13 +342,6 @@ class _SettingsPageState extends State<SettingsPage> {
         onChanged: (v) => s.update((x) => x.transitEnabled = v),
       ),
       if (s.transitEnabled) ...[
-        _EnumChoice<NavApp>(
-          title: 'אפליקציית ניווט',
-          values: NavApp.values,
-          current: s.navApp,
-          label: (v) => v.label,
-          onChanged: (v) => s.update((x) => x.navApp = v),
-        ),
         SwitchListTile(
           secondary: const Icon(LucideIcons.alarmClock),
           title: const Text('תזכורת יציאה'),

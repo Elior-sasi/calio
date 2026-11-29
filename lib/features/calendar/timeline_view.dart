@@ -15,6 +15,7 @@ import '../../domain/hebrew_date.dart';
 import '../../domain/jewish_day_service.dart';
 import '../../domain/models.dart';
 import '../../widgets/brand.dart';
+import '../../widgets/event_map.dart';
 import '../shell/home_shell.dart';
 import 'day_items.dart';
 import 'event_actions.dart';
@@ -900,7 +901,8 @@ class EventBlockLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final lineH = MediaQuery.textScalerOf(context).scale(12) * 1.2;
-    final location = event.location?.trim() ?? '';
+    final location = placeDisplay(
+        CalioScope.of(context).settings, event.location?.trim() ?? '');
     return LayoutBuilder(builder: (context, c) {
       final oneLine = c.maxHeight < lineH * 2.2;
       double w(String t, TextStyle st) {
@@ -957,18 +959,17 @@ class EventBlockLabel extends StatelessWidget {
                           : '\u200E$time\u200E\n',
                       style: _time),
                 TextSpan(text: event.title, style: _title),
+                // המיקום ממשיך לשורות נוספות כל עוד יש מקום בבלוק
+                if (withLocation)
+                  TextSpan(
+                      text: '\n$location',
+                      style: _time.copyWith(fontWeight: FontWeight.w400)),
               ]),
               maxLines: oneLine ? 1 : null,
               softWrap: !oneLine,
               overflow: TextOverflow.clip,
             ),
           ),
-          if (withLocation)
-            Text(location,
-                maxLines: 1,
-                softWrap: false,
-                overflow: TextOverflow.clip,
-                style: _time.copyWith(fontWeight: FontWeight.w400)),
         ],
       );
     });

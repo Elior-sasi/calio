@@ -17,6 +17,7 @@ import '../../widgets/place_field.dart';
 import '../../integrations/privacy_lock.dart';
 import '../../integrations/share.dart';
 import '../../data/repositories.dart';
+import '../../widgets/event_map.dart';
 import 'attachments_section.dart';
 import 'categories_ui.dart';
 
@@ -56,6 +57,9 @@ class _EventEditorPageState extends State<EventEditorPage> {
   bool _geoLoaded = false;
   bool _geoHadAny = false;
   Place? _pickedPlace;
+
+  /// המיקום כפי שנשמר באירוע (למפה בעורך בלי חיפוש בכל הקשה).
+  late final String _savedLocation = widget.existing?.location?.trim() ?? '';
 
   @override
   void didChangeDependencies() {
@@ -612,7 +616,7 @@ class _EventEditorPageState extends State<EventEditorPage> {
     Place? place = _pickedPlace;
     if (place == null && _location.text.trim().isNotEmpty) {
       final c = repo.setting('geo:${_location.text.trim()}');
-      if (c != null && c != '-') {
+      if (c != null && !c.startsWith('-')) {
         final p = c.split(',');
         place = Place(
             _location.text.trim(), '', double.parse(p[0]), double.parse(p[1]));
@@ -1672,7 +1676,26 @@ class _EventEditorPageState extends State<EventEditorPage> {
               PlaceField(
                 controller: _location,
                 border: InputBorder.none,
-                onPicked: (p) => _pickedPlace = p,
+                onPicked: (p) => setState(() => _pickedPlace = p),
+              ),
+              // מפה קטנה של המקום שנבחר, עם X להסרת המיקום (כמו בסמסונג)
+              // רק למקום שנבחר מהרשימה או למיקום השמור - לא בכל הקשה
+              ValueListenableBuilder<TextEditingValue>(
+                valueListenable: _location,
+                builder: (context, v, _) => v.text.trim().isEmpty ||
+                        (_pickedPlace?.label != v.text &&
+                            v.text != _savedLocation)
+                    ? const SizedBox.shrink()
+                    : EventMap(
+                        key: ValueKey('editor-map-${v.text.trim()}'),
+                        place: v.text.trim(),
+                        height: 110,
+                        navigate: false,
+                        onRemove: () => setState(() {
+                          _location.clear();
+                          _pickedPlace = null;
+                        }),
+                      ),
               ),
             ]),
             const SizedBox(height: 4),
@@ -1891,8 +1914,8 @@ class _EventEditorPageState extends State<EventEditorPage> {
             children: [
               OutlinedButton.icon(
                 icon: const Icon(LucideIcons.navigation),
-                label: Text('ניווט ב-${settings.navApp.label}'),
-                onPressed: () => Links.navigate(dest, settings.navApp),
+                label: const Text('ניווט'),
+                onPressed: () => showNavigationChooser(context, dest),
               ),
               if (local && !_allDay)
                 DropdownButton<int>(

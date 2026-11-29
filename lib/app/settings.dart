@@ -167,6 +167,12 @@ class AppSettings extends ChangeNotifier {
 
   bool transitEnabled = false; // לבחירת המשתמש
   NavApp navApp = NavApp.moovit;
+
+  /// "ניווט" שואל באיזו אפליקציה, עד שבוחרים "לזכור את הבחירה".
+  bool navAsk = true;
+
+  /// מיקום: רק שם המקום ("סינמטק ירושלים") במקום הכתובת המלאה.
+  bool showPlaceNames = true;
   bool leaveReminder = true;
   int leaveMargin = 5;
   int defaultTravel = 0;
@@ -234,6 +240,8 @@ class AppSettings extends ChangeNotifier {
       muteOnShabbat = false;
     }
     navApp = _enumByName(NavApp.values, j['navApp'] as String?, navApp);
+    navAsk = j['navAsk'] as bool? ?? navAsk;
+    showPlaceNames = j['showPlaceNames'] as bool? ?? showPlaceNames;
     leaveReminder = j['leaveReminder'] as bool? ?? leaveReminder;
     leaveMargin = j['leaveMargin'] as int? ?? leaveMargin;
     defaultTravel = j['defaultTravel'] as int? ?? defaultTravel;
@@ -312,6 +320,8 @@ class AppSettings extends ChangeNotifier {
         'transitEnabled': transitEnabled,
         'optInV1': true,
         'navApp': navApp.name,
+        'navAsk': navAsk,
+        'showPlaceNames': showPlaceNames,
         'leaveReminder': leaveReminder,
         'leaveMargin': leaveMargin,
         'defaultTravel': defaultTravel,

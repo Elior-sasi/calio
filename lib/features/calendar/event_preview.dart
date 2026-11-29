@@ -1,8 +1,6 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_map/flutter_map.dart';
-import 'package:latlong2/latlong.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/format.dart';
@@ -12,9 +10,9 @@ import '../../domain/hebrew_date.dart';
 import '../../domain/models.dart';
 import '../../domain/recurrence.dart';
 import '../../domain/text_actions.dart';
-import '../../integrations/geocode.dart';
 import '../../integrations/links.dart';
 import '../../integrations/privacy_lock.dart';
+import '../../widgets/event_map.dart';
 import '../../integrations/share.dart';
 import 'attachments_section.dart';
 import 'day_items.dart';
@@ -164,12 +162,15 @@ class EventPreview extends StatelessWidget {
               row(
                   LucideIcons.mapPin,
                   InkWell(
-                    onTap: () => Links.navigate(e.location!, s.settings.navApp),
-                    child: Text(e.location!,
+                    onTap: () => showNavigationChooser(context, e.location!),
+                    child: Text(placeDisplay(s.settings, e.location!),
+                        semanticsLabel: 'מיקום: ${e.location!}. ניווט',
                         style: TextStyle(
                             color: scheme.primary,
                             decoration: TextDecoration.underline)),
                   )),
+            if (e.location != null && e.location!.trim().isNotEmpty)
+              EventMap(place: e.location!),
             if (e.joinUrl != null)
               row(
                   LucideIcons.video,
@@ -193,8 +194,6 @@ class EventPreview extends StatelessWidget {
                   Text((e.reminders.toList()..sort())
                       .map((m) => reminderLabel(m, e.allDay))
                       .join('\n'))),
-            if (e.location != null && e.location!.trim().isNotEmpty)
-              EventMap(place: e.location!),
             if (s.repo.linkedContact(CalioRepository.metaKey(e)) case final lc?)
               row(
                   LucideIcons.user,
@@ -472,93 +471,6 @@ class ActionButtons extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(top: 8),
       child: Wrap(spacing: 8, runSpacing: 8, children: buttons),
-    );
-  }
-}
-
-/// מפה קטנה של המיקום (OpenStreetMap). לחיצה פותחת ניווט.
-class EventMap extends StatefulWidget {
-  final String place;
-  const EventMap({super.key, required this.place});
-
-  @override
-  State<EventMap> createState() => _EventMapState();
-}
-
-class _EventMapState extends State<EventMap> {
-  Future<(double, double)?>? _f;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _f ??= Geocoder.lookup(CalioScope.of(context).repo, widget.place);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return FutureBuilder<(double, double)?>(
-      future: _f,
-      builder: (context, snap) {
-        final p = snap.data;
-        if (p == null) return const SizedBox.shrink();
-        final at = LatLng(p.$1, p.$2);
-        final s = CalioScope.of(context);
-        return Semantics(
-          button: true,
-          label: 'מפה של ${widget.place}. ניווט',
-          excludeSemantics: true,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(14),
-              child: SizedBox(
-                height: 150,
-                child: Stack(children: [
-                  FlutterMap(
-                    options: MapOptions(
-                      initialCenter: at,
-                      initialZoom: 15,
-                      interactionOptions:
-                          const InteractionOptions(flags: InteractiveFlag.none),
-                    ),
-                    children: [
-                      TileLayer(
-                        urlTemplate:
-                            'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                        userAgentPackageName: 'com.eliorsasi.calio',
-                      ),
-                      MarkerLayer(markers: [
-                        Marker(
-                          point: at,
-                          width: 36,
-                          height: 36,
-                          child: const Icon(LucideIcons.mapPin,
-                              size: 34, color: Color(0xFFE53935)),
-                        ),
-                      ]),
-                    ],
-                  ),
-                  Positioned.fill(
-                    child: Material(
-                      color: Colors.transparent,
-                      child: InkWell(
-                        onTap: () =>
-                            Links.navigate(widget.place, s.settings.navApp),
-                      ),
-                    ),
-                  ),
-                  const PositionedDirectional(
-                    bottom: 2,
-                    start: 6,
-                    child: Text('© OpenStreetMap',
-                        style: TextStyle(fontSize: 10, color: Colors.black54)),
-                  ),
-                ]),
-              ),
-            ),
-          ),
-        );
-      },
     );
   }
 }
