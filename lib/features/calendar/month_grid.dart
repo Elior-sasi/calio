@@ -141,58 +141,60 @@ class WeeksGrid extends StatelessWidget {
       final spanKeys = {for (final s in spans) key(s.$1.event)};
       final lanes = laneEnds.length;
       final cellsRow = DecoratedBox(
-        decoration: BoxDecoration(
-            border: Border(
-                top: BorderSide(
-                    color: scheme.outline.withValues(alpha: 0.25), width: 1))),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (weekNums)
-              SizedBox(
-                width: 18,
-                child: Semantics(
-                  label: 'שבוע ${weekOfYear(firstDay.addDays(w * 7))}',
-                  child: ExcludeSemantics(
-                    child: Padding(
-                      padding: const EdgeInsets.only(top: 4),
-                      child: Text('${weekOfYear(firstDay.addDays(w * 7))}',
-                          textAlign: TextAlign.center,
-                          maxLines: 1,
-                          style: TextStyle(
-                              fontSize: 9,
-                              fontWeight: FontWeight.w600,
-                              color: scheme.onSurfaceVariant)),
+          decoration: BoxDecoration(
+              border: Border(
+                  top: BorderSide(
+                      color: scheme.outline.withValues(alpha: 0.25),
+                      width: 1))),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (weekNums)
+                SizedBox(
+                  width: 18,
+                  child: Semantics(
+                    label: 'שבוע ${weekOfYear(firstDay.addDays(w * 7))}',
+                    child: ExcludeSemantics(
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text('${weekOfYear(firstDay.addDays(w * 7))}',
+                            textAlign: TextAlign.center,
+                            maxLines: 1,
+                            style: TextStyle(
+                                fontSize: 9,
+                                fontWeight: FontWeight.w600,
+                                color: scheme.onSurfaceVariant)),
+                      ),
                     ),
                   ),
                 ),
-              ),
-            for (var i = 0; i < 7; i++)
-              Expanded(
-                child: _DayCell(
-                  date: firstDay.addDays(w * 7 + i),
-                  items: [
-                    for (final it in dayItems[i])
-                      if (!(it is EventItem && spanKeys.contains(key(it.event))))
-                        it
-                  ],
-                  reservedLanes: lanes,
-                  spanLabels: [
-                    for (final s in spans)
-                      if (i >= s.$2 && i <= s.$3)
-                        if (multiDayPosition(s.$1.event, ws.addDays(i))
-                            case (final a, final n))
-                          '${s.$1.displayTitle}, יום $a מתוך $n'
-                  ],
-                  dim: monthOfInterest != null &&
-                      firstDay.addDays(w * 7 + i).month != monthOfInterest,
-                  onTap: onTapDay,
-                  onDoubleTap: onDoubleTapDay,
-                  onLongPress: onLongPressDay,
+              for (var i = 0; i < 7; i++)
+                Expanded(
+                  child: _DayCell(
+                    date: firstDay.addDays(w * 7 + i),
+                    items: [
+                      for (final it in dayItems[i])
+                        if (!(it is EventItem &&
+                            spanKeys.contains(key(it.event))))
+                          it
+                    ],
+                    reservedLanes: lanes,
+                    spanLabels: [
+                      for (final s in spans)
+                        if (i >= s.$2 && i <= s.$3)
+                          if (multiDayPosition(s.$1.event, ws.addDays(i))
+                              case (final a, final n))
+                            '${s.$1.displayTitle}, יום $a מתוך $n'
+                    ],
+                    dim: monthOfInterest != null &&
+                        firstDay.addDays(w * 7 + i).month != monthOfInterest,
+                    onTap: onTapDay,
+                    onDoubleTap: onDoubleTapDay,
+                    onLongPress: onLongPressDay,
+                  ),
                 ),
-              ),
-          ],
-        ));
+            ],
+          ));
       if (spans.isEmpty) return cellsRow;
       return Stack(children: [
         cellsRow,
@@ -445,8 +447,8 @@ class _DayCell extends StatelessWidget {
                               WidgetSpan(
                                 alignment: PlaceholderAlignment.middle,
                                 child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 3),
+                                  padding:
+                                      const EdgeInsets.symmetric(horizontal: 3),
                                   decoration: BoxDecoration(
                                       color: scheme.primary,
                                       borderRadius: BorderRadius.circular(5)),
@@ -777,9 +779,8 @@ class _Chip extends StatelessWidget {
     final stripe =
         CalioScope.of(context).settings.chipStyle == ChipStyle.stripe &&
             item is! TaskItem;
-    final Color fg = item is TaskItem || stripe
-        ? scheme.onSurface
-        : CategoryColors.chipText;
+    final Color fg =
+        item is TaskItem || stripe ? scheme.onSurface : CategoryColors.chipText;
     final scaler = MediaQuery.textScalerOf(context);
     final iconSize = scaler.scale(10);
     final isBirthday =
@@ -793,7 +794,8 @@ class _Chip extends StatelessWidget {
           : ShabbatCandlesIcon(size: iconSize, color: fg),
       // סמלים קטנים בתוך הצ׳יפ (כמו בגוגל) במקום אימוג׳י בטקסט
       _ when isBirthday => Icon(LucideIcons.cake, size: iconSize, color: fg),
-      _ when recurring => Icon(LucideIcons.repeat, size: iconSize * 0.9, color: fg),
+      _ when recurring =>
+        Icon(LucideIcons.repeat, size: iconSize * 0.9, color: fg),
       _ => null,
     };
     return Container(
@@ -808,17 +810,20 @@ class _Chip extends StatelessWidget {
                 children: [
                   if (stripe)
                     Padding(
-                      padding: const EdgeInsetsDirectional.only(end: 2),
-                      child: item is EventItem &&
-                              (item as EventItem).event.tentative
-                          ? DashedBar(color: bg, width: 3, height: minHeight - 2)
-                          : Container(
-                              width: 3,
-                              height: minHeight - 2,
-                              decoration: BoxDecoration(
-                                  color: bg,
-                                  borderRadius: BorderRadius.circular(1)))),
-                  if (!stripe && item is EventItem && (item as EventItem).event.tentative)
+                        padding: const EdgeInsetsDirectional.only(end: 2),
+                        child: item is EventItem &&
+                                (item as EventItem).event.tentative
+                            ? DashedBar(
+                                color: bg, width: 3, height: minHeight - 2)
+                            : Container(
+                                width: 3,
+                                height: minHeight - 2,
+                                decoration: BoxDecoration(
+                                    color: bg,
+                                    borderRadius: BorderRadius.circular(1)))),
+                  if (!stripe &&
+                      item is EventItem &&
+                      (item as EventItem).event.tentative)
                     Padding(
                       padding: const EdgeInsetsDirectional.only(end: 2),
                       child:
