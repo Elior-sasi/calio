@@ -715,11 +715,28 @@ List<String> wrapWordLines(
   // גודל אחיד תמיד (כמו בסמסונג): לא מכווצים ולא שוברים מילה לאותיות.
   // מילה שרחבה מהשורה מקבלת שורה משלה ונחתכת בקצה (סוף המילה).
   final st = base;
-  final pieces = words;
+  // מילה עם מקף שלא נכנסת בשורה ("שנה!-מדובב"): נשברת אחרי המקף, כמו
+  // בשורת מילים רגילה. אם היא נכנסת - נשארת שלמה.
+  final pieces = <String>[];
+  final hyphen = RegExp('\u2060([\\-־])\u2060');
+  for (final w in words) {
+    if (!maxW.isFinite || !hyphen.hasMatch(w) || width(w, st) <= maxW) {
+      pieces.add(w);
+      continue;
+    }
+    // החלק שמסתיים במקף מסומן ברווח באורך אפס - מתחברים בלי רווח
+    var last = 0;
+    for (final m in hyphen.allMatches(w)) {
+      pieces.add('${w.substring(last, m.start)}${m[1]}\u200B');
+      last = m.end;
+    }
+    if (last < w.length) pieces.add(w.substring(last));
+  }
   final lines = <String>[];
   var cur = '';
   for (final w in pieces) {
-    final next = cur.isEmpty ? w : '$cur $w';
+    final next =
+        cur.isEmpty ? w : (cur.endsWith('\u200B') ? '$cur$w' : '$cur $w');
     if (cur.isEmpty || width(next, st) <= maxW) {
       cur = next;
     } else {
