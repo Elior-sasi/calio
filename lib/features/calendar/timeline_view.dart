@@ -839,8 +839,8 @@ class _DraggableEventState extends State<_DraggableEvent> {
   }
 }
 
-/// תוכן אירוע בציר השעות לפי הגובה (כמו בגוגל): אירוע ארוך - שם, טווח שעות
-/// ומקום; אירוע קצר - שם ושעת התחלה בשורה אחת.
+/// תוכן אירוע בציר השעות: "השעה איפה שהיא קורית" - שעת ההתחלה תמיד בראש
+/// האירוע לפני השם, ושעת הסיום בתחתית שלו (צמוד לקו הסיום) כשיש מקום.
 class EventBlockLabel extends StatelessWidget {
   final CalEvent event;
   final DateTime start;
@@ -856,38 +856,29 @@ class EventBlockLabel extends StatelessWidget {
   static const _time = TextStyle(
       fontSize: 11,
       color: CategoryColors.chipText,
-      fontWeight: FontWeight.w700,
+      fontWeight: FontWeight.w800,
       height: 1.2);
 
   @override
   Widget build(BuildContext context) {
     final lineH = MediaQuery.textScalerOf(context).scale(12) * 1.2;
-    final range = '\u2066${hhmm(start)}-${hhmm(end)}\u2069';
     final location = event.location?.trim() ?? '';
     return LayoutBuilder(builder: (context, c) {
-      if (c.maxHeight < lineH * 2.2) {
-        return Text.rich(
-          TextSpan(children: [
-            TextSpan(text: event.title, style: _title),
-            TextSpan(text: ', \u2066${hhmm(start)}\u2069', style: _time),
-          ]),
-          maxLines: 1,
-          softWrap: false,
-          overflow: TextOverflow.clip,
-        );
-      }
-      final withLocation = location.isNotEmpty && c.maxHeight >= lineH * 3.6;
-      return Column(
+      final showEnd = c.maxHeight >= lineH * 2.6;
+      final withLocation =
+          location.isNotEmpty && c.maxHeight >= lineH * (showEnd ? 3.6 : 2.2);
+      final top = Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Flexible(
-              child: Text(event.title,
-                  overflow: TextOverflow.clip, style: _title)),
-          Text(range,
-              maxLines: 1,
-              softWrap: false,
+            child: Text.rich(
+              TextSpan(children: [
+                TextSpan(text: '\u2066${hhmm(start)}\u2069 ', style: _time),
+                TextSpan(text: event.title, style: _title),
+              ]),
               overflow: TextOverflow.clip,
-              style: _time),
+            ),
+          ),
           if (withLocation)
             Text(location,
                 maxLines: 1,
@@ -896,6 +887,17 @@ class EventBlockLabel extends StatelessWidget {
                 style: _time.copyWith(fontWeight: FontWeight.w400)),
         ],
       );
+      if (!showEnd) return top;
+      return Stack(children: [
+        Positioned.fill(
+            bottom: lineH, child: Align(alignment: AlignmentDirectional.topStart, child: top)),
+        PositionedDirectional(
+          start: 0,
+          bottom: 0,
+          child: Text('\u2066${hhmm(end)}\u2069',
+              maxLines: 1, softWrap: false, style: _time),
+        ),
+      ]);
     });
   }
 }
