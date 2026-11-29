@@ -13,7 +13,9 @@ class PrivacyLock extends ChangeNotifier with WidgetsBindingObserver {
   bool get unlocked => _unlocked;
 
   PrivacyLock() {
-    WidgetsBinding.instance.addObserver(this);
+    try {
+      WidgetsBinding.instance.addObserver(this);
+    } catch (_) {} // בבדיקות יחידה אין binding
   }
 
   @override
