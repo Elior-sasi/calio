@@ -52,7 +52,23 @@ class _TimelineViewState extends State<TimelineView> {
   }
 
   double _hourHeight(BuildContext context) =>
-      math.max(56, MediaQuery.textScalerOf(context).scale(14) * 4);
+      math.max(56, MediaQuery.textScalerOf(context).scale(14) * 4) *
+      CalioScope.of(context).settings.timelineZoom;
+
+  // צביטה בשתי אצבעות: גובה השעות (כמו בגוגל)
+  final _pointers = <int, Offset>{};
+  double? _pinchStart;
+  double _zoomStart = 1;
+
+  void _endPointer(PointerEvent e) {
+    _pointers.remove(e.pointer);
+    if (_pointers.length < 2) _pinchStart = null;
+  }
+
+  void _zoomBy(double f) {
+    final s = CalioScope.of(context).settings;
+    s.update((x) => x.timelineZoom = (x.timelineZoom * f).clamp(0.6, 2.5));
+  }
 
   CivilDate _start(CalendarController cal) =>
       widget.days == 7 ? weekStart(cal.selected) : cal.selected;
@@ -326,11 +342,46 @@ class _TimelineViewState extends State<TimelineView> {
           allDayStrip,
           Divider(height: 1, color: scheme.outline.withValues(alpha: 0.3)),
           Expanded(
-            child: SingleChildScrollView(
-              key: const ValueKey('timeline-scroll'),
-              controller: _scroll,
-              padding: EdgeInsets.only(bottom: contentBottomPadding(context)),
-              child: grid,
+            child: Semantics(
+              // חלופה נגישה לצביטה
+              customSemanticsActions: {
+                const CustomSemanticsAction(label: 'הגדלת השעות'): () =>
+                    _zoomBy(1.25),
+                const CustomSemanticsAction(label: 'הקטנת השעות'): () =>
+                    _zoomBy(0.8),
+              },
+              child: Listener(
+                onPointerDown: (e) => _pointers[e.pointer] = e.position,
+                onPointerMove: (e) {
+                  if (!_pointers.containsKey(e.pointer)) return;
+                  _pointers[e.pointer] = e.position;
+                  if (_pointers.length != 2) return;
+                  final pts = _pointers.values.toList();
+                  final dist = (pts[0] - pts[1]).distance;
+                  final st = CalioScope.of(context).settings;
+                  if (_pinchStart == null) {
+                    _pinchStart = dist;
+                    _zoomStart = st.timelineZoom;
+                    return;
+                  }
+                  final z = (_zoomStart * dist / _pinchStart!).clamp(0.6, 2.5);
+                  if ((z - st.timelineZoom).abs() > 0.03) {
+                    st.update((x) => x.timelineZoom = z);
+                  }
+                },
+                onPointerUp: _endPointer,
+                onPointerCancel: _endPointer,
+                child: SingleChildScrollView(
+                  key: const ValueKey('timeline-scroll'),
+                  controller: _scroll,
+                  physics: _pointers.length >= 2
+                      ? const NeverScrollableScrollPhysics()
+                      : null,
+                  padding:
+                      EdgeInsets.only(bottom: contentBottomPadding(context)),
+                  child: grid,
+                ),
+              ),
             ),
           ),
         ],
@@ -473,22 +524,9 @@ class _DayColumn extends StatelessWidget {
       // אירוע נגרר יכול לצאת מהעמודה (מעבר ליום אחר)
       clipBehavior: Clip.none,
       children: [
-        // משבצות ריקות ליצירה
+        // משבצות ריקות ליצירה: הקשה = שעה עגולה; לחיצה ארוכה וגרירה = טווח
         Positioned.fill(
-          child: GestureDetector(
-            behavior: HitTestBehavior.translucent,
-            onTapUp: (d) {
-              final hour =
-                  (d.localPosition.dy / hourHeight).floor().clamp(0, 23);
-              final start = DateTime(date.year, date.month, date.day, hour);
-              Navigator.of(context).push(MaterialPageRoute<void>(
-                builder: (_) =>
-                    EventEditorPage(initialDate: date, initialStart: start),
-                fullscreenDialog: true,
-              ));
-            },
-          ),
-        ),
+            child: _CreateLayer(date: date, hourHeight: hourHeight)),
         DecoratedBox(
           decoration: BoxDecoration(
             border: BorderDirectional(
@@ -934,5 +972,89 @@ class EventBlockLabel extends StatelessWidget {
         ],
       );
     });
+  }
+}
+
+
+/// יצירת אירוע מהציר: הקשה על משבצת פנויה, או לחיצה ארוכה וגרירה למטה
+/// לטווח (קפיצות של 15 דקות, כמו בגוגל). משחררים - נפתח העורך עם השעות.
+class _CreateLayer extends StatefulWidget {
+  final CivilDate date;
+  final double hourHeight;
+  const _CreateLayer({required this.date, required this.hourHeight});
+
+  @override
+  State<_CreateLayer> createState() => _CreateLayerState();
+}
+
+class _CreateLayerState extends State<_CreateLayer> {
+  double? _from;
+  double? _to;
+
+  int _snap(double dy) =>
+      ((dy / widget.hourHeight * 60) / 15).round().clamp(0, 24 * 4) * 15;
+
+  DateTime _at(int minutes) => DateTime(
+          widget.date.year, widget.date.month, widget.date.day)
+      .add(Duration(minutes: minutes));
+
+  void _open(DateTime s, DateTime e) =>
+      Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => EventEditorPage(
+            initialDate: widget.date, initialStart: s, initialEnd: e),
+        fullscreenDialog: true,
+      ));
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final a = _from == null ? null : math.min(_snap(_from!), _snap(_to!));
+    var b = _from == null ? null : math.max(_snap(_from!), _snap(_to!));
+    if (a != null && b! - a < 15) b = a + 15;
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onTapUp: (d) {
+        final hour = (d.localPosition.dy / widget.hourHeight).floor().clamp(0, 23);
+        final s = _at(hour * 60);
+        _open(s, s.add(const Duration(hours: 1)));
+      },
+      onLongPressStart: (d) {
+        HapticFeedback.mediumImpact();
+        setState(() => _from = _to = d.localPosition.dy);
+      },
+      onLongPressMoveUpdate: (d) => setState(() => _to = d.localPosition.dy),
+      onLongPressEnd: (_) {
+        if (a != null) _open(_at(a), _at(b!));
+        setState(() => _from = _to = null);
+      },
+      onLongPressCancel: () => setState(() => _from = _to = null),
+      child: Stack(children: [
+        if (a != null)
+          Positioned(
+            top: a / 60 * widget.hourHeight,
+            height: (b! - a) / 60 * widget.hourHeight,
+            left: 2,
+            right: 2,
+            child: IgnorePointer(
+              child: Container(
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: scheme.primary.withValues(alpha: 0.18),
+                  border: Border.all(color: scheme.primary, width: 2),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                    '\u200E${hhmm(_at(a))}-${hhmm(_at(b))}\u200E · אירוע חדש',
+                    maxLines: 2,
+                    overflow: TextOverflow.clip,
+                    style: TextStyle(
+                        color: scheme.primary,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 12)),
+              ),
+            ),
+          ),
+      ]),
+    );
   }
 }

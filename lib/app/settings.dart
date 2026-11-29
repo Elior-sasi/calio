@@ -128,6 +128,9 @@ class AppSettings extends ChangeNotifier {
 
   /// איורים לאירועים לפי מילים בשם (ארוחה, טיסה, רופא...).
   bool showIllustrations = true;
+
+  /// גובה השעות בציר (צביטה): 0.6 - 2.5.
+  double timelineZoom = 1.0;
   bool showWeekNumbers = false;
   bool verticalMonthScroll = false;
   bool hideDeclined = false;
@@ -242,6 +245,8 @@ class AppSettings extends ChangeNotifier {
     chipStyle =
         _enumByName(ChipStyle.values, j['chipStyle'] as String?, chipStyle);
     showIllustrations = j['showIllustrations'] as bool? ?? showIllustrations;
+    timelineZoom = ((j['timelineZoom'] as num?)?.toDouble() ?? timelineZoom)
+        .clamp(0.6, 2.5);
     colorIntensity = _enumByName(
         ColorIntensity.values, j['colorIntensity'] as String?, colorIntensity);
     showWeekNumbers = j['showWeekNumbers'] as bool? ?? showWeekNumbers;
@@ -281,6 +286,7 @@ class AppSettings extends ChangeNotifier {
         'colorIntensity': colorIntensity.name,
         'chipStyle': chipStyle.name,
         'showIllustrations': showIllustrations,
+        'timelineZoom': timelineZoom,
         'showWeekNumbers': showWeekNumbers,
         'verticalMonthScroll': verticalMonthScroll,
         'hideDeclined': hideDeclined,

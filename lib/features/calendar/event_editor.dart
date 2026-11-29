@@ -26,6 +26,9 @@ class EventEditorPage extends StatefulWidget {
   final CivilDate? initialDate;
   final DateTime? initialStart;
 
+  /// סוף שנבחר בגרירה בציר השעות.
+  final DateTime? initialEnd;
+
   /// פעולה מיד בפתיחה ('dup' / 'delete') - מסרגל הפעולות של מסך הצפייה.
   final String? initialAction;
   const EventEditorPage(
@@ -33,6 +36,7 @@ class EventEditorPage extends StatefulWidget {
       this.existing,
       this.initialDate,
       this.initialStart,
+      this.initialEnd,
       this.initialAction});
 
   @override
@@ -142,7 +146,7 @@ class _EventEditorPageState extends State<EventEditorPage> {
       _end = e.endUtc!.toLocal();
     } else if (widget.initialStart != null) {
       _start = widget.initialStart!;
-      _end = _start.add(const Duration(hours: 1));
+      _end = widget.initialEnd ?? _start.add(const Duration(hours: 1));
     } else {
       final d = widget.initialDate ?? CivilDate.fromDateTime(DateTime.now());
       final now = DateTime.now();

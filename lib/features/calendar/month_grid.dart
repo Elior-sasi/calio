@@ -103,7 +103,7 @@ class WeeksGrid extends StatelessWidget {
       final dayItems = [
         for (var i = 0; i < 7; i++)
           itemsForDay(services, ws.addDays(i),
-              preloaded: events, includeTasks: false)
+              preloaded: events)
       ];
       // אירועים רב-יומיים: פס אחד רציף לאורך הימים (כמו בסמסונג ובגוגל)
       String key(CalEvent e) =>
@@ -838,6 +838,22 @@ class _Chip extends StatelessWidget {
                       child:
                           DashedBar(color: fg, width: 2, height: minHeight - 2),
                     ),
+                  // משימה (כמו בסמסונג): תיבת סימון - הקשה מסמנת "בוצע"
+                  if (item case TaskItem(:final task))
+                    GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () =>
+                          CalioScope.of(context).tasks.setDone(task, !task.done),
+                      child: Padding(
+                        padding: const EdgeInsetsDirectional.only(end: 2),
+                        child: Icon(
+                            task.done
+                                ? LucideIcons.squareCheck
+                                : LucideIcons.square,
+                            size: iconSize,
+                            color: fg),
+                      ),
+                    ),
                   // סמל רק כשיש מקום גם לשעה/לשם
                   if (icon != null && c.maxWidth >= scaler.scale(10) * 4.6) ...[
                     icon,
@@ -869,9 +885,29 @@ class _Chip extends StatelessWidget {
                                     fontSize: 10,
                                     height: 1.15,
                                     fontWeight: FontWeight.w600)
-                                .copyWith(color: fg),
+                                .copyWith(
+                                    color: fg,
+                                    decoration: item is TaskItem &&
+                                            (item as TaskItem).task.done
+                                        ? TextDecoration.lineThrough
+                                        : null),
                           ),
                   ),
+                  // אותו אירוע בעוד יומנים (אוחד): מספר היומנים
+                  if (item case EventItem(:final alsoIn)
+                      when alsoIn.isNotEmpty && c.maxWidth >= 36)
+                    Container(
+                      margin: const EdgeInsetsDirectional.only(start: 1),
+                      padding: const EdgeInsets.symmetric(horizontal: 2),
+                      decoration: BoxDecoration(
+                          color: fg.withValues(alpha: 0.85),
+                          borderRadius: BorderRadius.circular(4)),
+                      child: Text('${alsoIn.length + 1}',
+                          style: TextStyle(
+                              fontSize: 8,
+                              fontWeight: FontWeight.w800,
+                              color: stripe ? scheme.surface : bg)),
+                    ),
                   if (item case EventItem(:final event)
                       when event.categories.isNotEmpty && c.maxWidth >= 44)
                     Padding(

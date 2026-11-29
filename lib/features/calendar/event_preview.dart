@@ -145,8 +145,14 @@ class EventPreview extends StatelessWidget {
                     Recurrence.decode(e.rrule)!.describe(e.occurrenceDate),
                 ].join('\n'))),
             if (cal != null)
-              row(LucideIcons.calendar,
-                  Text(cal.displayName + (writable ? '' : ' · לקריאה בלבד'))),
+              row(
+                  LucideIcons.calendar,
+                  Text([
+                    cal.displayName + (writable ? '' : ' · לקריאה בלבד'),
+                    // אותו אירוע ביומנים נוספים (אוחד בלוח)
+                    for (final o in duplicateCalendarsOf(s, e))
+                      'גם ב: ${o.displayName}',
+                  ].join('\n'))),
             if (e.tentative || cats.isNotEmpty)
               row(
                   LucideIcons.tag,

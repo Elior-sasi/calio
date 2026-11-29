@@ -32,7 +32,11 @@ class EventItem extends DayItem {
 
   /// צבע מכלל צביעה אוטומטית (כשאין צבע ידני).
   final int? ruleColor;
-  const EventItem(this.event, this.calendar, {this.ruleColor});
+
+  /// אותו אירוע ביומנים נוספים (כפילויות שאוחדו, כמו בסמסונג).
+  final List<CalendarInfo> alsoIn;
+  const EventItem(this.event, this.calendar,
+      {this.ruleColor, this.alsoIn = const []});
   int get color =>
       event.color ??
       ruleColor ??
@@ -64,6 +68,26 @@ class EventItem extends DayItem {
   final total = lastIncl.fixed - first.fixed + 1;
   if (total < 2) return null;
   return (d.fixed - first.fixed + 1, total);
+}
+
+/// מפתח לזיהוי אותו אירוע ביומנים שונים: שם (בלי רווחים ואותיות גדולות) וזמן.
+String dupKey(CalEvent e) {
+  final t = e.title.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
+  return e.allDay
+      ? '$t|${e.startDate!.iso}|${e.endDateExclusive!.iso}'
+      : '$t|${e.startUtc!.millisecondsSinceEpoch}|${e.endUtc!.millisecondsSinceEpoch}';
+}
+
+/// היומנים הנוספים שבהם מופיע אותו אירוע (למסך הצפייה).
+List<CalendarInfo> duplicateCalendarsOf(AppServices s, CalEvent e) {
+  final d = e.allDay ? e.startDate! : CivilDate.fromDateTime(e.startUtc!.toLocal());
+  final k = dupKey(e);
+  final cals = {for (final c in s.repo.calendars()) c.id: c};
+  return [
+    for (final x in s.repo.eventsInRange(d, d.addDays(1)))
+      if (x.calendarId != e.calendarId && dupKey(x) == k && cals[x.calendarId] != null)
+        cals[x.calendarId]!
+  ];
 }
 
 /// מדבקה ליום (כמו בסמסונג), או null.
@@ -175,10 +199,29 @@ List<DayItem> itemsForDay(AppServices s, CivilDate d,
       .where((e) => !(s.settings.hideDeclined && e.myResponse == 'declined'))
       .map((e) => e.isPrivate && locked ? maskPrivate(e) : e)
       .toList();
+  // איחוד כפילויות: אותו שם ואותו זמן ביומנים שונים (למשל אייפון וגם Google)
+  final dupOf = <CalEvent, List<CalendarInfo>>{};
+  final kept = <String, CalEvent>{};
+  final unique = <CalEvent>[];
+  for (final e in events) {
+    final k = dupKey(e);
+    final first = kept[k];
+    if (first != null && first.calendarId != e.calendarId) {
+      final c = cals[e.calendarId];
+      if (c != null) (dupOf[first] ??= []).add(c);
+      continue;
+    }
+    kept[k] = e;
+    unique.add(e);
+  }
+  events
+    ..clear()
+    ..addAll(unique);
   final catMap = {for (final c in s.repo.categories()) c.id: c};
   final rules = s.settings.colorRules;
   EventItem item(CalEvent e) => EventItem(e, cals[e.calendarId],
-      ruleColor: rules.isEmpty ? null : ruleColorFor(e, rules, catMap));
+      ruleColor: rules.isEmpty ? null : ruleColorFor(e, rules, catMap),
+      alsoIn: dupOf[e] ?? const []);
   final out = <DayItem>[];
   if (clockChangeOn(d) case final t?) {
     out.add(HolidayItem(t, HolidayCategory.modern));
