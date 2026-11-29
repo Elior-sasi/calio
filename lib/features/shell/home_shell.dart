@@ -186,11 +186,11 @@ class HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                   scale: _fabVisible ? 1 : 0,
                   duration: motion(context, const Duration(milliseconds: 180)),
                   child: FloatingActionButton(
-                  key: const ValueKey('fab-plus'),
-                  tooltip: tab == 1 ? 'משימה חדשה' : 'אירוע חדש',
-                  onPressed: _onPlus,
-                  child: const Icon(LucideIcons.plus, size: 28),
-                )),
+                    key: const ValueKey('fab-plus'),
+                    tooltip: tab == 1 ? 'משימה חדשה' : 'אירוע חדש',
+                    onPressed: _onPlus,
+                    child: const Icon(LucideIcons.plus, size: 28),
+                  )),
           // ב-RTL "end" הוא צד שמאל: הפלוס צף משמאל ואינו תופס שורה.
           floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
           bottomNavigationBar: bottomBar,
