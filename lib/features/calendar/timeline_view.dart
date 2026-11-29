@@ -756,7 +756,6 @@ class _DraggableEventState extends State<_DraggableEvent> {
     final previewEnd = e
         .add(Duration(minutes: _snapMinutes(_move.dy)))
         .add(Duration(minutes: _snapMinutes(_resize)));
-    final scheme = Theme.of(context).colorScheme;
     Future<void> nudge(int startMin, int endMin) =>
         EventActions.shift(context, event,
             start: Duration(minutes: startMin), end: Duration(minutes: endMin));
@@ -805,8 +804,12 @@ class _DraggableEventState extends State<_DraggableEvent> {
                   decoration: BoxDecoration(
                     color: color,
                     borderRadius: BorderRadius.circular(6),
+                    // נבחר לעריכה: מסגרת דקה בגוון כהה של האירוע (לא לבן בולט)
                     border: _dragging || _selected
-                        ? Border.all(color: scheme.onSurface, width: 2)
+                        ? Border.all(
+                            color: CategoryColors.chipText
+                                .withValues(alpha: 0.55),
+                            width: 1.5)
                         : null,
                   ),
                   clipBehavior: Clip.hardEdge,
