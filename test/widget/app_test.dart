@@ -348,6 +348,8 @@ void main() {
     await tester.pumpAndSettle();
     final moved = s.repo.event(ev.id)!;
     expect(moved.startUtc!.toLocal(), DateTime(2026, 11, 28, 10));
+    // הבחירה (ידית שינוי משך) נעלמת מעצמה
+    await tester.pump(const Duration(seconds: 7));
     expect(moved.endUtc!.toLocal(), DateTime(2026, 11, 28, 11));
   });
 

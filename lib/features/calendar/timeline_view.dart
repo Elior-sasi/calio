@@ -626,10 +626,41 @@ class _DraggableEvent extends StatefulWidget {
   State<_DraggableEvent> createState() => _DraggableEventState();
 }
 
+/// האירוע שנבחר בלחיצה ארוכה - רק בו מוצגת ידית שינוי המשך.
+final ValueNotifier<String?> _selectedEventId = ValueNotifier(null);
+Timer? _selectionTimer;
+
+void _select(String? id) {
+  _selectionTimer?.cancel();
+  _selectedEventId.value = id;
+  if (id != null) {
+    _selectionTimer =
+        Timer(const Duration(seconds: 6), () => _selectedEventId.value = null);
+  }
+}
+
 class _DraggableEventState extends State<_DraggableEvent> {
   Offset _move = Offset.zero;
   double _resize = 0;
   bool _dragging = false;
+
+  bool get _selected => _selectedEventId.value == widget.item.event.id;
+
+  void _onSelection() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedEventId.addListener(_onSelection);
+  }
+
+  @override
+  void dispose() {
+    _selectedEventId.removeListener(_onSelection);
+    super.dispose();
+  }
 
   int _snapMinutes(double dy) =>
       ((dy / widget.hourHeight * 60) / 15).round() * 15;
@@ -695,12 +726,16 @@ class _DraggableEventState extends State<_DraggableEvent> {
       child: Transform.translate(
         offset: Offset(_move.dx, _move.dy),
         child: GestureDetector(
-          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-            builder: (_) => EventEditorPage(existing: event),
-            fullscreenDialog: true,
-          )),
+          onTap: () {
+            _select(null);
+            Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => EventEditorPage(existing: event),
+              fullscreenDialog: true,
+            ));
+          },
           onLongPressStart: (_) {
             HapticFeedback.mediumImpact();
+            _select(event.id);
             setState(() => _dragging = true);
           },
           onLongPressMoveUpdate: (d) =>
@@ -721,7 +756,7 @@ class _DraggableEventState extends State<_DraggableEvent> {
                   decoration: BoxDecoration(
                     color: color,
                     borderRadius: BorderRadius.circular(6),
-                    border: _dragging
+                    border: _dragging || _selected
                         ? Border.all(color: scheme.onSurface, width: 2)
                         : null,
                   ),
@@ -754,7 +789,8 @@ class _DraggableEventState extends State<_DraggableEvent> {
                   ),
                 ),
               ),
-              // ידית לשינוי משך: אזור מגע גבוה בתחתית האירוע
+              // ידית לשינוי משך: מופיעה רק אחרי לחיצה ארוכה (כמו בגוגל/אפל)
+              if (_selected || _resize != 0)
               Positioned(
                 left: 0,
                 right: 0,
@@ -764,11 +800,15 @@ class _DraggableEventState extends State<_DraggableEvent> {
                   behavior: HitTestBehavior.opaque,
                   onVerticalDragStart: (_) {
                     HapticFeedback.selectionClick();
+                    _select(event.id);
                     setState(() => _dragging = true);
                   },
                   onVerticalDragUpdate: (d) =>
                       setState(() => _resize += d.delta.dy),
-                  onVerticalDragEnd: (_) => _commitResize(),
+                  onVerticalDragEnd: (_) {
+                    _select(event.id);
+                    _commitResize();
+                  },
                   child: Center(
                     child: Container(
                       width: 28,
