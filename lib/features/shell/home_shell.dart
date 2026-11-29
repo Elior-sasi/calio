@@ -100,7 +100,8 @@ class HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     if (n.metrics.axis == Axis.vertical) {
       if (n.direction == ScrollDirection.reverse && _fabVisible) {
         setState(() => _fabVisible = false);
-      } else if (n.direction == ScrollDirection.forward && !_fabVisible) {
+      } else if (n.direction != ScrollDirection.reverse && !_fabVisible) {
+        // חוזר גם כשהגלילה נעצרת - הכפתור לא נעלם לתמיד
         setState(() => _fabVisible = true);
       }
     }
