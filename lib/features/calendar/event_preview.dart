@@ -31,9 +31,9 @@ Future<void> openEvent(BuildContext context, CalEvent e) {
   );
 }
 
-Future<void> _editor(BuildContext context, CalEvent e) =>
+Future<void> _editor(BuildContext context, CalEvent e, [String? action]) =>
     Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (_) => EventEditorPage(existing: e),
+      builder: (_) => EventEditorPage(existing: e, initialAction: action),
       fullscreenDialog: true,
     ));
 
@@ -57,14 +57,21 @@ class EventPreview extends StatelessWidget {
         ? e.endDateExclusive!.addDays(-1)
         : CivilDate.fromDateTime(e.endUtc!.toLocal());
     final cats = categoriesOf(s, e);
-    Widget row(IconData icon, Widget child) => Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
+    // כמו בסמסונג: שורה עם סמל, וקו דק מתחת לכל שורה
+    final divider = BorderSide(color: scheme.outline.withValues(alpha: 0.2));
+    Widget row(IconData icon, Widget child) => Container(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          decoration: BoxDecoration(border: Border(bottom: divider)),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Icon(icon, size: 20, color: scheme.onSurfaceVariant),
             const SizedBox(width: 14),
             Expanded(child: child),
           ]),
         );
+    void act(String a) {
+      Navigator.pop(context);
+      _editor(hostContext, e, a);
+    }
     void edit() {
       Navigator.pop(context);
       _editor(hostContext, e);
@@ -80,15 +87,10 @@ class EventPreview extends StatelessWidget {
           controller: scroll,
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
           children: [
-            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Container(
-                width: 14,
-                height: 14,
-                margin: const EdgeInsets.only(top: 8, left: 10),
-                decoration: BoxDecoration(
-                    color: Color(e.color ?? cal?.color ?? 0xFF419CF5),
-                    borderRadius: BorderRadius.circular(4)),
-              ),
+            Container(
+              padding: const EdgeInsets.only(bottom: 12),
+              decoration: BoxDecoration(border: Border(bottom: divider)),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Expanded(
                 child: Semantics(
                   header: true,
@@ -97,8 +99,16 @@ class EventPreview extends StatelessWidget {
                       style: theme.textTheme.headlineSmall),
                 ),
               ),
-            ]),
-            const SizedBox(height: 8),
+              // נקודת הצבע בצד (כמו בסמסונג)
+              Container(
+                width: 16,
+                height: 16,
+                margin: const EdgeInsets.only(top: 8, right: 10),
+                decoration: BoxDecoration(
+                    color: Color(e.color ?? cal?.color ?? 0xFF419CF5),
+                    shape: BoxShape.circle),
+              ),
+            ])),
             row(
                 LucideIcons.clock,
                 Text([
@@ -151,7 +161,11 @@ class EventPreview extends StatelessWidget {
                       .map((a) => '${a.display} - ${a.statusLabel}')
                       .join('\n'))),
             if (e.reminders.isNotEmpty)
-              row(LucideIcons.bell, Text('${e.reminders.length} תזכורות')),
+              row(
+                  LucideIcons.bell,
+                  Text((e.reminders.toList()..sort())
+                      .map((m) => reminderLabel(m, e.allDay))
+                      .join('\n'))),
             if (e.location != null && e.location!.trim().isNotEmpty)
               EventMap(place: e.location!),
             if (s.repo.linkedContact(CalioRepository.metaKey(e)) case final lc?)
@@ -175,33 +189,87 @@ class EventPreview extends StatelessWidget {
                         SelectableText(e.description!.trim()),
                         ActionButtons(actions: TextActions.find(e.description)),
                       ])),
-            const SizedBox(height: 12),
-            Wrap(spacing: 8, runSpacing: 8, children: [
-              FilledButton.icon(
-                key: const ValueKey('preview-edit'),
-                onPressed: edit,
-                icon: Icon(writable ? LucideIcons.pencil : Icons.copy),
-                label: Text(writable ? 'עריכה' : 'פרטים והעתקה'),
+            // ספירה לאחור באפור (כמו בסמסונג: "5 ימים נותרו")
+            if (sd.isAfter(s.calendar.today))
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Text(
+                    sd.fixed - s.calendar.today.fixed == 1
+                        ? 'מחר'
+                        : 'עוד ${sd.fixed - s.calendar.today.fixed} ימים',
+                    style: TextStyle(color: scheme.onSurfaceVariant)),
               ),
-              OutlinedButton.icon(
-                onPressed: () {
-                  Navigator.pop(context);
-                  showEventQuickActions(hostContext, e);
-                },
-                icon: const Icon(LucideIcons.calendarPlus),
-                label: const Text('העתקה / העברה'),
-              ),
-              OutlinedButton.icon(
-                onPressed: () => ShareService.shareText(e),
-                icon: const Icon(LucideIcons.share2),
-                label: const Text('שיתוף'),
-              ),
+            const SizedBox(height: 16),
+            // סרגל פעולות (כמו בסמסונג): שכפול, עריכה, שיתוף, מחיקה, עוד
+            Row(children: [
+              _ActionItem(
+                  icon: LucideIcons.copy,
+                  label: 'שכפול',
+                  onTap: () => act('dup')),
+              _ActionItem(
+                  key: const ValueKey('preview-edit'),
+                  icon: writable ? LucideIcons.pencil : Icons.copy,
+                  label: writable ? 'עריכה' : 'פרטים',
+                  onTap: edit),
+              _ActionItem(
+                  icon: LucideIcons.share2,
+                  label: 'שיתוף',
+                  onTap: () => ShareService.shareText(e)),
+              if (writable)
+                _ActionItem(
+                    icon: LucideIcons.trash2,
+                    label: 'מחיקה',
+                    onTap: () => act('delete')),
+              _ActionItem(
+                  icon: LucideIcons.ellipsisVertical,
+                  label: 'עוד',
+                  onTap: () {
+                    Navigator.pop(context);
+                    showEventQuickActions(hostContext, e);
+                  }),
             ]),
           ],
         ),
       ),
     );
   }
+}
+
+class _ActionItem extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  const _ActionItem(
+      {super.key,
+      required this.icon,
+      required this.label,
+      required this.onTap});
+
+  @override
+  Widget build(BuildContext context) => Expanded(
+        child: Semantics(
+          button: true,
+          label: label,
+          excludeSemantics: true,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: onTap,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 56),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(icon, size: 22),
+                  const SizedBox(height: 4),
+                  FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(label, maxLines: 1)),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
 }
 
 /// לחיצה ארוכה על אירוע ברשימה (כמו בסמסונג): העתקה או העברה ליום אחר.

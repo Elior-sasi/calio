@@ -23,8 +23,15 @@ class EventEditorPage extends StatefulWidget {
   final CalEvent? existing;
   final CivilDate? initialDate;
   final DateTime? initialStart;
+
+  /// פעולה מיד בפתיחה ('dup' / 'delete') - מסרגל הפעולות של מסך הצפייה.
+  final String? initialAction;
   const EventEditorPage(
-      {super.key, this.existing, this.initialDate, this.initialStart});
+      {super.key,
+      this.existing,
+      this.initialDate,
+      this.initialStart,
+      this.initialAction});
 
   @override
   State<EventEditorPage> createState() => _EventEditorPageState();
@@ -72,6 +79,11 @@ class _EventEditorPageState extends State<EventEditorPage> {
   @override
   void initState() {
     super.initState();
+    if (widget.initialAction case final a?) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _more(a);
+      });
+    }
     final e = widget.existing;
     _title = TextEditingController(text: e?.title ?? '');
     _location = TextEditingController(text: e?.location ?? '');
@@ -1970,6 +1982,8 @@ const stickers = <(String, String)>[
   ('⭐', 'חשוב'),
   ('📌', 'נעוץ'),
 ];
+
+String reminderLabel(int m, bool allDay) => _reminderLabel(m, allDay);
 
 String _reminderLabel(int m, bool allDay) {
   if (allDay) {
