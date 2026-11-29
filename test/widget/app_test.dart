@@ -263,6 +263,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('יומן נגיש בעברית'), findsOneWidget);
     expect(find.byType(FloatingCapsuleNav), findsNothing);
+    await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('welcome-skip')), 200,
+        scrollable: find.byType(Scrollable).first);
     await tester.tap(find.byKey(const ValueKey('welcome-skip')));
     await tester.pumpAndSettle();
     // ברירת מחדל: בלי סרגל תחתון, ניווט בתפריט הצד
