@@ -20,6 +20,7 @@ import '../../widgets/place_field.dart';
 import '../calendar/categories_ui.dart';
 import '../calendar/event_editor.dart' show reminderLabel;
 import '../shell/home_shell.dart';
+import 'dedupe_page.dart';
 import 'trash_page.dart';
 
 class SettingsPage extends StatefulWidget {
@@ -499,6 +500,15 @@ class _SettingsPageState extends State<SettingsPage> {
             name: 'calio-export'),
       ),
       ListTile(
+        key: const ValueKey('settings-dedupe'),
+        leading: const Icon(LucideIcons.copyMinus),
+        title: const Text('ניקוי כפילויות'),
+        subtitle: const Text(
+            'אירועים של Calio שקיימים גם ביומן האייפון או ב-Google'),
+        onTap: () => Navigator.of(context)
+            .push(MaterialPageRoute<void>(builder: (_) => const DedupePage())),
+      ),
+      ListTile(
         leading: const Icon(LucideIcons.trash2),
         title: const Text('סל מחזור'),
         subtitle: const Text('פריטים נשמרים 30 יום'),
@@ -570,7 +580,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   'שבת וחג': 'זמני שבת, הדלקת נרות והבדלה',
                   'נגישות': 'גודל טקסט, ניגודיות, הפחתת תנועה',
                   'ארגון אירועים': 'קטגוריות, תבניות, צביעה לפי תנאים',
-                  'נתונים': 'גיבוי, ייצוא, סל מחזור',
+                  'נתונים': 'גיבוי, ייצוא, ניקוי כפילויות, סל מחזור',
                 }[sec.title] ??
                 '',
             maxLines: 2,
