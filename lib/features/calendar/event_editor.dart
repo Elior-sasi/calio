@@ -1263,8 +1263,9 @@ class _EventEditorPageState extends State<EventEditorPage> {
                       child: Text(hhmm(value),
                           maxLines: 1,
                           semanticsLabel: 'שעת $label ${hhmm(value)}',
+                          // כמו בסמסונג (17-18): השעה ברורה בלי לדחוק את הטופס
                           style: accent.copyWith(
-                              fontSize: 26, fontWeight: FontWeight.w600)),
+                              fontSize: 18, fontWeight: FontWeight.w600)),
                     ),
                   ),
                 ),
@@ -1273,6 +1274,29 @@ class _EventEditorPageState extends State<EventEditorPage> {
         ]),
       );
     }
+
+    // כרטיס מעוגל (כמו בסמסונג): קבוצת שדות עם קו דק ביניהם
+    final cardColor = Theme.of(context).colorScheme.surfaceContainerHigh;
+    Widget card(List<Widget> children) => Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+          decoration: BoxDecoration(
+              color: cardColor, borderRadius: BorderRadius.circular(16)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = 0; i < children.length; i++) ...[
+                if (i > 0)
+                  Divider(
+                      height: 1,
+                      color: Theme.of(context)
+                          .colorScheme
+                          .outline
+                          .withValues(alpha: 0.2)),
+                children[i],
+              ],
+            ],
+          ),
+        );
 
     Widget dateRows(CivilDate startD, CivilDate endD) => Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),
@@ -1353,8 +1377,17 @@ class _EventEditorPageState extends State<EventEditorPage> {
               onChanged: _onTitleChanged,
               style: Theme.of(context).textTheme.titleLarge,
               decoration: InputDecoration(
-                  labelText: 'כותרת',
-                  hintText: _isNew ? 'למשל: פגישה עם דנה מחר ב-5' : null,
+                  // כרטיס מעוגל בלי קו (כמו בסמסונג); "כותרת" בלי משפט לדוגמה
+                  hintText: 'כותרת',
+                  filled: true,
+                  fillColor: cardColor,
+                  border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: BorderSide.none),
+                  focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide:
+                          BorderSide(color: scheme.primary, width: 1.5)),
                   errorText: _error,
                   // נקודת צבע ליד הכותרת (כמו בסמסונג) - צבע ומדבקה
                   suffixIcon: Semantics(
@@ -1404,20 +1437,51 @@ class _EventEditorPageState extends State<EventEditorPage> {
               ),
             if (_isNew && !_templateUsed) _templates(context),
             const SizedBox(height: 8),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('כל היום'),
-              value: _allDay,
-              onChanged: (v) => setState(() => _allDay = v),
-            ),
-            dateRows(startD, endD),
-            const SizedBox(height: 12),
-            DropdownButtonFormField<String>(
+            card([
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('כל היום'),
+                value: _allDay,
+                onChanged: (v) => setState(() => _allDay = v),
+              ),
+              dateRows(startD, endD),
+            ]),
+            const SizedBox(height: 8),
+            // תזכורות, חזרה ויומן - תמיד גלויים, כשורות עם הערך בצד (כמו בסמסונג)
+            card([
+              ListTile(
+                key: const ValueKey('reminders-row'),
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(LucideIcons.bell, color: scheme.onSurfaceVariant),
+                title: const Text('תזכורות'),
+                subtitle: Text(_reminders.isEmpty
+                    ? 'ללא'
+                    : (_reminders.toList()..sort())
+                        .map((m) => _reminderLabel(m, _allDay))
+                        .join(', ')),
+                trailing: const Icon(LucideIcons.chevronLeft, size: 18),
+                onTap: _openRemindersSheet,
+              ),
+              if (_remote(_calendarId) == null)
+                ListTile(
+                  key: const ValueKey('repeat-row'),
+                  contentPadding: EdgeInsets.zero,
+                  leading:
+                      Icon(LucideIcons.repeat, color: scheme.onSurfaceVariant),
+                  title: const Text('חזרה'),
+                  subtitle: Text(_repeatSummary()),
+                  trailing: const Icon(LucideIcons.chevronLeft, size: 18),
+                  onTap: _openRepeatSheet,
+                ),
+              DropdownButtonFormField<String>(
               isExpanded: true,
               initialValue: writable.any((c) => c.id == _calendarId)
                   ? _calendarId
                   : writable.first.id,
-              decoration: const InputDecoration(labelText: 'יומן'),
+              decoration: const InputDecoration(
+                  labelText: 'יומן',
+                  border: InputBorder.none,
+                  prefixIcon: Icon(LucideIcons.calendar)),
               items: [
                 for (final c in writable)
                   DropdownMenuItem(
@@ -1431,7 +1495,19 @@ class _EventEditorPageState extends State<EventEditorPage> {
               ],
               onChanged: (v) => setState(() => _calendarId = v ?? _calendarId),
             ),
+            ]),
             const SizedBox(height: 8),
+            card([
+              TextField(
+                controller: _location,
+                decoration: const InputDecoration(
+                    hintText: 'מיקום',
+                    border: InputBorder.none,
+                    prefixIcon: Icon(LucideIcons.mapPin)),
+                textInputAction: TextInputAction.next,
+              ),
+            ]),
+            const SizedBox(height: 4),
             // עורך מקוצר: באירוע חדש רק הבסיס; השאר תחת "עוד אפשרויות"
             if (!_moreOpen)
               Align(
@@ -1442,13 +1518,6 @@ class _EventEditorPageState extends State<EventEditorPage> {
                   icon: const Icon(LucideIcons.chevronDown),
                   label: const Text('עוד אפשרויות'),
                 ),
-              ),
-            if (!_moreOpen)
-              TextField(
-                controller: _location,
-                decoration: const InputDecoration(
-                    labelText: 'מיקום', prefixIcon: Icon(LucideIcons.mapPin)),
-                textInputAction: TextInputAction.next,
               ),
             if (_moreOpen) ...[
               const SizedBox(height: 8),
@@ -1491,28 +1560,6 @@ class _EventEditorPageState extends State<EventEditorPage> {
                 },
               ),
               const SizedBox(height: 16),
-              if (_remote(_calendarId) == null)
-                ListTile(
-                  key: const ValueKey('repeat-row'),
-                  contentPadding: EdgeInsets.zero,
-                  leading:
-                      Icon(LucideIcons.repeat, color: scheme.onSurfaceVariant),
-                  title: const Text('חזרה'),
-                  subtitle: Text(_repeatSummary()),
-                  onTap: _openRepeatSheet,
-                ),
-              ListTile(
-                key: const ValueKey('reminders-row'),
-                contentPadding: EdgeInsets.zero,
-                leading: Icon(LucideIcons.bell, color: scheme.onSurfaceVariant),
-                title: const Text('תזכורות'),
-                subtitle: Text(_reminders.isEmpty
-                    ? 'ללא'
-                    : (_reminders.toList()..sort())
-                        .map((m) => _reminderLabel(m, _allDay))
-                        .join(', ')),
-                onTap: _openRemindersSheet,
-              ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 secondary: const Icon(LucideIcons.hourglass),
@@ -1520,13 +1567,6 @@ class _EventEditorPageState extends State<EventEditorPage> {
                 subtitle: const Text('מציג כמה ימים נשארו עד האירוע'),
                 value: _countdown,
                 onChanged: (v) => setState(() => _countdown = v),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: _location,
-                decoration: const InputDecoration(
-                    labelText: 'מיקום', prefixIcon: Icon(LucideIcons.mapPin)),
-                textInputAction: TextInputAction.next,
               ),
               _travelRow(context),
               const SizedBox(height: 12),

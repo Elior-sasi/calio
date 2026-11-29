@@ -249,7 +249,10 @@ class WeeksGrid extends StatelessWidget {
       ]);
     }
 
-    return Column(
+    // שוליים דקים בצדדים - מסגרת היום הנבחר לא נחתכת בקצה המסך
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 2),
+      child: Column(
       children: [
         if (rowHeight == null)
           weekNums
@@ -273,7 +276,7 @@ class WeeksGrid extends StatelessWidget {
           else
             SizedBox(height: rowHeight, child: row(w)),
       ],
-    );
+    ));
   }
 }
 
