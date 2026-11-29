@@ -68,10 +68,8 @@ List<DuplicatingCalendar> findDuplicatingCalendars(AppServices s) {
         bd++;
       } else if (e.allDay) {
         final t = _norm(e.title);
-        final hol = s
-            .dayInfo(e.occurrenceDate)
-            .holidays
-            .map((h) => _norm(h.title));
+        final hol =
+            s.dayInfo(e.occurrenceDate).holidays.map((h) => _norm(h.title));
         if (t.isNotEmpty && hol.any((h) => h.contains(t) || t.contains(h))) {
           ho++;
         }
@@ -163,12 +161,12 @@ class _DedupePageState extends State<DedupePage> {
               children: [
                 ..._calendarSection(context),
                 if (items.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                  child: Text(
-                      'נמצאו ${items.length} אירועים של Calio שקיימים גם ביומן אחר. '
-                      'נמחקים רק העותקים של Calio, לסל המחזור (אפשר לשחזר).'),
-                ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                    child: Text(
+                        'נמצאו ${items.length} אירועים של Calio שקיימים גם ביומן אחר. '
+                        'נמחקים רק העותקים של Calio, לסל המחזור (אפשר לשחזר).'),
+                  ),
                 for (final (e, other) in items)
                   CheckboxListTile(
                     value: !_off.contains(e.id),

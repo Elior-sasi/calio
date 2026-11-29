@@ -38,7 +38,10 @@ void main() {
   test('זיהוי יומן חיצוני שמכפיל זמני שבת', () {
     final s = AppServices.inMemory(today: const CivilDate(2026, 11, 29));
     s.repo.saveCalendar(const CalendarInfo(
-        id: 'device:bh', provider: 'eventkit', displayName: 'בין השמשות', color: 1));
+        id: 'device:bh',
+        provider: 'eventkit',
+        displayName: 'בין השמשות',
+        color: 1));
     s.repo.saveCalendar(const CalendarInfo(
         id: 'device:w', provider: 'eventkit', displayName: 'עבודה', color: 2));
     final now = DateTime.now();
