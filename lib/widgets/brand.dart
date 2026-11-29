@@ -176,15 +176,15 @@ class ShabbatCandlesIcon extends StatelessWidget {
     final theme = IconTheme.of(context);
     final s = size ?? theme.size ?? 24;
     final c = color ?? theme.color ?? Theme.of(context).colorScheme.onSurface;
-    final icon = CustomPaint(size: Size.square(s), painter: _CandlesPainter(c));
+    final icon = CustomPaint(size: Size.square(s), painter: CandlesPainter(c));
     if (semanticLabel == null) return ExcludeSemantics(child: icon);
     return Semantics(label: semanticLabel, image: true, child: icon);
   }
 }
 
-class _CandlesPainter extends CustomPainter {
+class CandlesPainter extends CustomPainter {
   final Color color;
-  _CandlesPainter(this.color);
+  CandlesPainter(this.color);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -216,7 +216,7 @@ class _CandlesPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_CandlesPainter old) => old.color != color;
+  bool shouldRepaint(CandlesPainter old) => old.color != color;
 }
 
 /// סמל הבדלה: שלושה כוכבים (צאת הכוכבים), באותו עובי קו של Lucide.
@@ -232,15 +232,15 @@ class HavdalahStarsIcon extends StatelessWidget {
     final theme = IconTheme.of(context);
     final s = size ?? theme.size ?? 24;
     final c = color ?? theme.color ?? Theme.of(context).colorScheme.onSurface;
-    final icon = CustomPaint(size: Size.square(s), painter: _StarsPainter(c));
+    final icon = CustomPaint(size: Size.square(s), painter: StarsPainter(c));
     if (semanticLabel == null) return ExcludeSemantics(child: icon);
     return Semantics(label: semanticLabel, image: true, child: icon);
   }
 }
 
-class _StarsPainter extends CustomPainter {
+class StarsPainter extends CustomPainter {
   final Color color;
-  _StarsPainter(this.color);
+  StarsPainter(this.color);
 
   /// כוכב נוצץ בעל 4 קצוות (כמו ✨).
   Path _sparkle(double cx, double cy, double r) {
@@ -268,5 +268,5 @@ class _StarsPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_StarsPainter old) => old.color != color;
+  bool shouldRepaint(StarsPainter old) => old.color != color;
 }

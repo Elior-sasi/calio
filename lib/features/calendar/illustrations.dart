@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../widgets/brand.dart';
+
 /// איורים לאירועים לפי מילים בשם (סגנון "דוגמה חוזרת": רקע בצבע האירוע,
 /// דוגמה עדינה של הסמל, וסמל גדול במרכז). קישוטי בלבד - לא מוקרא.
 class EventTheme {
@@ -284,18 +286,10 @@ void drawJewishSymbol(
 
   switch (s) {
     case JewishSymbol.candles:
-      // שני נרות דולקים
-      canvas.drawRRect(
-          RRect.fromLTRBR(6.5, 10, 10.5, 21, const Radius.circular(1)), line);
-      canvas.drawRRect(
-          RRect.fromLTRBR(13.5, 10, 17.5, 21, const Radius.circular(1)), line);
-      flame(8.5, 6);
-      flame(15.5, 6);
+      // אותו סמל נרות כמו בשאר האפליקציה
+      CandlesPainter(color).paint(canvas, const Size(24, 24));
     case JewishSymbol.havdalah:
-      // שלושה כוכבים
-      star(8, 9, 5);
-      star(17, 6, 3);
-      star(15.5, 16.5, 4);
+      StarsPainter(color).paint(canvas, const Size(24, 24));
     case JewishSymbol.menorah:
       // חנוכייה: שמונה נרות ושמש גבוה באמצע
       l(3, 14, 21, 14);
@@ -359,12 +353,23 @@ void drawJewishSymbol(
           canvas.drawCircle(Offset(x, y), 0.9, fill);
         }
       }
-    case JewishSymbol.memorial:
-      // נר נשמה: כוס עם להבה
-      canvas.drawRRect(
-          RRect.fromLTRBR(8, 10, 16, 21, const Radius.circular(1.5)), line);
-      l(8, 13, 16, 13);
-      flame(12, 6.5, 1.5);
+    case JewishSymbol.tablets:
+      // לוחות הברית
+      line.strokeWidth = 1.7;
+      for (final x in [3.5, 12.5]) {
+        canvas.drawPath(
+            Path()
+              ..moveTo(x, 21)
+              ..lineTo(x, 9)
+              ..arcToPoint(Offset(x + 8, 9),
+                  radius: const Radius.circular(4))
+              ..lineTo(x + 8, 21)
+              ..close(),
+            line);
+        for (final y in [11.0, 14.0, 17.0]) {
+          l(x + 2.5, y, x + 5.5, y);
+        }
+      }
     case JewishSymbol.fast:
       // צום: פרוסת לחם עם קו אלכסוני
       line.strokeWidth = 1.8;
@@ -391,21 +396,16 @@ void drawJewishSymbol(
   if (has('סוכות') || has('הושענא')) {
     return (icon: null, symbol: JewishSymbol.sukkah);
   }
-  if (has('שמחת תורה') || has('שמיני עצרת') || has('פרשת')) {
+  if (has('שמחת תורה') || has('שמיני עצרת')) {
     return (icon: null, symbol: JewishSymbol.torah);
   }
   if (has('פסח')) return (icon: null, symbol: JewishSymbol.matzah);
-  if (has('שבועות') || has('עומר')) {
-    return (icon: LucideIcons.wheat, symbol: null);
-  }
+  if (has('שבועות')) return (icon: null, symbol: JewishSymbol.tablets);
   if (has('ראש השנה')) return (icon: LucideIcons.apple, symbol: null);
   if (has('כיפור')) return (icon: LucideIcons.scale, symbol: null);
   if (has('פורים')) return (icon: LucideIcons.crown, symbol: null);
   if (has('בשבט')) return (icon: LucideIcons.treeDeciduous, symbol: null);
   if (has('ל״ג')) return (icon: LucideIcons.flame, symbol: null);
-  if (has('זיכרון') || has('השואה')) {
-    return (icon: null, symbol: JewishSymbol.memorial);
-  }
   if (has('העצמאות') || has('ירושלים')) {
     return (icon: LucideIcons.flag, symbol: null);
   }
@@ -415,5 +415,6 @@ void drawJewishSymbol(
     return (icon: null, symbol: JewishSymbol.fast);
   }
   if (has('דף יומי')) return (icon: LucideIcons.bookOpen, symbol: null);
-  return (icon: LucideIcons.star, symbol: null);
+  // אחרת: הסמל הרגיל של סוג החג (פרשה, עומר, ימים לאומיים...)
+  return (icon: null, symbol: null);
 }
