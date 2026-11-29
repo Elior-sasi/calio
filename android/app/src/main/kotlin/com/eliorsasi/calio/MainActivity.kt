@@ -20,6 +20,30 @@ class MainActivity : FlutterFragmentActivity() {
     private var pendingPermission: MethodChannel.Result? = null
     private val permCode = 4711
     private val contactsCode = 4712
+    private val pickCode = 4713
+    private var pendingPick: MethodChannel.Result? = null
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
+        @Suppress("DEPRECATION")
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != pickCode) return
+        val r = pendingPick ?: return
+        pendingPick = null
+        val uri = data?.data
+        if (resultCode != RESULT_OK || uri == null) { r.success(null); return }
+        try {
+            contentResolver.query(uri, arrayOf(
+                android.provider.ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
+                android.provider.ContactsContract.CommonDataKinds.Phone.NUMBER), null, null, null)?.use { c ->
+                if (c.moveToFirst()) {
+                    r.success(mapOf("name" to (c.getString(0) ?: ""), "phone" to c.getString(1)))
+                    return
+                }
+            }
+        } catch (_: Exception) {}
+        r.success(null)
+    }
     private var pendingContacts: MethodChannel.Result? = null
 
     private fun readBirthdays(): List<Map<String, Any?>> {
@@ -67,6 +91,14 @@ class MainActivity : FlutterFragmentActivity() {
         // ימי הולדת מאנשי הקשר
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "calio/contacts").setMethodCallHandler { call, result ->
             when (call.method) {
+                "pick" -> {
+                    pendingPick = result
+                    @Suppress("DEPRECATION")
+                    startActivityForResult(
+                        android.content.Intent(android.content.Intent.ACTION_PICK,
+                            android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_URI),
+                        pickCode)
+                }
                 "birthdays" -> {
                     if (checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
                         pendingContacts = result

@@ -38,6 +38,72 @@ class TasksPageState extends State<TasksPage> {
     _focus.requestFocus();
   }
 
+  /// תת-משימות: רשימת צעדים עם סימון, הוספה ומחיקה.
+  Future<void> _steps(CalTask task) async {
+    final services = CalioScope.of(context);
+    final ctrl = TextEditingController();
+    var t = task;
+    void save(List<Subtask> list) {
+      t = t.copyWith(subtasks: list);
+      // כל הצעדים בוצעו -> המשימה בוצעה
+      final allDone = list.isNotEmpty && list.every((x) => x.done);
+      services.repo.saveTask(t);
+      if (allDone && !t.done) services.tasks.setDone(t, true);
+    }
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (c) => StatefulBuilder(
+        builder: (c, set) => SafeArea(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+                16, 0, 16, 16 + MediaQuery.viewInsetsOf(c).bottom),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Text(t.title, style: Theme.of(c).textTheme.titleLarge),
+              const SizedBox(height: 8),
+              for (var i = 0; i < t.subtasks.length; i++)
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: t.subtasks[i].done,
+                  title: Text(t.subtasks[i].title,
+                      style: t.subtasks[i].done
+                          ? const TextStyle(
+                              decoration: TextDecoration.lineThrough)
+                          : null),
+                  secondary: IconButton(
+                    tooltip: 'מחיקת הצעד',
+                    icon: const Icon(LucideIcons.x),
+                    onPressed: () => set(() =>
+                        save([...t.subtasks]..removeAt(i))),
+                  ),
+                  onChanged: (v) => set(() {
+                    final l = [...t.subtasks];
+                    l[i] = Subtask(l[i].title, done: v ?? false);
+                    save(l);
+                  }),
+                ),
+              TextField(
+                controller: ctrl,
+                autofocus: t.subtasks.isEmpty,
+                textInputAction: TextInputAction.done,
+                decoration: const InputDecoration(
+                    labelText: 'צעד חדש', prefixIcon: Icon(LucideIcons.plus)),
+                onSubmitted: (v) {
+                  if (v.trim().isEmpty) return;
+                  set(() => save([...t.subtasks, Subtask(v.trim())]));
+                  ctrl.clear();
+                },
+              ),
+            ]),
+          ),
+        ),
+      ),
+    );
+    ctrl.dispose();
+  }
+
   Future<void> _pickDue(CalTask t) async {
     final services = CalioScope.of(context);
     final initial = (t.dueDate ?? services.calendar.today).toLocalDateTime();
@@ -165,7 +231,11 @@ class TasksPageState extends State<TasksPage> {
                                   : null,
                             ),
                             subtitle: Text(
-                                overdue ? '$dueText · באיחור' : dueText,
+                                [
+                                  overdue ? '$dueText · באיחור' : dueText,
+                                  if (t.subtasks.isNotEmpty)
+                                    '${t.subtasks.where((x) => x.done).length}/${t.subtasks.length} צעדים',
+                                ].join(' · '),
                                 style: overdue
                                     ? TextStyle(
                                         color: scheme.error,
@@ -184,9 +254,14 @@ class TasksPageState extends State<TasksPage> {
                                     services.repo.trashTask(t.id);
                                   case 'event':
                                     _toEvent(t);
+                                  case 'steps':
+                                    _steps(t);
                                 }
                               },
                               itemBuilder: (_) => const [
+                                PopupMenuItem(
+                                    value: 'steps',
+                                    child: Text('צעדים (תת-משימות)')),
                                 PopupMenuItem(
                                     value: 'tomorrow',
                                     child: Text('דחייה למחר')),

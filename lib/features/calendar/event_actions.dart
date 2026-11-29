@@ -22,8 +22,9 @@ class EventActions {
       e.seriesId == null && (cal?.writable ?? true);
 
   /// עותק של האירוע בהפרש ימים (לאותו יומן אם אפשר לכתוב בו, אחרת לאישי).
-  static Future<void> copyShifted(
-      BuildContext context, CalEvent e, Duration days) async {
+  static Future<bool> copyShifted(
+      BuildContext context, CalEvent e, Duration days,
+      {bool quiet = false}) async {
     final services = CalioScope.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final writable = services.repo.calendar(e.calendarId)?.writable ?? true;
@@ -58,10 +59,16 @@ class EventActions {
       } else {
         services.repo.saveEvent(full);
       }
-      messenger.showSnackBar(
-          SnackBar(content: Text('"${e.title}" הועתק ל-${_when(full)}')));
+      if (!quiet) {
+        messenger.showSnackBar(
+            SnackBar(content: Text('"${e.title}" הועתק ל-${_when(full)}')));
+      }
+      return true;
     } catch (err) {
-      messenger.showSnackBar(SnackBar(content: Text('לא הועתק: $err')));
+      if (!quiet) {
+        messenger.showSnackBar(SnackBar(content: Text('לא הועתק: $err')));
+      }
+      return false;
     }
   }
 

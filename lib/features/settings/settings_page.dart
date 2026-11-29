@@ -1,5 +1,11 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:file_selector/file_selector.dart' as fs;
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../app/services.dart';
 import '../../app/settings.dart';
@@ -338,6 +344,18 @@ class _SettingsPageState extends State<SettingsPage> {
         value: s.remindAllCalendars,
         onChanged: (v) => s.update((x) => x.remindAllCalendars = v),
       ),
+      SwitchListTile(
+        key: const ValueKey('next-event-lock'),
+        secondary: const Icon(LucideIcons.smartphone),
+        title: const Text('האירוע הבא במסך הנעילה'),
+        subtitle: const Text(
+            'מ-3 שעות לפני האירוע: שם האירוע וספירה לאחור, גם ב-Dynamic Island'),
+        value: s.nextEventLockScreen,
+        onChanged: (v) {
+          s.update((x) => x.nextEventLockScreen = v);
+          services.live.refresh();
+        },
+      ),
       _EnumChoice<AlertSound>(
         title: 'צליל התראה',
         values: AlertSound.values,
@@ -410,6 +428,14 @@ class _SettingsPageState extends State<SettingsPage> {
             MaterialPageRoute<void>(builder: (_) => const CategoriesPage())),
       ),
       ListTile(
+        key: const ValueKey('settings-templates'),
+        leading: const Icon(LucideIcons.bookmark),
+        title: const Text('תבניות שמורות'),
+        subtitle: Text('${s.templates.length} תבניות'),
+        onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const TemplatesPage())),
+      ),
+      ListTile(
         key: const ValueKey('settings-color-rules'),
         leading: const Icon(LucideIcons.palette),
         title: const Text('צביעה לפי תנאים'),
@@ -420,6 +446,7 @@ class _SettingsPageState extends State<SettingsPage> {
       ),
       const GroqKeyTile(),
       const _Section('נתונים', LucideIcons.database),
+      const BackupTiles(),
       ListTile(
         leading: const Icon(LucideIcons.share2),
         title: const Text('ייצוא האירועים לקובץ יומן (ICS)'),
@@ -967,4 +994,81 @@ class _GroqKeyTileState extends State<GroqKeyTile> {
       onTap: _edit,
     );
   }
+}
+
+
+/// גיבוי ושחזור: קובץ אחד עם כל האירועים המקומיים, המשימות, הקטגוריות,
+/// התבניות וההגדרות.
+class BackupTiles extends StatelessWidget {
+  const BackupTiles({super.key});
+
+  Future<void> _backup(BuildContext context) async {
+    final repo = CalioScope.of(context).repo;
+    final dir = await getTemporaryDirectory();
+    final d = DateTime.now();
+    final f = File(
+        '${dir.path}/calio-backup-${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}.json');
+    await f.writeAsString(jsonEncode(repo.exportBackup()));
+    await SharePlus.instance.share(ShareParams(
+        files: [XFile(f.path, mimeType: 'application/json')],
+        subject: 'גיבוי Calio'));
+  }
+
+  Future<void> _restore(BuildContext context) async {
+    final services = CalioScope.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final file = await fs.openFile(acceptedTypeGroups: const [
+      fs.XTypeGroup(
+          label: 'גיבוי Calio',
+          extensions: ['json'],
+          uniformTypeIdentifiers: ['public.json'])
+    ]);
+    if (file == null || !context.mounted) return;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('שחזור מגיבוי'),
+        content: Text(
+            'לשחזר מ-"${file.name}"? אירועים ומשימות מהגיבוי יתווספו, ואם כבר קיימים - יתעדכנו לגרסה שבגיבוי. שום דבר לא יימחק.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(c, false),
+              child: const Text('ביטול')),
+          FilledButton(
+              onPressed: () => Navigator.pop(c, true),
+              child: const Text('שחזור')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      final n = services.repo.importBackup(
+          jsonDecode(await file.readAsString()) as Map<String, dynamic>);
+      services.settings.reload();
+      messenger.showSnackBar(SnackBar(content: Text('שוחזרו $n פריטים')));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(
+          content: Text(e is FormatException
+              ? e.message
+              : 'הקובץ לא נקרא - ודא שזה קובץ גיבוי של Calio')));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(children: [
+        ListTile(
+          key: const ValueKey('backup'),
+          leading: const Icon(LucideIcons.hardDriveDownload),
+          title: const Text('גיבוי'),
+          subtitle: const Text(
+              'קובץ אחד עם האירועים המקומיים, המשימות, הקטגוריות, התבניות וההגדרות - לשמירה בקבצים, במייל או בדרייב'),
+          onTap: () => _backup(context),
+        ),
+        ListTile(
+          key: const ValueKey('restore'),
+          leading: const Icon(LucideIcons.hardDriveUpload),
+          title: const Text('שחזור מגיבוי'),
+          onTap: () => _restore(context),
+        ),
+      ]);
 }

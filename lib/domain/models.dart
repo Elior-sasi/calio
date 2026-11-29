@@ -461,6 +461,9 @@ class CalTask {
   final DateTime updatedAt;
   final DateTime? deletedAt;
 
+  /// תת-משימות (רשימת צעדים).
+  final List<Subtask> subtasks;
+
   const CalTask({
     required this.id,
     required this.title,
@@ -471,6 +474,7 @@ class CalTask {
     this.linkedEventId,
     required this.updatedAt,
     this.deletedAt,
+    this.subtasks = const [],
   });
 
   factory CalTask.create(String title, {CivilDate? due}) => CalTask(
@@ -491,6 +495,7 @@ class CalTask {
     int? priority,
     DateTime? deletedAt,
     bool clearDeleted = false,
+    List<Subtask>? subtasks,
   }) =>
       CalTask(
         id: id,
@@ -502,7 +507,24 @@ class CalTask {
         linkedEventId: linkedEventId,
         updatedAt: DateTime.now().toUtc(),
         deletedAt: clearDeleted ? null : (deletedAt ?? this.deletedAt),
+        subtasks: subtasks ?? this.subtasks,
       );
+}
+
+class Subtask {
+  final String title;
+  final bool done;
+  const Subtask(this.title, {this.done = false});
+  Map<String, Object> toJson() => {'t': title, 'd': done};
+  factory Subtask.fromJson(Map<String, dynamic> j) =>
+      Subtask(j['t'] as String? ?? '', done: j['d'] == true);
+}
+
+/// איש קשר שקושר לאירוע (מקומית): התקשרות / וואטסאפ מתוך האירוע.
+class LinkedContact {
+  final String name;
+  final String? phone;
+  const LinkedContact(this.name, this.phone);
 }
 
 /// קטגוריה לאירועים (אפשר לשייך אירוע לכמה קטגוריות).

@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../data/repositories.dart';
 import '../domain/color_rules.dart';
 import '../domain/holidays.dart';
+import '../domain/templates.dart';
 import '../domain/zmanim.dart';
 
 enum ThemeChoice {
@@ -117,6 +118,12 @@ class AppSettings extends ChangeNotifier {
   bool showWeekNumbers = false;
   bool verticalMonthScroll = false;
   bool hideDeclined = false;
+
+  /// תבניות שמורות לאירועים.
+  List<EventTemplate> templates = [];
+
+  /// האירוע הבא במסך הנעילה (Live Activity) - לבחירה.
+  bool nextEventLockScreen = false;
   int snoozeMinutes = 10;
   bool showZmanim = false;
   bool tapOpensDay = false;
@@ -147,6 +154,12 @@ class AppSettings extends ChangeNotifier {
   bool leaveReminder = true;
   int leaveMargin = 5;
   int defaultTravel = 0;
+
+  /// טעינה מחדש (למשל אחרי שחזור גיבוי).
+  void reload() {
+    _load();
+    notifyListeners();
+  }
 
   void _load() {
     final j = _repo.settingJson('app');
@@ -219,6 +232,15 @@ class AppSettings extends ChangeNotifier {
     verticalMonthScroll =
         j['verticalMonthScroll'] as bool? ?? verticalMonthScroll;
     hideDeclined = j['hideDeclined'] as bool? ?? hideDeclined;
+    nextEventLockScreen =
+        j['nextEventLockScreen'] as bool? ?? nextEventLockScreen;
+    final tpl = j['templates'];
+    if (tpl is List) {
+      templates = [
+        for (final t in tpl)
+          if (t is Map<String, dynamic>) EventTemplate.fromJson(t)
+      ];
+    }
     final rules = j['colorRules'];
     if (rules is List) {
       colorRules = [
@@ -244,6 +266,8 @@ class AppSettings extends ChangeNotifier {
         'showWeekNumbers': showWeekNumbers,
         'verticalMonthScroll': verticalMonthScroll,
         'hideDeclined': hideDeclined,
+        'nextEventLockScreen': nextEventLockScreen,
+        'templates': templates.map((t) => t.toJson()).toList(),
         'showZmanim': showZmanim,
         'tapOpensDay': tapOpensDay,
         'candleReminder': candleReminder,

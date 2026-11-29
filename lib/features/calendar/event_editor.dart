@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/format.dart';
@@ -7,6 +8,7 @@ import '../../domain/hebrew_date.dart';
 import '../../domain/models.dart';
 import '../../domain/quick_add.dart';
 import '../../domain/recurrence.dart';
+import '../../domain/templates.dart';
 import '../../integrations/device_calendar.dart';
 import '../../integrations/google_calendar.dart';
 import '../../integrations/links.dart';
@@ -770,10 +772,25 @@ class _EventEditorPageState extends State<EventEditorPage> {
         .where((e) => !e.isPrivate)
         .where((e) => e.title.trim() != typed || e.location != null)
         .toList();
-    if (list.isEmpty) return const SizedBox.shrink();
+    final saved = CalioScope.of(context)
+        .settings
+        .templates
+        .where((t) =>
+            typed.isEmpty ||
+            t.name.contains(typed) ||
+            t.title.contains(typed))
+        .toList();
+    if (list.isEmpty && saved.isEmpty) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(top: 8),
       child: Wrap(spacing: 8, runSpacing: 8, children: [
+        for (final t in saved)
+          ActionChip(
+            avatar: Text(t.sticker ?? '⭐'),
+            tooltip: 'תבנית שמורה',
+            label: Text('${t.name} · ${t.timeLabel}'),
+            onPressed: () => _applySaved(t),
+          ),
         for (final e in list)
           ActionChip(
             avatar: const Icon(Icons.history, size: 16),
@@ -785,6 +802,80 @@ class _EventEditorPageState extends State<EventEditorPage> {
           ),
       ]),
     );
+  }
+
+  void _applySaved(EventTemplate t) {
+    setState(() {
+      _templateUsed = true;
+      _title.text = t.title;
+      _quick = null;
+      _manualTime = true;
+      _allDay = t.allDay;
+      final d = DateTime(_start.year, _start.month, _start.day);
+      if (!t.allDay) {
+        _start = d.add(Duration(minutes: t.startMinutes));
+        _end = _start.add(Duration(minutes: t.durationMinutes));
+      }
+      if (t.location != null) _location.text = t.location!;
+      if (t.calendarId != null &&
+          (CalioScope.of(context).repo.calendar(t.calendarId!)?.writable ??
+              false)) {
+        _calendarId = t.calendarId!;
+      }
+      _color = t.color;
+      _sticker = t.sticker;
+      _reminders
+        ..clear()
+        ..addAll(t.reminders);
+      _cats = [...t.categories];
+    });
+  }
+
+  Future<void> _saveAsTemplate() async {
+    final settings = CalioScope.of(context).settings;
+    final name = TextEditingController(text: _title.text.trim());
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('שמירה כתבנית'),
+        content: TextField(
+          controller: name,
+          autofocus: true,
+          decoration: const InputDecoration(
+              labelText: 'שם התבנית', hintText: 'למשל: משמרת בוקר'),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(c, false),
+              child: const Text('ביטול')),
+          FilledButton(
+              onPressed: () => Navigator.pop(c, true),
+              child: const Text('שמירה')),
+        ],
+      ),
+    );
+    if (ok != true || name.text.trim().isEmpty) return;
+    final t = EventTemplate(
+      name: name.text.trim(),
+      title: _title.text.trim().isEmpty ? name.text.trim() : _title.text.trim(),
+      allDay: _allDay,
+      startMinutes: _start.hour * 60 + _start.minute,
+      durationMinutes: _end.difference(_start).inMinutes.clamp(5, 24 * 60),
+      calendarId: _calendarId,
+      color: _color,
+      sticker: _sticker,
+      location: _location.text.trim().isEmpty ? null : _location.text.trim(),
+      reminders: [..._reminders],
+      categories: [..._cats],
+    );
+    settings.update((x) => x.templates = [
+          ...x.templates.where((o) => o.name != t.name),
+          t,
+        ]);
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('התבנית "${t.name}" נשמרה')));
+    }
   }
 
   void _applyTemplate(CalEvent t) {
@@ -1443,6 +1534,15 @@ class _EventEditorPageState extends State<EventEditorPage> {
               const SizedBox(height: 12),
               _attendeesSection(context),
               const SizedBox(height: 12),
+              ListTile(
+                key: const ValueKey('save-template'),
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(LucideIcons.bookmarkPlus),
+                title: const Text('שמירה כתבנית'),
+                subtitle: const Text('להוספה מהירה של אירוע כזה בפעם הבאה'),
+                onTap: _saveAsTemplate,
+              ),
+              if (widget.existing != null) _contactTile(context),
               if (widget.existing != null)
                 AttachmentsSection(event: widget.existing!)
               else
@@ -1582,6 +1682,40 @@ class _EventEditorPageState extends State<EventEditorPage> {
             ],
           ),
         );
+      },
+    );
+  }
+
+  /// איש קשר מקושר (מקומית): התקשרות / וואטסאפ מתוך האירוע.
+  Widget _contactTile(BuildContext context) {
+    final repo = CalioScope.of(context).repo;
+    final key = CalioRepository.metaKey(widget.existing!);
+    final c = repo.linkedContact(key);
+    return ListTile(
+      key: const ValueKey('linked-contact'),
+      contentPadding: EdgeInsets.zero,
+      leading: const Icon(LucideIcons.user),
+      title: Text(c == null ? 'קישור איש קשר' : c.name),
+      subtitle: Text(c == null
+          ? 'להתקשרות ולוואטסאפ ישר מהאירוע'
+          : (c.phone ?? 'אין מספר טלפון')),
+      trailing: c == null
+          ? null
+          : IconButton(
+              tooltip: 'ביטול הקישור',
+              icon: const Icon(LucideIcons.x),
+              onPressed: () => setState(() => repo.setLinkedContact(key, null)),
+            ),
+      onTap: () async {
+        try {
+          final r = await const MethodChannel('calio/contacts')
+              .invokeMapMethod<String, Object?>('pick');
+          if (r == null) return;
+          setState(() => repo.setLinkedContact(
+              key, LinkedContact('${r['name'] ?? ''}', r['phone'] as String?)));
+        } on MissingPluginException {
+          // לא זמין בפלטפורמה הזו
+        }
       },
     );
   }

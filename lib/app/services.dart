@@ -6,6 +6,7 @@ import '../domain/hebrew_date.dart';
 import '../domain/jewish_day_service.dart';
 import '../integrations/device_calendar.dart';
 import '../integrations/google_calendar.dart';
+import '../integrations/live_activity.dart';
 import '../integrations/privacy_lock.dart';
 import '../integrations/reminders.dart';
 import '../integrations/ai_extract.dart';
@@ -31,6 +32,9 @@ class AppServices {
 
   /// אירועים פרטיים (Face ID).
   late final PrivacyLock privacy = PrivacyLock();
+
+  /// האירוע הבא במסך הנעילה (לבחירה).
+  late final LiveActivityService live = LiveActivityService(repo, settings);
 
   /// תחזית מזג אוויר (לבחירה).
   late final WeatherService weather = WeatherService(repo);
@@ -73,6 +77,7 @@ class AppServices {
       Future<void>.delayed(const Duration(seconds: 2), tasks.sync);
     final out = AppServices._(
         db, repo, settings, jewish, cal, device, google, rem, tasks);
+    out.live; // נרשם למעקב אחרי יציאה לרקע
     if (out.weather.enabled) {
       Future<void>.delayed(const Duration(seconds: 2),
           () => out.weather.refresh(settings.location));

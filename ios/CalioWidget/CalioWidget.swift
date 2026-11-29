@@ -1,3 +1,4 @@
+import ActivityKit
 import AppIntents
 import EventKit
 import SwiftUI
@@ -715,5 +716,69 @@ struct CalioWidgets: WidgetBundle {
     HebrewDateWidget()
     ShabbatWidget()
     NextEventsWidget()
+    NextEventLiveActivity()
+  }
+}
+
+// MARK: - האירוע הבא במסך הנעילה (Live Activity)
+// אותו מבנה מוגדר גם ב-Runner/LiveActivity.swift - השמות חייבים להיות זהים.
+struct CalioNextEventAttributes: ActivityAttributes {
+  public struct ContentState: Codable, Hashable {
+    var title: String
+    var start: Date
+    var end: Date
+    var location: String
+  }
+}
+
+struct NextEventLiveActivity: Widget {
+  var body: some WidgetConfiguration {
+    ActivityConfiguration(for: CalioNextEventAttributes.self) { ctx in
+      let st = ctx.state
+      HStack(alignment: .center, spacing: 12) {
+        VStack(alignment: .leading, spacing: 4) {
+          Text(st.title).font(.headline).lineLimit(2)
+          Text("\(st.start.formatted(date: .omitted, time: .shortened))-\(st.end.formatted(date: .omitted, time: .shortened))")
+            .font(.subheadline).foregroundStyle(.secondary)
+          if !st.location.isEmpty {
+            Text(st.location).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+          }
+        }
+        Spacer(minLength: 8)
+        VStack(alignment: .trailing, spacing: 2) {
+          if st.start > Date() {
+            Text("בעוד").font(.caption).foregroundStyle(.secondary)
+            Text(timerInterval: Date()...st.start, countsDown: true)
+              .font(.title3.monospacedDigit().weight(.semibold))
+              .multilineTextAlignment(.trailing)
+              .frame(maxWidth: 90)
+          } else {
+            Text("עכשיו").font(.title3.weight(.semibold))
+          }
+        }
+      }
+      .padding(14)
+      .environment(\.layoutDirection, .rightToLeft)
+      .activityBackgroundTint(Color(red: 0.09, green: 0.10, blue: 0.17))
+      .activitySystemActionForegroundColor(.white)
+    } dynamicIsland: { ctx in
+      DynamicIsland {
+        DynamicIslandExpandedRegion(.leading) {
+          Image(systemName: "calendar")
+        }
+        DynamicIslandExpandedRegion(.trailing) {
+          Text(ctx.state.start, style: .timer).monospacedDigit().frame(maxWidth: 70)
+        }
+        DynamicIslandExpandedRegion(.bottom) {
+          Text(ctx.state.title).lineLimit(1)
+        }
+      } compactLeading: {
+        Image(systemName: "calendar")
+      } compactTrailing: {
+        Text(ctx.state.start, style: .timer).monospacedDigit().frame(maxWidth: 48)
+      } minimal: {
+        Image(systemName: "calendar")
+      }
+    }
   }
 }

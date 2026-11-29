@@ -1,4 +1,6 @@
+import ActivityKit
 import Contacts
+import ContactsUI
 import EventKit
 import Flutter
 import UIKit
@@ -33,6 +35,9 @@ import flutter_local_notifications
     }
     if let r4 = engineBridge.pluginRegistry.registrar(forPlugin: "CalioContacts") {
       CalioContacts.register(r4)
+    }
+    if let r5 = engineBridge.pluginRegistry.registrar(forPlugin: "CalioLive") {
+      CalioLiveActivity.register(r5)
     }
   }
 }
@@ -315,6 +320,7 @@ enum CalioContacts {
   static func register(_ registrar: FlutterPluginRegistrar) {
     let ch = FlutterMethodChannel(name: "calio/contacts", binaryMessenger: registrar.messenger())
     ch.setMethodCallHandler { call, result in
+      if call.method == "pick" { ContactPicker.shared.pick(result); return }
       guard call.method == "birthdays" else { result(FlutterMethodNotImplemented); return }
       store.requestAccess(for: .contacts) { ok, _ in
         guard ok else { DispatchQueue.main.async { result(nil) }; return }
@@ -333,6 +339,88 @@ enum CalioContacts {
           }
           DispatchQueue.main.async { result(out) }
         }
+      }
+    }
+  }
+}
+
+
+/// בחירת איש קשר (לקישור לאירוע): {name, phone}
+final class ContactPicker: NSObject, CNContactPickerDelegate {
+  static let shared = ContactPicker()
+  private var result: FlutterResult?
+
+  func pick(_ r: @escaping FlutterResult) {
+    result = r
+    let p = CNContactPickerViewController()
+    p.delegate = self
+    p.displayedPropertyKeys = [CNContactPhoneNumbersKey]
+    var top = UIApplication.shared.connectedScenes
+      .compactMap { ($0 as? UIWindowScene)?.keyWindow?.rootViewController }.first
+    while let presented = top?.presentedViewController { top = presented }
+    top?.present(p, animated: true)
+  }
+
+  func contactPicker(_ picker: CNContactPickerViewController, didSelect contact: CNContact) {
+    var name = [contact.givenName, contact.familyName].filter { !$0.isEmpty }.joined(separator: " ")
+    if name.isEmpty { name = contact.nickname }
+    let phone = contact.phoneNumbers.first?.value.stringValue
+    result?(["name": name, "phone": phone as Any])
+    result = nil
+  }
+
+  func contactPickerDidCancel(_ picker: CNContactPickerViewController) {
+    result?(nil)
+    result = nil
+  }
+}
+
+
+// אותו מבנה מוגדר גם בהרחבת הווידג׳ט (CalioWidget.swift) - השמות חייבים להיות זהים.
+@available(iOS 16.1, *)
+struct CalioNextEventAttributes: ActivityAttributes {
+  public struct ContentState: Codable, Hashable {
+    var title: String
+    var start: Date
+    var end: Date
+    var location: String
+  }
+}
+
+/// ערוץ calio/live: show {title,start,end,location} / end.
+enum CalioLiveActivity {
+  static func register(_ registrar: FlutterPluginRegistrar) {
+    let ch = FlutterMethodChannel(name: "calio/live", binaryMessenger: registrar.messenger())
+    ch.setMethodCallHandler { call, result in
+      guard #available(iOS 16.2, *) else { result(false); return }
+      switch call.method {
+      case "show":
+        guard let a = call.arguments as? [String: Any],
+          let title = a["title"] as? String,
+          let s = a["start"] as? Double, let e = a["end"] as? Double
+        else { result(false); return }
+        let state = CalioNextEventAttributes.ContentState(
+          title: title, start: Date(timeIntervalSince1970: s / 1000),
+          end: Date(timeIntervalSince1970: e / 1000),
+          location: a["location"] as? String ?? "")
+        Task {
+          let content = ActivityContent(state: state, staleDate: state.end)
+          if let cur = Activity<CalioNextEventAttributes>.activities.first {
+            await cur.update(content)
+          } else if ActivityAuthorizationInfo().areActivitiesEnabled {
+            _ = try? Activity.request(attributes: CalioNextEventAttributes(), content: content)
+          }
+          result(true)
+        }
+      case "end":
+        Task {
+          for a in Activity<CalioNextEventAttributes>.activities {
+            await a.end(nil, dismissalPolicy: .immediate)
+          }
+          result(true)
+        }
+      default:
+        result(FlutterMethodNotImplemented)
       }
     }
   }

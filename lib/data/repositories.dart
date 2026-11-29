@@ -121,6 +121,76 @@ class CalioRepository extends ChangeNotifier {
     notifyListeners();
   }
 
+  // ---------- גיבוי ושחזור ----------
+  static const _backupTables = {
+    'calendars': "provider = 'local'",
+    'events':
+        "calendar_id IN (SELECT id FROM calendars WHERE provider = 'local')",
+    'tasks':
+        "id NOT LIKE 'reminder:%' AND id NOT LIKE 'gtask:%' AND id NOT LIKE 'samsung:%'",
+    'categories': '1=1',
+    'event_meta': '1=1',
+    'event_contacts': '1=1',
+    'settings': "key NOT LIKE 'geo:%' AND key NOT LIKE '%token%'",
+  };
+
+  /// כל המידע המקומי (בלי יומני Google/אייפון, שנשמרים אצלם).
+  Map<String, Object?> exportBackup() => {
+        'app': 'calio',
+        'version': 1,
+        'createdAt': DateTime.now().toUtc().toIso8601String(),
+        for (final e in _backupTables.entries)
+          e.key: [
+            for (final r in _sql.select('SELECT * FROM ${e.key} WHERE ${e.value}'))
+              {for (final c in r.keys) c: r[c]}
+          ],
+      };
+
+  /// שחזור: מוסיף ומעדכן (לא מוחק מה שכבר קיים). מחזיר כמה שורות שוחזרו.
+  int importBackup(Map<String, dynamic> j) {
+    if (j['app'] != 'calio') throw const FormatException('זה לא קובץ גיבוי של Calio');
+    var n = 0;
+    for (final table in _backupTables.keys) {
+      final rows = j[table];
+      if (rows is! List) continue;
+      final cols = {
+        for (final r in _sql.select('PRAGMA table_info($table)')) r['name'] as String
+      };
+      for (final row in rows.whereType<Map<String, dynamic>>()) {
+        final keys = row.keys.where(cols.contains).toList();
+        if (keys.isEmpty) continue;
+        _sql.execute(
+            'INSERT OR REPLACE INTO $table (${keys.join(',')}) VALUES (${List.filled(keys.length, '?').join(',')})',
+            [for (final k in keys) row[k]]);
+        n++;
+      }
+    }
+    _metaCache = null;
+    _catCache = null;
+    notifyListeners();
+    return n;
+  }
+
+  // ---------- איש קשר מקושר ----------
+  LinkedContact? linkedContact(String eventKey) {
+    final r = _sql.select(
+        'SELECT * FROM event_contacts WHERE event_key = ?', [eventKey]);
+    if (r.isEmpty) return null;
+    return LinkedContact(r.first['name'] as String, r.first['phone'] as String?);
+  }
+
+  void setLinkedContact(String eventKey, LinkedContact? c) {
+    if (c == null) {
+      _sql.execute('DELETE FROM event_contacts WHERE event_key = ?', [eventKey]);
+    } else {
+      _sql.execute(
+          '''INSERT INTO event_contacts(event_key, name, phone) VALUES (?,?,?)
+             ON CONFLICT(event_key) DO UPDATE SET name=excluded.name, phone=excluded.phone''',
+          [eventKey, c.name, c.phone]);
+    }
+    notifyListeners();
+  }
+
   // ---------- קבצים מצורפים ----------
   List<EventAttachment> attachments(String eventKey) => _sql
       .select('SELECT * FROM attachments WHERE event_key = ? ORDER BY added_at',
@@ -600,16 +670,29 @@ class CalioRepository extends ChangeNotifier {
         linkedEventId: r['linked_event_id'] as String?,
         updatedAt: _dt(r['updated_at'])!,
         deletedAt: _dt(r['deleted_at']),
+        subtasks: _subtasks(r['subtasks']),
       );
+
+  static List<Subtask> _subtasks(Object? v) {
+    if (v is! String || v.isEmpty) return const [];
+    try {
+      return [
+        for (final x in jsonDecode(v) as List)
+          Subtask.fromJson(x as Map<String, dynamic>)
+      ];
+    } catch (_) {
+      return const [];
+    }
+  }
 
   void saveTask(CalTask t) {
     if (t.title.trim().isEmpty) throw ArgumentError('כותרת ריקה');
     _sql.execute(
-      '''INSERT INTO tasks(id, title, notes, due_date, completed_at, priority, linked_event_id, updated_at, deleted_at)
-         VALUES (?,?,?,?,?,?,?,?,?)
+      '''INSERT INTO tasks(id, title, notes, due_date, completed_at, priority, linked_event_id, updated_at, deleted_at, subtasks)
+         VALUES (?,?,?,?,?,?,?,?,?,?)
          ON CONFLICT(id) DO UPDATE SET title=excluded.title, notes=excluded.notes, due_date=excluded.due_date,
            completed_at=excluded.completed_at, priority=excluded.priority, updated_at=excluded.updated_at,
-           deleted_at=excluded.deleted_at''',
+           deleted_at=excluded.deleted_at, subtasks=excluded.subtasks''',
       [
         t.id,
         t.title.trim(),
@@ -620,6 +703,9 @@ class CalioRepository extends ChangeNotifier {
         t.linkedEventId,
         _ms(t.updatedAt),
         _ms(t.deletedAt),
+        t.subtasks.isEmpty
+            ? null
+            : jsonEncode(t.subtasks.map((x) => x.toJson()).toList()),
       ],
     );
     _log('task', t.id, 'upsert');

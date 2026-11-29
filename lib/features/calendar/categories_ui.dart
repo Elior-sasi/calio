@@ -295,3 +295,47 @@ class _ColorRulesPageState extends State<ColorRulesPage> {
     );
   }
 }
+
+/// תבניות שמורות (הגדרות): רשימה ומחיקה. יצירה - מעורך האירוע.
+class TemplatesPage extends StatelessWidget {
+  const TemplatesPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = CalioScope.of(context).settings;
+    return ListenableBuilder(
+      listenable: settings,
+      builder: (context, _) {
+        final list = settings.templates;
+        return Scaffold(
+          appBar: AppBar(title: const Text('תבניות שמורות')),
+          body: list.isEmpty
+              ? const Padding(
+                  padding: EdgeInsets.all(24),
+                  child: Text(
+                      'אין עדיין תבניות. בעורך האירוע, תחת "עוד אפשרויות", יש "שמירה כתבנית". התבניות מופיעות אחר כך מתחת לכותרת של אירוע חדש.'),
+                )
+              : ListView(children: [
+                  for (final t in list)
+                    ListTile(
+                      leading: Text(t.sticker ?? '⭐',
+                          style: const TextStyle(fontSize: 22)),
+                      title: Text(t.name),
+                      subtitle: Text([
+                        t.title,
+                        t.timeLabel,
+                        if (t.location != null) t.location!,
+                      ].join(' · ')),
+                      trailing: IconButton(
+                        tooltip: 'מחיקת ${t.name}',
+                        icon: const Icon(LucideIcons.trash2),
+                        onPressed: () => settings.update((x) => x.templates =
+                            x.templates.where((o) => o.name != t.name).toList()),
+                      ),
+                    ),
+                ]),
+        );
+      },
+    );
+  }
+}

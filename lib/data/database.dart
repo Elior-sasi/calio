@@ -5,7 +5,7 @@ class CalioDatabase {
   final Database db;
   CalioDatabase._(this.db);
 
-  static const int schemaVersion = 7;
+  static const int schemaVersion = 8;
 
   factory CalioDatabase.open(String path) =>
       CalioDatabase._(sqlite3.open(path))..migrate();
@@ -141,6 +141,15 @@ class CalioDatabase {
         added_at INTEGER NOT NULL
       )''',
       'CREATE INDEX idx_attachments_event ON attachments(event_key)',
+    ],
+    // v8: איש קשר מקושר לאירוע, תת-משימות
+    [
+      '''CREATE TABLE event_contacts (
+        event_key TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        phone TEXT
+      )''',
+      'ALTER TABLE tasks ADD COLUMN subtasks TEXT',
     ],
   ];
 

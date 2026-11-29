@@ -102,6 +102,9 @@ List<DayItem> itemsForDay(AppServices s, CivilDate d,
   EventItem item(CalEvent e) => EventItem(e, cals[e.calendarId],
       ruleColor: rules.isEmpty ? null : ruleColorFor(e, rules, catMap));
   final out = <DayItem>[];
+  if (clockChangeOn(d) case final t?) {
+    out.add(HolidayItem(t, HolidayCategory.modern));
+  }
   if (hebcalVisible) {
     out.addAll(info.holidays.map((h) => HolidayItem(h.title, h.category)));
   }
@@ -127,6 +130,16 @@ List<DayItem> itemsForDay(AppServices s, CivilDate d,
   out.addAll(timed.map((x) => x.$2));
   if (includeTasks) out.addAll(s.repo.tasksDueOn(d).map(TaskItem.new));
   return out;
+}
+
+/// מעבר שעון קיץ/חורף ביום הזה (לפי אזור הזמן של הטלפון), או null.
+String? clockChangeOn(CivilDate d) {
+  final a = DateTime(d.year, d.month, d.day).timeZoneOffset;
+  final b = DateTime(d.year, d.month, d.day, 23, 59).timeZoneOffset;
+  if (a == b) return null;
+  return b > a
+      ? '🕐 שעון קיץ: השעון זז שעה קדימה'
+      : '🕐 שעון חורף: השעון זז שעה אחורה';
 }
 
 /// הקטגוריות של אירוע (לפי הסדר שנשמר).

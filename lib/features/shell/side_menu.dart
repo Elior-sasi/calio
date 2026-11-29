@@ -9,6 +9,7 @@ import '../../widgets/brand.dart';
 import '../calendar/availability_page.dart';
 import '../calendar/calendars_page.dart';
 import '../calendar/extract_page.dart';
+import '../calendar/print_month.dart';
 
 /// תפריט צד מימין: תצוגות (כולל משימות), יומנים, והגדרות למעלה. בלי סרגל תחתון כברירת מחדל.
 class SideMenu extends StatelessWidget {
@@ -90,6 +91,16 @@ class SideMenu extends StatelessWidget {
                     Navigator.of(context).pop();
                     Navigator.of(context).push(MaterialPageRoute<void>(
                         builder: (_) => const ExtractPage()));
+                  },
+                ),
+                _MenuTile(
+                  icon: const Icon(LucideIcons.printer),
+                  label: 'הדפסה / PDF של החודש',
+                  selected: false,
+                  onTap: () {
+                    final d = services.calendar.selected;
+                    Navigator.of(context).pop();
+                    printMonth(context, d.year, d.month);
                   },
                 ),
                 _MenuTile(

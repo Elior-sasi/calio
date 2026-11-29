@@ -1,17 +1,23 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/format.dart';
 import '../../app/services.dart';
+import '../../data/repositories.dart';
 import '../../domain/hebrew_date.dart';
 import '../../domain/models.dart';
 import '../../domain/recurrence.dart';
+import '../../domain/text_actions.dart';
+import '../../integrations/geocode.dart';
 import '../../integrations/links.dart';
 import '../../integrations/privacy_lock.dart';
 import '../../integrations/share.dart';
 import 'day_items.dart';
 import 'event_actions.dart';
 import 'event_editor.dart';
+import 'multi_date_picker.dart';
 
 /// פתיחת אירוע: תצוגה מקדימה (כמו בגוגל), ועריכה בכפתור.
 /// אירוע פרטי נעול נפתח ישר למסך הנעילה.
@@ -146,8 +152,30 @@ class EventPreview extends StatelessWidget {
                       .join('\n'))),
             if (e.reminders.isNotEmpty)
               row(LucideIcons.bell, Text('${e.reminders.length} תזכורות')),
+            if (e.location != null && e.location!.trim().isNotEmpty)
+              EventMap(place: e.location!),
+            if (s.repo.linkedContact(CalioRepository.metaKey(e)) case final lc?)
+              row(
+                  LucideIcons.user,
+                  Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(lc.name),
+                        if (lc.phone != null)
+                          ActionButtons(actions: [
+                            TextAction(TextActionKind.phone, lc.phone!)
+                          ]),
+                      ])),
             if (e.description != null && e.description!.trim().isNotEmpty)
-              row(Icons.notes, SelectableText(e.description!.trim())),
+              row(
+                  Icons.notes,
+                  Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SelectableText(e.description!.trim()),
+                        ActionButtons(
+                            actions: TextActions.find(e.description)),
+                      ])),
             const SizedBox(height: 12),
             Wrap(spacing: 8, runSpacing: 8, children: [
               FilledButton.icon(
@@ -208,12 +236,37 @@ Future<void> showEventQuickActions(BuildContext context, CalEvent e) async {
           title: const Text('העתקה למחר'),
           onTap: () => Navigator.pop(c, 'tomorrow'),
         ),
+        ListTile(
+          key: const ValueKey('copy-multi'),
+          leading: const Icon(LucideIcons.calendarRange),
+          title: const Text('העתקה לכמה ימים'),
+          subtitle: const Text('למשל משמרות לא קבועות'),
+          onTap: () => Navigator.pop(c, 'multi'),
+        ),
       ]),
     ),
   );
   if (choice == null || !context.mounted) return;
   final from =
       e.allDay ? e.startDate! : CivilDate.fromDateTime(e.startUtc!.toLocal());
+  if (choice == 'multi') {
+    final dates = await pickMultipleDates(context, from);
+    if (dates == null || dates.isEmpty || !context.mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    var ok = 0;
+    for (final d in dates.toList()..sort((a, b) => a.fixed - b.fixed)) {
+      if (!context.mounted) break;
+      if (await EventActions.copyShifted(
+          context, e, Duration(days: d.fixed - from.fixed),
+          quiet: true)) {
+        ok++;
+      }
+    }
+    messenger.showSnackBar(SnackBar(
+        content: Text('"${e.title}" הועתק ל-$ok ימים'
+            '${ok < dates.length ? ' (${dates.length - ok} נכשלו)' : ''}')));
+    return;
+  }
   CivilDate? to;
   if (choice == 'tomorrow') {
     to = from.addDays(1);
@@ -234,5 +287,139 @@ Future<void> showEventQuickActions(BuildContext context, CalEvent e) async {
     await EventActions.shift(context, e, start: days, end: days);
   } else {
     await EventActions.copyShifted(context, e, days);
+  }
+}
+
+
+/// כפתורי פעולה: התקשרות / וואטסאפ / מייל / קישור.
+class ActionButtons extends StatelessWidget {
+  final List<TextAction> actions;
+  const ActionButtons({super.key, required this.actions});
+
+  @override
+  Widget build(BuildContext context) {
+    if (actions.isEmpty) return const SizedBox.shrink();
+    final buttons = <Widget>[];
+    for (final a in actions.take(6)) {
+      switch (a.kind) {
+        case TextActionKind.phone:
+          buttons.add(FilledButton.tonalIcon(
+            onPressed: () => Links.open(a.uri.toString()),
+            icon: const Icon(LucideIcons.phone, size: 18),
+            label: Text('התקשרות ${a.value}'),
+          ));
+          if (a.whatsappNumber != null && !a.value.startsWith('*')) {
+            buttons.add(FilledButton.tonalIcon(
+              onPressed: () =>
+                  Links.open('https://wa.me/${a.whatsappNumber}'),
+              icon: const Icon(LucideIcons.messageCircle, size: 18),
+              label: const Text('וואטסאפ'),
+            ));
+          }
+        case TextActionKind.email:
+          buttons.add(FilledButton.tonalIcon(
+            onPressed: () => Links.open(a.uri.toString()),
+            icon: const Icon(LucideIcons.mail, size: 18),
+            label: Text('מייל ל-${a.value}'),
+          ));
+        case TextActionKind.link:
+          buttons.add(FilledButton.tonalIcon(
+            onPressed: () => Links.open(a.uri.toString()),
+            icon: const Icon(LucideIcons.externalLink, size: 18),
+            label: Text('פתיחת ${a.value.length > 28 ? '${a.value.substring(0, 28)}…' : a.value}'),
+          ));
+      }
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Wrap(spacing: 8, runSpacing: 8, children: buttons),
+    );
+  }
+}
+
+/// מפה קטנה של המיקום (OpenStreetMap). לחיצה פותחת ניווט.
+class EventMap extends StatefulWidget {
+  final String place;
+  const EventMap({super.key, required this.place});
+
+  @override
+  State<EventMap> createState() => _EventMapState();
+}
+
+class _EventMapState extends State<EventMap> {
+  Future<(double, double)?>? _f;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _f ??= Geocoder.lookup(CalioScope.of(context).repo, widget.place);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<(double, double)?>(
+      future: _f,
+      builder: (context, snap) {
+        final p = snap.data;
+        if (p == null) return const SizedBox.shrink();
+        final at = LatLng(p.$1, p.$2);
+        final s = CalioScope.of(context);
+        return Semantics(
+          button: true,
+          label: 'מפה של ${widget.place}. ניווט',
+          excludeSemantics: true,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: SizedBox(
+                height: 150,
+                child: Stack(children: [
+                  FlutterMap(
+                    options: MapOptions(
+                      initialCenter: at,
+                      initialZoom: 15,
+                      interactionOptions:
+                          const InteractionOptions(flags: InteractiveFlag.none),
+                    ),
+                    children: [
+                      TileLayer(
+                        urlTemplate:
+                            'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                        userAgentPackageName: 'com.eliorsasi.calio',
+                      ),
+                      MarkerLayer(markers: [
+                        Marker(
+                          point: at,
+                          width: 36,
+                          height: 36,
+                          child: const Icon(LucideIcons.mapPin,
+                              size: 34, color: Color(0xFFE53935)),
+                        ),
+                      ]),
+                    ],
+                  ),
+                  Positioned.fill(
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        onTap: () =>
+                            Links.navigate(widget.place, s.settings.navApp),
+                      ),
+                    ),
+                  ),
+                  const PositionedDirectional(
+                    bottom: 2,
+                    start: 6,
+                    child: Text('© OpenStreetMap',
+                        style: TextStyle(fontSize: 10, color: Colors.black54)),
+                  ),
+                ]),
+              ),
+            ),
+          ),
+        );
+      },
+    );
   }
 }

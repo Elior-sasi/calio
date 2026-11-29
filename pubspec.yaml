@@ -29,6 +29,10 @@ dependencies:
   image_picker: ">=1.1.0 <2.0.0"
   local_auth: any
   file_selector: any
+  flutter_map: any
+  latlong2: any
+  pdf: any
+  printing: any
 
 dev_dependencies:
   flutter_test:
