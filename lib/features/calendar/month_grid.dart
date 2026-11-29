@@ -251,32 +251,32 @@ class WeeksGrid extends StatelessWidget {
 
     // שוליים דקים בצדדים - מסגרת היום הנבחר לא נחתכת בקצה המסך
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 2),
-      child: Column(
-      children: [
-        if (rowHeight == null)
-          weekNums
-              ? Row(children: [
-                  const SizedBox(width: 18),
-                  Expanded(child: header)
-                ])
-              : header
-        else
-          SizedBox(
-              height: weekdayHeaderHeight(context),
-              child: weekNums
+        padding: const EdgeInsets.symmetric(horizontal: 2),
+        child: Column(
+          children: [
+            if (rowHeight == null)
+              weekNums
                   ? Row(children: [
                       const SizedBox(width: 18),
                       Expanded(child: header)
                     ])
-                  : header),
-        for (var w = 0; w < weeks; w++)
-          if (rowHeight == null)
-            Expanded(child: row(w))
-          else
-            SizedBox(height: rowHeight, child: row(w)),
-      ],
-    ));
+                  : header
+            else
+              SizedBox(
+                  height: weekdayHeaderHeight(context),
+                  child: weekNums
+                      ? Row(children: [
+                          const SizedBox(width: 18),
+                          Expanded(child: header)
+                        ])
+                      : header),
+            for (var w = 0; w < weeks; w++)
+              if (rowHeight == null)
+                Expanded(child: row(w))
+              else
+                SizedBox(height: rowHeight, child: row(w)),
+          ],
+        ));
   }
 }
 

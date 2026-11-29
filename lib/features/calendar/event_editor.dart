@@ -1474,27 +1474,29 @@ class _EventEditorPageState extends State<EventEditorPage> {
                   onTap: _openRepeatSheet,
                 ),
               DropdownButtonFormField<String>(
-              isExpanded: true,
-              initialValue: writable.any((c) => c.id == _calendarId)
-                  ? _calendarId
-                  : writable.first.id,
-              decoration: const InputDecoration(
-                  labelText: 'יומן',
-                  border: InputBorder.none,
-                  prefixIcon: Icon(LucideIcons.calendar)),
-              items: [
-                for (final c in writable)
-                  DropdownMenuItem(
-                    value: c.id,
-                    child: Row(children: [
-                      Icon(LucideIcons.circle, size: 14, color: Color(c.color)),
-                      const SizedBox(width: 8),
-                      Text(c.displayName),
-                    ]),
-                  ),
-              ],
-              onChanged: (v) => setState(() => _calendarId = v ?? _calendarId),
-            ),
+                isExpanded: true,
+                initialValue: writable.any((c) => c.id == _calendarId)
+                    ? _calendarId
+                    : writable.first.id,
+                decoration: const InputDecoration(
+                    labelText: 'יומן',
+                    border: InputBorder.none,
+                    prefixIcon: Icon(LucideIcons.calendar)),
+                items: [
+                  for (final c in writable)
+                    DropdownMenuItem(
+                      value: c.id,
+                      child: Row(children: [
+                        Icon(LucideIcons.circle,
+                            size: 14, color: Color(c.color)),
+                        const SizedBox(width: 8),
+                        Text(c.displayName),
+                      ]),
+                    ),
+                ],
+                onChanged: (v) =>
+                    setState(() => _calendarId = v ?? _calendarId),
+              ),
             ]),
             const SizedBox(height: 8),
             card([
