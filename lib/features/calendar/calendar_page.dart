@@ -75,10 +75,10 @@ class CalendarPage extends StatelessWidget {
                                     .textTheme
                                     .titleLarge
                                     ?.copyWith(
-                                        fontWeight: FontWeight.w700,
+                                        fontWeight: FontWeight.w800,
                                         color: Theme.of(context)
                                             .colorScheme
-                                            .primary)),
+                                            .onSurface)),
                             if (showHeb)
                               // שורה אחת תמיד: מוקטן במקום להישבר לשתי שורות
                               FittedBox(
@@ -528,8 +528,24 @@ class _MiniMonth extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(gregorianMonthsHe[month - 1],
-            style: TextStyle(fontWeight: FontWeight.w700, color: accent)),
+            style: TextStyle(fontWeight: FontWeight.w800, color: scheme.onSurface)),
         const SizedBox(height: 4),
+        // שורת ימי השבוע (א׳-ש׳)
+        ExcludeSemantics(
+          child: Row(children: [
+            for (var i = 0; i < 7; i++)
+              Expanded(
+                child: Text(weekdayLettersHe[i].replaceAll('׳', ''),
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    textScaler: MediaQuery.textScalerOf(context)
+                        .clamp(minScaleFactor: 1.0, maxScaleFactor: 1.2),
+                    style: TextStyle(
+                        fontSize: 9, color: scheme.onSurfaceVariant)),
+              ),
+          ]),
+        ),
+        const SizedBox(height: 2),
         // מספרי הימים מוגבלים בהגדלה (פי 1.2) - סקירה; לחיצה פותחת את החודש
         for (var w = 0; w < 6; w++)
           Row(children: [
@@ -541,6 +557,7 @@ class _MiniMonth extends StatelessWidget {
                   final isToday = d == today;
                   return Container(
                     alignment: Alignment.center,
+                    padding: const EdgeInsets.symmetric(vertical: 1.5),
                     decoration: isToday
                         ? BoxDecoration(color: accent, shape: BoxShape.circle)
                         : null,

@@ -7,17 +7,17 @@ import '../domain/holidays.dart';
 import '../domain/zmanim.dart';
 
 enum ThemeChoice {
-  system('לפי המערכת'),
+  system('לפי הטלפון'),
   light('בהיר'),
   dark('כהה'),
-  amoled('AMOLED שחור');
+  amoled('שחור מלא');
 
   final String label;
   const ThemeChoice(this.label);
 }
 
 enum AccentChoice {
-  periwinkle('סגול כחלחל'),
+  periwinkle('לבנדר'),
   blue('כחול'),
   purple('סגול');
 
@@ -38,10 +38,10 @@ enum NavApp {
 }
 
 enum NavBarMode {
-  fixed('קבוע', 'הסרגל הצף המקורי'),
-  hidden('מוסתר לחלוטין', 'בלי סרגל ובלי מרווח. ניווט דרך התפריט הצדדי'),
-  autoHide('הסתרה אוטומטית', 'נעלם בגלילה למטה וחוזר בגלילה למעלה'),
-  compact('קומפקטי', 'סמלים בלבד, עם שמות נגישים');
+  fixed('תמיד מוצג', 'סרגל בתחתית המסך'),
+  hidden('בלי סרגל', 'ניווט מהתפריט הצדדי'),
+  autoHide('נעלם בגלילה', 'חוזר כשגוללים למעלה'),
+  compact('קטן', 'סמלים בלי כיתוב');
 
   final String label;
   final String description;

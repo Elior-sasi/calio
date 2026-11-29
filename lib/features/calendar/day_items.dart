@@ -193,9 +193,7 @@ class DayItemTile extends StatelessWidget {
                 ? const HavdalahStarsIcon()
                 : const ShabbatCandlesIcon(),
           ),
-          title: Text(time.title),
-          trailing: Text(hhmm(time.time),
-              style: const TextStyle(fontWeight: FontWeight.w700)),
+          title: Text('${time.title} ${hhmm(time.time)}'),
           subtitle: Text(services.settings.location.name),
         );
     }
@@ -218,17 +216,13 @@ class _Badge extends StatelessWidget {
   final Widget child;
   const _Badge({required this.color, required this.child});
 
+  // פס צבע דק (הכותרת נושאת את המשמעות; הצבע רק מקשט)
   @override
   Widget build(BuildContext context) => Container(
-        width: 40,
-        height: 40,
-        alignment: Alignment.center,
+        width: 4,
+        height: 36,
         decoration: BoxDecoration(
-            color: color, borderRadius: BorderRadius.circular(12)),
-        child: IconTheme(
-          data: const IconThemeData(color: CategoryColors.chipText, size: 22),
-          child: ExcludeSemantics(child: child),
-        ),
+            color: color, borderRadius: BorderRadius.circular(2)),
       );
 }
 

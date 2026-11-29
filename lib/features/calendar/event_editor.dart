@@ -648,28 +648,29 @@ class _EventEditorPageState extends State<EventEditorPage> {
               onChanged: (v) => setState(() => _calendarId = v ?? _calendarId),
             ),
             const SizedBox(height: 16),
-            Text('צבע', style: Theme.of(context).textTheme.labelLarge),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                ChoiceChip(
-                  label: const Text('לפי היומן'),
-                  selected: _color == null,
-                  selectedColor: scheme.primary.withValues(alpha: 0.14),
-                  onSelected: (_) => setState(() => _color = null),
+            // צבע ומדבקה בשורה אחת; הבחירה נפתחת בגיליון
+            ListTile(
+              key: const ValueKey('color-sticker'),
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(LucideIcons.palette, color: scheme.onSurfaceVariant),
+              title: const Text('צבע ומדבקה'),
+              trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                if (_sticker != null) Text(_sticker!, style: const TextStyle(fontSize: 18)),
+                const SizedBox(width: 6),
+                Container(
+                  width: 14,
+                  height: 14,
+                  decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: _color == null
+                          ? Color(_calendarColor())
+                          : Color(_color!)),
                 ),
-                for (final c in eventPalette)
-                  ChoiceChip(
-                    avatar: CircleAvatar(
-                        backgroundColor: Color(c.value), radius: 8),
-                    label: Text(c.name),
-                    selected: _color == c.value,
-                    selectedColor: scheme.primary.withValues(alpha: 0.14),
-                    onSelected: (_) => setState(() => _color = c.value),
-                  ),
-              ],
+                const SizedBox(width: 6),
+                Text(_color == null ? 'לפי היומן' : colorName(_color!),
+                    style: TextStyle(color: scheme.onSurfaceVariant)),
+              ]),
+              onTap: _pickColorSticker,
             ),
             const SizedBox(height: 16),
             if (_remote(_calendarId) == null) ...[
@@ -735,25 +736,6 @@ class _EventEditorPageState extends State<EventEditorPage> {
                 ),
             ]),
             const SizedBox(height: 16),
-            Text('מדבקה', style: Theme.of(context).textTheme.labelLarge),
-            const SizedBox(height: 8),
-            Wrap(spacing: 6, runSpacing: 6, children: [
-              ChoiceChip(
-                label: const Text('ללא'),
-                selected: _sticker == null,
-                onSelected: (_) => setState(() => _sticker = null),
-              ),
-              for (final (emoji, name) in stickers)
-                ChoiceChip(
-                  label: Text(emoji,
-                      style: const TextStyle(fontSize: 20),
-                      semanticsLabel: name),
-                  tooltip: name,
-                  selected: _sticker == emoji,
-                  selectedColor: scheme.primary.withValues(alpha: 0.14),
-                  onSelected: (_) => setState(() => _sticker = emoji),
-                ),
-            ]),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               secondary: const Icon(LucideIcons.hourglass),
@@ -782,6 +764,82 @@ class _EventEditorPageState extends State<EventEditorPage> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  int _calendarColor() {
+    final cal = CalioScope.of(context).repo.calendar(_calendarId);
+    return cal?.color ?? eventPalette.first.value;
+  }
+
+  Future<void> _pickColorSticker() async {
+    final scheme = Theme.of(context).colorScheme;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setSheet) {
+          void update(VoidCallback f) {
+            setState(f);
+            setSheet(() {});
+          }
+
+          return SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+            Text('צבע', style: Theme.of(context).textTheme.labelLarge),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                ChoiceChip(
+                  label: const Text('לפי היומן'),
+                  selected: _color == null,
+                  selectedColor: scheme.primary.withValues(alpha: 0.14),
+                  onSelected: (_) => update(() => _color = null),
+                ),
+                for (final c in eventPalette)
+                  ChoiceChip(
+                    avatar: CircleAvatar(
+                        backgroundColor: Color(c.value), radius: 8),
+                    label: Text(c.name),
+                    selected: _color == c.value,
+                    selectedColor: scheme.primary.withValues(alpha: 0.14),
+                    onSelected: (_) => update(() => _color = c.value),
+                  ),
+              ],
+            ),
+                  const SizedBox(height: 16),
+            Text('מדבקה', style: Theme.of(context).textTheme.labelLarge),
+            const SizedBox(height: 8),
+            Wrap(spacing: 6, runSpacing: 6, children: [
+              ChoiceChip(
+                label: const Text('ללא'),
+                selected: _sticker == null,
+                onSelected: (_) => update(() => _sticker = null),
+              ),
+              for (final (emoji, name) in stickers)
+                ChoiceChip(
+                  label: Text(emoji,
+                      style: const TextStyle(fontSize: 20),
+                      semanticsLabel: name),
+                  tooltip: name,
+                  selected: _sticker == emoji,
+                  selectedColor: scheme.primary.withValues(alpha: 0.14),
+                  onSelected: (_) => update(() => _sticker = emoji),
+                ),
+            ]),
+                ],
+              ),
+            ),
+          );
+        },
       ),
     );
   }

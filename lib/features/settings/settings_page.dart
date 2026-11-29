@@ -3,7 +3,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/services.dart';
 import '../../app/settings.dart';
-import '../../domain/holidays.dart';
 import '../../domain/zmanim.dart';
 import '../../integrations/google_calendar.dart';
 import '../../integrations/task_import.dart';
@@ -170,39 +169,22 @@ class _SettingsPageState extends State<SettingsPage> {
         onChanged: (v) => s.update((x) => x.monthZoom = v),
       ),
       SwitchListTile(
-        secondary: const Icon(LucideIcons.calendarDays),
-        title: const Text('תאריך עברי ומועדים'),
-        value: s.showHebrewDate,
-        onChanged: (v) => s.update((x) => x.showHebrewDate = v),
-      ),
-      SwitchListTile(
         secondary: const Icon(LucideIcons.listChecks),
         title: const Text('העברת משימות פתוחות להיום'),
         subtitle: const Text('משימה שעבר מועדה ולא הושלמה עוברת להיום בפתיחה'),
         value: s.rollOverTasks,
         onChanged: (v) => s.update((x) => x.rollOverTasks = v),
       ),
-      if (s.showHebrewDate) ...[
-        const _Section('לוח עברי', LucideIcons.star),
-        for (final c in HolidayCategory.values)
-          CheckboxListTile(
-            title: Text(c.label),
-            value: s.holidayCategories.contains(c),
-            onChanged: (v) => s.update((x) {
-              final set = {...x.holidayCategories};
-              v == true ? set.add(c) : set.remove(c);
-              x.holidayCategories = set;
-            }),
-          ),
-      ],
       _Section('זמני שבת וחג', null,
           custom: const ShabbatCandlesIcon(size: 20)),
       SwitchListTile(
+        secondary: const Icon(LucideIcons.flame),
         title: const Text('הצגת הדלקת נרות והבדלה'),
         value: s.showShabbatTimes,
         onChanged: (v) => s.update((x) => x.showShabbatTimes = v),
       ),
       SwitchListTile(
+        secondary: const Icon(LucideIcons.sunrise),
         title: const Text('זמני היום'),
         subtitle:
             const Text('זריחה, סוף זמן ק״ש, חצות, שקיעה ועוד - מתחת לכל יום'),
@@ -239,6 +221,7 @@ class _SettingsPageState extends State<SettingsPage> {
       ],
       const _Section('התראות', LucideIcons.bell),
       SwitchListTile(
+        secondary: const Icon(LucideIcons.bellRing),
         title: const Text('תזכורת למשימות'),
         subtitle: const Text('ב-9:00 ביום היעד'),
         value: s.taskReminders,
@@ -262,6 +245,7 @@ class _SettingsPageState extends State<SettingsPage> {
             s.update((x) => x.dailySummaryHour = v < 0 ? null : v),
       ),
       SwitchListTile(
+        secondary: const Icon(LucideIcons.bellOff),
         title: const Text('השתקה בשבת ובחג'),
         subtitle:
             const Text('התראות של Calio לא יופיעו מהדלקת הנרות ועד ההבדלה'),
@@ -270,6 +254,7 @@ class _SettingsPageState extends State<SettingsPage> {
       ),
       const _Section('תחבורה וניווט', LucideIcons.bus),
       SwitchListTile(
+        secondary: const Icon(LucideIcons.bus),
         title: const Text('תחבורה וניווט'),
         subtitle: const Text('כפתור ניווט לאירועים עם מיקום ותזכורת יציאה'),
         value: s.transitEnabled,
@@ -284,7 +269,8 @@ class _SettingsPageState extends State<SettingsPage> {
           onChanged: (v) => s.update((x) => x.navApp = v),
         ),
         SwitchListTile(
-          title: const Text('תזכורת יציאה'),
+          secondary: const Icon(LucideIcons.alarmClock),
+        title: const Text('תזכורת יציאה'),
           subtitle: const Text(
               'לפי זמן הנסיעה שהוגדר באירוע. הערכה ידנית, לא זמן אמת'),
           value: s.leaveReminder,
@@ -315,12 +301,14 @@ class _SettingsPageState extends State<SettingsPage> {
         ),
       ),
       SwitchListTile(
+        secondary: const Icon(LucideIcons.contrast),
         title: const Text('ניגודיות גבוהה'),
         subtitle: const Text('גם מבטל שקיפות בסרגל'),
         value: s.highContrast,
         onChanged: (v) => s.update((x) => x.highContrast = v),
       ),
       SwitchListTile(
+        secondary: const Icon(LucideIcons.pause),
         title: const Text('הפחתת תנועה'),
         value: s.reduceMotion,
         onChanged: (v) => s.update((x) => x.reduceMotion = v),
@@ -468,13 +456,13 @@ class _Section extends StatelessWidget {
         header: true,
         child: Row(children: [
           IconTheme(
-            data: IconThemeData(color: scheme.primary, size: 20),
+            data: IconThemeData(color: scheme.onSurfaceVariant, size: 20),
             child: custom ?? Icon(icon),
           ),
           const SizedBox(width: 8),
           Text(title,
               style: TextStyle(
-                  color: scheme.primary, fontWeight: FontWeight.w700)),
+                  color: scheme.onSurface, fontWeight: FontWeight.w800)),
         ]),
       ),
     );
@@ -562,7 +550,7 @@ class DeviceCalendarTile extends StatelessWidget {
     final device = services.device;
     final scheme = Theme.of(context).colorScheme;
     final ios = Theme.of(context).platform == TargetPlatform.iOS;
-    final name = ios ? 'Apple - יומני האייפון' : 'יומני המכשיר (Samsung)';
+    final name = ios ? 'יומן האייפון' : 'יומן הטלפון';
     return ListenableBuilder(
       listenable: device,
       builder: (context, _) {

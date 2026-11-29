@@ -152,14 +152,35 @@ class SideMenu extends StatelessWidget {
                           key: const ValueKey('alt-hebrew-date')),
                       toggle('זמני שבת וחג', st.showShabbatTimes,
                           (v) => st.update((x) => x.showShabbatTimes = v)),
-                      for (final c in HolidayCategory.values)
-                        toggle(
-                            c.label,
-                            st.holidayCategories.contains(c),
-                            (v) => st.update((x) => v
-                                ? x.holidayCategories.add(c)
-                                : x.holidayCategories.remove(c)),
-                            key: ValueKey('alt-${c.name}')),
+                      // החגים מקובצים - נפתח בלחיצה
+                      ExpansionTile(
+                        key: const ValueKey('alt-holidays'),
+                        tilePadding: const EdgeInsetsDirectional.only(
+                            start: 20, end: 12),
+                        title: const Text('חגים ומועדים'),
+                        subtitle: Text(
+                            '${HolidayCategory.values.where((c) => c != HolidayCategory.dafYomi && st.holidayCategories.contains(c)).length} מופעלים'),
+                        children: [
+                          for (final c in HolidayCategory.values)
+                            if (c != HolidayCategory.dafYomi)
+                              toggle(
+                                  c.label,
+                                  st.holidayCategories.contains(c),
+                                  (v) => st.update((x) => v
+                                      ? x.holidayCategories.add(c)
+                                      : x.holidayCategories.remove(c)),
+                                  key: ValueKey('alt-${c.name}')),
+                        ],
+                      ),
+                      toggle(
+                          HolidayCategory.dafYomi.label,
+                          st.holidayCategories
+                              .contains(HolidayCategory.dafYomi),
+                          (v) => st.update((x) => v
+                              ? x.holidayCategories.add(HolidayCategory.dafYomi)
+                              : x.holidayCategories
+                                  .remove(HolidayCategory.dafYomi)),
+                          key: const ValueKey('alt-dafYomi')),
                     ]);
                   },
                 ),

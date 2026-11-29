@@ -588,7 +588,11 @@ class _Block extends StatelessWidget {
                       size: 14, color: CategoryColors.chipText),
               const SizedBox(width: 3),
               Expanded(
-                child: Text('${time.title} ${hhmm(time.time)}',
+                // בעמודה צרה (שבוע) - רק השעה, בלי "הבדלה" חתוך
+                child: Text(
+                    MediaQuery.sizeOf(context).width / 7 < 80
+                        ? hhmm(time.time)
+                        : '${time.title} ${hhmm(time.time)}',
                     overflow: TextOverflow.clip,
                     maxLines: 2,
                     style: const TextStyle(
