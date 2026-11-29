@@ -49,7 +49,9 @@ jobs:
         run: flutter pub get
 
       - name: סמלי אפליקציה
-        run: dart run flutter_launcher_icons
+        run: |
+          dart run flutter_launcher_icons
+          dart run flutter_native_splash:create
 
       - name: פורמט (dart format)
         run: dart format lib test

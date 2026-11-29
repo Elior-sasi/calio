@@ -5,6 +5,7 @@ import '../features/onboarding/welcome_page.dart';
 import '../features/shell/home_shell.dart';
 import 'services.dart';
 import 'settings.dart';
+import 'splash.dart';
 import 'theme.dart';
 
 class CalioApp extends StatelessWidget {
@@ -46,7 +47,8 @@ class CalioApp extends StatelessWidget {
                   highContrast: mq.highContrast || s.highContrast,
                 ),
                 child: Directionality(
-                    textDirection: TextDirection.rtl, child: child!),
+                    textDirection: TextDirection.rtl,
+                    child: SplashGate(child: child!)),
               );
             },
             home: const _Root(),

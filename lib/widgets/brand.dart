@@ -32,7 +32,10 @@ class CalioLogo extends StatelessWidget {
 
 class CalioLogoPainter extends CustomPainter {
   final bool dark;
-  const CalioLogoPainter({required this.dark});
+
+  /// התקדמות כניסת שלושת הפסים (0 = מחוץ ללוגו ושקוף, 1 = במקום). null = במקום.
+  final List<double>? barProgress;
+  const CalioLogoPainter({required this.dark, this.barProgress});
 
   // מיקומים באחוזים בתוך הגיליון: שמאל, עליון, רוחב (סעיף 2).
   static const bgEvents = [
@@ -113,12 +116,16 @@ class CalioLogoPainter extends CustomPainter {
               r, Radius.circular(r.height * barRadiusFactor)),
           Paint()..color = e.$4.withValues(alpha: 0.7));
     }
-    for (final b in bars) {
-      final r = pct(b.$1, b.$2, barWidth, barHeight);
+    for (var i = 0; i < bars.length; i++) {
+      final b = bars[i];
+      final p = barProgress?[i] ?? 1.0;
+      if (p <= 0) continue;
+      final r = pct(b.$1, b.$2, barWidth, barHeight)
+          .shift(Offset(-(1 - p) * sheet.width * 0.6, 0));
       canvas.drawRRect(
           RRect.fromRectAndRadius(
               r, Radius.circular(r.height * barRadiusFactor)),
-          Paint()..color = b.$3);
+          Paint()..color = b.$3.withValues(alpha: p.clamp(0.0, 1.0)));
     }
     canvas.restore();
 
@@ -138,7 +145,8 @@ class CalioLogoPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(CalioLogoPainter old) => old.dark != dark;
+  bool shouldRepaint(CalioLogoPainter old) =>
+      old.dark != dark || old.barProgress != barProgress;
 }
 
 /// שם המותג ב-Outfit SemiBold.

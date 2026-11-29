@@ -43,6 +43,7 @@ dev_dependencies:
     sdk: flutter
   flutter_lints: ">=4.0.0 <7.0.0"
   flutter_launcher_icons: ">=0.14.0 <1.0.0"
+  flutter_native_splash: ">=2.4.0 <3.0.0"
 
 flutter_launcher_icons:
   android: true
@@ -52,6 +53,15 @@ flutter_launcher_icons:
   # iOS 18+: סמל כהה ומגוון (tinted) לפי מצב המערכת
   image_path_ios_dark_transparent: "assets/brand/calio_icon_dark_1024.png"
   image_path_ios_tinted_grayscale: "assets/brand/calio_icon_tinted_1024.png"
+
+# מסך ההפעלה של המערכת: רק צבע הרקע (בהיר/כהה), בלי הבזק לבן.
+# האנימציה עצמה ב-lib/app/splash.dart.
+flutter_native_splash:
+  color: "#F6F8FE"
+  color_dark: "#141A2B"
+  android_12:
+    color: "#F6F8FE"
+    color_dark: "#141A2B"
 
 flutter:
   uses-material-design: true
