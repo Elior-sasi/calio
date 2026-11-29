@@ -153,7 +153,7 @@ class WeeksGrid extends StatelessWidget {
 /// ריווח שורות אחיד וצפוף לצ׳יפים בחודש (גופן עברי של iOS מוסיף רווח גדול).
 const chipStrut = StrutStyle(
     fontSize: 10,
-    height: 1.05,
+    height: 0.9,
     forceStrutHeight: true,
     leadingDistribution: TextLeadingDistribution.even);
 
