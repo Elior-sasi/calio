@@ -548,7 +548,11 @@ class AgendaView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final services = CalioScope.of(context);
-    final start = services.calendar.selected;
+    final sel = services.calendar.selected;
+    final today = services.calendar.today;
+    // הסתרת ימים שעברו (הגדרה): סדר היום מתחיל מהיום
+    final start =
+        services.settings.hidePastEvents && sel.isBefore(today) ? today : sel;
     const span = 60;
     final events = services.repo.eventsInRange(start, start.addDays(span));
     final days = <(CivilDate, List<DayItem>)>[];

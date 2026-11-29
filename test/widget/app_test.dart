@@ -103,14 +103,7 @@ void main() {
     await tester.tap(find.descendant(
         of: find.byType(Drawer), matching: find.text('הגדרות')));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-        find.byKey(const ValueKey('navmode-hidden')), 200,
-        scrollable: find
-            .ancestor(
-                of: find.text('חשבונות ויומנים'),
-                matching: find.byType(Scrollable))
-            .first);
-    expect(find.byKey(const ValueKey('navmode-hidden')), findsOneWidget);
+    expect(find.text('חשבונות ויומנים'), findsOneWidget);
   });
 
   testWidgets('שטח תוכן במצב מוסתר גדול משטח התוכן במצב קבוע', (tester) async {
@@ -127,26 +120,6 @@ void main() {
             .bottom;
     expect(hiddenPad, closeTo(34, 0.5)); // רק ה-safe area של המערכת
     expect(fixedPad, greaterThan(hiddenPad + 40));
-  });
-
-  testWidgets('החזרת הסרגל מההגדרות בלי מחווה', (tester) async {
-    final s = await pumpApp(tester, mode: NavBarMode.hidden);
-    await tester.tap(find.byKey(const ValueKey('menu-button')).first);
-    await tester.pumpAndSettle();
-    await tester.tap(find.descendant(
-        of: find.byType(Drawer), matching: find.text('הגדרות')));
-    await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-        find.byKey(const ValueKey('navmode-fixed')), 200,
-        scrollable: find
-            .ancestor(
-                of: find.text('חשבונות ויומנים'),
-                matching: find.byType(Scrollable))
-            .first);
-    await tester.tap(find.byKey(const ValueKey('navmode-fixed')));
-    await tester.pumpAndSettle();
-    expect(s.settings.navBarMode, NavBarMode.fixed);
-    expect(find.byType(FloatingCapsuleNav), findsOneWidget);
   });
 
   testWidgets('מצב קומפקטי: סמלים בלבד עם שמות נגישים', (tester) async {

@@ -190,10 +190,21 @@ class TaskImportService extends ChangeNotifier {
     }
   }
 
+  /// משימות חוזרות מהמקור (סימון "בוצע" מעביר אותן למועד הבא).
+  final Set<String> recurringIds = {};
+
+  bool isRecurring(CalTask t) => recurringIds.contains(t.id);
+
   Future<void> _syncApple() async {
     final list =
         await _channel.invokeListMethod<Map<dynamic, dynamic>>('reminders') ??
             const [];
+    recurringIds
+      ..removeWhere((id) => id.startsWith('$applePrefix:'))
+      ..addAll([
+        for (final r in list)
+          if (r['recurring'] == true) '$applePrefix:${r['id']}'
+      ]);
     repo.replaceProviderTasks(applePrefix, [
       for (final r in list) appleTask(r.cast<String, dynamic>()),
     ]);

@@ -143,18 +143,14 @@ class _SettingsPageState extends State<SettingsPage> {
         label: (v) => v.label,
         onChanged: (v) => s.update((x) => x.theme = v),
       ),
-      const _Section('תצוגה וניווט', LucideIcons.panelBottom),
-      for (final m in NavBarMode.values)
-        _RadioTile<NavBarMode>(
-          key: ValueKey('navmode-${m.name}'),
-          value: m,
-          group: s.navBarMode,
-          title: m.label,
-          subtitle: m == NavBarMode.hidden
-              ? '${m.description} (ברירת מחדל)'
-              : m.description,
-          onChanged: (v) => s.update((x) => x.navBarMode = v),
-        ),
+      const _Section('תצוגה', LucideIcons.panelBottom),
+      SwitchListTile(
+        secondary: const Icon(LucideIcons.history),
+        title: const Text('הסתרת אירועים מימים שעברו'),
+        subtitle: const Text('בסדר היום ובחיפוש'),
+        value: s.hidePastEvents,
+        onChanged: (v) => s.update((x) => x.hidePastEvents = v),
+      ),
       SwitchListTile(
         secondary: const Icon(LucideIcons.mousePointerClick),
         title: const Text('לחיצה על יום פותחת את ציר השעות'),

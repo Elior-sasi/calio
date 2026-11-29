@@ -21,6 +21,7 @@ import '../../data/repositories.dart';
 import '../../widgets/event_map.dart';
 import 'attachments_section.dart';
 import 'categories_ui.dart';
+import 'illustrations.dart' show themeFor;
 
 /// יצירה ועריכה של אירוע. יצירה מהירה: כותרת בלבד ושמירה.
 class EventEditorPage extends StatefulWidget {
@@ -75,8 +76,10 @@ class _EventEditorPageState extends State<EventEditorPage> {
           : services.settings.defaultReminders);
     }
     if (e != null) {
-      _urgent =
-          services.repo.setting('urgent:${CalioRepository.metaKey(e)}') == '1';
+            _urgent = services.repo.setting('urgent:${CalioRepository.metaKey(e)}') ==
+          '1';
+      _pause =
+          services.repo.setting('pause:${CalioRepository.metaKey(e)}') == '1';
     }
     if (e != null) {
       _geo = GeoReminders.load(
@@ -105,6 +108,9 @@ class _EventEditorPageState extends State<EventEditorPage> {
 
   /// התראה בולטת ("רגיש לזמן") לאירוע הזה.
   bool _urgent = false;
+
+  /// לא להתריע בשבת ובחג (לאירוע הזה).
+  bool _pause = false;
   String? _sticker;
   bool _countdown = false;
   bool _tentative = false;
@@ -517,7 +523,8 @@ class _EventEditorPageState extends State<EventEditorPage> {
         _reminderLabel(m, _allDay, start: _start),
       for (final g in _geo) g.label,
     ];
-    return parts.isEmpty ? 'בלי תזכורת' : parts.join(', ');
+    if (parts.isEmpty) return 'בלי תזכורת';
+    return parts.join(', ') + (_pause ? ' · לא בשבת ובחג' : '');
   }
 
   String _repeatSummary() {
@@ -856,6 +863,16 @@ class _EventEditorPageState extends State<EventEditorPage> {
               value: _urgent,
               onChanged: (v) => setState(() => _urgent = v),
             ),
+          // השהיית התראה (כמו בסמסונג): לא בשבתות ובחגים, לאירוע הזה
+          SwitchListTile(
+            key: const ValueKey('pause-holy'),
+            contentPadding: EdgeInsets.zero,
+            secondary: const Icon(LucideIcons.bellOff),
+            title: const Text('לא להתריע בשבת ובחג'),
+            subtitle: const Text('למשל תזכורת יומית שלא צריך בשבת'),
+            value: _pause,
+            onChanged: (v) => setState(() => _pause = v),
+          ),
           const Divider(),
           Align(
             alignment: AlignmentDirectional.centerStart,
@@ -1378,7 +1395,7 @@ class _EventEditorPageState extends State<EventEditorPage> {
 
   /// אירוע חיצוני (Google / אייפון): "לא ודאי" וקטגוריות נשמרים מקומית.
   static void _remoteMeta(AppServices s, CalEvent e, CalEvent? base,
-      {List<GeoReminder>? geo, bool? urgent}) {
+      {List<GeoReminder>? geo, bool? urgent, bool? pause}) {
     var target =
         base != null && _remote(base.calendarId) == _remote(e.calendarId)
             ? s.repo.event(base.id)
@@ -1406,15 +1423,19 @@ class _EventEditorPageState extends State<EventEditorPage> {
     if (geo != null) {
       GeoReminders.save(s.repo, CalioRepository.metaKey(target), geo, e.title);
     }
-    if (urgent != null) _saveUrgent(s, CalioRepository.metaKey(target), urgent);
+    if (urgent != null) {
+      _saveUrgent(s, CalioRepository.metaKey(target), urgent, pause ?? false);
+    }
   }
 
-  static void _saveUrgent(AppServices s, String key, bool urgent) {
-    final k = 'urgent:$key';
-    if (urgent) {
-      s.repo.setSetting(k, '1');
-    } else if (s.repo.setting(k) != null) {
-      s.repo.setSetting(k, '0');
+  static void _saveUrgent(AppServices s, String key, bool urgent,
+      [bool pause = false]) {
+    for (final (k, on) in [('urgent:$key', urgent), ('pause:$key', pause)]) {
+      if (on) {
+        s.repo.setSetting(k, '1');
+      } else if (s.repo.setting(k) != null) {
+        s.repo.setSetting(k, '0');
+      }
     }
     s.reminders?.schedule();
   }
@@ -1503,7 +1524,9 @@ class _EventEditorPageState extends State<EventEditorPage> {
       if (to != null) {
         await _saveRemote(to, from == to ? e : _detached(e));
         _remoteMeta(services, e, base,
-            geo: _geo.isNotEmpty || _geoHadAny ? _geo : null, urgent: _urgent);
+            geo: _geo.isNotEmpty || _geoHadAny ? _geo : null,
+            urgent: _urgent,
+            pause: _pause);
         if (base != null && from == null) services.repo.trashEvent(base.id);
         if (base != null && from != null && from != to)
           await _deleteRemote(base);
@@ -1516,7 +1539,7 @@ class _EventEditorPageState extends State<EventEditorPage> {
           GeoReminders.save(
               services.repo, CalioRepository.metaKey(e), _geo, e.title);
         }
-        _saveUrgent(services, CalioRepository.metaKey(e), _urgent);
+        _saveUrgent(services, CalioRepository.metaKey(e), _urgent, _pause);
       }
       services.calendar.select(startD);
       navigator.pop();
@@ -1971,6 +1994,27 @@ class _EventEditorPageState extends State<EventEditorPage> {
                   ),
                 ]),
               ),
+            // הצעת מדבקה לפי הכותרת (כמו בסמסונג): "טיסה" -> ✈️
+            ValueListenableBuilder<TextEditingValue>(
+              valueListenable: _title,
+              builder: (context, v, _) {
+                final th = _sticker == null ? themeFor(v.text) : null;
+                if (th == null) return const SizedBox.shrink();
+                return Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: ActionChip(
+                      key: const ValueKey('sticker-suggest'),
+                      avatar: Text(th.emoji),
+                      label: const Text('הוספת מדבקה'),
+                      tooltip: 'הוספת המדבקה ${th.emoji} לאירוע',
+                      onPressed: () => setState(() => _sticker = th.emoji),
+                    ),
+                  ),
+                );
+              },
+            ),
             if (_isNew && !_templateUsed) _templates(context),
             const SizedBox(height: 8),
             card([
@@ -2413,10 +2457,12 @@ class _EventEditorPageState extends State<EventEditorPage> {
     if (e == null ||
         e.myResponse == null ||
         _remote(e.calendarId) != GoogleCalendarService.provider) return null;
-    Future<void> answer(String status) async {
+    Future<void> answer(String status, {String? comment}) async {
       final messenger = ScaffoldMessenger.of(context);
       try {
-        await CalioScope.of(context).google.respond(e, status);
+        await CalioScope.of(context)
+            .google
+            .respond(e, status, comment: comment);
         setState(() => _att = [
               for (final a in _att)
                 a.self
@@ -2455,6 +2501,39 @@ class _EventEditorPageState extends State<EventEditorPage> {
           onSelectionChanged: (v) {
             if (v.isNotEmpty) answer(v.first);
           },
+        ),
+        // להציע זמן אחר (כמו בסמסונג): "אולי" עם הערה למארגן
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton.icon(
+            key: const ValueKey('propose-time'),
+            icon: const Icon(LucideIcons.clock),
+            label: const Text('להציע זמן אחר'),
+            onPressed: () async {
+              final d = await showDatePicker(
+                context: context,
+                initialDate: _start,
+                firstDate: DateTime.now().subtract(const Duration(days: 1)),
+                lastDate: DateTime(2200),
+                helpText: 'תאריך מוצע',
+              );
+              if (d == null || !context.mounted) return;
+              final t = await showTimePicker(
+                context: context,
+                initialTime: TimeOfDay.fromDateTime(_start),
+                helpText: 'שעה מוצעת',
+                builder: (context, child) => MediaQuery(
+                    data: MediaQuery.of(context)
+                        .copyWith(alwaysUse24HourFormat: true),
+                    child: child!),
+              );
+              if (t == null) return;
+              final at = DateTime(d.year, d.month, d.day, t.hour, t.minute);
+              await answer('tentative',
+                  comment:
+                      'מציע/ה זמן אחר: ${dayLongHe(CivilDate.fromDateTime(at))} בשעה ${hhmm(at)}');
+            },
+          ),
         ),
       ]),
     );

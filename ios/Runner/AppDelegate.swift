@@ -280,6 +280,7 @@ final class CalioDeviceCalendar: NSObject {
             "completedAt": self.ms(r.completionDate),
             "list": r.calendar?.title ?? "",
             "priority": r.priority,
+            "recurring": r.hasRecurrenceRules,
           ]
         }
         DispatchQueue.main.async { result(out) }

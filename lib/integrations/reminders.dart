@@ -34,8 +34,24 @@ class PlannedNotification {
 
   /// מזהה אירוע שאפשר לדחות מההתראה ("לדחות בשעה"), אם בכלל.
   final String? eventId;
+
+  /// לא להתריע בשבת ובחג (לאירוע הזה, גם בלי השתקה כללית).
+  final bool pauseOnHoly;
   const PlannedNotification(this.at, this.title, this.body,
-      {this.location, this.urgent = false, this.eventId});
+      {this.location,
+      this.urgent = false,
+      this.eventId,
+      this.pauseOnHoly = false});
+}
+
+/// שעת תזכורת שנבחרה למשימה (דקות מחצות), או null.
+int? taskAlertMinutes(CalioRepository repo, String taskId) {
+  final v = repo.setting('taskalert:$taskId');
+  if (v == null || v.isEmpty) return null;
+  final p = v.split(':');
+  if (p.length != 2) return null;
+  final h = int.tryParse(p[0]), m = int.tryParse(p[1]);
+  return h == null || m == null ? null : h * 60 + m;
 }
 
 /// מטפל "לדחות את האירוע" מההתראה (נקבע ב-AppServices).
@@ -91,6 +107,8 @@ class ReminderScheduler {
               ? null
               : e.location!.trim(),
           urgent: repo.setting('urgent:${CalioRepository.metaKey(e)}') == '1',
+          pauseOnHoly:
+              repo.setting('pause:${CalioRepository.metaKey(e)}') == '1',
           eventId: !e.allDay && e.seriesId == null && (cal?.writable ?? false)
               ? e.id
               : null));
@@ -117,9 +135,13 @@ class ReminderScheduler {
       for (final task in repo.tasks(includeCompleted: false)) {
         final due = task.dueDate;
         if (due == null) continue;
-        final at = due.toLocalDateTime().add(const Duration(hours: 9));
-        if (at.isAfter(now))
-          out.add(PlannedNotification(at, 'משימה: ${task.title}', 'להיום'));
+        // שעת תזכורת למשימה (כמו בסמסונג); ברירת המחדל 9:00
+        final hm = taskAlertMinutes(repo, task.id) ?? 9 * 60;
+        final at = due.toLocalDateTime().add(Duration(minutes: hm));
+        if (at.isAfter(now)) {
+          out.add(PlannedNotification(at, 'משימה: ${task.title}',
+              hm == 9 * 60 ? 'להיום' : 'להיום ב-${hhmm(at)}'));
+        }
       }
     }
     final holy = <(DateTime, DateTime)>[];
@@ -168,13 +190,13 @@ class ReminderScheduler {
       }
     }
     // השתקה בשבת ובחג (סעיף 14): לא מתזמנים התראות בין הדלקת הנרות להבדלה.
+    // ובאירוע עם "לא להתריע בשבת ובחג" - גם בלי השתקה כללית.
     final muted = s?.muteOnShabbat ?? false;
-    final filtered = muted
-        ? out
-            .where((n) =>
-                !holy.any((w) => !n.at.isBefore(w.$1) && n.at.isBefore(w.$2)))
-            .toList()
-        : out;
+    bool inHoly(DateTime at) =>
+        holy.any((w) => !at.isBefore(w.$1) && at.isBefore(w.$2));
+    final filtered = out
+        .where((n) => !((muted || n.pauseOnHoly) && inHoly(n.at)))
+        .toList();
     filtered.sort((a, b) => a.at.compareTo(b.at));
     return filtered.take(60).toList();
   }

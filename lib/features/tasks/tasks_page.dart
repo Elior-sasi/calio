@@ -5,6 +5,7 @@ import '../../app/format.dart';
 import '../../app/services.dart';
 import '../../domain/hebrew_date.dart';
 import '../../domain/models.dart';
+import '../../integrations/reminders.dart' show taskAlertMinutes;
 import '../../widgets/page_header.dart';
 import '../calendar/event_editor.dart';
 import '../shell/home_shell.dart';
@@ -19,6 +20,71 @@ class TasksPageState extends State<TasksPage> {
   final _quick = TextEditingController();
   final _focus = FocusNode();
   bool _showCompleted = true;
+
+  /// מצב בחירה מרובה (לחיצה ארוכה על משימה).
+  final Set<String> _sel = {};
+  bool get _selecting => _sel.isNotEmpty;
+
+  /// מחיקה עם אישור למשימה חוזרת (נמחקת כל הסדרה, גם במקור).
+  Future<bool> _confirmTrash(List<CalTask> list) async {
+    final services = CalioScope.of(context);
+    final rec = list.where(services.tasks.isRecurring).toList();
+    if (rec.isEmpty) return true;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(rec.length == 1
+            ? 'למחוק את כל הסדרה?'
+            : 'למחוק ${rec.length} סדרות חוזרות?'),
+        content: const Text(
+            'משימה חוזרת נמחקת עם כל המופעים שלה, גם מהתזכורות של אפל.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(c, false),
+              child: const Text('ביטול')),
+          FilledButton(
+              onPressed: () => Navigator.pop(c, true),
+              child: const Text('מחיקה')),
+        ],
+      ),
+    );
+    return ok ?? false;
+  }
+
+  Future<void> _trashMany(List<CalTask> list) async {
+    if (list.isEmpty || !await _confirmTrash(list)) return;
+    final services = CalioScope.of(context);
+    for (final t in list) {
+      await services.tasks.trash(t);
+    }
+    if (!mounted) return;
+    setState(_sel.clear);
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(list.length == 1
+            ? '"${list.first.title}" נמחקה'
+            : '${list.length} משימות נמחקו')));
+  }
+
+  /// שעת תזכורת למשימה (כמו בסמסונג).
+  Future<void> _pickAlert(CalTask t) async {
+    final services = CalioScope.of(context);
+    final cur = taskAlertMinutes(services.repo, t.id) ?? 9 * 60;
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: cur ~/ 60, minute: cur % 60),
+      helpText: 'שעת תזכורת',
+      builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
+          child: child!),
+    );
+    if (picked == null) return;
+    services.repo.setSetting('taskalert:${t.id}',
+        '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}');
+    if (t.dueDate == null) {
+      services.tasks.save(t.copyWith(dueDate: services.calendar.today));
+    }
+    services.reminders?.schedule();
+  }
 
   void focusQuickAdd() => _focus.requestFocus();
 
@@ -155,12 +221,46 @@ class TasksPageState extends State<TasksPage> {
         return Column(
           children: [
             PageHeader(
-              title: Text('משימות',
+              title: Text(_selecting ? '${_sel.length} נבחרו' : 'משימות',
                   style: Theme.of(context)
                       .textTheme
                       .titleLarge
                       ?.copyWith(fontWeight: FontWeight.w700)),
-              actions: [
+              actions: _selecting
+                  ? [
+                      TextButton(
+                        onPressed: () => setState(
+                            () => _sel.addAll(tasks.map((t) => t.id))),
+                        child: const Text('בחירת הכל'),
+                      ),
+                      IconButton(
+                        tooltip: 'סיום הבחירה',
+                        icon: const Icon(LucideIcons.x),
+                        onPressed: () => setState(_sel.clear),
+                      ),
+                    ]
+                  : [
+                PopupMenuButton<String>(
+                  tooltip: 'עוד',
+                  icon: const Icon(LucideIcons.ellipsisVertical),
+                  onSelected: (a) {
+                    if (a == 'select') {
+                      setState(() => _sel.addAll(tasks.take(1).map((t) => t.id)));
+                    } else if (a == 'clearDone') {
+                      _trashMany(services.repo
+                          .tasks()
+                          .where((t) => t.done)
+                          .toList());
+                    }
+                  },
+                  itemBuilder: (_) => const [
+                    PopupMenuItem(
+                        value: 'select', child: Text('בחירת כמה משימות')),
+                    PopupMenuItem(
+                        value: 'clearDone',
+                        child: Text('מחיקת כל המשימות שבוצעו')),
+                  ],
+                ),
                 IconButton(
                   tooltip: _showCompleted
                       ? 'הסתרת משימות שהושלמו'
@@ -212,9 +312,23 @@ class TasksPageState extends State<TasksPage> {
                                 : t.dueDate == today.addDays(1)
                                     ? 'מחר'
                                     : '${dayShortHe(t.dueDate!)}${services.settings.showHebrewDate ? ' · ${HebrewDate.fromCivil(t.dueDate!).format(withYear: false)}' : ''}';
+                        final recurring = services.tasks.isRecurring(t);
+                        final alert = taskAlertMinutes(services.repo, t.id);
+                        if (_selecting) {
+                          // מצב בחירה: הקשה מסמנת / מבטלת סימון
+                          return CheckboxListTile(
+                            controlAffinity: ListTileControlAffinity.leading,
+                            value: _sel.contains(t.id),
+                            onChanged: (v) => setState(() =>
+                                v == true ? _sel.add(t.id) : _sel.remove(t.id)),
+                            title: Text(t.title),
+                            subtitle: Text(dueText),
+                          );
+                        }
                         return Dismissible(
                           key: ValueKey(t.id),
                           background: Container(color: scheme.errorContainer),
+                          confirmDismiss: (_) => _confirmTrash([t]),
                           onDismissed: (_) {
                             final remote = t.id.contains(':');
                             services.tasks.trash(t);
@@ -228,7 +342,12 @@ class TasksPageState extends State<TasksPage> {
                                           services.repo.restoreTask(t.id)),
                             ));
                           },
-                          child: CheckboxListTile(
+                          // לחיצה ארוכה: מצב בחירה של כמה משימות (כמו בסמסונג)
+                          child: Semantics(
+                            onLongPressHint: 'בחירה של כמה משימות',
+                            child: GestureDetector(
+                            onLongPress: () => setState(() => _sel.add(t.id)),
+                            child: CheckboxListTile(
                             controlAffinity: ListTileControlAffinity.leading,
                             value: t.done,
                             onChanged: (v) =>
@@ -244,6 +363,9 @@ class TasksPageState extends State<TasksPage> {
                             subtitle: Text(
                                 [
                                   overdue ? '$dueText · באיחור' : dueText,
+                                  if (alert != null)
+                                    'תזכורת ${(alert ~/ 60).toString().padLeft(2, '0')}:${(alert % 60).toString().padLeft(2, '0')}',
+                                  if (recurring) 'חוזרת',
                                   if (t.subtasks.isNotEmpty)
                                     '${t.subtasks.where((x) => x.done).length}/${t.subtasks.length} צעדים',
                                 ].join(' · '),
@@ -262,7 +384,9 @@ class TasksPageState extends State<TasksPage> {
                                   case 'date':
                                     _pickDue(t);
                                   case 'delete':
-                                    services.tasks.trash(t);
+                                    _trashMany([t]);
+                                  case 'alert':
+                                    _pickAlert(t);
                                   case 'event':
                                     _toEvent(t);
                                   case 'steps':
@@ -279,16 +403,71 @@ class TasksPageState extends State<TasksPage> {
                                 PopupMenuItem(
                                     value: 'date', child: Text('בחירת תאריך')),
                                 PopupMenuItem(
+                                    value: 'alert',
+                                    child: Text('שעת תזכורת')),
+                                PopupMenuItem(
                                     value: 'event', child: Text('המרה לאירוע')),
                                 PopupMenuItem(
                                     value: 'delete', child: Text('מחיקה')),
                               ],
                             ),
                           ),
+                          )),
                         );
                       },
                     ),
             ),
+            // פעולות על המשימות שנבחרו
+            if (_selecting)
+              SafeArea(
+                top: false,
+                child: Padding(
+                  padding: EdgeInsets.only(
+                      bottom: contentBottomPadding(context) / 2),
+                  child: Row(children: [
+                    for (final (icon, label, act) in [
+                      (LucideIcons.check, 'בוצע', 'done'),
+                      (LucideIcons.calendar, 'תאריך', 'date'),
+                      (LucideIcons.trash2, 'מחיקה', 'delete'),
+                    ])
+                      Expanded(
+                        child: TextButton.icon(
+                          icon: Icon(icon),
+                          label: Text(label),
+                          onPressed: () async {
+                            final chosen = tasks
+                                .where((t) => _sel.contains(t.id))
+                                .toList();
+                            switch (act) {
+                              case 'done':
+                                for (final t in chosen) {
+                                  services.tasks.setDone(t, true);
+                                }
+                                setState(_sel.clear);
+                              case 'date':
+                                final d = await showDatePicker(
+                                  context: context,
+                                  initialDate: services.calendar.today
+                                      .toLocalDateTime(),
+                                  firstDate: DateTime(1900),
+                                  lastDate: DateTime(2200),
+                                  helpText: 'תאריך יעד',
+                                );
+                                if (d == null) return;
+                                for (final t in chosen) {
+                                  services.tasks.save(t.copyWith(
+                                      dueDate: CivilDate.fromDateTime(d)));
+                                }
+                                setState(_sel.clear);
+                              case 'delete':
+                                await _trashMany(chosen);
+                            }
+                          },
+                        ),
+                      ),
+                  ]),
+                ),
+              ),
           ],
         );
       },

@@ -8,14 +8,17 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 class EventTheme {
   final IconData icon;
   final List<String> words;
-  const EventTheme(this.icon, this.words);
+
+  /// מדבקה מוצעת לאירוע בנושא הזה (כמו הצעת המדבקות בסמסונג).
+  final String emoji;
+  const EventTheme(this.icon, this.words, this.emoji);
 }
 
 const eventThemes = <EventTheme>[
   EventTheme(LucideIcons.cake,
-      ['יום הולדת', 'יומולדת', 'מסיבה', 'חגיגה', 'birthday', 'party', '🎂']),
+      ['יום הולדת', 'יומולדת', 'מסיבה', 'חגיגה', 'birthday', 'party', '🎂'], '🎂'),
   EventTheme(LucideIcons.plane,
-      ['טיסה', 'נמל תעופה', 'נתב״ג', 'נתב"ג', 'חופשה', 'חו״ל', 'flight']),
+      ['טיסה', 'נמל תעופה', 'נתב״ג', 'נתב"ג', 'חופשה', 'חו״ל', 'flight'], '✈️'),
   EventTheme(LucideIcons.stethoscope, [
     'רופא',
     'רופאה',
@@ -27,7 +30,7 @@ const eventThemes = <EventTheme>[
     'שיניים',
     'אחות',
     'doctor'
-  ]),
+  ], '🩺'),
   EventTheme(LucideIcons.dumbbell, [
     'כושר',
     'חדר כושר',
@@ -38,7 +41,7 @@ const eventThemes = <EventTheme>[
     'שחייה',
     'gym',
     'workout'
-  ]),
+  ], '🏋️'),
   EventTheme(LucideIcons.utensils, [
     'ארוחה',
     'ארוחת',
@@ -48,10 +51,10 @@ const eventThemes = <EventTheme>[
     'dinner',
     'lunch',
     'breakfast'
-  ]),
-  EventTheme(LucideIcons.coffee, ['קפה', 'coffee']),
-  EventTheme(LucideIcons.users, ['פגישה', 'ישיבה', 'ראיון', 'meeting']),
-  EventTheme(LucideIcons.video, ['זום', 'zoom', 'שיחת וידאו', 'teams', 'meet']),
+  ], '🍽️'),
+  EventTheme(LucideIcons.coffee, ['קפה', 'coffee'], '☕'),
+  EventTheme(LucideIcons.users, ['פגישה', 'ישיבה', 'ראיון', 'meeting'], '🤝'),
+  EventTheme(LucideIcons.video, ['זום', 'zoom', 'שיחת וידאו', 'teams', 'meet'], '💻'),
   EventTheme(LucideIcons.graduationCap, [
     'שיעור',
     'מבחן',
@@ -69,7 +72,7 @@ const eventThemes = <EventTheme>[
     'class',
     'exam',
     'study'
-  ]),
+  ], '🎓'),
   EventTheme(LucideIcons.briefcase, [
     'עבודה',
     'משמרת',
@@ -83,16 +86,16 @@ const eventThemes = <EventTheme>[
     'work',
     'shift',
     'deadline'
-  ]),
+  ], '💼'),
   EventTheme(
-      LucideIcons.shoppingBag, ['קניות', 'סופר', 'קנייה', 'מתנה', 'shopping']),
-  EventTheme(LucideIcons.car, ['נסיעה', 'טסט', 'מוסך', 'רכב', 'טיול']),
+      LucideIcons.shoppingBag, ['קניות', 'סופר', 'קנייה', 'מתנה', 'shopping'], '🛍️'),
+  EventTheme(LucideIcons.car, ['נסיעה', 'טסט', 'מוסך', 'רכב', 'טיול'], '🚗'),
   EventTheme(
-      LucideIcons.clapperboard, ['סרט', 'קולנוע', 'הצגה', 'תיאטרון', 'movie']),
-  EventTheme(LucideIcons.music, ['הופעה', 'קונצרט', 'מוזיקה', 'concert']),
-  EventTheme(LucideIcons.heart, ['חתונה', 'אירוסין', 'wedding']),
-  EventTheme(LucideIcons.creditCard, ['תשלום', 'חשבון', 'משכורת', 'payment']),
-  EventTheme(LucideIcons.waves, ['ים', 'חוף', 'בריכה', 'beach']),
+      LucideIcons.clapperboard, ['סרט', 'קולנוע', 'הצגה', 'תיאטרון', 'movie'], '🎬'),
+  EventTheme(LucideIcons.music, ['הופעה', 'קונצרט', 'מוזיקה', 'concert'], '🎵'),
+  EventTheme(LucideIcons.heart, ['חתונה', 'אירוסין', 'wedding'], '💍'),
+  EventTheme(LucideIcons.creditCard, ['תשלום', 'חשבון', 'משכורת', 'payment'], '💳'),
+  EventTheme(LucideIcons.waves, ['ים', 'חוף', 'בריכה', 'beach'], '🏖️'),
 ];
 
 /// הנושא שמתאים לשם האירוע, או null.

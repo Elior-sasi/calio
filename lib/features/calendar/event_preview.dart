@@ -2,10 +2,12 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:timezone/timezone.dart' as tz;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/format.dart';
 import '../../app/services.dart';
+import '../../app/settings.dart';
 import '../../data/repositories.dart';
 import '../../domain/hebrew_date.dart';
 import '../../domain/models.dart';
@@ -140,6 +142,9 @@ class EventPreview extends StatelessWidget {
                   e.allDay
                       ? 'כל היום'
                       : '${hhmm(e.startUtc!.toLocal())}-${hhmm(e.endUtc!.toLocal())}',
+                  // בחו״ל: גם השעה בשעון הבית (כמו "אזור זמן" בסמסונג)
+                  if (!e.allDay)
+                    if (homeTimeLine(s.settings, e) case final h?) h,
                   if (e.isRecurring)
                     Recurrence.decode(e.rrule)!.describe(e.occurrenceDate),
                 ].join('\n'))),
@@ -524,4 +529,21 @@ class ActionButtons extends StatelessWidget {
 void copyToClipboard(BuildContext context, String text, String done) {
   Clipboard.setData(ClipboardData(text: text));
   ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(done)));
+}
+
+/// "בשעון ישראל: 10:00-11:00" כשאזור הזמן של המכשיר שונה מזה של הבית.
+String? homeTimeLine(AppSettings settings, CalEvent e) {
+  try {
+    final loc = tz.getLocation(settings.homeTimezone);
+    final hs = tz.TZDateTime.from(e.startUtc!, loc);
+    final he = tz.TZDateTime.from(e.endUtc!, loc);
+    if (hs.timeZoneOffset == e.startUtc!.toLocal().timeZoneOffset) return null;
+    String f(DateTime d) =>
+        '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+    final name =
+        settings.homeTimezone == 'Asia/Jerusalem' ? 'ישראל' : settings.homeTimezone;
+    return 'בשעון $name: ${f(hs)}-${f(he)}';
+  } catch (_) {
+    return null;
+  }
 }

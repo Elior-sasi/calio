@@ -441,7 +441,8 @@ class GoogleCalendarService extends ChangeNotifier {
   }
 
   /// תשובה להזמנה (מגיע / לא מגיע / אולי). המארגן מקבל עדכון במייל.
-  Future<void> respond(CalEvent e, String status) async {
+  /// [comment]: הערה למארגן (למשל הצעת זמן אחר) - מגיעה אליו במייל העדכון.
+  Future<void> respond(CalEvent e, String status, {String? comment}) async {
     final gid =
         Uri.encodeComponent(e.calendarId.substring(provider.length + 1));
     await _call('PATCH',
@@ -456,6 +457,7 @@ class GoogleCalendarService extends ChangeNotifier {
                 'email': a.email,
                 if (a.name != null) 'displayName': a.name,
                 'responseStatus': a.self ? status : a.status,
+                if (a.self && comment != null) 'comment': comment,
               }
           ],
         });

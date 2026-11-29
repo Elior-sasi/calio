@@ -191,6 +191,12 @@ class AppSettings extends ChangeNotifier {
   String? homePlace;
   String? workPlace;
 
+  /// הסתרת אירועים מימים שעברו (סדר יום וחיפוש), כמו בסמסונג.
+  bool hidePastEvents = false;
+
+  /// אזור הזמן של הבית (להצגת השעה המקורית בנסיעה לחו״ל).
+  String homeTimezone = 'Asia/Jerusalem';
+
   /// חיפושים אחרונים (עד 8).
   List<String> recentSearches = [];
 
@@ -215,9 +221,8 @@ class AppSettings extends ChangeNotifier {
     theme = _enumByName(ThemeChoice.values, j['theme'] as String?, theme);
     accent = _enumByName(AccentChoice.values, j['accent'] as String?, accent);
     // מעבר חד-פעמי לברירת המחדל החדשה (בלי סרגל)
-    navBarMode = j['navDefaultV2'] == true
-        ? _enumByName(NavBarMode.values, j['navBarMode'] as String?, navBarMode)
-        : NavBarMode.hidden;
+    // בלי סרגל תחתון: הניווט מהתפריט הצדדי (הוחלט - אין בחירה בהגדרות)
+    navBarMode = NavBarMode.hidden;
     lastView = _enumByName(
         CalendarViewKind.values, j['lastView'] as String?, lastView);
     showHebrewDate = j['showHebrewDate'] as bool? ?? showHebrewDate;
@@ -278,6 +283,8 @@ class AppSettings extends ChangeNotifier {
     removeTimesFromTitle =
         j['removeTimesFromTitle'] as bool? ?? removeTimesFromTitle;
     dateBadge = j['dateBadge'] as bool? ?? dateBadge;
+    hidePastEvents = j['hidePastEvents'] as bool? ?? hidePastEvents;
+    homeTimezone = j['homeTimezone'] as String? ?? homeTimezone;
     homePlace = j['homePlace'] as String? ?? homePlace;
     workPlace = j['workPlace'] as String? ?? workPlace;
     final rs = j['recentSearches'];
@@ -368,6 +375,8 @@ class AppSettings extends ChangeNotifier {
         'reminderStreakCount': reminderStreakCount,
         'removeTimesFromTitle': removeTimesFromTitle,
         'dateBadge': dateBadge,
+        'hidePastEvents': hidePastEvents,
+        'homeTimezone': homeTimezone,
         if (homePlace case final h?) 'homePlace': h,
         if (workPlace case final w?) 'workPlace': w,
         'recentSearches': recentSearches,

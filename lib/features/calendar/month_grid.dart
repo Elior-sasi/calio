@@ -886,7 +886,9 @@ class _Chip extends StatelessWidget {
           color: stripe ? null : bg, borderRadius: BorderRadius.circular(2)),
       clipBehavior: Clip.hardEdge,
       child: LayoutBuilder(
+          // פס הצבע והסמלים בגובה השורה הראשונה, לא באמצע צ׳יפ של כמה שורות
           builder: (context, c) => Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   if (stripe)
                     Padding(

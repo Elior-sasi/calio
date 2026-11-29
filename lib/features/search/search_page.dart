@@ -34,7 +34,8 @@ class _SearchPageState extends State<SearchPage> {
   _Suggestion? _suggestion;
   int? _color;
   String? _sticker;
-  bool _futureOnly = false;
+  late bool _futureOnly =
+      CalioScope.of(context).settings.hidePastEvents;
 
   @override
   void dispose() {
