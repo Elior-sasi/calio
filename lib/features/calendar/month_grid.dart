@@ -11,6 +11,7 @@ import '../../domain/hebrew_date.dart';
 import '../../domain/jewish_day_service.dart';
 import '../../domain/models.dart';
 import '../../widgets/brand.dart';
+import '../../widgets/event_map.dart';
 import '../../widgets/event_marks.dart';
 import 'day_items.dart';
 import 'event_actions.dart';
@@ -669,6 +670,70 @@ String chipLabel(DayItem item) {
 String keepWordsWhole(String s) => s.replaceAllMapped(
     RegExp(r"""(?<=\S)([׳״'"\-־])(?=\S)"""), (m) => '\u2060${m[1]}\u2060');
 
+/// שבירת טקסט לשורות בין מילים (כמו [WordWrapText]) - גם למדידה מראש.
+List<String> wrapWordLines(String text, TextStyle base, double maxW,
+    TextScaler scaler, int maxLines) {
+  double width(String t, TextStyle st) {
+    final tp = TextPainter(
+        text: TextSpan(text: t, style: st),
+        textDirection: TextDirection.rtl,
+        textScaler: scaler,
+        maxLines: 1)
+      ..layout();
+    final w = tp.width;
+    tp.dispose();
+    return w;
+  }
+
+  final words = <String>[];
+  for (final w in keepWordsWhole(text).split(RegExp(r'\s+'))) {
+    if (w.isEmpty) continue;
+    // סימן פיסוק בודד ("-", "·") נצמד למילה שלפניו - לא שורה משלו
+    if (words.isNotEmpty &&
+        !RegExp(r'[\p{L}\p{N}]', unicode: true).hasMatch(w)) {
+      words[words.length - 1] = '${words.last}\u00A0$w';
+    } else {
+      words.add(w);
+    }
+  }
+  // גודל אחיד תמיד (כמו בסמסונג): לא מכווצים. מילה שרחבה מהשורה
+  // נשברת בין אותיות לשורה הבאה - כך לא הולך תוכן לאיבוד.
+  final st = base;
+  final pieces = <String>[];
+  for (final w in words) {
+    if (!maxW.isFinite || maxW <= 0 || width(w, st) <= maxW) {
+      pieces.add(w);
+      continue;
+    }
+    var part = '';
+    for (final ch in w.characters) {
+      if (part.isNotEmpty &&
+          ch != '\u2060' &&
+          width(part + ch, st) > maxW) {
+        pieces.add(part);
+        part = ch;
+      } else {
+        part += ch;
+      }
+    }
+    if (part.isNotEmpty) pieces.add(part);
+  }
+  final lines = <String>[];
+  var cur = '';
+  for (final w in pieces) {
+    final next = cur.isEmpty ? w : '$cur $w';
+    if (cur.isEmpty || width(next, st) <= maxW) {
+      cur = next;
+    } else {
+      lines.add(cur);
+      cur = w;
+      if (lines.length == maxLines) break;
+    }
+  }
+  if (cur.isNotEmpty && lines.length < maxLines) lines.add(cur);
+  return lines.take(maxLines).toList();
+}
+
 /// טקסט שנשבר רק בין מילים, אף פעם לא באמצע מילה (Flutter שובר מילה ארוכה
 /// מרוחב השורה לפי אותיות - "מתקש/ר"). מילה שלא נכנסת: הגופן קטן עד 85%,
 /// ואם עדיין לא - המילה נחתכת בסוף השורה בלי להמשיך לשורה הבאה.
@@ -689,65 +754,8 @@ class WordWrapText extends StatelessWidget {
     final scaler = MediaQuery.textScalerOf(context);
     final base = DefaultTextStyle.of(context).style.merge(style);
     return LayoutBuilder(builder: (context, c) {
-      final maxW = c.maxWidth;
-      double width(String t, TextStyle st) {
-        final tp = TextPainter(
-            text: TextSpan(text: t, style: st),
-            textDirection: TextDirection.rtl,
-            textScaler: scaler,
-            maxLines: 1)
-          ..layout();
-        final w = tp.width;
-        tp.dispose();
-        return w;
-      }
-
-      final words = <String>[];
-      for (final w in keepWordsWhole(text).split(RegExp(r'\s+'))) {
-        if (w.isEmpty) continue;
-        // סימן פיסוק בודד ("-", "·") נצמד למילה שלפניו - לא שורה משלו
-        if (words.isNotEmpty &&
-            !RegExp(r'[\p{L}\p{N}]', unicode: true).hasMatch(w)) {
-          words[words.length - 1] = '${words.last}\u00A0$w';
-        } else {
-          words.add(w);
-        }
-      }
-      // גודל אחיד תמיד (כמו בסמסונג): לא מכווצים. מילה שרחבה מהשורה
-      // נשברת בין אותיות לשורה הבאה - כך לא הולך תוכן לאיבוד.
       final st = base;
-      final pieces = <String>[];
-      for (final w in words) {
-        if (!maxW.isFinite || maxW <= 0 || width(w, st) <= maxW) {
-          pieces.add(w);
-          continue;
-        }
-        var part = '';
-        for (final ch in w.characters) {
-          if (part.isNotEmpty &&
-              ch != '\u2060' &&
-              width(part + ch, st) > maxW) {
-            pieces.add(part);
-            part = ch;
-          } else {
-            part += ch;
-          }
-        }
-        if (part.isNotEmpty) pieces.add(part);
-      }
-      final lines = <String>[];
-      var cur = '';
-      for (final w in pieces) {
-        final next = cur.isEmpty ? w : '$cur $w';
-        if (cur.isEmpty || width(next, st) <= maxW) {
-          cur = next;
-        } else {
-          lines.add(cur);
-          cur = w;
-          if (lines.length == maxLines) break;
-        }
-      }
-      if (cur.isNotEmpty && lines.length < maxLines) lines.add(cur);
+      final lines = wrapWordLines(text, base, c.maxWidth, scaler, maxLines);
       return Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -775,6 +783,25 @@ class _Chip extends StatelessWidget {
       required this.minHeight,
       this.suffix,
       this.lines = 1});
+
+  /// פרטים לשורה נוספת כשיש מקום: שעה ומיקום לאירוע, סוג הזמן לשבת.
+  String? _detail(BuildContext context) {
+    switch (item) {
+      case ShabbatItem(:final time):
+        return time.title;
+      case EventItem(:final event, :final calendar):
+        if (isBirthdayCalendar(calendar)) return null;
+        final loc = event.location?.trim() ?? '';
+        final parts = [
+          if (!event.allDay) hhmm(event.startUtc!.toLocal()),
+          if (loc.isNotEmpty)
+            placeDisplay(CalioScope.of(context).settings, loc),
+        ];
+        return parts.isEmpty ? null : parts.join(' · ');
+      default:
+        return null;
+    }
+  }
 
   /// התווית המלאה אם נכנסת, אחרת החלופה הקצרה (אם יש).
   String _fit(BuildContext context, double width) {
@@ -886,26 +913,35 @@ class _Chip extends StatelessWidget {
                   Expanded(
                     child: item is ShabbatItem
                         // שעה תמיד שלמה: מוקטנת מעט במקום להיחתך
-                        ? FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: AlignmentDirectional.centerStart,
-                            child: Text(chipLabel(item),
-                                maxLines: 1,
-                                style: const TextStyle(
-                                        fontSize: 10,
-                                        height: 1.15,
-                                        fontWeight: FontWeight.w600)
-                                    .copyWith(color: fg)),
+                        ? Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: AlignmentDirectional.centerStart,
+                                child: Text(chipLabel(item),
+                                    maxLines: 1,
+                                    style: const TextStyle(
+                                            fontSize: 10,
+                                            height: 1.15,
+                                            fontWeight: FontWeight.w600)
+                                        .copyWith(color: fg)),
+                              ),
+                              // כשיש מקום: "הדלקת נרות" / "הבדלה" מתחת לשעה
+                              if (lines >= 2)
+                                WordWrapText(
+                                    text: _detail(context) ?? '',
+                                    maxLines: lines - 1,
+                                    style: const TextStyle(
+                                            fontSize: 10,
+                                            height: 1.15,
+                                            fontWeight: FontWeight.w500)
+                                        .copyWith(color: fg)),
+                            ],
                           )
-                        : WordWrapText(
-                            text: _fit(
-                                context,
-                                c.maxWidth -
-                                    (suffix == null
-                                        ? 0
-                                        : scaler.scale(10) * 2.2)),
-                            maxLines: lines,
-                            style: const TextStyle(
+                        : LayoutBuilder(builder: (context, tc) {
+                            final style = const TextStyle(
                                     fontSize: 10,
                                     height: 1.15,
                                     fontWeight: FontWeight.w600)
@@ -914,8 +950,43 @@ class _Chip extends StatelessWidget {
                                     decoration: item is TaskItem &&
                                             (item as TaskItem).task.done
                                         ? TextDecoration.lineThrough
-                                        : null),
-                          ),
+                                        : null);
+                            final label = _fit(
+                                context,
+                                c.maxWidth -
+                                    (suffix == null
+                                        ? 0
+                                        : scaler.scale(10) * 2.2));
+                            // כשנשאר מקום: שורת פרטים (שעה / מיקום)
+                            final detail = lines >= 2 ? _detail(context) : null;
+                            final used = detail == null
+                                ? lines
+                                : wrapWordLines(
+                                        label,
+                                        DefaultTextStyle.of(context)
+                                            .style
+                                            .merge(style),
+                                        tc.maxWidth,
+                                        scaler,
+                                        lines)
+                                    .length;
+                            final title = WordWrapText(
+                                text: label, maxLines: used, style: style);
+                            if (detail == null || used >= lines) return title;
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                title,
+                                WordWrapText(
+                                    text: detail,
+                                    maxLines: lines - used,
+                                    style: style.copyWith(
+                                        fontWeight: FontWeight.w500,
+                                        decoration: TextDecoration.none)),
+                              ],
+                            );
+                          }),
                   ),
                   // אותו אירוע בעוד יומנים (אוחד): מספר היומנים
                   if (item case EventItem(:final alsoIn)
