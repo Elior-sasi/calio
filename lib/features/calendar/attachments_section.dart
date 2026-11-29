@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:file_picker/file_picker.dart';
+import 'package:file_selector/file_selector.dart' as fs;
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -22,8 +22,7 @@ class AttachmentsSection extends StatelessWidget {
     final repo = CalioScope.of(context).repo;
     String? src, name;
     if (kind == 'file') {
-      final r = await FilePicker.platform.pickFiles();
-      final f = r?.files.firstOrNull;
+      final f = await fs.openFile();
       src = f?.path;
       name = f?.name;
     } else {
