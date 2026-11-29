@@ -53,13 +53,15 @@ const birthdayColor = 0xFFF48FB1;
 /// "יום הולדת 18 של אופק בלוח השנה העברי" -> "אופק 18 · עברי".
 String shortBirthdayTitle(String title) {
   final t = title.trim();
-  final heb = RegExp(r'בלוח השנה העברי|on the Hebrew Calendar',
-          caseSensitive: false)
-      .hasMatch(t);
+  final heb =
+      RegExp(r'בלוח השנה העברי|on the Hebrew Calendar', caseSensitive: false)
+          .hasMatch(t);
   String? name, age;
-  final he = RegExp(r'^יום (?:ה)?הולדת(?:\s+(\d+))?\s+(?:של|ל)\s*(.+?)(?:\s+בלוח השנה העברי)?$')
+  final he = RegExp(
+          r'^יום (?:ה)?הולדת(?:\s+(\d+))?\s+(?:של|ל)\s*(.+?)(?:\s+בלוח השנה העברי)?$')
       .firstMatch(t);
-  final en = RegExp(r"^(.+?)[’']s?\s+(?:(\d+)\w*\s+)?Birthday(?:\s+on the Hebrew Calendar)?$",
+  final en = RegExp(
+          r"^(.+?)[’']s?\s+(?:(\d+)\w*\s+)?Birthday(?:\s+on the Hebrew Calendar)?$",
           caseSensitive: false)
       .firstMatch(t);
   if (he != null) {
