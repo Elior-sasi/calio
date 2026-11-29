@@ -186,7 +186,9 @@ void main() {
     expect(find.byKey(const ValueKey('month-pager')), findsOneWidget);
     expect(
         find.textContaining(
-            HebrewDate.fromCivil(const CivilDate(2026, 11, 12)).format()),
+            HebrewDate.fromCivil(const CivilDate(2026, 11, 12))
+                .format(withYear: false),
+            findRichText: true),
         findsWidgets);
   });
 
@@ -253,8 +255,8 @@ void main() {
   testWidgets('כותרת החודש לא נחתכת בטקסט גדול', (tester) async {
     await pumpApp(tester, textScale: 1.6, size: const Size(375, 812));
     // שורה אחת שמוקטנת (FittedBox) - לא נחתכת ולא נשברת
-    final t = tester
-        .widget<Text>(find.textContaining('נובמבר', findRichText: true).first);
+    final t = tester.widget<RichText>(
+        find.textContaining('נובמבר', findRichText: true).first);
     expect(t.overflow, isNot(TextOverflow.ellipsis));
     expect(t.maxLines, 1);
     expect(
