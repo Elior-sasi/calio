@@ -212,6 +212,7 @@ class WeeksGrid extends StatelessWidget {
                           text: '28',
                           style: TextStyle(
                               fontSize: 12, fontWeight: FontWeight.w800)),
+                      strutStyle: dayNumberStrut,
                       textDirection: TextDirection.rtl,
                       textScaler: MediaQuery.textScalerOf(context),
                     )..layout();
@@ -234,7 +235,7 @@ class WeeksGrid extends StatelessWidget {
                           PositionedDirectional(
                             start: lead + s.$2 * cellW + 1.5,
                             width: (s.$3 - s.$2 + 1) * cellW - 3,
-                            top: 2 + numH + 1 + s.$4 * chipH,
+                            top: 1 + numH + 1 + s.$4 * chipH,
                             height: chipH,
                             child: _Chip(item: s.$1, minHeight: chipH),
                           ),
@@ -279,6 +280,13 @@ class WeeksGrid extends StatelessWidget {
         ));
   }
 }
+
+/// שורת מספר היום צמודה לקו העליון (בלי רווח של הגופן העברי מעל המספר).
+const dayNumberStrut = StrutStyle(
+    fontSize: 12,
+    height: 1.0,
+    forceStrutHeight: true,
+    leadingDistribution: TextLeadingDistribution.even);
 
 /// ריווח שורות אחיד וצפוף לצ׳יפים בחודש (גופן עברי של iOS מוסיף רווח גדול).
 const chipStrut = StrutStyle(
@@ -422,7 +430,7 @@ class _DayCell extends StatelessWidget {
                     : null,
               ),
               child: Container(
-                padding: const EdgeInsets.fromLTRB(1.5, 2, 1.5, 1),
+                padding: const EdgeInsets.fromLTRB(1.5, 1, 1.5, 1),
                 decoration: BoxDecoration(
                   // נבחר = רקע צבוע + מסגרת; היום = מסגרת בלבד (ומספר בצבע הדגשה).
                   color:
@@ -488,6 +496,7 @@ class _DayCell extends StatelessWidget {
                               ),
                           ]),
                           maxLines: 1,
+                          strutStyle: dayNumberStrut,
                           softWrap:
                               true, // שורה ראשונה בלבד - תחילת הטקסט תמיד נראית (RTL)
                           overflow: TextOverflow.clip,
@@ -538,6 +547,7 @@ class _DayCell extends StatelessWidget {
                                         style: TextStyle(
                                             fontSize: 12,
                                             fontWeight: FontWeight.w800)),
+                                    strutStyle: dayNumberStrut,
                                     textDirection: TextDirection.rtl,
                                     textScaler: scaler,
                                   )..layout())
