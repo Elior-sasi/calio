@@ -164,6 +164,9 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.textContaining('פגישה עם דנה').first);
     await shot(t, 'preview');
+    // בטקסט מוגדל הכפתורים מתחת לקצה החלון - גוללים אליהם
+    await t.ensureVisible(find.byKey(const ValueKey('preview-edit')));
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const ValueKey('preview-edit')));
     await shot(t, 'editor_1');
     for (var i = 2; i <= 5; i++) {
