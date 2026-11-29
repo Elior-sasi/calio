@@ -465,9 +465,13 @@ class _DayCell extends StatelessWidget {
                                   decoration: BoxDecoration(
                                       color: scheme.primary,
                                       borderRadius: BorderRadius.circular(5)),
+                                  // בגובה השורה בדיוק - לא נוגע בקו השבוע
                                   child: Text('${date.day}',
                                       style: TextStyle(
                                           fontSize: 12,
+                                          height: 1.0,
+                                          leadingDistribution:
+                                              TextLeadingDistribution.even,
                                           fontWeight: FontWeight.w800,
                                           color: scheme.onPrimary)),
                                 ),
@@ -696,26 +700,10 @@ List<String> wrapWordLines(
       words.add(w);
     }
   }
-  // גודל אחיד תמיד (כמו בסמסונג): לא מכווצים. מילה שרחבה מהשורה
-  // נשברת בין אותיות לשורה הבאה - כך לא הולך תוכן לאיבוד.
+  // גודל אחיד תמיד (כמו בסמסונג): לא מכווצים ולא שוברים מילה לאותיות.
+  // מילה שרחבה מהשורה מקבלת שורה משלה ונחתכת בקצה (סוף המילה).
   final st = base;
-  final pieces = <String>[];
-  for (final w in words) {
-    if (!maxW.isFinite || maxW <= 0 || width(w, st) <= maxW) {
-      pieces.add(w);
-      continue;
-    }
-    var part = '';
-    for (final ch in w.characters) {
-      if (part.isNotEmpty && ch != '\u2060' && width(part + ch, st) > maxW) {
-        pieces.add(part);
-        part = ch;
-      } else {
-        part += ch;
-      }
-    }
-    if (part.isNotEmpty) pieces.add(part);
-  }
+  final pieces = words;
   final lines = <String>[];
   var cur = '';
   for (final w in pieces) {
@@ -733,8 +721,8 @@ List<String> wrapWordLines(
 }
 
 /// טקסט שנשבר רק בין מילים, אף פעם לא באמצע מילה (Flutter שובר מילה ארוכה
-/// מרוחב השורה לפי אותיות - "מתקש/ר"). מילה שלא נכנסת: הגופן קטן עד 85%,
-/// ואם עדיין לא - המילה נחתכת בסוף השורה בלי להמשיך לשורה הבאה.
+/// מרוחב השורה לפי אותיות - "מתקש/ר"). מילה שלא נכנסת נחתכת בקצה, בגודל
+/// הרגיל (כמו בסמסונג).
 class WordWrapText extends StatelessWidget {
   final String text;
   final int maxLines;
@@ -759,12 +747,20 @@ class WordWrapText extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           for (final l in lines.take(maxLines))
-            Text(l,
-                maxLines: 1,
-                softWrap: false,
-                overflow: TextOverflow.clip,
-                strutStyle: strut,
-                style: st),
+            // חיתוך בסוף בלבד: הטקסט צמוד לתחילת השורה (ימין) וגולש שמאלה
+            ClipRect(
+              child: OverflowBox(
+                alignment: AlignmentDirectional.centerStart,
+                minWidth: 0,
+                maxWidth: double.infinity,
+                fit: OverflowBoxFit.deferToChild,
+                child: Text(l,
+                    maxLines: 1,
+                    softWrap: false,
+                    strutStyle: strut,
+                    style: st),
+              ),
+            ),
         ],
       );
     });
