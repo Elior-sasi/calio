@@ -713,18 +713,6 @@ class _DayCell extends StatelessWidget {
 /// כותרת קצרה לתא החודש (הכותרת המלאה מוקראת ומוצגת בסדר היום).
 /// תווית חלופית קצרה כשהרגילה לא נכנסת בתא (במקום לחתוך באמצע מילה).
 String? chipShortLabel(DayItem item) {
-  // אירוע עם מדבקה: קודם השם, המדבקה רק אם יש מקום
-  if (item case EventItem(:final event) when event.sticker != null) {
-    return event.title;
-  }
-  // כותרת שמתחילה באימוג׳י (למשל מאפליקציה אחרת): בלי האימוג׳י כשאין מקום
-  if (item case EventItem(:final event)) {
-    final m =
-        RegExp(r'^[^\p{L}\p{N}]+\s+', unicode: true).firstMatch(event.title);
-    if (m != null && m.end < event.title.length) {
-      return event.title.substring(m.end);
-    }
-  }
   if (item case HolidayItem(:final title)) {
     if (title.startsWith('ראש חודש ')) return 'ר״ח';
     if (title.startsWith('ספירת העומר: יום ')) return title.substring(17);
@@ -735,8 +723,14 @@ String? chipShortLabel(DayItem item) {
 String chipLabel(DayItem item) {
   // יום הולדת: שם קצר בלי 🎂 - העוגה מצוירת כסמל בתוך הצ׳יפ (כמו בגוגל)
   if (item is EventItem && isBirthdayCalendar(item.calendar)) {
-    final t = shortBirthdayTitle(item.event.title).replaceAll('🎂', '').trim();
-    return item.event.sticker == null ? t : '${item.event.sticker} $t';
+    return shortBirthdayTitle(item.event.title).replaceAll('🎂', '').trim();
+  }
+  // בחודש ובשבוע: בלי מדבקה ובלי אימוג׳י בתחילת השם - כל המקום לשם.
+  // המדבקה מופיעה בתצוגת היום, בסדר היום ובחלון האירוע.
+  if (item is EventItem) {
+    final t = item.displayTitle;
+    final m = RegExp(r'^[^\p{L}\p{N}]+\s+', unicode: true).firstMatch(t);
+    return m != null && m.end < t.length ? t.substring(m.end) : t;
   }
   switch (item) {
     case HolidayItem(:final title):
