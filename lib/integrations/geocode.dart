@@ -28,11 +28,8 @@ class Geocoder {
     // אם המקום המלא לא נמצא (שם עסק / שגיאת כתיב), מנסים בלי החלק הראשון -
     // "סינמטק, דרך חברון 11, ירושלים" -> "דרך חברון 11, ירושלים"
     // (לא מחפשים עיר לבדה - נעץ במרכז העיר מטעה)
-    final parts = q
-        .split(',')
-        .map((x) => x.trim())
-        .where((x) => x.isNotEmpty)
-        .toList();
+    final parts =
+        q.split(',').map((x) => x.trim()).where((x) => x.isNotEmpty).toList();
     final tries = parts.length <= 1 ? 1 : parts.length - 1;
     for (var i = 0; i < tries; i++) {
       final r = await _query(parts.sublist(i).join(', '));

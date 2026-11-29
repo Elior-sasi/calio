@@ -176,7 +176,8 @@ class ReminderScheduler {
     if (_ready) return;
     await _plugin.initialize(
       settings: notificationInitSettings,
-      onDidReceiveNotificationResponse: (r) => handleNotificationAction(_plugin, r),
+      onDidReceiveNotificationResponse: (r) =>
+          handleNotificationAction(_plugin, r),
       onDidReceiveBackgroundNotificationResponse: snoozeInBackground,
     );
     await _installSounds();
@@ -274,8 +275,8 @@ class ReminderScheduler {
     final sound = settings?.alertSound ?? AlertSound.system;
     final snooze = settings?.snoozeMinutes ?? 10;
     final details = notificationDetailsFor(sound, snoozeMinutes: snooze);
-    final withNav = notificationDetailsFor(sound,
-        snoozeMinutes: snooze, navigation: true);
+    final withNav =
+        notificationDetailsFor(sound, snoozeMinutes: snooze, navigation: true);
     var id = 1;
     for (final n in list) {
       await _plugin.zonedSchedule(
@@ -361,8 +362,8 @@ Future<void> handleNotificationAction(
     final p = jsonDecode(raw) as Map<String, dynamic>;
     final loc = p['loc'] as String?;
     if (loc == null || loc.isEmpty) return;
-    final app = NavApp.values.firstWhere((a) => a.name == p['nav'],
-        orElse: () => NavApp.googleMaps);
+    final app = NavApp.values
+        .firstWhere((a) => a.name == p['nav'], orElse: () => NavApp.googleMaps);
     await Links.navigate(loc, app);
     return;
   }
@@ -383,9 +384,8 @@ Future<void> handleSnoozeAction(
   await plugin.zonedSchedule(
     id: snoozeIdBase + DateTime.now().millisecondsSinceEpoch % 40000,
     scheduledDate: at,
-    notificationDetails:
-        notificationDetailsFor(sound,
-            snoozeMinutes: p['m'] as int? ?? 10, navigation: p['loc'] != null),
+    notificationDetails: notificationDetailsFor(sound,
+        snoozeMinutes: p['m'] as int? ?? 10, navigation: p['loc'] != null),
     androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
     title: p['t'] as String? ?? 'Calio',
     body: '${p['b'] ?? ''} (נודניק)',
