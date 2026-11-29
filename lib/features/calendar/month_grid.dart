@@ -226,7 +226,7 @@ class WeeksGrid extends StatelessWidget {
                                 fontSize: 10,
                                 fontWeight: FontWeight.w500,
                                 fontFamily: chipFont,
-                letterSpacing: chipLetterSpacing,
+                                letterSpacing: chipLetterSpacing,
                                 fontVariations: chipFontVariations)),
                         strutStyle: chipStrut,
                         textDirection: TextDirection.rtl,
@@ -546,7 +546,7 @@ class _DayCell extends StatelessWidget {
                                             fontSize: 10,
                                             fontWeight: FontWeight.w500,
                                             fontFamily: chipFont,
-                letterSpacing: chipLetterSpacing,
+                                            letterSpacing: chipLetterSpacing,
                                             fontVariations:
                                                 chipFontVariations)),
                                     strutStyle: chipStrut,
@@ -574,7 +574,7 @@ class _DayCell extends StatelessWidget {
                                           height: 1.15,
                                           fontWeight: FontWeight.w500,
                                           fontFamily: chipFont,
-                letterSpacing: chipLetterSpacing,
+                                          letterSpacing: chipLetterSpacing,
                                           fontVariations: chipFontVariations));
                                   int need(DayItem i) {
                                     final t = chipLabel(i);
@@ -910,7 +910,7 @@ class _Chip extends StatelessWidget {
               height: 1.15,
               fontWeight: FontWeight.w500,
               fontFamily: chipFont,
-                letterSpacing: chipLetterSpacing,
+              letterSpacing: chipLetterSpacing,
               fontVariations: chipFontVariations))),
       textDirection: TextDirection.rtl,
       textScaler: MediaQuery.textScalerOf(context),
@@ -1027,7 +1027,7 @@ class _Chip extends StatelessWidget {
                                             height: 1.15,
                                             fontWeight: FontWeight.w500,
                                             fontFamily: chipFont,
-                letterSpacing: chipLetterSpacing,
+                                            letterSpacing: chipLetterSpacing,
                                             fontVariations: chipFontVariations)
                                         .copyWith(color: fg)),
                               FittedBox(
@@ -1040,7 +1040,7 @@ class _Chip extends StatelessWidget {
                                             height: 1.15,
                                             fontWeight: FontWeight.w500,
                                             fontFamily: chipFont,
-                letterSpacing: chipLetterSpacing,
+                                            letterSpacing: chipLetterSpacing,
                                             fontVariations: chipFontVariations)
                                         .copyWith(color: fg)),
                               ),
@@ -1052,7 +1052,7 @@ class _Chip extends StatelessWidget {
                                     height: 1.15,
                                     fontWeight: FontWeight.w500,
                                     fontFamily: chipFont,
-                letterSpacing: chipLetterSpacing,
+                                    letterSpacing: chipLetterSpacing,
                                     fontVariations: chipFontVariations)
                                 .copyWith(
                                     color: fg,
