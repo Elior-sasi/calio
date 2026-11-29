@@ -215,172 +215,177 @@ class _DayCell extends StatelessWidget {
       onTap: () => onTap(date),
       onLongPress: () => onLongPress(date),
       child: GestureDetector(
-        key: ValueKey('day-${date.iso}'),
-        behavior: HitTestBehavior.opaque,
-        onTap: () => _handleTap(),
-        onLongPress: () => onLongPress(date),
-        child: DragTarget<(EventItem, CivilDate)>(
-          // גרירת אירוע מיום ליום (לחיצה ארוכה על האירוע)
-          onWillAcceptWithDetails: (d) => d.data.$2 != date,
-          onAcceptWithDetails: (d) {
-            final (item, from) = d.data;
-            final days = Duration(days: date.fixed - from.fixed);
-            EventActions.shift(context, item.event, start: days, end: days);
-          },
-          builder: (context, candidates, _) => DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(8),
-              color: candidates.isNotEmpty
-                  ? scheme.primary.withValues(alpha: 0.25)
-                  : null,
-            ),
-            child: Container(
-          margin: const EdgeInsets.all(1),
-          padding: const EdgeInsets.fromLTRB(2, 3, 2, 2),
-          decoration: BoxDecoration(
-            // נבחר = רקע צבוע + מסגרת; היום = מסגרת בלבד (ומספר בצבע הדגשה).
-            color: selected ? scheme.primary.withValues(alpha: 0.18) : null,
-            // רוחב מסגרת קבוע - הבחירה לא משנה את גודל התוכן.
-            border: Border.all(
-              color: selected || isToday
-                  ? scheme.primary
-                  : scheme.outline.withValues(alpha: 0.15),
-              width: 1.5,
-              strokeAlign: BorderSide.strokeAlignInside,
-            ),
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: ClipRect(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // מספר ותאריך עברי בשורה אחת, קטנים ומוגבלים בהגדלה (עד פי 1.35)
-                // - יותר מקום לאירועים. התאריך המלא מוקרא בקורא המסך.
-                MediaQuery.withClampedTextScaling(
-                  maxScaleFactor: 1.15,
-                  // טקסט אחד: המספר מימין והתאריך העברי אחריו. אם אין מקום -
-                  // נחתך התאריך העברי (משמאל), המספר תמיד שלם.
-                  child: Text.rich(
-                    TextSpan(children: [
-                      TextSpan(
-                        text: '${date.day}',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w800,
-                          color: isToday ? scheme.primary : fg,
+          key: ValueKey('day-${date.iso}'),
+          behavior: HitTestBehavior.opaque,
+          onTap: () => _handleTap(),
+          onLongPress: () => onLongPress(date),
+          child: DragTarget<(EventItem, CivilDate)>(
+            // גרירת אירוע מיום ליום (לחיצה ארוכה על האירוע)
+            onWillAcceptWithDetails: (d) => d.data.$2 != date,
+            onAcceptWithDetails: (d) {
+              final (item, from) = d.data;
+              final days = Duration(days: date.fixed - from.fixed);
+              EventActions.shift(context, item.event, start: days, end: days);
+            },
+            builder: (context, candidates, _) => DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(8),
+                color: candidates.isNotEmpty
+                    ? scheme.primary.withValues(alpha: 0.25)
+                    : null,
+              ),
+              child: Container(
+                margin: const EdgeInsets.all(1),
+                padding: const EdgeInsets.fromLTRB(2, 3, 2, 2),
+                decoration: BoxDecoration(
+                  // נבחר = רקע צבוע + מסגרת; היום = מסגרת בלבד (ומספר בצבע הדגשה).
+                  color:
+                      selected ? scheme.primary.withValues(alpha: 0.18) : null,
+                  // רוחב מסגרת קבוע - הבחירה לא משנה את גודל התוכן.
+                  border: Border.all(
+                    color: selected || isToday
+                        ? scheme.primary
+                        : scheme.outline.withValues(alpha: 0.15),
+                    width: 1.5,
+                    strokeAlign: BorderSide.strokeAlignInside,
+                  ),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: ClipRect(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // מספר ותאריך עברי בשורה אחת, קטנים ומוגבלים בהגדלה (עד פי 1.35)
+                      // - יותר מקום לאירועים. התאריך המלא מוקרא בקורא המסך.
+                      MediaQuery.withClampedTextScaling(
+                        maxScaleFactor: 1.15,
+                        // טקסט אחד: המספר מימין והתאריך העברי אחריו. אם אין מקום -
+                        // נחתך התאריך העברי (משמאל), המספר תמיד שלם.
+                        child: Text.rich(
+                          TextSpan(children: [
+                            TextSpan(
+                              text: '${date.day}',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w800,
+                                color: isToday ? scheme.primary : fg,
+                              ),
+                            ),
+                            if (showHeb && _hebFits(context))
+                              TextSpan(
+                                text: ' ${gematria(heb.day)}',
+                                style: TextStyle(
+                                    fontSize: 9,
+                                    color: isToday
+                                        ? scheme.primary
+                                        : scheme.onSurfaceVariant),
+                              ),
+                          ]),
+                          maxLines: 1,
+                          softWrap:
+                              true, // שורה ראשונה בלבד - תחילת הטקסט תמיד נראית (RTL)
+                          overflow: TextOverflow.clip,
+                          textDirection: TextDirection.rtl,
                         ),
                       ),
-                      if (showHeb && _hebFits(context))
-                        TextSpan(
-                          text: ' ${gematria(heb.day)}',
-                          style: TextStyle(
-                              fontSize: 9,
-                              color: isToday
-                                  ? scheme.primary
-                                  : scheme.onSurfaceVariant),
-                        ),
-                    ]),
-                    maxLines: 1,
-                    softWrap:
-                        true, // שורה ראשונה בלבד - תחילת הטקסט תמיד נראית (RTL)
-                    overflow: TextOverflow.clip,
-                    textDirection: TextDirection.rtl,
+                      const SizedBox(height: 2),
+                      Expanded(
+                          // צ׳יפים מוגבלים לפי 1.15 בהגדלת טקסט: יותר אירועים נכנסים בתא,
+                          // והפרטים המלאים בגודל מלא בסדר היום שמתחת ללוח.
+                          child: MediaQuery.withClampedTextScaling(
+                        maxScaleFactor: 1.15,
+                        child: LayoutBuilder(builder: (context, c) {
+                          // גובה צ׳יפ נמדד בפועל (גופן המערכת וגודל הטקסט), לא הערכה.
+                          final scaler = MediaQuery.textScalerOf(context);
+                          final tp = TextPainter(
+                            text: const TextSpan(
+                                text: 'אב 12',
+                                style: TextStyle(
+                                    fontSize: 10, fontWeight: FontWeight.w600)),
+                            strutStyle: chipStrut,
+                            textDirection: TextDirection.rtl,
+                            textScaler: scaler,
+                          )..layout();
+                          final chipH =
+                              tp.height + 1; // פס דק (כמו בסמסונג) + שוליים 1
+                          tp.dispose();
+                          final fit = (c.maxHeight / chipH).floor().clamp(0, 8);
+                          // אם לא הכול נכנס: שורה אחרונה למונה "+N"; בתא צר מאוד - המונה בפינה.
+                          final overflow = items.length > fit;
+                          // כשיש יותר מדי: שורה אחרונה היא "+N" נפרד (לא בתוך צ׳יפ);
+                          // רק בתא שנכנס בו צ׳יפ אחד המונה מצטרף לצ׳יפ.
+                          final take = !overflow
+                              ? items.length
+                              : (fit >= 2 ? fit - 1 : 1);
+                          final visible = items.take(take).toList();
+                          final hidden = items.length - visible.length;
+                          // מקום פנוי בתא מנוצל לשם האירוע: עד 3 שורות לכל צ׳יפ
+                          final lines = hidden > 0 || visible.isEmpty
+                              ? 1
+                              : (fit ~/ visible.length).clamp(1, 3);
+
+                          return Stack(
+                            children: [
+                              Positioned.fill(
+                                child: SingleChildScrollView(
+                                  physics: const NeverScrollableScrollPhysics(),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      for (final i in visible)
+                                        _draggable(
+                                            context,
+                                            i,
+                                            _Chip(
+                                                item: i,
+                                                minHeight: chipH,
+                                                lines: lines,
+                                                suffix: hidden > 0 &&
+                                                        fit < 2 &&
+                                                        i == visible.last
+                                                    ? ' \u2066+$hidden\u2069'
+                                                    : null)),
+                                      if (hidden > 0 && fit >= 2)
+                                        Container(
+                                          height: chipH - 1,
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 3),
+                                          // צבע ניטרלי משלו - לא נראה כמו אירוע
+                                          decoration: BoxDecoration(
+                                              color: scheme
+                                                  .surfaceContainerHighest,
+                                              borderRadius:
+                                                  BorderRadius.circular(2)),
+                                          child: Align(
+                                            alignment: AlignmentDirectional
+                                                .centerStart,
+                                            child: Text(
+                                              '\u2066+$hidden\u2069 עוד',
+                                              maxLines: 1,
+                                              style: TextStyle(
+                                                  fontSize: 10,
+                                                  height: 1.15,
+                                                  fontWeight: FontWeight.w700,
+                                                  color:
+                                                      scheme.onSurfaceVariant),
+                                            ),
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
+                          );
+                        }),
+                      )),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 2),
-                Expanded(
-                    // צ׳יפים מוגבלים לפי 1.15 בהגדלת טקסט: יותר אירועים נכנסים בתא,
-                    // והפרטים המלאים בגודל מלא בסדר היום שמתחת ללוח.
-                    child: MediaQuery.withClampedTextScaling(
-                  maxScaleFactor: 1.15,
-                  child: LayoutBuilder(builder: (context, c) {
-                    // גובה צ׳יפ נמדד בפועל (גופן המערכת וגודל הטקסט), לא הערכה.
-                    final scaler = MediaQuery.textScalerOf(context);
-                    final tp = TextPainter(
-                      text: const TextSpan(
-                          text: 'אב 12',
-                          style: TextStyle(
-                              fontSize: 10, fontWeight: FontWeight.w600)),
-                      strutStyle: chipStrut,
-                      textDirection: TextDirection.rtl,
-                      textScaler: scaler,
-                    )..layout();
-                    final chipH =
-                        tp.height + 1; // פס דק (כמו בסמסונג) + שוליים 1
-                    tp.dispose();
-                    final fit = (c.maxHeight / chipH).floor().clamp(0, 8);
-                    // אם לא הכול נכנס: שורה אחרונה למונה "+N"; בתא צר מאוד - המונה בפינה.
-                    final overflow = items.length > fit;
-                    // כשיש יותר מדי: שורה אחרונה היא "+N" נפרד (לא בתוך צ׳יפ);
-                    // רק בתא שנכנס בו צ׳יפ אחד המונה מצטרף לצ׳יפ.
-                    final take =
-                        !overflow ? items.length : (fit >= 2 ? fit - 1 : 1);
-                    final visible = items.take(take).toList();
-                    final hidden = items.length - visible.length;
-                    // מקום פנוי בתא מנוצל לשם האירוע: עד 3 שורות לכל צ׳יפ
-                    final lines = hidden > 0 || visible.isEmpty
-                        ? 1
-                        : (fit ~/ visible.length).clamp(1, 3);
-
-                    return Stack(
-                      children: [
-                        Positioned.fill(
-                          child: SingleChildScrollView(
-                            physics: const NeverScrollableScrollPhysics(),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                for (final i in visible)
-                                  _draggable(
-                                      context,
-                                      i,
-                                      _Chip(
-                                          item: i,
-                                          minHeight: chipH,
-                                          lines: lines,
-                                          suffix: hidden > 0 &&
-                                                  fit < 2 &&
-                                                  i == visible.last
-                                              ? ' \u2066+$hidden\u2069'
-                                              : null)),
-                                if (hidden > 0 && fit >= 2)
-                                  Container(
-                                    height: chipH - 1,
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 3),
-                                    // צבע ניטרלי משלו - לא נראה כמו אירוע
-                                    decoration: BoxDecoration(
-                                        color: scheme.surfaceContainerHighest,
-                                        borderRadius: BorderRadius.circular(2)),
-                                    child: Align(
-                                      alignment:
-                                          AlignmentDirectional.centerStart,
-                                      child: Text(
-                                        '\u2066+$hidden\u2069 עוד',
-                                        maxLines: 1,
-                                        style: TextStyle(
-                                            fontSize: 10,
-                                            height: 1.15,
-                                            fontWeight: FontWeight.w700,
-                                            color: scheme.onSurfaceVariant),
-                                      ),
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    );
-                  }),
-                )),
-              ],
+              ),
             ),
-          ),
-        ),
-          ),
-        )
-      ),
+          )),
     );
   }
 }

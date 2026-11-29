@@ -17,7 +17,12 @@ class QuickAddResult {
 /// "ארוחה 25.12 ב-20:00", "חוג בעוד 3 ימים ב-17", "ישיבה היום 9-11".
 class QuickAdd {
   static const _weekdays = {
-    'ראשון': 0, 'שני': 1, 'שלישי': 2, 'רביעי': 3, 'חמישי': 4, 'שישי': 5,
+    'ראשון': 0,
+    'שני': 1,
+    'שלישי': 2,
+    'רביעי': 3,
+    'חמישי': 4,
+    'שישי': 5,
     'שבת': 6,
   };
 
@@ -73,7 +78,8 @@ class QuickAdd {
     }
 
     // תאריך מספרי: 25.12 / 25/12 / 25.12.2027
-    final d = RegExp(r'\s(?:ב-?)?(\d{1,2})[./](\d{1,2})(?:[./](\d{2,4}))?(?=\s)');
+    final d =
+        RegExp(r'\s(?:ב-?)?(\d{1,2})[./](\d{1,2})(?:[./](\d{2,4}))?(?=\s)');
     final dm = d.firstMatch(text);
     if (dm != null) {
       final day = int.parse(dm.group(1)!), mon = int.parse(dm.group(2)!);
@@ -105,7 +111,8 @@ class QuickAdd {
         } else if (cut(RegExp(r'\sבשבוע הבא(?=\s)')).isNotEmpty) {
           date = today.addDays(7);
         } else {
-          final wd = RegExp(r'\s(?:ב?יום\s+)?(ראשון|שני|שלישי|רביעי|חמישי|שישי|שבת)(?:\s+הבא)?(?=\s)')
+          final wd = RegExp(
+                  r'\s(?:ב?יום\s+)?(ראשון|שני|שלישי|רביעי|חמישי|שישי|שבת)(?:\s+הבא)?(?=\s)')
               .firstMatch(text);
           if (wd != null) {
             final target = _weekdays[wd.group(1)]!;

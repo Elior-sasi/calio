@@ -166,8 +166,8 @@ class _EventEditorPageState extends State<EventEditorPage> {
 
   void _save() {
     // בהוספה מהירה - הכותרת בלי מילות הזמן
-    final title = (_quick != null && !_manualTime ? _quick!.title : _title.text)
-        .trim();
+    final title =
+        (_quick != null && !_manualTime ? _quick!.title : _title.text).trim();
     if (title.isEmpty) {
       setState(() => _error = 'נא להזין כותרת');
       return;
