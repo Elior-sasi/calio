@@ -245,20 +245,19 @@ class DayItemsList extends StatelessWidget {
                 alignment: AlignmentDirectional.centerStart,
                 child: Text.rich(
                   TextSpan(children: [
-                        TextSpan(
-                            text:
-                                'יום ${weekdayNamesHe[date.weekday]}, ${date.day} ב${gregorianMonthsHe[date.month - 1]}',
-                            style:
-                                const TextStyle(fontWeight: FontWeight.w700)),
-                        if (services.settings.showHebrewDate)
-                          TextSpan(
-                              text: ' · ${heb.format(withYear: false)}',
-                              style: TextStyle(color: scheme.onSurfaceVariant)),
-                        if (services.weather.on(date) case final w?)
-                          TextSpan(
-                              text: '  ${w.short}',
-                              style: TextStyle(color: scheme.onSurfaceVariant)),
-                      ]),
+                    TextSpan(
+                        text:
+                            'יום ${weekdayNamesHe[date.weekday]}, ${date.day} ב${gregorianMonthsHe[date.month - 1]}',
+                        style: const TextStyle(fontWeight: FontWeight.w700)),
+                    if (services.settings.showHebrewDate)
+                      TextSpan(
+                          text: ' · ${heb.format(withYear: false)}',
+                          style: TextStyle(color: scheme.onSurfaceVariant)),
+                    if (services.weather.on(date) case final w?)
+                      TextSpan(
+                          text: '  ${w.short}',
+                          style: TextStyle(color: scheme.onSurfaceVariant)),
+                  ]),
                   maxLines: 1,
                 ),
               ),
