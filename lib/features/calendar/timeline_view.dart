@@ -1137,7 +1137,6 @@ class _CreateLayerState extends State<_CreateLayer> {
   }
 }
 
-
 /// צבע קו "עכשיו" - האדום של סמסונג (בהיר / כהה).
 Color nowLineColor(BuildContext context) =>
     Theme.of(context).brightness == Brightness.dark
