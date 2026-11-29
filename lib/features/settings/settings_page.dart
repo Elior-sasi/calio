@@ -353,7 +353,7 @@ class _SettingsPageState extends State<SettingsPage> {
         value: s.nextEventLockScreen,
         onChanged: (v) {
           s.update((x) => x.nextEventLockScreen = v);
-          services.live.refresh();
+          CalioScope.of(context).live.refresh();
         },
       ),
       _EnumChoice<AlertSound>(
