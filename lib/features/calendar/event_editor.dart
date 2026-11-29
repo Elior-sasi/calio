@@ -2108,7 +2108,7 @@ class _EventEditorPageState extends State<EventEditorPage> {
                     Icon(LucideIcons.lock, color: scheme.onSurfaceVariant),
                 title: const Text('אירוע פרטי'),
                 subtitle: const Text(
-                    'בלוח ובהתראות מופיע "אירוע פרטי"; הפרטים נפתחים ב-Face ID'),
+                    'בלוח ובהתראות מופיע "אירוע פרטי". הפרטים נפתחים ב-Face ID'),
                 value: _private,
                 onChanged: (v) async {
                   // ביטול פרטיות דורש זיהוי

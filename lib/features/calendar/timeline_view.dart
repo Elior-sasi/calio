@@ -619,27 +619,44 @@ class _Block extends StatelessWidget {
             decoration:
                 BoxDecoration(color: c, borderRadius: BorderRadius.circular(6)),
             clipBehavior: Clip.hardEdge,
-            child: Row(children: [
-              time.kind == ShabbatTimeKind.havdalah
-                  ? const HavdalahStarsIcon(
-                      size: 14, color: CategoryColors.chipText)
-                  : const ShabbatCandlesIcon(
-                      size: 14, color: CategoryColors.chipText),
-              const SizedBox(width: 3),
-              Expanded(
-                // בעמודה צרה (שבוע) - רק השעה, בלי "הבדלה" חתוך
-                child: Text(
-                    MediaQuery.sizeOf(context).width / 7 < 80
-                        ? hhmm(time.time)
-                        : '${time.title} ${hhmm(time.time)}',
-                    overflow: TextOverflow.clip,
-                    maxLines: 2,
-                    style: const TextStyle(
-                        fontSize: 12,
-                        color: CategoryColors.chipText,
-                        fontWeight: FontWeight.w600)),
-              ),
-            ]),
+            // בעמודה צרה (שבוע): בלי הסמל, והשעה תמיד שלמה (לא "16" חתוך)
+            child: LayoutBuilder(builder: (context, c) {
+              const style = TextStyle(
+                  fontSize: 12,
+                  color: CategoryColors.chipText,
+                  fontWeight: FontWeight.w600);
+              final scaler = MediaQuery.textScalerOf(context);
+              final tp = TextPainter(
+                  text: TextSpan(text: hhmm(time.time), style: style),
+                  textDirection: TextDirection.ltr,
+                  textScaler: scaler)
+                ..layout();
+              final timeW = tp.width;
+              tp.dispose();
+              final withIcon = c.maxWidth >= timeW + 17;
+              final full = c.maxWidth >= 80;
+              return Row(children: [
+                if (withIcon) ...[
+                  time.kind == ShabbatTimeKind.havdalah
+                      ? const HavdalahStarsIcon(
+                          size: 14, color: CategoryColors.chipText)
+                      : const ShabbatCandlesIcon(
+                          size: 14, color: CategoryColors.chipText),
+                  const SizedBox(width: 3),
+                ],
+                Expanded(
+                  child: full
+                      ? Text('${time.title} ${hhmm(time.time)}',
+                          overflow: TextOverflow.clip,
+                          maxLines: 2,
+                          style: style)
+                      : FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: AlignmentDirectional.centerStart,
+                          child: Text(hhmm(time.time), style: style)),
+                ),
+              ]);
+            }),
           ),
         );
       default:
@@ -798,10 +815,10 @@ class _DraggableEventState extends State<_DraggableEvent> {
                         : null,
                   ),
                   clipBehavior: Clip.hardEdge,
-                  child: Row(
+                  child: LayoutBuilder(builder: (context, bc) => Row(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      if (event.tentative)
+                      if (event.tentative && bc.maxWidth >= 24)
                         const Padding(
                           padding: EdgeInsetsDirectional.only(end: 3),
                           child: DashedBar(
@@ -811,7 +828,8 @@ class _DraggableEventState extends State<_DraggableEvent> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            if (event.categories.isNotEmpty)
+                            if (event.categories.isNotEmpty &&
+                                bc.maxWidth >= 24)
                               Padding(
                                 padding:
                                     const EdgeInsets.only(top: 2, bottom: 1),
@@ -835,7 +853,7 @@ class _DraggableEventState extends State<_DraggableEvent> {
                         ),
                       ),
                     ],
-                  ),
+                  )),
                 ),
               ),
               // ידית לשינוי משך: מופיעה רק אחרי לחיצה ארוכה (כמו בגוגל/אפל)
@@ -930,7 +948,19 @@ class EventBlockLabel extends StatelessWidget {
       final withLocation =
           !narrow && location.isNotEmpty && c.maxHeight >= lineH * 3.2;
       if (narrow) {
-        // שם בשורות שלמות בלבד, בלי שבירת מילים לאותיות
+        // שם בשורות שלמות בלבד, בלי שבירת מילים לאותיות: אם אפילו מילה אחת
+        // לא נכנסת ברוחב - רק פס הצבע (והשעה אם נכנסת). הקשה פותחת את הפרטים.
+        final longest = event.title
+            .split(RegExp(r'\s+'))
+            .where((x) => x.isNotEmpty)
+            .map((x) => w(x, _title))
+            .fold<double>(0, math.max);
+        if (longest > c.maxWidth) {
+          return time == null
+              ? const SizedBox.shrink()
+              : Text('\u200E$time\u200E',
+                  maxLines: 1, softWrap: false, style: _time);
+        }
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
