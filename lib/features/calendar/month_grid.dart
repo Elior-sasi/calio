@@ -26,7 +26,14 @@ CivilDate weekStart(CivilDate d) => d.addDays(-d.weekday);
 
 /// גובה שורת שמות הימים (שורה אחת, כולל ריפוד).
 double weekdayHeaderHeight(BuildContext context) =>
-    MediaQuery.textScalerOf(context).scale(13) * 1.4 + 12;
+    MediaQuery.textScalerOf(context).scale(11) * 1.4 + 4;
+
+/// כמה שבועות יש בחודש (4-6) - מוצגים רק הם, כמו בסמסונג.
+int weeksInMonth(int year, int month) {
+  final first = CivilDate(year, month, 1);
+  final days = DateTime.utc(year, month + 1, 0).day;
+  return ((first.weekday + days) / 7).ceil();
+}
 
 /// גריד שבועות. ראשון מימין ושבת משמאל - נובע מ-Directionality RTL של Row.
 class WeeksGrid extends StatelessWidget {
@@ -66,7 +73,8 @@ class WeeksGrid extends StatelessWidget {
               label: 'יום ${weekdayNamesHe[i]}',
               excludeSemantics: true,
               child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6),
+                // שורה נמוכה (כמו בסמסונג) - יותר מקום לתאים
+                padding: const EdgeInsets.symmetric(vertical: 2),
                 child: Text(
                   weekdayLettersHe[i],
                   key: ValueKey('weekday-$i'),
@@ -77,7 +85,7 @@ class WeeksGrid extends StatelessWidget {
                   style: TextStyle(
                       color: scheme.onSurfaceVariant,
                       fontWeight: FontWeight.w600,
-                      fontSize: 13),
+                      fontSize: 11),
                 ),
               ),
             ),
@@ -86,7 +94,13 @@ class WeeksGrid extends StatelessWidget {
     );
 
     final weekNums = services.settings.showWeekNumbers;
-    Widget row(int w) => Row(
+    // רשת כמו בסמסונג: רק קו אופקי דק בין שבועות, בלי מסגרת סביב כל תא
+    Widget row(int w) => DecoratedBox(
+        decoration: BoxDecoration(
+            border: Border(
+                top: BorderSide(
+                    color: scheme.outline.withValues(alpha: 0.25), width: 1))),
+        child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (weekNums)
@@ -122,7 +136,7 @@ class WeeksGrid extends StatelessWidget {
                 ),
               ),
           ],
-        );
+        ));
 
     return Column(
       children: [
@@ -279,8 +293,7 @@ class _DayCell extends StatelessWidget {
                     : null,
               ),
               child: Container(
-                margin: const EdgeInsets.all(1),
-                padding: const EdgeInsets.fromLTRB(2, 2, 2, 1),
+                padding: const EdgeInsets.fromLTRB(1.5, 2, 1.5, 1),
                 decoration: BoxDecoration(
                   // נבחר = רקע צבוע + מסגרת; היום = מסגרת בלבד (ומספר בצבע הדגשה).
                   color:
@@ -289,7 +302,7 @@ class _DayCell extends StatelessWidget {
                   border: Border.all(
                     color: selected || isToday
                         ? scheme.primary
-                        : scheme.outline.withValues(alpha: 0.15),
+                        : Colors.transparent,
                     width: 1.5,
                     strokeAlign: BorderSide.strokeAlignInside,
                   ),

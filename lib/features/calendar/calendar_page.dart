@@ -270,12 +270,13 @@ class _MonthViewState extends State<MonthView> {
       final minRow = math.min(scaler.scale(12), 12 * 1.15) * 1.3 +
           scaler.scale(10) * 1.25 * 2 +
           18;
-      final weeksShown = widget.weeks ?? 6;
+      final weeksShown =
+          widget.weeks ?? weeksInMonth(cal.selected.year, cal.selected.month);
       // צביטה מגדילה את גובה השבועות (כמו בסמסונג); הלוח נגלל עם סדר היום
       final zoom = services.settings.monthZoom;
       final gridH = (c.maxHeight * (widget.weeks == null ? 0.58 : 0.34) * zoom)
           .clamp(minRow * weeksShown * 0.6, 2400.0);
-      final rowH = (gridH - 30) / weeksShown;
+      final rowH = (gridH - weekdayHeaderHeight(context)) / weeksShown;
       final expand = rowH >= minRow;
       final gridHeight =
           expand ? gridH : minRow * weeksShown + weekdayHeaderHeight(context);
@@ -322,7 +323,8 @@ class _MonthViewState extends State<MonthView> {
               itemBuilder: (context, p) {
                 final start = _pageStart(p);
                 final first = widget.weeks == null ? weekStart(start) : start;
-                final weeks = widget.weeks ?? 6;
+                final weeks =
+                    widget.weeks ?? weeksInMonth(start.year, start.month);
                 return WeeksGrid(
                   firstDay: first,
                   weeks: weeks,
