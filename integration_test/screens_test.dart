@@ -301,6 +301,11 @@ void main() {
     t.state<NavigatorState>(find.byType(Navigator).first).pop();
     await t.pumpAndSettle();
 
+    // סגירת כל מה שנשאר פתוח (העורך) לפני צילומי ה-QA
+    while (t.state<NavigatorState>(find.byType(Navigator).first).canPop()) {
+      t.state<NavigatorState>(find.byType(Navigator).first).pop();
+      await t.pumpAndSettle();
+    }
     // QA: דפים נוספים
     await page('qa_dedupe', const DedupePage());
     await page('qa_shabbat_settings', const ShabbatSettingsPage(), scrolls: 1);
