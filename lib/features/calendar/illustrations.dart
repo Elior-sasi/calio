@@ -71,7 +71,7 @@ const eventThemes = <EventTheme>[
       LucideIcons.graduationCap,
       [
         'שיעור',
-      'בית ספר',
+        'בית ספר',
         'מבחן',
         'בוחן',
         'הרצאה',
@@ -126,8 +126,10 @@ const eventThemes = <EventTheme>[
   EventTheme(LucideIcons.flame,
       ['חג', 'בית כנסת', 'תפילה', 'סעודה', 'קידוש', 'הדלקה'], '🕯️'),
   EventTheme(LucideIcons.bookOpen, ['ספר', 'קריאה', 'ספרייה', 'book'], '📚'),
-  EventTheme(LucideIcons.scissors,
-      ['מספרה', 'תספורת', 'ציפורניים', 'מניקור', 'קוסמטיקאית', 'haircut'], '💇'),
+  EventTheme(
+      LucideIcons.scissors,
+      ['מספרה', 'תספורת', 'ציפורניים', 'מניקור', 'קוסמטיקאית', 'haircut'],
+      '💇'),
   EventTheme(LucideIcons.phone, ['שיחה', 'להתקשר', 'טלפון', 'call'], '📞'),
 ];
 
