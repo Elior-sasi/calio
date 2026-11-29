@@ -724,7 +724,9 @@ class WordWrapText extends StatelessWidget {
         }
         var part = '';
         for (final ch in w.characters) {
-          if (part.isNotEmpty && ch != '\u2060' && width(part + ch, st) > maxW) {
+          if (part.isNotEmpty &&
+              ch != '\u2060' &&
+              width(part + ch, st) > maxW) {
             pieces.add(part);
             part = ch;
           } else {
