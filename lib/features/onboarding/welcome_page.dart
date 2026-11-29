@@ -67,7 +67,7 @@ class _WelcomePageState extends State<WelcomePage> {
             Semantics(
               header: true,
               child: Text(
-                'יומן נגיש בעברית',
+                'יומן עברי, ברור לכל עין',
                 textAlign: TextAlign.center,
                 style: Theme.of(context)
                     .textTheme
@@ -124,7 +124,7 @@ class _WelcomePageState extends State<WelcomePage> {
               onPressed: _busy ? null : _finish,
               child: const Padding(
                 padding: EdgeInsets.symmetric(vertical: 14),
-                child: Text('המשך בלי חיבור'),
+                child: Text('המשך ללא חיבור'),
               ),
             ),
             const SizedBox(height: 16),

@@ -73,7 +73,10 @@ class WidgetDataService {
         .take(50)
         .map(_json)
         .toList();
-    return jsonEncode({'events': events, 'countdowns': countdowns});
+    final tasksToday =
+        repo.tasksDueOn(t).where((x) => !x.done).length;
+    return jsonEncode(
+        {'events': events, 'countdowns': countdowns, 'tasksToday': tasksToday});
   }
 
   Future<bool> write() async {

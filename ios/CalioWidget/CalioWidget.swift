@@ -49,6 +49,7 @@ struct SnapEvent: Decodable {
 struct WidgetSnapshot: Decodable {
   let events: [SnapEvent]
   let countdowns: [SnapEvent]
+  var tasksToday: Int? = nil
 }
 
 func loadSnapshot() -> WidgetSnapshot? {
@@ -925,9 +926,106 @@ struct CountdownWidget: Widget {
   }
 }
 
+// MARK: - "היום" למסך הנעילה: תאריך עברי, כמה אירועים ומשימות, והאירוע הבא
+// עם ספירה חיה ("בעוד 25 דקות") - כמו "לוח הזמנים של היום" בסמסונג.
+
+struct TodayEntry: TimelineEntry {
+  let date: Date
+  let eventsToday: Int
+  let tasksToday: Int?
+  let next: (title: String, start: Date, allDay: Bool)?
+}
+
+struct TodayProvider: TimelineProvider {
+  func placeholder(in context: Context) -> TodayEntry {
+    TodayEntry(date: Date(), eventsToday: 3, tasksToday: 2,
+               next: ("פגישה", Date().addingTimeInterval(1500), false))
+  }
+  func getSnapshot(in context: Context, completion: @escaping (TodayEntry) -> Void) {
+    completion(load(Date()))
+  }
+  func getTimeline(in context: Context, completion: @escaping (Timeline<TodayEntry>) -> Void) {
+    let now = Date()
+    let e = load(now)
+    // רענון: כשהאירוע הבא מתחיל, ובחצות
+    var next = nextMidnight(after: now)
+    if let s = e.next?.start, s > now, s < next { next = s.addingTimeInterval(60) }
+    completion(Timeline(entries: [e], policy: .after(next)))
+  }
+
+  func load(_ now: Date) -> TodayEntry {
+    let cal = Calendar.current
+    let end = cal.startOfDay(for: now).addingTimeInterval(86400)
+    if let snap = loadSnapshot() {
+      let today = snap.events.filter { $0.start < end && $0.end > cal.startOfDay(for: now) }
+      let nx = snap.events.first { !$0.a && $0.end > now }
+      return TodayEntry(date: now, eventsToday: today.count, tasksToday: snap.tasksToday,
+                        next: nx.map { ($0.t, $0.start, $0.a) })
+    }
+    guard EKEventStore.authorizationStatus(for: .event) == .fullAccess else {
+      return TodayEntry(date: now, eventsToday: 0, tasksToday: nil, next: nil)
+    }
+    let store = EKEventStore()
+    let evs = store.events(matching: store.predicateForEvents(
+      withStart: cal.startOfDay(for: now), end: now.addingTimeInterval(2 * 86400), calendars: nil))
+      .sorted { $0.startDate < $1.startDate }
+    let count = evs.filter { $0.startDate < end }.count
+    let nx = evs.first { !$0.isAllDay && $0.endDate > now }
+    return TodayEntry(date: now, eventsToday: count, tasksToday: nil,
+                      next: nx.map { ($0.title ?? "", $0.startDate, false) })
+  }
+}
+
+struct TodayView: View {
+  @Environment(\.widgetFamily) var family
+  let entry: TodayEntry
+  var summary: String {
+    var parts = [hebrewDayMonth(entry.date)]
+    parts.append(entry.eventsToday == 0 ? "אין אירועים" : (entry.eventsToday == 1 ? "אירוע אחד" : "\(entry.eventsToday) אירועים"))
+    if let t = entry.tasksToday, t > 0 { parts.append(t == 1 ? "משימה אחת" : "\(t) משימות") }
+    return parts.joined(separator: " · ")
+  }
+  var body: some View {
+    if family == .accessoryInline {
+      Text(summary)
+    } else {
+      VStack(alignment: .leading, spacing: 1) {
+        Text(summary).font(.caption).lineLimit(1).minimumScaleFactor(0.8)
+        if let n = entry.next {
+          Text(n.title).font(.headline).lineLimit(1)
+          if n.start > entry.date {
+            // ספירה חיה - מתעדכנת לבד בלי רענון של הווידג׳ט
+            (Text("בעוד ") + Text(n.start, style: .relative) + Text(" · \(hhmm(n.start))"))
+              .font(.caption).lineLimit(1)
+          } else {
+            Text("עכשיו · \(hhmm(n.start))").font(.caption)
+          }
+        } else {
+          Text("אין עוד אירועים היום").font(.caption).foregroundStyle(.secondary)
+        }
+      }
+      .environment(\.layoutDirection, .rightToLeft)
+      .accessibilityElement(children: .combine)
+    }
+  }
+}
+
+struct TodayWidget: Widget {
+  var body: some WidgetConfiguration {
+    StaticConfiguration(kind: "CalioToday", provider: TodayProvider()) { entry in
+      TodayView(entry: entry)
+        .containerBackground(for: .widget) { Color.clear }
+    }
+    .configurationDisplayName("היום")
+    .description("התאריך העברי, כמה אירועים ומשימות יש היום, והאירוע הבא.")
+    .supportedFamilies([.accessoryRectangular, .accessoryInline])
+  }
+}
+
 @main
 struct CalioWidgets: WidgetBundle {
   var body: some Widget {
+    TodayWidget()
     HebrewDateWidget()
     ShabbatWidget()
     NextEventsWidget()

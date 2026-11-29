@@ -239,7 +239,7 @@ void main() {
     final services = AppServices.inMemory(today: today);
     await tester.pumpWidget(CalioApp(services: services));
     await tester.pumpAndSettle();
-    expect(find.text('יומן נגיש בעברית'), findsOneWidget);
+    expect(find.text('יומן עברי, ברור לכל עין'), findsOneWidget);
     expect(find.byType(FloatingCapsuleNav), findsNothing);
     await tester.scrollUntilVisible(
         find.byKey(const ValueKey('welcome-skip')), 200,
