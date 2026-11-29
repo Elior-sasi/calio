@@ -1277,10 +1277,13 @@ class _EventEditorPageState extends State<EventEditorPage> {
 
     // כרטיס מעוגל (כמו בסמסונג): קבוצת שדות עם קו דק ביניהם
     final cardColor = Theme.of(context).colorScheme.surfaceContainerHigh;
-    Widget card(List<Widget> children) => Container(
+    Widget card(List<Widget> children) => Material(
+          // Material (לא DecoratedBox) - כדי שאפקט הלחיצה של השורות ייראה
+          color: cardColor,
+          borderRadius: BorderRadius.circular(16),
+          clipBehavior: Clip.antiAlias,
+          child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
-          decoration: BoxDecoration(
-              color: cardColor, borderRadius: BorderRadius.circular(16)),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -1296,7 +1299,7 @@ class _EventEditorPageState extends State<EventEditorPage> {
               ],
             ],
           ),
-        );
+        ));
 
     Widget dateRows(CivilDate startD, CivilDate endD) => Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),
