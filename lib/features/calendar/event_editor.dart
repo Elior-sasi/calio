@@ -510,30 +510,128 @@ class _EventEditorPageState extends State<EventEditorPage> {
     return r.describe(CivilDate.fromDateTime(_start));
   }
 
-  Future<void> _openRepeatSheet() => _sheet('חזרה', (context) {
-        return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              DropdownButtonFormField<RepeatFreq?>(
-                key: const ValueKey('repeat'),
-                isExpanded: true,
-                initialValue: _repeat,
-                decoration: const InputDecoration(
-                    labelText: 'חזרה', prefixIcon: Icon(LucideIcons.repeat)),
-                items: [
-                  const DropdownMenuItem<RepeatFreq?>(
-                      value: null, child: Text('ללא')),
-                  for (final f in RepeatFreq.values)
-                    DropdownMenuItem<RepeatFreq?>(
-                        value: f, child: Text(f.label)),
-                ],
-                onChanged: (v) => setState(() {
-                  _repeat = v;
-                  _interval = 1;
-                }),
-              ),
-              if (_repeat != null) _repeatDetails(context),
-              if (_repeat != null)
+  /// קיצורי החזרה לפי תאריך ההתחלה (כמו בסמסונג), ואחריהם "מותאם אישית".
+  List<(String, Recurrence?)> _repeatPresets(CivilDate d) => [
+        ('none', null),
+        ('daily', const Recurrence(RepeatFreq.daily)),
+        ('weekly', Recurrence(RepeatFreq.weekly, byDays: {d.weekday})),
+        ('weekdays', const Recurrence(RepeatFreq.weekly, byDays: {0, 1, 2, 3, 4})),
+        ('weekend', const Recurrence(RepeatFreq.weekly, byDays: {5, 6})),
+        ('monthly', const Recurrence(RepeatFreq.monthly)),
+        ('monthly-nth',
+            const Recurrence(RepeatFreq.monthly,
+                monthlyMode: MonthlyMode.nthWeekday)),
+        ('yearly', const Recurrence(RepeatFreq.yearly)),
+        ('hebrew-monthly', const Recurrence(RepeatFreq.hebrewMonthly)),
+        ('hebrew-yearly', const Recurrence(RepeatFreq.hebrewYearly)),
+      ];
+
+  Recurrence? _currentRepeat() => _repeat == null
+      ? null
+      : Recurrence(_repeat!,
+          interval: _interval,
+          until: _until,
+          count: _until == null ? _count : null,
+          byDays: _repeat == RepeatFreq.weekly ? _byDays : const {},
+          monthlyMode: _monthMode,
+          months: _repeat == RepeatFreq.monthly ? _months : const {});
+
+  /// מזהה הקיצור שמתאים לחזרה הנוכחית, או null (= מותאם אישית).
+  String? _matchingPreset(CivilDate d) {
+    final cur = _currentRepeat()?.withEnd().encode();
+    for (final (id, r) in _repeatPresets(d)) {
+      final enc = r?.withEnd().encode();
+      if (enc == cur) return id;
+      // שבועי בלי ימים = היום של תאריך ההתחלה
+      if (id == 'weekly' &&
+          cur != null &&
+          _repeat == RepeatFreq.weekly &&
+          _byDays.isEmpty &&
+          _interval == 1) return id;
+    }
+    return null;
+  }
+
+  bool _customOpen = false;
+
+  Future<void> _openRepeatSheet() {
+    final d0 = CivilDate.fromDateTime(_start);
+    _customOpen = _repeat != null && _matchingPreset(d0) == null;
+    return _sheet('חזרה', (context) {
+      final startD = CivilDate.fromDateTime(_start);
+      final scheme = Theme.of(context).colorScheme;
+      final selected = _customOpen ? null : _matchingPreset(startD);
+      Widget tile(String id, String label, VoidCallback onTap, bool on) =>
+          ListTile(
+            key: ValueKey('repeat-$id'),
+            contentPadding: EdgeInsets.zero,
+            title: Text(label),
+            selected: on,
+            trailing: on ? Icon(LucideIcons.check, color: scheme.primary) : null,
+            onTap: onTap,
+          );
+      final cur = _currentRepeat();
+      return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (id, r) in _repeatPresets(startD))
+              tile(
+                  id,
+                  r == null ? 'ללא חזרה' : r.describe(startD),
+                  () => setState(() {
+                        _customOpen = false;
+                        _repeat = r?.freq;
+                        _interval = 1;
+                        _byDays = {...?r?.byDays};
+                        _monthMode = r?.monthlyMode ?? MonthlyMode.day;
+                        _months = {};
+                      }),
+                  selected == id),
+            const Divider(),
+            ListTile(
+              key: const ValueKey('repeat-custom'),
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(LucideIcons.slidersHorizontal, color: scheme.primary),
+              title: Text('מותאם אישית', style: TextStyle(color: scheme.primary)),
+              selected: _customOpen,
+              trailing: _customOpen
+                  ? Icon(LucideIcons.check, color: scheme.primary)
+                  : null,
+              onTap: () => setState(() {
+                _customOpen = true;
+                _repeat ??= RepeatFreq.weekly;
+              }),
+            ),
+            if (_customOpen) ...[
+              Text('תדירות', style: Theme.of(context).textTheme.labelLarge),
+              const SizedBox(height: 6),
+              Wrap(spacing: 6, runSpacing: 6, children: [
+                for (final (f, l) in const [
+                  (RepeatFreq.daily, 'יומי'),
+                  (RepeatFreq.weekly, 'שבועי'),
+                  (RepeatFreq.monthly, 'חודשי'),
+                  (RepeatFreq.yearly, 'שנתי'),
+                  (RepeatFreq.hebrewMonthly, 'חודשי עברי'),
+                  (RepeatFreq.hebrewYearly, 'שנתי עברי'),
+                ])
+                  ChoiceChip(
+                    key: ValueKey('freq-${f.name}'),
+                    label: Text(l),
+                    selected: _repeat == f,
+                    onSelected: (_) => setState(() {
+                      _repeat = f;
+                      _interval = 1;
+                      if (f != RepeatFreq.monthly && f != RepeatFreq.yearly) {
+                        _monthMode = MonthlyMode.day;
+                      }
+                    }),
+                  ),
+              ]),
+              _repeatDetails(context),
+            ],
+            if (_repeat != null) ...[
+              const Divider(),
+              Text('משך', style: Theme.of(context).textTheme.labelLarge),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   title: Text(_until == null
@@ -563,9 +661,20 @@ class _EventEditorPageState extends State<EventEditorPage> {
                     ),
                   ]),
                 ),
-              const SizedBox(height: 12),
-            ]);
-      });
+              if (_until == null) _countRow(),
+            ],
+            if (cur != null)
+              Semantics(
+                liveRegion: true,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(cur.sentence(startD),
+                      style: TextStyle(color: scheme.onSurfaceVariant)),
+                ),
+              ),
+          ]);
+    });
+  }
 
   Future<void> _openRemindersSheet() => _sheet('תזכורות', (context) {
         return Column(mainAxisSize: MainAxisSize.min, children: [
@@ -731,6 +840,19 @@ class _EventEditorPageState extends State<EventEditorPage> {
             ),
         ]),
       ],
+      if (_repeat == RepeatFreq.yearly)
+        DropdownButtonFormField<MonthlyMode>(
+          key: const ValueKey('yearly-mode'),
+          isExpanded: true,
+          initialValue: _monthMode,
+          decoration: const InputDecoration(labelText: 'באיזה יום'),
+          items: [
+            for (final m in MonthlyMode.values)
+              DropdownMenuItem(
+                  value: m, child: Text(Recurrence.yearlyLabel(m, startD))),
+          ],
+          onChanged: (v) => setState(() => _monthMode = v ?? _monthMode),
+        ),
       if (_repeat == RepeatFreq.monthly) ...[
         DropdownButtonFormField<MonthlyMode>(
           key: const ValueKey('monthly-mode'),
@@ -781,8 +903,11 @@ class _EventEditorPageState extends State<EventEditorPage> {
           ),
         ]),
       ),
-      if (_until == null)
-        ListTile(
+    ]);
+  }
+
+  /// משך: מספר פעמים (כשאין תאריך סיום).
+  Widget _countRow() => ListTile(
           contentPadding: EdgeInsets.zero,
           title: Text(_count == null ? 'בלי הגבלת פעמים' : '$_count פעמים'),
           trailing: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -800,9 +925,7 @@ class _EventEditorPageState extends State<EventEditorPage> {
               onPressed: () => setState(() => _count = (_count ?? 1) + 1),
             ),
           ]),
-        ),
-    ]);
-  }
+        );
 
   Widget _lockedView(BuildContext context, CalEvent original) {
     Future<void> open() async {

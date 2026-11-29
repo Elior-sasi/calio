@@ -456,8 +456,7 @@ class CalioRepository extends ChangeNotifier {
       trashEvent(seriesId);
     } else {
       saveEvent(s.copyWith(
-          rrule: Recurrence(rec.freq, interval: rec.interval, until: until)
-              .encode()));
+          rrule: rec.withEnd(until: until).encode()));
     }
   }
 

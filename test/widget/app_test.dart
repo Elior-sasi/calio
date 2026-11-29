@@ -385,9 +385,7 @@ void main() {
             .first);
     await tester.tap(find.byKey(const ValueKey('repeat-row')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('repeat')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('כל שבוע').last);
+    await tester.tap(find.byKey(const ValueKey('repeat-weekly')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('סיום').last);
     await tester.pumpAndSettle();

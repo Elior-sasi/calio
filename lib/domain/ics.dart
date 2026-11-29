@@ -64,7 +64,12 @@ String? _rrule(String? encoded, [CivilDate? start]) {
     if (r.count != null) 'COUNT=${r.count}',
     if (r.freq == RepeatFreq.weekly && r.byDays.isNotEmpty)
       'BYDAY=${(r.byDays.toList()..sort()).map((d) => _icsDays[d]).join(',')}',
-    if (r.freq == RepeatFreq.monthly && start != null)
+    if (r.freq == RepeatFreq.yearly &&
+        start != null &&
+        r.monthlyMode != MonthlyMode.day)
+      'BYMONTH=${start.month}',
+    if ((r.freq == RepeatFreq.monthly || r.freq == RepeatFreq.yearly) &&
+        start != null)
       ...switch (r.monthlyMode) {
         MonthlyMode.nthWeekday => [
             'BYDAY=${(start.day - 1) ~/ 7 + 1}${_icsDays[start.weekday]}'

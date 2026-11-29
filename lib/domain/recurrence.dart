@@ -1,7 +1,7 @@
 /// חזרות אירועים (סעיף 4): יומי, שבועי, חודשי, שנתי - וגם שנתי וחודשי לפי התאריך העברי.
 library;
 
-import '../app/format.dart' show weekdayLettersHe;
+import '../app/format.dart' show gregorianMonthsHe, weekdayLettersHe;
 import 'hebrew_date.dart';
 
 enum RepeatFreq {
@@ -75,7 +75,8 @@ class Recurrence {
         if (count != null) 'COUNT=$count',
         if (freq == RepeatFreq.weekly && byDays.isNotEmpty)
           'BYDAY=${(byDays.toList()..sort()).join(',')}',
-        if (freq == RepeatFreq.monthly && monthlyMode != MonthlyMode.day)
+        if ((freq == RepeatFreq.monthly || freq == RepeatFreq.yearly) &&
+            monthlyMode != MonthlyMode.day)
           'MODE=${monthlyMode.name}',
         if (freq == RepeatFreq.monthly && months.isNotEmpty)
           'BYMONTH=${(months.toList()..sort()).join(',')}',
@@ -103,6 +104,15 @@ class Recurrence {
     );
   }
 
+  /// אותה חזרה עם סיום אחר (שומר ימים, סוג חודשי וחודשים).
+  Recurrence withEnd({CivilDate? until, int? count}) => Recurrence(freq,
+      interval: interval,
+      until: until,
+      count: until == null ? count : null,
+      byDays: byDays,
+      monthlyMode: monthlyMode,
+      months: months);
+
   static Set<int> _ints(String? v) => v == null || v.isEmpty
       ? const {}
       : v.split(',').map(int.tryParse).whereType<int>().toSet();
@@ -112,27 +122,61 @@ class Recurrence {
     final wd = weekdayNamesFull[start.weekday];
     final nth = (start.day - 1) ~/ 7;
     return switch (mode) {
-      MonthlyMode.day => 'ב-${start.day} בכל חודש',
-      MonthlyMode.nthWeekday => 'ביום $wd ${ordinalsHe[nth]} בכל חודש',
-      MonthlyMode.lastWeekday => 'ביום $wd האחרון בכל חודש',
-      MonthlyMode.lastDay => 'ביום האחרון בכל חודש',
+      MonthlyMode.day => 'כל חודש ב-${start.day}',
+      MonthlyMode.nthWeekday => 'כל חודש ביום $wd ${ordinalsHe[nth]}',
+      MonthlyMode.lastWeekday => 'כל חודש ביום $wd האחרון',
+      MonthlyMode.lastDay => 'כל חודש ביום האחרון',
     };
   }
 
+  /// תיאור החזרה השנתית לפי תאריך ההתחלה ("ביום שני הראשון באוקטובר").
+  static String yearlyLabel(MonthlyMode mode, CivilDate start) {
+    final wd = weekdayNamesFull[start.weekday];
+    final nth = (start.day - 1) ~/ 7;
+    final mon = gregorianMonthsHe[start.month - 1];
+    return switch (mode) {
+      MonthlyMode.day => 'כל שנה ב-${start.day} ב$mon',
+      MonthlyMode.nthWeekday => 'כל שנה ביום $wd ${ordinalsHe[nth]} ב$mon',
+      MonthlyMode.lastWeekday => 'כל שנה ביום $wd האחרון ב$mon',
+      MonthlyMode.lastDay => 'כל שנה ביום האחרון ב$mon',
+    };
+  }
+
+  /// משפט הסבר מלא (כמו בסמסונג): "האירוע יחזור כל שבוע ביום שני".
+  String sentence(CivilDate start) => 'האירוע יחזור ${describe(start)}';
+
   String describe([CivilDate? start]) {
     var label = freq.label;
-    if (freq == RepeatFreq.weekly && byDays.isNotEmpty) {
-      final days = byDays.toList()..sort();
-      label = 'כל שבוע ב${days.map((d) => weekdayLettersHe[d]).join(', ')}';
-      if (days.length == 5 && days.first == 0 && days.last == 4) {
-        label = 'כל יום א׳-ה׳';
+    if (freq == RepeatFreq.weekly) {
+      final days = byDays.isEmpty && start != null
+          ? [start.weekday]
+          : (byDays.toList()..sort());
+      if (days.isNotEmpty) {
+        label = days.length == 1
+            ? 'כל שבוע ביום ${weekdayNamesFull[days.first]}'
+            : 'כל שבוע ב${days.map((d) => weekdayLettersHe[d]).join(', ')}';
       }
+      if (days.length == 5 && days.first == 0 && days.last == 4) {
+        label = 'כל יום חול (א׳-ה׳)';
+      } else if (days.length == 2 && days.first == 5 && days.last == 6) {
+        label = 'כל סוף שבוע (ו׳-ש׳)';
+      }
+    }
+    if (freq == RepeatFreq.yearly && start != null) {
+      label = yearlyLabel(monthlyMode, start);
+    }
+    if (start != null &&
+        (freq == RepeatFreq.hebrewMonthly || freq == RepeatFreq.hebrewYearly)) {
+      final h = HebrewDate.fromCivil(start);
+      label = freq == RepeatFreq.hebrewMonthly
+          ? 'כל חודש עברי ב-${gematria(h.day)}'
+          : 'כל שנה ב-${gematria(h.day)} ב${h.monthName}';
     }
     if (freq == RepeatFreq.monthly && start != null) {
       label = monthlyLabel(monthlyMode, start);
     } else if (freq == RepeatFreq.monthly &&
         monthlyMode == MonthlyMode.lastDay) {
-      label = 'ביום האחרון בכל חודש';
+      label = 'כל חודש ביום האחרון';
     }
     if (freq == RepeatFreq.monthly && months.isNotEmpty) {
       final ms = months.toList()..sort();
@@ -193,6 +237,11 @@ class Recurrence {
       case RepeatFreq.yearly:
         for (var k = 0; k < 100000; k++) {
           final y = s.year + k * interval;
+          if (monthlyMode != MonthlyMode.day) {
+            final x = _inMonth(s, y, s.month);
+            if (x != null && !x.isBefore(s)) yield x;
+            continue;
+          }
           if (s.month == 2 && s.day == 29 && DateTime.utc(y, 3, 0).day != 29) {
             continue;
           }
