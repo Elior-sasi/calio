@@ -151,13 +151,17 @@ EventTheme? themeFor(String title) {
 
 class EventIllustration extends StatelessWidget {
   final IconData icon;
+
+  /// סמל מצויר (חנוכייה, סוכה...) במקום סמל מהגופן
+  final JewishSymbol? symbol;
   final Color color;
   final double height;
   final double? width;
   final double radius;
   const EventIllustration(
       {super.key,
-      required this.icon,
+      this.icon = LucideIcons.calendarDays,
+      this.symbol,
       required this.color,
       this.height = 96,
       this.width,
@@ -170,7 +174,7 @@ class EventIllustration extends StatelessWidget {
           child: SizedBox(
             height: height,
             width: width,
-            child: CustomPaint(painter: _PatternPainter(icon, color)),
+            child: CustomPaint(painter: _PatternPainter(icon, color, symbol)),
           ),
         ),
       );
@@ -179,7 +183,8 @@ class EventIllustration extends StatelessWidget {
 class _PatternPainter extends CustomPainter {
   final IconData icon;
   final Color color;
-  _PatternPainter(this.icon, this.color);
+  final JewishSymbol? symbol;
+  _PatternPainter(this.icon, this.color, [this.symbol]);
 
   TextPainter _glyph(double size, Color c) => TextPainter(
         text: TextSpan(
@@ -200,6 +205,7 @@ class _PatternPainter extends CustomPainter {
     // דוגמה עדינה (כמו נייר עטיפה) בזווית
     final step = small ? 18.0 : 34.0;
     final g = _glyph(small ? 9 : 15, Colors.white.withValues(alpha: 0.22));
+    final pale = Colors.white.withValues(alpha: 0.22);
     canvas.save();
     canvas.translate(size.width / 2, size.height / 2);
     canvas.rotate(-15 * math.pi / 180);
@@ -207,7 +213,11 @@ class _PatternPainter extends CustomPainter {
     var row = 0;
     for (var y = -span; y < span; y += step, row++) {
       for (var x = -span + (row.isOdd ? step / 2 : 0); x < span; x += step) {
-        g.paint(canvas, Offset(x, y));
+        if (symbol case final sym?) {
+          drawJewishSymbol(canvas, sym, Offset(x, y), small ? 9 : 15, pale);
+        } else {
+          g.paint(canvas, Offset(x, y));
+        }
       }
     }
     canvas.restore();
@@ -216,6 +226,11 @@ class _PatternPainter extends CustomPainter {
     final r = size.shortestSide * (small ? 0.36 : 0.3);
     final center = size.center(Offset.zero);
     canvas.drawCircle(center, r, Paint()..color = const Color(0xFFFFF7EE));
+    if (symbol case final sym?) {
+      drawJewishSymbol(canvas, sym, center - Offset(r * 0.6, r * 0.6), r * 1.2,
+          color);
+      return;
+    }
     final big = _glyph(r * 1.15, color);
     big.paint(canvas, center - Offset(big.width / 2, big.height / 2));
     big.dispose();
@@ -223,5 +238,142 @@ class _PatternPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_PatternPainter old) =>
-      old.icon != icon || old.color != color;
+      old.icon != icon || old.color != color || old.symbol != symbol;
+}
+
+/// סמלים יהודיים מצוירים (אין כאלה בגופן הסמלים): קו בעובי של Lucide.
+enum JewishSymbol { candles, havdalah, menorah, sukkah, torah, matzah, fast, memorial }
+
+/// מצייר סמל בריבוע [size] שפינתו העליונה ב-[topLeft] (רשת 24x24 כמו Lucide).
+void drawJewishSymbol(
+    Canvas canvas, JewishSymbol s, Offset topLeft, double size, Color color) {
+  canvas.save();
+  canvas.translate(topLeft.dx, topLeft.dy);
+  canvas.scale(size / 24);
+  final line = Paint()
+    ..color = color
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 2
+    ..strokeCap = StrokeCap.round
+    ..strokeJoin = StrokeJoin.round;
+  final fill = Paint()..color = color;
+  void l(double x1, double y1, double x2, double y2) =>
+      canvas.drawLine(Offset(x1, y1), Offset(x2, y2), line);
+  void flame(double x, double y, [double r = 1.3]) =>
+      canvas.drawOval(
+          Rect.fromCenter(center: Offset(x, y), width: r * 1.6, height: r * 2.4),
+          fill);
+  void star(double x, double y, double r) {
+    final p = Path()
+      ..moveTo(x, y - r)
+      ..quadraticBezierTo(x, y, x + r, y)
+      ..quadraticBezierTo(x, y, x, y + r)
+      ..quadraticBezierTo(x, y, x - r, y)
+      ..quadraticBezierTo(x, y, x, y - r)
+      ..close();
+    canvas.drawPath(p, fill);
+  }
+
+  switch (s) {
+    case JewishSymbol.candles:
+      // שני נרות דולקים
+      canvas.drawRRect(
+          RRect.fromLTRBR(6.5, 10, 10.5, 21, const Radius.circular(1)), line);
+      canvas.drawRRect(
+          RRect.fromLTRBR(13.5, 10, 17.5, 21, const Radius.circular(1)), line);
+      flame(8.5, 6);
+      flame(15.5, 6);
+    case JewishSymbol.havdalah:
+      // שלושה כוכבים
+      star(8, 9, 5);
+      star(17, 6, 3);
+      star(15.5, 16.5, 4);
+    case JewishSymbol.menorah:
+      // חנוכייה: שמונה נרות ושמש גבוה באמצע
+      l(3, 14, 21, 14);
+      l(12, 14, 12, 20);
+      l(8, 20.5, 16, 20.5);
+      for (final x in [3.5, 5.7, 7.9, 10.1, 13.9, 16.1, 18.3, 20.5]) {
+        l(x, 10, x, 14);
+        flame(x, 7.6, 0.9);
+      }
+      l(12, 7, 12, 14);
+      flame(12, 4.4, 0.9);
+    case JewishSymbol.sukkah:
+      // סוכה: קירות, רצפה וסכך
+      l(5, 20, 5, 11);
+      l(19, 20, 19, 11);
+      l(3, 20, 21, 20);
+      l(4, 11, 20, 11);
+      for (final x in [4.0, 8.0, 12.0, 16.0]) {
+        l(x, 11, x + 3, 6.5);
+      }
+      l(10, 20, 10, 15);
+      l(14, 20, 14, 15);
+      l(10, 15, 14, 15);
+    case JewishSymbol.torah:
+      // ספר תורה: שני עמודים וקלף ביניהם
+      l(5, 3, 5, 21);
+      l(19, 3, 19, 21);
+      canvas.drawRect(const Rect.fromLTRB(7, 6, 17, 18), line);
+      for (final y in [9.5, 12.0, 14.5]) {
+        l(9.5, y, 14.5, y);
+      }
+    case JewishSymbol.matzah:
+      // מצה: ריבוע עם שורות חורים
+      canvas.drawRRect(
+          RRect.fromLTRBR(4, 4, 20, 20, const Radius.circular(2.5)), line);
+      for (final y in [8.5, 12.0, 15.5]) {
+        for (final x in [8.5, 12.0, 15.5]) {
+          canvas.drawCircle(Offset(x, y), 0.9, fill);
+        }
+      }
+    case JewishSymbol.memorial:
+      // נר נשמה: כוס עם להבה
+      canvas.drawRRect(
+          RRect.fromLTRBR(8, 10, 16, 21, const Radius.circular(1.5)), line);
+      l(8, 13, 16, 13);
+      flame(12, 6.5, 1.5);
+    case JewishSymbol.fast:
+      // צום: צלחת ריקה עם קו
+      canvas.drawCircle(const Offset(12, 12), 8, line);
+      canvas.drawCircle(const Offset(12, 12), 4, line);
+      l(5, 19, 19, 5);
+  }
+  canvas.restore();
+}
+
+/// איור לחג לפי השם (אם אין התאמה - לפי הסוג).
+({IconData? icon, JewishSymbol? symbol}) holidayArt(
+    String title, String category) {
+  bool has(String w) => title.contains(w);
+  if (has('חנוכה')) return (icon: null, symbol: JewishSymbol.menorah);
+  if (has('סוכות') || has('הושענא')) {
+    return (icon: null, symbol: JewishSymbol.sukkah);
+  }
+  if (has('שמחת תורה') || has('שמיני עצרת') || has('פרשת')) {
+    return (icon: null, symbol: JewishSymbol.torah);
+  }
+  if (has('פסח')) return (icon: null, symbol: JewishSymbol.matzah);
+  if (has('שבועות') || has('עומר')) {
+    return (icon: LucideIcons.wheat, symbol: null);
+  }
+  if (has('ראש השנה')) return (icon: LucideIcons.apple, symbol: null);
+  if (has('כיפור')) return (icon: LucideIcons.scale, symbol: null);
+  if (has('פורים')) return (icon: LucideIcons.crown, symbol: null);
+  if (has('בשבט')) return (icon: LucideIcons.treeDeciduous, symbol: null);
+  if (has('ל״ג')) return (icon: LucideIcons.flame, symbol: null);
+  if (has('זיכרון') || has('השואה')) {
+    return (icon: null, symbol: JewishSymbol.memorial);
+  }
+  if (has('העצמאות') || has('ירושלים')) {
+    return (icon: LucideIcons.flag, symbol: null);
+  }
+  if (has('ראש חודש')) return (icon: LucideIcons.moon, symbol: null);
+  if (has('שעון')) return (icon: LucideIcons.clock, symbol: null);
+  if (category == 'fast' || has('צום') || has('תענית') || has('תשעה באב')) {
+    return (icon: null, symbol: JewishSymbol.fast);
+  }
+  if (has('דף יומי')) return (icon: LucideIcons.bookOpen, symbol: null);
+  return (icon: LucideIcons.star, symbol: null);
 }

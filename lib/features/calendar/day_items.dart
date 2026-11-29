@@ -451,20 +451,44 @@ class DayItemTile extends StatelessWidget {
           controlAffinity: ListTileControlAffinity.leading,
         );
       case HolidayItem(:final title, :final category):
+        final art = holidayArt(
+            title, category == HolidayCategory.fast ? 'fast' : category.name);
         return ListTile(
-          leading: _Badge(
-            color: CategoryColors.holiday(category),
-            child: Icon(_holidayIcon(category)),
-          ),
+          // איור כמו לאירועים (חנוכייה, סוכה, מצה...)
+          leading: services.settings.showIllustrations
+              ? EventIllustration(
+                  icon: art.icon ?? _holidayIcon(category),
+                  symbol: art.symbol,
+                  color: CategoryColors.holiday(category),
+                  height: 44,
+                  width: 44,
+                  radius: 12)
+              : _Badge(
+                  color: CategoryColors.holiday(category),
+                  child: Icon(_holidayIcon(category)),
+                ),
           title: Text(title),
           subtitle: Text(category.label),
         );
       case ShabbatItem(:final time):
         return ListTile(
-          leading: _Badge(
-            color: CategoryColors.shabbat(time.kind),
-            child: shabbatTimeIcon(time.kind),
-          ),
+          leading: services.settings.showIllustrations
+              ? EventIllustration(
+                  symbol: switch (time.kind) {
+                    ShabbatTimeKind.havdalah => JewishSymbol.havdalah,
+                    ShabbatTimeKind.fastStart ||
+                    ShabbatTimeKind.fastEnd =>
+                      JewishSymbol.fast,
+                    _ => JewishSymbol.candles,
+                  },
+                  color: CategoryColors.shabbat(time.kind),
+                  height: 44,
+                  width: 44,
+                  radius: 12)
+              : _Badge(
+                  color: CategoryColors.shabbat(time.kind),
+                  child: shabbatTimeIcon(time.kind),
+                ),
           title: Text('${time.title} ${hhmm(time.time)}'),
           subtitle: Text(services.settings.location.name),
         );
