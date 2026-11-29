@@ -7,6 +7,7 @@ import '../../domain/hebrew_date.dart';
 import '../../domain/jewish_day_service.dart';
 import '../../widgets/brand.dart';
 import 'day_items.dart';
+import 'event_actions.dart';
 
 /// תחילת השבוע (יום ראשון) של תאריך.
 CivilDate weekStart(CivilDate d) => d.addDays(-d.weekday);
@@ -169,6 +170,23 @@ class _DayCell extends StatelessWidget {
     return fits;
   }
 
+  /// אירוע שאפשר להזיז נגרר בלחיצה ארוכה; אחרים מוצגים כרגיל.
+  Widget _draggable(BuildContext context, DayItem i, Widget chip) {
+    if (i is! EventItem) return chip;
+    final cal = CalioScope.of(context).repo.calendar(i.event.calendarId);
+    if (!EventActions.canMoveDays(i.event, cal)) return chip;
+    return LongPressDraggable<(EventItem, CivilDate)>(
+      data: (i, date),
+      hapticFeedbackOnStart: true,
+      feedback: Material(
+        color: Colors.transparent,
+        child: SizedBox(width: 90, child: chip),
+      ),
+      childWhenDragging: Opacity(opacity: 0.35, child: chip),
+      child: chip,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final services = CalioScope.of(context);
@@ -201,7 +219,22 @@ class _DayCell extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: () => _handleTap(),
         onLongPress: () => onLongPress(date),
-        child: Container(
+        child: DragTarget<(EventItem, CivilDate)>(
+          // גרירת אירוע מיום ליום (לחיצה ארוכה על האירוע)
+          onWillAcceptWithDetails: (d) => d.data.$2 != date,
+          onAcceptWithDetails: (d) {
+            final (item, from) = d.data;
+            final days = Duration(days: date.fixed - from.fixed);
+            EventActions.shift(context, item.event, start: days, end: days);
+          },
+          builder: (context, candidates, _) => DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(8),
+              color: candidates.isNotEmpty
+                  ? scheme.primary.withValues(alpha: 0.25)
+                  : null,
+            ),
+            child: Container(
           margin: const EdgeInsets.all(1),
           padding: const EdgeInsets.fromLTRB(2, 3, 2, 2),
           decoration: BoxDecoration(
@@ -298,15 +331,18 @@ class _DayCell extends StatelessWidget {
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
                                 for (final i in visible)
-                                  _Chip(
-                                      item: i,
-                                      minHeight: chipH,
-                                      lines: lines,
-                                      suffix: hidden > 0 &&
-                                              fit < 2 &&
-                                              i == visible.last
-                                          ? ' \u2066+$hidden\u2069'
-                                          : null),
+                                  _draggable(
+                                      context,
+                                      i,
+                                      _Chip(
+                                          item: i,
+                                          minHeight: chipH,
+                                          lines: lines,
+                                          suffix: hidden > 0 &&
+                                                  fit < 2 &&
+                                                  i == visible.last
+                                              ? ' \u2066+$hidden\u2069'
+                                              : null)),
                                 if (hidden > 0 && fit >= 2)
                                   Container(
                                     height: chipH - 1,
@@ -341,7 +377,9 @@ class _DayCell extends StatelessWidget {
               ],
             ),
           ),
-        ),
+        ),,
+          ),
+        )
       ),
     );
   }

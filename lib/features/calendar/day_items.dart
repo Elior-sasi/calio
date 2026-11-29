@@ -114,10 +114,13 @@ class DayItemsList extends StatelessWidget {
             ),
           ),
         if (items.isEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            child: Text('אין אירועים ביום זה',
-                style: TextStyle(color: scheme.onSurfaceVariant)),
+          ListTile(
+            leading: Icon(LucideIcons.calendarPlus, color: scheme.primary),
+            title: const Text('אין אירועים - הוספת אירוע'),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => EventEditorPage(initialDate: date),
+              fullscreenDialog: true,
+            )),
           ),
         for (final i in items) DayItemTile(item: i, date: date),
         if (services.settings.showZmanim) ZmanimTile(date: date),

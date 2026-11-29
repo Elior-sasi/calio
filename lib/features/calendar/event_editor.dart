@@ -5,6 +5,7 @@ import '../../app/format.dart';
 import '../../app/services.dart';
 import '../../domain/hebrew_date.dart';
 import '../../domain/models.dart';
+import '../../domain/quick_add.dart';
 import '../../domain/recurrence.dart';
 import '../../integrations/device_calendar.dart';
 import '../../integrations/google_calendar.dart';
@@ -25,6 +26,10 @@ class EventEditorPage extends StatefulWidget {
 
 class _EventEditorPageState extends State<EventEditorPage> {
   late final TextEditingController _title;
+  // הוספה מהירה: זמן שזוהה בכותרת (רק באירוע חדש, עד שמשנים תאריך/שעה ידנית)
+  QuickAddResult? _quick;
+  bool _manualTime = false;
+  bool _conflictOk = false;
   late final TextEditingController _location;
   late final TextEditingController _description;
   late bool _allDay;
@@ -94,7 +99,27 @@ class _EventEditorPageState extends State<EventEditorPage> {
     super.dispose();
   }
 
+  void _onTitleChanged(String v) {
+    if (!_isNew || _manualTime) return;
+    final q = QuickAdd.parse(v, CivilDate.fromDateTime(DateTime.now()));
+    setState(() {
+      _quick = q.found ? q : null;
+      if (!q.found) return;
+      final d = q.date!;
+      if (q.hasTime) {
+        _allDay = false;
+        _start = DateTime(d.year, d.month, d.day, q.hour!, q.minute ?? 0);
+        _end = _start.add(Duration(minutes: q.durationMinutes ?? 60));
+      } else {
+        final dur = _end.difference(_start);
+        _start = DateTime(d.year, d.month, d.day, _start.hour, _start.minute);
+        _end = _start.add(dur);
+      }
+    });
+  }
+
   Future<void> _pickDate({required bool start}) async {
+    _manualTime = true;
     final current = start ? _start : _end;
     final d = await showDatePicker(
       context: context,
@@ -116,6 +141,7 @@ class _EventEditorPageState extends State<EventEditorPage> {
   }
 
   Future<void> _pickTime({required bool start}) async {
+    _manualTime = true;
     final current = start ? _start : _end;
     final t = await showTimePicker(
       context: context,
@@ -139,7 +165,9 @@ class _EventEditorPageState extends State<EventEditorPage> {
   }
 
   void _save() {
-    final title = _title.text.trim();
+    // בהוספה מהירה - הכותרת בלי מילות הזמן
+    final title = (_quick != null && !_manualTime ? _quick!.title : _title.text)
+        .trim();
     if (title.isEmpty) {
       setState(() => _error = 'נא להזין כותרת');
       return;
@@ -217,6 +245,47 @@ class _EventEditorPageState extends State<EventEditorPage> {
       travelMinutes: local ? _travel : null,
       clearTravel: !local || _travel == null,
     );
+    // אזהרה על חפיפה עם אירוע אחר (פעם אחת; "לשמור בכל זאת" ממשיך)
+    if (!_conflictOk && !withExtras.allDay) {
+      final services = CalioScope.of(context);
+      final others = services.repo
+          .eventsInRange(startD, CivilDate.fromDateTime(_end).addDays(1))
+          .where((o) =>
+              !o.allDay &&
+              o.id != base?.id &&
+              (o.seriesId ?? o.id) != (base?.seriesId ?? base?.id) &&
+              (services.repo.calendar(o.calendarId)?.visible ?? true) &&
+              o.startUtc!.isBefore(withExtras.endUtc!) &&
+              o.endUtc!.isAfter(withExtras.startUtc!))
+          .toList();
+      if (others.isNotEmpty) {
+        showDialog<bool>(
+          context: context,
+          builder: (c) => AlertDialog(
+            title: const Text('חפיפה עם אירוע אחר'),
+            content: Text(others
+                .take(3)
+                .map((o) =>
+                    '${o.title} · ${hhmm(o.startUtc!.toLocal())}-${hhmm(o.endUtc!.toLocal())}')
+                .join('\n')),
+            actions: [
+              TextButton(
+                  onPressed: () => Navigator.pop(c, false),
+                  child: const Text('לשנות שעה')),
+              FilledButton(
+                  onPressed: () => Navigator.pop(c, true),
+                  child: const Text('לשמור בכל זאת')),
+            ],
+          ),
+        ).then((ok) {
+          if (ok == true) {
+            _conflictOk = true;
+            _save();
+          }
+        });
+        return;
+      }
+    }
     if (base?.seriesId != null) {
       _saveOccurrence(withExtras, base!, startD);
       return;
@@ -304,6 +373,12 @@ class _EventEditorPageState extends State<EventEditorPage> {
     return null;
   }
 
+  static Future<void> _saveRemoteWith(
+          AppServices s, String provider, CalEvent e) =>
+      provider == GoogleCalendarService.provider
+          ? s.google.saveToGoogle(e)
+          : s.device.saveToDevice(e);
+
   Future<void> _saveRemote(String provider, CalEvent e) {
     final s = CalioScope.of(context);
     return provider == GoogleCalendarService.provider
@@ -339,6 +414,22 @@ class _EventEditorPageState extends State<EventEditorPage> {
       }
       services.calendar.select(startD);
       navigator.pop();
+      // ביטול עריכה: החזרת הגרסה הקודמת
+      if (base != null && to == from) {
+        messenger.showSnackBar(SnackBar(
+          content: Text('"${e.title}" נשמר'),
+          action: SnackBarAction(
+            label: 'ביטול',
+            onPressed: () {
+              if (to == null) {
+                services.repo.saveEvent(base);
+              } else {
+                _saveRemoteWith(services, to, base);
+              }
+            },
+          ),
+        ));
+      }
     } catch (err) {
       messenger.showSnackBar(SnackBar(content: Text('השמירה נכשלה: $err')));
     }
@@ -617,10 +708,27 @@ class _EventEditorPageState extends State<EventEditorPage> {
               autofocus: _isNew,
               textInputAction: TextInputAction.done,
               onSubmitted: (_) => _save(),
+              onChanged: _onTitleChanged,
               style: Theme.of(context).textTheme.titleLarge,
-              decoration:
-                  InputDecoration(labelText: 'כותרת', errorText: _error),
+              decoration: InputDecoration(
+                  labelText: 'כותרת',
+                  hintText: _isNew ? 'למשל: פגישה עם דנה מחר ב-5' : null,
+                  errorText: _error),
             ),
+            if (_quick != null && !_manualTime)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Row(children: [
+                  Icon(LucideIcons.sparkles, size: 16, color: scheme.primary),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      '"${_quick!.title}" · ${dayLongHe(CivilDate.fromDateTime(_start))}${_quick!.hasTime ? ' · ${hhmm(_start)}' : ''}',
+                      style: TextStyle(color: scheme.onSurfaceVariant),
+                    ),
+                  ),
+                ]),
+              ),
             const SizedBox(height: 8),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
