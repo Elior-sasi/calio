@@ -223,7 +223,9 @@ class WeeksGrid extends StatelessWidget {
                         text: const TextSpan(
                             text: 'אב 12',
                             style: TextStyle(
-                                fontSize: 10, fontWeight: FontWeight.w500, letterSpacing: -0.2)),
+                                fontSize: 10,
+                                fontWeight: FontWeight.w500,
+                                letterSpacing: -0.2)),
                         strutStyle: chipStrut,
                         textDirection: TextDirection.rtl,
                         textScaler: MediaQuery.textScalerOf(context),
@@ -523,7 +525,8 @@ class _DayCell extends StatelessWidget {
                                         text: 'אב 12',
                                         style: TextStyle(
                                             fontSize: 10,
-                                            fontWeight: FontWeight.w500, letterSpacing: -0.2)),
+                                            fontWeight: FontWeight.w500,
+                                            letterSpacing: -0.2)),
                                     strutStyle: chipStrut,
                                     textDirection: TextDirection.rtl,
                                     textScaler: scaler,
@@ -804,7 +807,10 @@ class _Chip extends StatelessWidget {
       text: TextSpan(
           text: full,
           style: DefaultTextStyle.of(context).style.merge(const TextStyle(
-              fontSize: 10, height: 1.15, fontWeight: FontWeight.w500, letterSpacing: -0.2))),
+              fontSize: 10,
+              height: 1.15,
+              fontWeight: FontWeight.w500,
+              letterSpacing: -0.2))),
       textDirection: TextDirection.rtl,
       textScaler: MediaQuery.textScalerOf(context),
       maxLines: 1,
@@ -916,7 +922,8 @@ class _Chip extends StatelessWidget {
                                     style: const TextStyle(
                                             fontSize: 10,
                                             height: 1.15,
-                                            fontWeight: FontWeight.w500, letterSpacing: -0.2)
+                                            fontWeight: FontWeight.w500,
+                                            letterSpacing: -0.2)
                                         .copyWith(color: fg)),
                               ),
                               // כשיש מקום: "הדלקת נרות" / "הבדלה" מתחת לשעה
@@ -935,7 +942,8 @@ class _Chip extends StatelessWidget {
                             final style = const TextStyle(
                                     fontSize: 10,
                                     height: 1.15,
-                                    fontWeight: FontWeight.w500, letterSpacing: -0.2)
+                                    fontWeight: FontWeight.w500,
+                                    letterSpacing: -0.2)
                                 .copyWith(
                                     color: fg,
                                     decoration: item is TaskItem &&
