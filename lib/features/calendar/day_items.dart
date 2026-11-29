@@ -107,11 +107,23 @@ const birthdayColor = 0xFFF48FB1;
 /// "יום הולדת 18 של אופק בלוח השנה העברי" -> "אופק 18 · עברי".
 /// כותרת לחלון האירוע: "יום הולדת עברי 27 - נהוראי גניש" (בלי "בלוח השנה העברי").
 String birthdayPreviewTitle(String title) {
-  final short = shortBirthdayTitle(title).replaceAll('🎂', '').trim();
+  // השם לא נשבר באמצע ("איתי / ברקה")
+  String keep(String name) => name.trim().replaceAll(' ', '\u00A0');
+  String out(String name, String? age, bool heb) =>
+      'יום הולדת${heb ? ' עברי' : ''}${age != null ? ' $age' : ''} - ${keep(name)}';
+  final t = title.replaceAll('🎂', '').trim();
+  // של Calio: "איתי ברקה (24)" / "איתי ברקה - יום הולדת עברי (24)"
+  final calio =
+      RegExp(r'^(.+?)( - יום הולדת עברי)?(?: \((\d+)\))?$').firstMatch(t);
+  if (calio != null && (calio[2] != null || calio[3] != null)) {
+    return out(calio[1]!, calio[3], calio[2] != null);
+  }
+  // של האייפון: "יום הולדת 27 של ... בלוח השנה העברי"
+  final short = shortBirthdayTitle(t);
+  if (short == t) return title;
   final m = RegExp(r'^(.+?)(?: (\d+))?( · עברי)?$').firstMatch(short);
-  if (m == null || short == title.trim()) return title;
-  final heb = m[3] != null;
-  return 'יום הולדת${heb ? ' עברי' : ''}${m[2] != null ? ' ${m[2]}' : ''} - ${m[1]}';
+  if (m == null) return title;
+  return out(m[1]!, m[2], m[3] != null);
 }
 
 String shortBirthdayTitle(String title) {
