@@ -421,8 +421,7 @@ class _SettingsPageState extends State<SettingsPage> {
           onChanged: (v) => s.update((x) => x.leaveMargin = v),
         ),
       ],
-      _Section('שבת וחג', null,
-          custom: const ShabbatCandlesIcon(size: 20)),
+      _Section('שבת וחג', null, custom: const ShabbatCandlesIcon(size: 20)),
       // שבת וחג - בתפריט משלו (כבוי כברירת מחדל)
       ListTile(
         key: const ValueKey('shabbat-settings'),
