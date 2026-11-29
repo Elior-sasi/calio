@@ -80,12 +80,15 @@ String dupKey(CalEvent e) {
 
 /// היומנים הנוספים שבהם מופיע אותו אירוע (למסך הצפייה).
 List<CalendarInfo> duplicateCalendarsOf(AppServices s, CalEvent e) {
-  final d = e.allDay ? e.startDate! : CivilDate.fromDateTime(e.startUtc!.toLocal());
+  final d =
+      e.allDay ? e.startDate! : CivilDate.fromDateTime(e.startUtc!.toLocal());
   final k = dupKey(e);
   final cals = {for (final c in s.repo.calendars()) c.id: c};
   return [
     for (final x in s.repo.eventsInRange(d, d.addDays(1)))
-      if (x.calendarId != e.calendarId && dupKey(x) == k && cals[x.calendarId] != null)
+      if (x.calendarId != e.calendarId &&
+          dupKey(x) == k &&
+          cals[x.calendarId] != null)
         cals[x.calendarId]!
   ];
 }

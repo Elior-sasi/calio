@@ -102,8 +102,7 @@ class WeeksGrid extends StatelessWidget {
       final ws = firstDay.addDays(w * 7);
       final dayItems = [
         for (var i = 0; i < 7; i++)
-          itemsForDay(services, ws.addDays(i),
-              preloaded: events)
+          itemsForDay(services, ws.addDays(i), preloaded: events)
       ];
       // אירועים רב-יומיים: פס אחד רציף לאורך הימים (כמו בסמסונג ובגוגל)
       String key(CalEvent e) =>
@@ -852,8 +851,9 @@ class _Chip extends StatelessWidget {
                   if (item case TaskItem(:final task))
                     GestureDetector(
                       behavior: HitTestBehavior.opaque,
-                      onTap: () =>
-                          CalioScope.of(context).tasks.setDone(task, !task.done),
+                      onTap: () => CalioScope.of(context)
+                          .tasks
+                          .setDone(task, !task.done),
                       child: Padding(
                         padding: const EdgeInsetsDirectional.only(end: 2),
                         child: Icon(

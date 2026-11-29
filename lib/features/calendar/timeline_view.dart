@@ -975,7 +975,6 @@ class EventBlockLabel extends StatelessWidget {
   }
 }
 
-
 /// יצירת אירוע מהציר: הקשה על משבצת פנויה, או לחיצה ארוכה וגרירה למטה
 /// לטווח (קפיצות של 15 דקות, כמו בגוגל). משחררים - נפתח העורך עם השעות.
 class _CreateLayer extends StatefulWidget {
@@ -994,9 +993,9 @@ class _CreateLayerState extends State<_CreateLayer> {
   int _snap(double dy) =>
       ((dy / widget.hourHeight * 60) / 15).round().clamp(0, 24 * 4) * 15;
 
-  DateTime _at(int minutes) => DateTime(
-          widget.date.year, widget.date.month, widget.date.day)
-      .add(Duration(minutes: minutes));
+  DateTime _at(int minutes) =>
+      DateTime(widget.date.year, widget.date.month, widget.date.day)
+          .add(Duration(minutes: minutes));
 
   void _open(DateTime s, DateTime e) =>
       Navigator.of(context).push(MaterialPageRoute<void>(
@@ -1014,7 +1013,8 @@ class _CreateLayerState extends State<_CreateLayer> {
     return GestureDetector(
       behavior: HitTestBehavior.translucent,
       onTapUp: (d) {
-        final hour = (d.localPosition.dy / widget.hourHeight).floor().clamp(0, 23);
+        final hour =
+            (d.localPosition.dy / widget.hourHeight).floor().clamp(0, 23);
         final s = _at(hour * 60);
         _open(s, s.add(const Duration(hours: 1)));
       },
