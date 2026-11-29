@@ -1017,15 +1017,15 @@ class _EventEditorPageState extends State<EventEditorPage> {
                 label: '$label: ${dayLongHe(d)}',
                 excludeSemantics: true,
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
                     FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Text(dayShortHe(d), maxLines: 1, style: accent)),
                     if (services.settings.showHebrewDate)
                       Text(HebrewDate.fromCivil(d).format(withYear: false),
-                          maxLines: 1,
-                          style: accent.copyWith(fontSize: 12)),
+                          maxLines: 1, style: accent.copyWith(fontSize: 12)),
                   ]),
                 ),
               ),
