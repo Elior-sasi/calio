@@ -192,7 +192,9 @@ Future<void> showDayActions(BuildContext context, CivilDate d) async {
     context: context,
     showDragHandle: true,
     builder: (c) => SafeArea(
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
+      child: SingleChildScrollView(
+        // רשימה ארוכה (או טקסט מוגדל) - נגללת במקום להיחתך
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
         Semantics(
           header: true,
           child: Text(dayLongHe(d), style: Theme.of(c).textTheme.titleMedium),
@@ -215,7 +217,7 @@ Future<void> showDayActions(BuildContext context, CivilDate d) async {
         ),
         TextButton(
             onPressed: () => Navigator.pop(c), child: const Text('ביטול')),
-      ]),
+      ])),
     ),
   );
   if (!context.mounted) return;

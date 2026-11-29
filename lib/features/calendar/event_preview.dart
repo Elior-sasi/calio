@@ -413,11 +413,15 @@ Future<void> showEventQuickActions(BuildContext context, CalEvent e) async {
     context: context,
     showDragHandle: true,
     builder: (c) => SafeArea(
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
+      child: SingleChildScrollView(
+        // רשימה ארוכה (או טקסט מוגדל) - נגללת במקום להיחתך
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: Text(e.title,
-              style: Theme.of(c).textTheme.titleMedium, maxLines: 2),
+          child: Text(
+              isBirthdayCalendar(cal) ? birthdayPreviewTitle(e.title) : e.title,
+              style: Theme.of(c).textTheme.titleMedium,
+              maxLines: 2),
         ),
         ListTile(
           leading: const Icon(LucideIcons.clipboardCopy),
@@ -448,7 +452,7 @@ Future<void> showEventQuickActions(BuildContext context, CalEvent e) async {
           subtitle: const Text('למשל משמרות לא קבועות'),
           onTap: () => Navigator.pop(c, 'multi'),
         ),
-      ]),
+      ])),
     ),
   );
   if (choice == null || !context.mounted) return;
