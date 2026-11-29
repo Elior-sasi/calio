@@ -815,45 +815,50 @@ class _DraggableEventState extends State<_DraggableEvent> {
                         : null,
                   ),
                   clipBehavior: Clip.hardEdge,
-                  child: LayoutBuilder(builder: (context, bc) => Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (event.tentative && bc.maxWidth >= 24)
-                        const Padding(
-                          padding: EdgeInsetsDirectional.only(end: 3),
-                          child: DashedBar(
-                              color: CategoryColors.chipText, width: 3),
-                        ),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            if (event.categories.isNotEmpty &&
-                                bc.maxWidth >= 24)
-                              Padding(
-                                padding:
-                                    const EdgeInsets.only(top: 2, bottom: 1),
-                                child: CategoryDots(colors: [
-                                  for (final k in categoriesOf(
-                                      CalioScope.of(context), event))
-                                    Color(k.color)
-                                ], size: 6, outline: CategoryColors.chipText),
+                  child: LayoutBuilder(
+                      builder: (context, bc) => Row(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              if (event.tentative && bc.maxWidth >= 24)
+                                const Padding(
+                                  padding: EdgeInsetsDirectional.only(end: 3),
+                                  child: DashedBar(
+                                      color: CategoryColors.chipText, width: 3),
+                                ),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    if (event.categories.isNotEmpty &&
+                                        bc.maxWidth >= 24)
+                                      Padding(
+                                        padding: const EdgeInsets.only(
+                                            top: 2, bottom: 1),
+                                        child: CategoryDots(
+                                            colors: [
+                                              for (final k in categoriesOf(
+                                                  CalioScope.of(context),
+                                                  event))
+                                                Color(k.color)
+                                            ],
+                                            size: 6,
+                                            outline: CategoryColors.chipText),
+                                      ),
+                                    Expanded(
+                                      child: EventBlockLabel(
+                                          event: event,
+                                          start: _dragging || _resize != 0
+                                              ? previewStart
+                                              : s,
+                                          end: _dragging || _resize != 0
+                                              ? previewEnd
+                                              : e),
+                                    ),
+                                  ],
+                                ),
                               ),
-                            Expanded(
-                              child: EventBlockLabel(
-                                  event: event,
-                                  start: _dragging || _resize != 0
-                                      ? previewStart
-                                      : s,
-                                  end: _dragging || _resize != 0
-                                      ? previewEnd
-                                      : e),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  )),
+                            ],
+                          )),
                 ),
               ),
               // ידית לשינוי משך: מופיעה רק אחרי לחיצה ארוכה (כמו בגוגל/אפל)
