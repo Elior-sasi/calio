@@ -83,7 +83,8 @@ class _TimelineViewState extends State<TimelineView> {
     // עמודת שעות צרה: התוויות מוגבלות לפי 1.3 בהגדלת טקסט (יותר רוחב לאירועים)
     final labelScaler = MediaQuery.textScalerOf(context)
         .clamp(minScaleFactor: 1.0, maxScaleFactor: 1.3);
-    final labelW = labelScaler.scale(11) * 3.1 + 6;
+    // ריווח מקצה המסך (כמו בסמסונג וגוגל) - השעות לא צמודות לשוליים
+    final labelW = labelScaler.scale(11) * 3.1 + 18;
     _scrollToMorning(hourH, start, cal.today);
 
     // פריטי ראש העמודה: אירועי יום שלם + מועדים + משימות
@@ -257,8 +258,8 @@ class _TimelineViewState extends State<TimelineView> {
             for (var h = 1; h < 24; h++)
               PositionedDirectional(
                 top: h * hourH,
-                start: 0,
-                width: labelW,
+                start: 10,
+                width: labelW - 14,
                 child: FractionalTranslation(
                   translation: const Offset(0, -0.5),
                   child: Text(
