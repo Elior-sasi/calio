@@ -52,6 +52,8 @@ class _EventEditorPageState extends State<EventEditorPage> {
   bool _countdown = false;
   bool _tentative = false;
   bool _private = false;
+  List<Attendee> _att = [];
+  final _newAttendee = TextEditingController();
 
   /// "עוד אפשרויות": סגור באירוע חדש, פתוח בעריכה.
   late bool _moreOpen = !_isNew;
@@ -86,6 +88,7 @@ class _EventEditorPageState extends State<EventEditorPage> {
     _countdown = e?.countdown ?? false;
     _tentative = e?.tentative ?? false;
     _private = e?.isPrivate ?? false;
+    _att = [...?e?.attendees];
     _cats = [...?e?.categories];
     _meeting = TextEditingController(
         text: e?.meetingUrl == createMeetMarker ? '' : (e?.meetingUrl ?? ''));
@@ -119,6 +122,7 @@ class _EventEditorPageState extends State<EventEditorPage> {
     _location.dispose();
     _meeting.dispose();
     _description.dispose();
+    _newAttendee.dispose();
     super.dispose();
   }
 
@@ -271,6 +275,7 @@ class _EventEditorPageState extends State<EventEditorPage> {
       tentative: _tentative,
       categories: _cats,
       isPrivate: _private,
+      attendees: _att,
       meetingUrl: _createMeet
           ? createMeetMarker
           : (_meeting.text.trim().isEmpty ? null : _meeting.text.trim()),
@@ -775,6 +780,20 @@ class _EventEditorPageState extends State<EventEditorPage> {
       }
       services.calendar.select(startD);
       navigator.pop();
+      // אירוע מקומי עם משתתפים חדשים: שליחת הזמנה כקובץ יומן
+      final newPeople = e.attendees
+          .where((a) => !(base?.attendees.any((b) => b.email == a.email) ?? false));
+      if (to == null && newPeople.isNotEmpty) {
+        messenger.showSnackBar(SnackBar(
+          content: const Text('לשלוח הזמנה למשתתפים?'),
+          duration: const Duration(seconds: 8),
+          action: SnackBarAction(
+            label: 'שליחה',
+            onPressed: () => ShareService.shareIcs([e], name: 'invite'),
+          ),
+        ));
+        return;
+      }
       // ביטול עריכה: החזרת הגרסה הקודמת
       if (base != null && to == from) {
         messenger.showSnackBar(SnackBar(
@@ -1068,6 +1087,7 @@ class _EventEditorPageState extends State<EventEditorPage> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            if (_rsvp(context) case final r?) r,
             if (readOnly)
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
@@ -1302,6 +1322,8 @@ class _EventEditorPageState extends State<EventEditorPage> {
               ),
               _travelRow(context),
               const SizedBox(height: 12),
+              _attendeesSection(context),
+              const SizedBox(height: 12),
               _meetingSection(context),
               const SizedBox(height: 12),
               TextField(
@@ -1436,6 +1458,126 @@ class _EventEditorPageState extends State<EventEditorPage> {
           ),
         );
       },
+    );
+  }
+
+  /// משתתפים: ב-Google ההזמנות נשלחות במייל בשמירה; באירוע מקומי - שליחת
+  /// הזמנה כקובץ יומן; ביומן האייפון - תצוגה בלבד.
+  Widget _attendeesSection(BuildContext context) {
+    final remote = _remote(_calendarId);
+    final canEdit = remote != DeviceCalendarService.provider;
+    final scheme = Theme.of(context).colorScheme;
+    void add() {
+      final v = _newAttendee.text.trim();
+      if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(v)) return;
+      if (_att.any((a) => a.email.toLowerCase() == v.toLowerCase())) return;
+      setState(() {
+        _att = [..._att, Attendee(v)];
+        _newAttendee.clear();
+      });
+    }
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text('משתתפים', style: Theme.of(context).textTheme.labelLarge),
+      for (final a in _att)
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          dense: true,
+          leading: Icon(
+              switch (a.status) {
+                'accepted' => LucideIcons.circleCheck,
+                'declined' => LucideIcons.circleX,
+                'tentative' => Icons.help_outline,
+                _ => LucideIcons.circle,
+              },
+              color: scheme.onSurfaceVariant),
+          title: Text(a.display + (a.self ? ' (אני)' : '')),
+          subtitle: Text(
+              '${a.statusLabel}${a.organizer ? ' · מארגן/ת' : ''}'),
+          trailing: canEdit && !a.self
+              ? IconButton(
+                  tooltip: 'הסרת ${a.display}',
+                  icon: const Icon(LucideIcons.x),
+                  onPressed: () => setState(
+                      () => _att = _att.where((x) => x != a).toList()),
+                )
+              : null,
+        ),
+      if (canEdit)
+        TextField(
+          key: const ValueKey('attendee-email'),
+          controller: _newAttendee,
+          keyboardType: TextInputType.emailAddress,
+          autocorrect: false,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => add(),
+          decoration: InputDecoration(
+            labelText: 'הוספת משתתף (מייל)',
+            helperText: remote == GoogleCalendarService.provider
+                ? 'Google ישלח הזמנה במייל בשמירה'
+                : 'אחרי השמירה אפשר לשלוח הזמנה כקובץ יומן',
+            suffixIcon: IconButton(
+                tooltip: 'הוספה',
+                icon: const Icon(LucideIcons.userPlus),
+                onPressed: add),
+          ),
+        )
+      else if (_att.isEmpty)
+        Text('אין משתתפים',
+            style: TextStyle(color: scheme.onSurfaceVariant)),
+    ]);
+  }
+
+  /// תשובה להזמנה ב-Google: מגיע / אולי / לא מגיע.
+  Widget? _rsvp(BuildContext context) {
+    final e = widget.existing;
+    if (e == null ||
+        e.myResponse == null ||
+        _remote(e.calendarId) != GoogleCalendarService.provider) return null;
+    Future<void> answer(String status) async {
+      final messenger = ScaffoldMessenger.of(context);
+      try {
+        await CalioScope.of(context).google.respond(e, status);
+        setState(() => _att = [
+              for (final a in _att)
+                a.self
+                    ? Attendee(a.email,
+                        name: a.name,
+                        status: status,
+                        self: true,
+                        organizer: a.organizer)
+                    : a
+            ]);
+        messenger.showSnackBar(
+            const SnackBar(content: Text('התשובה נשלחה למארגן')));
+      } catch (err) {
+        messenger.showSnackBar(SnackBar(content: Text('לא נשלח: $err')));
+      }
+    }
+
+    final mine = _att.where((a) => a.self).map((a) => a.status).firstOrNull;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text('מגיע/ה?', style: Theme.of(context).textTheme.labelLarge),
+        const SizedBox(height: 6),
+        SegmentedButton<String>(
+          key: const ValueKey('rsvp'),
+          emptySelectionAllowed: true,
+          showSelectedIcon: false,
+          segments: const [
+            ButtonSegment(value: 'accepted', label: Text('כן')),
+            ButtonSegment(value: 'tentative', label: Text('אולי')),
+            ButtonSegment(value: 'declined', label: Text('לא')),
+          ],
+          selected: {
+            if (mine != null && mine != 'needsAction') mine,
+          },
+          onSelectionChanged: (v) {
+            if (v.isNotEmpty) answer(v.first);
+          },
+        ),
+      ]),
     );
   }
 

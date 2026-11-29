@@ -197,6 +197,12 @@ class _SettingsPageState extends State<SettingsPage> {
         onChanged: (v) => s.update((x) => x.verticalMonthScroll = v),
       ),
       SwitchListTile(
+        secondary: const Icon(LucideIcons.eyeOff),
+        title: const Text('הסתרת אירועים שסירבתי להם'),
+        value: s.hideDeclined,
+        onChanged: (v) => s.update((x) => x.hideDeclined = v),
+      ),
+      SwitchListTile(
         secondary: const Icon(LucideIcons.hash),
         title: const Text('מספרי שבועות'),
         subtitle: const Text('מספר השבוע בשנה בצד של תצוגת החודש'),

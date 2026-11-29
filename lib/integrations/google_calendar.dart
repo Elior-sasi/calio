@@ -334,6 +334,16 @@ class GoogleCalendarService extends ChangeNotifier {
     final end = e['end'] as Map<String, dynamic>?;
     if (id == null || start == null || end == null) return null;
     final title = (e['summary'] as String?)?.trim();
+    final attendees = [
+      for (final a in (e['attendees'] as List? ?? const [])
+          .cast<Map<String, dynamic>>())
+        if (a['email'] != null && a['resource'] != true)
+          Attendee(a['email'] as String,
+              name: a['displayName'] as String?,
+              status: a['responseStatus'] as String? ?? 'needsAction',
+              self: a['self'] == true,
+              organizer: a['organizer'] == true),
+    ];
     final common = (
       id: '$provider:${calendarId.substring(provider.length + 1)}:$id',
       title: title == null || title.isEmpty ? '(ללא כותרת)' : title,
@@ -357,6 +367,7 @@ class GoogleCalendarService extends ChangeNotifier {
         updatedAt: DateTime.now().toUtc(),
         meetingUrl: e['hangoutLink'] as String?,
         reminders: reminders,
+        attendees: attendees,
       );
     }
     final s = DateTime.tryParse(start['dateTime'] as String? ?? '');
@@ -377,6 +388,7 @@ class GoogleCalendarService extends ChangeNotifier {
       updatedAt: DateTime.now().toUtc(),
       meetingUrl: e['hangoutLink'] as String?,
       reminders: reminders,
+      attendees: attendees,
     );
   }
 
@@ -393,6 +405,15 @@ class GoogleCalendarService extends ChangeNotifier {
         'end': e.allDay
             ? {'date': e.endDateExclusive!.iso}
             : {'dateTime': e.endUtc!.toIso8601String(), 'timeZone': e.timezone},
+        if (e.attendees.isNotEmpty)
+          'attendees': [
+            for (final a in e.attendees)
+              {
+                'email': a.email,
+                if (a.name != null) 'displayName': a.name,
+                'responseStatus': a.status,
+              }
+          ],
         // בקשה ליצירת קישור Google Meet חדש
         if (e.meetingUrl == createMeetMarker)
           'conferenceData': {
@@ -408,12 +429,34 @@ class GoogleCalendarService extends ChangeNotifier {
         Uri.encodeComponent(e.calendarId.substring(provider.length + 1));
     if (e.providerEventId == null) {
       await _call('POST', '/calendars/$gid/events',
-          query: const {'conferenceDataVersion': '1'}, body: _toGoogle(e));
+          query: const {'conferenceDataVersion': '1', 'sendUpdates': 'all'},
+          body: _toGoogle(e));
     } else {
       await _call('PATCH',
           '/calendars/$gid/events/${Uri.encodeComponent(e.providerEventId!)}',
-          query: const {'conferenceDataVersion': '1'}, body: _toGoogle(e));
+          query: const {'conferenceDataVersion': '1', 'sendUpdates': 'all'},
+          body: _toGoogle(e));
     }
+    await sync();
+  }
+
+  /// תשובה להזמנה (מגיע / לא מגיע / אולי). המארגן מקבל עדכון במייל.
+  Future<void> respond(CalEvent e, String status) async {
+    final gid =
+        Uri.encodeComponent(e.calendarId.substring(provider.length + 1));
+    await _call('PATCH',
+        '/calendars/$gid/events/${Uri.encodeComponent(e.providerEventId!)}',
+        query: const {'sendUpdates': 'all'},
+        body: {
+          'attendees': [
+            for (final a in e.attendees)
+              {
+                'email': a.email,
+                if (a.name != null) 'displayName': a.name,
+                'responseStatus': a.self ? status : a.status,
+              }
+          ],
+        });
     await sync();
   }
 

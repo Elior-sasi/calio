@@ -144,6 +144,18 @@ final class CalioDeviceCalendar: NSObject {
           "modified": ms(e.lastModifiedDate),
           // התראות האירוע (דקות לפני ההתחלה) - Calio מתריע במקום היומן המקורי
           "alarms": (e.alarms ?? []).map { max(0, Int(-$0.relativeOffset / 60)) },
+          // משתתפים (לקריאה בלבד - EventKit לא מאפשר להזמין)
+          "attendees": (e.attendees ?? []).map { a -> [String: Any] in
+            let status: String
+            switch a.participantStatus {
+            case .accepted: status = "accepted"
+            case .declined: status = "declined"
+            case .tentative: status = "tentative"
+            default: status = "needsAction"
+            }
+            let email = a.url.absoluteString.replacingOccurrences(of: "mailto:", with: "")
+            return ["e": email, "n": a.name ?? "", "s": status, "me": a.isCurrentUser]
+          },
         ]
       }
       result(events)

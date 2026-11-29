@@ -93,6 +93,7 @@ List<DayItem> itemsForDay(AppServices s, CivilDate d,
   final locked = !s.privacy.unlocked;
   final events = (preloaded ?? s.repo.eventsInRange(d, d.addDays(1)))
       .where((e) => e.occursOn(d))
+      .where((e) => !(s.settings.hideDeclined && e.myResponse == 'declined'))
       .map((e) => e.isPrivate && locked ? maskPrivate(e) : e)
       .toList();
   final catMap = {for (final c in s.repo.categories()) c.id: c};
@@ -233,6 +234,9 @@ class DayItemTile extends StatelessWidget {
           subtitle: Text([
             time,
             if (event.tentative) 'לא ודאי',
+            if (event.myResponse == 'declined') 'סירבת',
+            if (event.attendees.isNotEmpty)
+              '${event.attendees.length} משתתפים',
             if (cats.isNotEmpty) cats.map((c) => c.name).join(', '),
             if (event.isRecurring)
               Recurrence.decode(event.rrule)!.describe(event.occurrenceDate),

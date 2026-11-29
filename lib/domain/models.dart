@@ -147,6 +147,13 @@ class CalEvent {
   /// אירוע פרטי: הכותרת והפרטים מוסתרים עד פתיחה ב-Face ID.
   final bool isPrivate;
 
+  /// משתתפים (Google / יומן המכשיר; באירוע מקומי - לשליחת הזמנה).
+  final List<Attendee> attendees;
+
+  /// התשובה שלי להזמנה, אם אני משתתף.
+  String? get myResponse =>
+      attendees.where((a) => a.self).map((a) => a.status).firstOrNull;
+
   /// קישור הפגישה: השדה עצמו, או קישור שזוהה במיקום/בתיאור.
   String? get joinUrl =>
       (meetingUrl == createMeetMarker ? null : meetingUrl) ??
@@ -183,6 +190,7 @@ class CalEvent {
     this.tentative = false,
     this.categories = const [],
     this.isPrivate = false,
+    this.attendees = const [],
   });
 
   factory CalEvent.timed({
@@ -275,6 +283,7 @@ class CalEvent {
     bool? tentative,
     List<String>? categories,
     bool? isPrivate,
+    List<Attendee>? attendees,
   }) =>
       CalEvent(
         id: id,
@@ -306,6 +315,7 @@ class CalEvent {
         tentative: tentative ?? this.tentative,
         categories: categories ?? this.categories,
         isPrivate: isPrivate ?? this.isPrivate,
+        attendees: attendees ?? this.attendees,
       );
 
   /// עותק לתצוגה בלבד עם כותרת אחרת ובלי פרטים (אירוע פרטי נעול).
@@ -366,6 +376,7 @@ class CalEvent {
         tentative: tentative,
         categories: categories,
         isPrivate: isPrivate,
+        attendees: attendees,
       );
 
   /// מופע של אירוע חוזר בתאריך נתון (שעה ומשך כמו במקור).
@@ -411,6 +422,7 @@ class CalEvent {
         tentative: tentative,
         categories: categories,
         isPrivate: isPrivate,
+        attendees: attendees,
       );
 
   /// תאריך המופע (למופע של סדרה).
@@ -500,4 +512,43 @@ class EventCategory {
   final int color;
   const EventCategory(
       {required this.id, required this.name, required this.color});
+}
+
+/// משתתף באירוע. status: needsAction / accepted / declined / tentative.
+class Attendee {
+  final String email;
+  final String? name;
+  final String status;
+  final bool self;
+  final bool organizer;
+  const Attendee(this.email,
+      {this.name,
+      this.status = 'needsAction',
+      this.self = false,
+      this.organizer = false});
+
+  String get display => (name?.isNotEmpty ?? false) ? name! : email;
+
+  String get statusLabel => switch (status) {
+        'accepted' => 'מגיע/ה',
+        'declined' => 'לא מגיע/ה',
+        'tentative' => 'אולי',
+        _ => 'לא ענה/תה',
+      };
+
+  Map<String, Object?> toJson() => {
+        'e': email,
+        if (name != null) 'n': name,
+        's': status,
+        if (self) 'me': true,
+        if (organizer) 'o': true,
+      };
+
+  factory Attendee.fromJson(Map<String, dynamic> j) => Attendee(
+        j['e'] as String,
+        name: j['n'] as String?,
+        status: j['s'] as String? ?? 'needsAction',
+        self: j['me'] == true,
+        organizer: j['o'] == true,
+      );
 }

@@ -5,7 +5,7 @@ class CalioDatabase {
   final Database db;
   CalioDatabase._(this.db);
 
-  static const int schemaVersion = 5;
+  static const int schemaVersion = 6;
 
   factory CalioDatabase.open(String path) =>
       CalioDatabase._(sqlite3.open(path))..migrate();
@@ -126,6 +126,10 @@ class CalioDatabase {
     // v5: אירוע פרטי (מוסתר עד Face ID)
     [
       'ALTER TABLE event_meta ADD COLUMN private INTEGER NOT NULL DEFAULT 0',
+    ],
+    // v6: משתתפים (JSON)
+    [
+      'ALTER TABLE events ADD COLUMN attendees TEXT',
     ],
   ];
 

@@ -43,7 +43,9 @@ String _fold(String line) {
   return out.toString();
 }
 
-String? _rrule(String? encoded) {
+const _icsDays = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
+
+String? _rrule(String? encoded, [CivilDate? start]) {
   final r = Recurrence.decode(encoded);
   if (r == null) return null;
   final f = switch (r.freq) {
@@ -60,6 +62,19 @@ String? _rrule(String? encoded) {
     if (r.interval != 1) 'INTERVAL=${r.interval}',
     if (r.until != null) 'UNTIL=${_date(r.until!)}',
     if (r.count != null) 'COUNT=${r.count}',
+    if (r.freq == RepeatFreq.weekly && r.byDays.isNotEmpty)
+      'BYDAY=${(r.byDays.toList()..sort()).map((d) => _icsDays[d]).join(',')}',
+    if (r.freq == RepeatFreq.monthly && start != null)
+      ...switch (r.monthlyMode) {
+        MonthlyMode.nthWeekday => [
+            'BYDAY=${(start.day - 1) ~/ 7 + 1}${_icsDays[start.weekday]}'
+          ],
+        MonthlyMode.lastWeekday => ['BYDAY=-1${_icsDays[start.weekday]}'],
+        MonthlyMode.lastDay => ['BYMONTHDAY=-1'],
+        MonthlyMode.day => const <String>[],
+      },
+    if (r.freq == RepeatFreq.monthly && r.months.isNotEmpty)
+      'BYMONTH=${(r.months.toList()..sort()).join(',')}',
   ].join(';');
 }
 
@@ -80,8 +95,16 @@ List<String> _vevent(CalEvent e, DateTime now) {
       'DESCRIPTION:${_esc(e.description!)}',
     if (e.location != null && e.location!.isNotEmpty)
       'LOCATION:${_esc(e.location!)}',
+    // הזמנה: המשתתפים (נפתח ביומן של המקבל כהזמנה)
+    for (final a in e.attendees)
+      'ATTENDEE;CN=${_esc(a.display)};RSVP=TRUE;PARTSTAT=${switch (a.status) {
+        'accepted' => 'ACCEPTED',
+        'declined' => 'DECLINED',
+        'tentative' => 'TENTATIVE',
+        _ => 'NEEDS-ACTION'
+      }}:mailto:${a.email}',
   ];
-  final rr = _rrule(e.rrule);
+  final rr = _rrule(e.rrule, e.occurrenceDate);
   if (rr != null) {
     lines.add('RRULE:$rr');
     for (final x in e.exdates) {

@@ -182,7 +182,23 @@ class CalioRepository extends ChangeNotifier {
         countdown: (r['countdown'] as int? ?? 0) == 1,
         meetingUrl: r['meeting_url'] as String?,
         travelMinutes: r['travel_minutes'] as int?,
+        attendees: _attendees(r['attendees']),
       );
+
+  static List<Attendee> _attendees(Object? v) {
+    if (v is! String || v.isEmpty) return const [];
+    try {
+      return [
+        for (final x in jsonDecode(v) as List)
+          Attendee.fromJson(x as Map<String, dynamic>)
+      ];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  static String? _attendeesJson(List<Attendee> a) =>
+      a.isEmpty ? null : jsonEncode(a.map((x) => x.toJson()).toList());
 
   static List<String> _list(Object? v) =>
       v == null || (v as String).isEmpty ? const [] : v.split(',');
@@ -204,8 +220,8 @@ class CalioRepository extends ChangeNotifier {
     _sql.execute(
       '''INSERT INTO events(id, calendar_id, title, description, location, all_day, start_utc, end_utc,
            start_date, end_date, timezone, color, provider_event_id, etag, revision, updated_at, deleted_at,
-           rrule, exdates, reminders, sticker, countdown, meeting_url, travel_minutes)
-         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+           rrule, exdates, reminders, sticker, countdown, meeting_url, travel_minutes, attendees)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
          ON CONFLICT(id) DO UPDATE SET calendar_id=excluded.calendar_id, title=excluded.title,
            description=excluded.description, location=excluded.location, all_day=excluded.all_day,
            start_utc=excluded.start_utc, end_utc=excluded.end_utc, start_date=excluded.start_date,
@@ -213,7 +229,8 @@ class CalioRepository extends ChangeNotifier {
            revision=excluded.revision, updated_at=excluded.updated_at, deleted_at=excluded.deleted_at,
            rrule=excluded.rrule, exdates=excluded.exdates, reminders=excluded.reminders,
            sticker=excluded.sticker, countdown=excluded.countdown,
-           meeting_url=excluded.meeting_url, travel_minutes=excluded.travel_minutes''',
+           meeting_url=excluded.meeting_url, travel_minutes=excluded.travel_minutes,
+           attendees=excluded.attendees''',
       [
         e.id,
         e.calendarId,
@@ -239,6 +256,7 @@ class CalioRepository extends ChangeNotifier {
         e.countdown ? 1 : 0,
         e.meetingUrl,
         e.travelMinutes,
+        _attendeesJson(e.attendees),
       ],
     );
     if (e.tentative ||
@@ -492,14 +510,15 @@ class CalioRepository extends ChangeNotifier {
         _sql.execute(
           '''INSERT INTO events(id, calendar_id, title, description, location, all_day, start_utc, end_utc,
                start_date, end_date, timezone, color, provider_event_id, etag, revision, updated_at, deleted_at,
-               reminders, meeting_url)
-             VALUES (?,?,?,?,?,?,?,?,?,?,?,NULL,?,?,1,?,NULL,?,?)
+               reminders, meeting_url, attendees)
+             VALUES (?,?,?,?,?,?,?,?,?,?,?,NULL,?,?,1,?,NULL,?,?,?)
              ON CONFLICT(id) DO UPDATE SET calendar_id=excluded.calendar_id, title=excluded.title,
                description=excluded.description, location=excluded.location, all_day=excluded.all_day,
                start_utc=excluded.start_utc, end_utc=excluded.end_utc, start_date=excluded.start_date,
                end_date=excluded.end_date, timezone=excluded.timezone, provider_event_id=excluded.provider_event_id,
                etag=excluded.etag, updated_at=excluded.updated_at, deleted_at=NULL,
-               reminders=excluded.reminders, meeting_url=excluded.meeting_url''',
+               reminders=excluded.reminders, meeting_url=excluded.meeting_url,
+               attendees=excluded.attendees''',
           [
             e.id,
             e.calendarId,
@@ -517,6 +536,7 @@ class CalioRepository extends ChangeNotifier {
             now,
             e.reminders.isEmpty ? null : e.reminders.join(','),
             e.meetingUrl,
+            _attendeesJson(e.attendees),
           ],
         );
       }

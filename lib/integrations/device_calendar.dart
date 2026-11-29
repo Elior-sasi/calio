@@ -160,6 +160,7 @@ class DeviceCalendarService extends ChangeNotifier {
         etag: 'occ:$start',
         updatedAt: updated,
         reminders: _alarms(m),
+        attendees: _attendees(m),
       );
     }
     return CalEvent(
@@ -177,8 +178,20 @@ class DeviceCalendarService extends ChangeNotifier {
       etag: 'occ:$start',
       updatedAt: updated,
       reminders: _alarms(m),
+      attendees: _attendees(m),
     );
   }
+
+  static List<Attendee> _attendees(Map m) => [
+        for (final a in (m['attendees'] as List? ?? const []))
+          if (a is Map && (a['e'] as String? ?? '').isNotEmpty)
+            Attendee(a['e'] as String,
+                name: (a['n'] as String?)?.isEmpty ?? true
+                    ? null
+                    : a['n'] as String,
+                status: a['s'] as String? ?? 'needsAction',
+                self: a['me'] == true),
+      ];
 
   static List<int> _alarms(Map m) => ((m['alarms'] as List?) ?? const [])
       .map((x) => (x as num).toInt())
