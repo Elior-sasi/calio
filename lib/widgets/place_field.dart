@@ -123,8 +123,7 @@ class _PlaceFieldState extends State<PlaceField> {
                   dimension: 22,
                   child: CircularProgressIndicator(strokeWidth: 2))
               : Icon(LucideIcons.navigation, color: scheme.primary),
-          title: Text('המיקום הנוכחי',
-              style: TextStyle(color: scheme.primary)),
+          title: Text('המיקום הנוכחי', style: TextStyle(color: scheme.primary)),
           onTap: _locating ? null : _current,
         ),
       for (final p in _results)

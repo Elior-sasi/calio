@@ -325,9 +325,8 @@ class DayItemTile extends StatelessWidget {
             ? 'כל היום'
             : '${hhmm(event.startUtc!.toLocal())}-${hhmm(event.endUtc!.toLocal())}';
         final cats = categoriesOf(services, event);
-        final th = services.settings.showIllustrations
-            ? themeFor(event.title)
-            : null;
+        final th =
+            services.settings.showIllustrations ? themeFor(event.title) : null;
         return ListTile(
           leading: event.tentative
               ? DashedBar(color: color, width: 4, height: 36)

@@ -99,8 +99,7 @@ class EventPreview extends StatelessWidget {
                   padding: const EdgeInsets.only(bottom: 12),
                   child: EventIllustration(
                       icon: th.icon,
-                      color: tunedColor(
-                          e.color ?? cal?.color ?? 0xFF419CF5,
+                      color: tunedColor(e.color ?? cal?.color ?? 0xFF419CF5,
                           s.settings.colorIntensity),
                       height: 96,
                       radius: 16),
@@ -223,10 +222,11 @@ class EventPreview extends StatelessWidget {
                                     width: 72,
                                     height: 72,
                                     fit: BoxFit.cover,
-                                    errorBuilder: (_, __, ___) => const SizedBox(
-                                        width: 72,
-                                        height: 72,
-                                        child: Icon(LucideIcons.image)))
+                                    errorBuilder: (_, __, ___) =>
+                                        const SizedBox(
+                                            width: 72,
+                                            height: 72,
+                                            child: Icon(LucideIcons.image)))
                                 : Container(
                                     width: 72,
                                     height: 72,

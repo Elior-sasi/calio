@@ -101,22 +101,22 @@ class AttachmentsSection extends StatelessWidget {
 
 /// פתיחת קובץ מצורף: תמונה במסך מלא עם הגדלה, קובץ אחר דרך השיתוף.
 void openAttachment(BuildContext context, EventAttachment a) {
-    if (a.isImage) {
-      Navigator.of(context).push(MaterialPageRoute<void>(
-        builder: (_) => Scaffold(
-          appBar: AppBar(title: Text(a.name), actions: [
-            IconButton(
-                tooltip: 'שיתוף',
-                icon: const Icon(LucideIcons.share2),
-                onPressed: () => SharePlus.instance
-                    .share(ShareParams(files: [XFile(a.path)]))),
-          ]),
-          body: InteractiveViewer(
-              child: Center(
-                  child: Image.file(File(a.path), semanticLabel: a.name))),
-        ),
-      ));
-    } else {
-      SharePlus.instance.share(ShareParams(files: [XFile(a.path)]));
-    }
+  if (a.isImage) {
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => Scaffold(
+        appBar: AppBar(title: Text(a.name), actions: [
+          IconButton(
+              tooltip: 'שיתוף',
+              icon: const Icon(LucideIcons.share2),
+              onPressed: () => SharePlus.instance
+                  .share(ShareParams(files: [XFile(a.path)]))),
+        ]),
+        body: InteractiveViewer(
+            child:
+                Center(child: Image.file(File(a.path), semanticLabel: a.name))),
+      ),
+    ));
+  } else {
+    SharePlus.instance.share(ShareParams(files: [XFile(a.path)]));
   }
+}

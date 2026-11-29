@@ -197,7 +197,8 @@ class _SettingsPageState extends State<SettingsPage> {
         key: const ValueKey('illustrations'),
         secondary: const Icon(LucideIcons.image),
         title: const Text('איורים לאירועים'),
-        subtitle: const Text('איור לפי מילים בשם: ארוחה, טיסה, רופא, כושר ועוד'),
+        subtitle:
+            const Text('איור לפי מילים בשם: ארוחה, טיסה, רופא, כושר ועוד'),
         value: s.showIllustrations,
         onChanged: (v) => s.update((x) => x.showIllustrations = v),
       ),

@@ -44,17 +44,17 @@ class LocationService {
     }
   }
 
-  static const _headers = {'User-Agent': 'Calio calendar app (Elior-sasi/calio)'};
+  static const _headers = {
+    'User-Agent': 'Calio calendar app (Elior-sasi/calio)'
+  };
 
   static Place _place(Map<String, dynamic> m) {
     final a = (m['address'] as Map?)?.cast<String, dynamic>() ?? const {};
     final name = (m['name'] as String?)?.trim();
-    final street = [a['road'], a['house_number']]
-        .whereType<String>()
-        .join(' ')
-        .trim();
-    final city = (a['city'] ?? a['town'] ?? a['village'] ?? a['suburb'])
-        as String?;
+    final street =
+        [a['road'], a['house_number']].whereType<String>().join(' ').trim();
+    final city =
+        (a['city'] ?? a['town'] ?? a['village'] ?? a['suburb']) as String?;
     final addr = [if (street.isNotEmpty) street, if (city != null) city]
         .where((x) => x != name)
         .join(', ');
@@ -87,7 +87,8 @@ class LocationService {
           .timeout(const Duration(seconds: 8));
       if (r.statusCode != 200) return const [];
       return [
-        for (final m in (jsonDecode(r.body) as List).cast<Map<String, dynamic>>())
+        for (final m
+            in (jsonDecode(r.body) as List).cast<Map<String, dynamic>>())
           _place(m)
       ];
     } catch (_) {

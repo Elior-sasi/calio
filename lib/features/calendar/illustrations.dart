@@ -12,18 +12,53 @@ class EventTheme {
 }
 
 const eventThemes = <EventTheme>[
-  EventTheme(LucideIcons.cake, ['יום הולדת', 'יומולדת', 'מסיבה', 'חגיגה', 'birthday', 'party', '🎂']),
-  EventTheme(LucideIcons.plane, ['טיסה', 'נמל תעופה', 'נתב״ג', 'נתב"ג', 'חופשה', 'חו״ל', 'flight']),
-  EventTheme(LucideIcons.stethoscope, ['רופא', 'רופאה', 'מרפאה', 'בדיקה', 'בדיקת', 'קופ״ח', 'קופת חולים', 'שיניים', 'אחות', 'doctor']),
-  EventTheme(LucideIcons.dumbbell, ['כושר', 'חדר כושר', 'אימון', 'ריצה', 'יוגה', 'פילאטיס', 'שחייה', 'gym', 'workout']),
-  EventTheme(LucideIcons.utensils, ['ארוחה', 'ארוחת', 'מסעדה', 'בראנץ', 'דייט', 'dinner', 'lunch', 'breakfast']),
+  EventTheme(LucideIcons.cake,
+      ['יום הולדת', 'יומולדת', 'מסיבה', 'חגיגה', 'birthday', 'party', '🎂']),
+  EventTheme(LucideIcons.plane,
+      ['טיסה', 'נמל תעופה', 'נתב״ג', 'נתב"ג', 'חופשה', 'חו״ל', 'flight']),
+  EventTheme(LucideIcons.stethoscope, [
+    'רופא',
+    'רופאה',
+    'מרפאה',
+    'בדיקה',
+    'בדיקת',
+    'קופ״ח',
+    'קופת חולים',
+    'שיניים',
+    'אחות',
+    'doctor'
+  ]),
+  EventTheme(LucideIcons.dumbbell, [
+    'כושר',
+    'חדר כושר',
+    'אימון',
+    'ריצה',
+    'יוגה',
+    'פילאטיס',
+    'שחייה',
+    'gym',
+    'workout'
+  ]),
+  EventTheme(LucideIcons.utensils, [
+    'ארוחה',
+    'ארוחת',
+    'מסעדה',
+    'בראנץ',
+    'דייט',
+    'dinner',
+    'lunch',
+    'breakfast'
+  ]),
   EventTheme(LucideIcons.coffee, ['קפה', 'coffee']),
   EventTheme(LucideIcons.users, ['פגישה', 'ישיבה', 'ראיון', 'meeting']),
   EventTheme(LucideIcons.video, ['זום', 'zoom', 'שיחת וידאו', 'teams', 'meet']),
-  EventTheme(LucideIcons.graduationCap, ['שיעור', 'מבחן', 'הרצאה', 'לימודים', 'קורס', 'בגרות', 'class', 'exam']),
-  EventTheme(LucideIcons.shoppingBag, ['קניות', 'סופר', 'קנייה', 'מתנה', 'shopping']),
+  EventTheme(LucideIcons.graduationCap,
+      ['שיעור', 'מבחן', 'הרצאה', 'לימודים', 'קורס', 'בגרות', 'class', 'exam']),
+  EventTheme(
+      LucideIcons.shoppingBag, ['קניות', 'סופר', 'קנייה', 'מתנה', 'shopping']),
   EventTheme(LucideIcons.car, ['נסיעה', 'טסט', 'מוסך', 'רכב', 'טיול']),
-  EventTheme(LucideIcons.clapperboard, ['סרט', 'קולנוע', 'הצגה', 'תיאטרון', 'movie']),
+  EventTheme(
+      LucideIcons.clapperboard, ['סרט', 'קולנוע', 'הצגה', 'תיאטרון', 'movie']),
   EventTheme(LucideIcons.music, ['הופעה', 'קונצרט', 'מוזיקה', 'concert']),
   EventTheme(LucideIcons.heart, ['חתונה', 'אירוסין', 'wedding']),
   EventTheme(LucideIcons.creditCard, ['תשלום', 'חשבון', 'משכורת', 'payment']),
@@ -38,8 +73,7 @@ EventTheme? themeFor(String title) {
       // תחילת מילה, אפשר עם אותיות שימוש (ו/ה/ב/כ/ל/מ/ש): "לרופא", "הים".
       // מילה קצרה (עד 3 אותיות) - גם סוף מילה, כדי ש"ים" לא יימצא ב"שימים".
       final end = w.length <= 3 ? '(?![\\p{L}])' : '';
-      final re = RegExp(
-          '(^|[^\\p{L}])[והבכלמש]{0,2}${RegExp.escape(w)}$end',
+      final re = RegExp('(^|[^\\p{L}])[והבכלמש]{0,2}${RegExp.escape(w)}$end',
           unicode: true);
       if (re.hasMatch(t)) return th;
     }

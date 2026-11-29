@@ -65,6 +65,7 @@ class _EventEditorPageState extends State<EventEditorPage> {
       _geoHadAny = _geo.isNotEmpty;
     }
   }
+
   late final TextEditingController _description;
   late bool _allDay;
   late DateTime _start; // מקומי
@@ -574,8 +575,8 @@ class _EventEditorPageState extends State<EventEditorPage> {
           const Divider(),
           Align(
             alignment: AlignmentDirectional.centerStart,
-            child: Text('לפי מקום',
-                style: Theme.of(context).textTheme.labelLarge),
+            child:
+                Text('לפי מקום', style: Theme.of(context).textTheme.labelLarge),
           ),
           for (final g in _geo)
             ListTile(
@@ -594,8 +595,7 @@ class _EventEditorPageState extends State<EventEditorPage> {
             leading: Icon(LucideIcons.plus,
                 color: Theme.of(context).colorScheme.primary),
             title: Text('תזכורת כשאגיע למקום או אצא ממנו',
-                style:
-                    TextStyle(color: Theme.of(context).colorScheme.primary)),
+                style: TextStyle(color: Theme.of(context).colorScheme.primary)),
             onTap: _addGeo,
           ),
         ]);
@@ -610,8 +610,8 @@ class _EventEditorPageState extends State<EventEditorPage> {
       final c = repo.setting('geo:${_location.text.trim()}');
       if (c != null && c != '-') {
         final p = c.split(',');
-        place = Place(_location.text.trim(), '', double.parse(p[0]),
-            double.parse(p[1]));
+        place = Place(
+            _location.text.trim(), '', double.parse(p[0]), double.parse(p[1]));
       }
     }
     var enter = true;
@@ -633,8 +633,7 @@ class _EventEditorPageState extends State<EventEditorPage> {
                       style: Theme.of(c).textTheme.titleLarge),
                   const SizedBox(height: 8),
                   PlaceField(
-                      controller: ctrl,
-                      onPicked: (p) => set(() => place = p)),
+                      controller: ctrl, onPicked: (p) => set(() => place = p)),
                   if (place == null)
                     Padding(
                       padding: const EdgeInsets.only(top: 4),
