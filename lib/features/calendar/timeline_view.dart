@@ -807,8 +807,8 @@ class _DraggableEventState extends State<_DraggableEvent> {
                     // נבחר לעריכה: מסגרת דקה בגוון כהה של האירוע (לא לבן בולט)
                     border: _dragging || _selected
                         ? Border.all(
-                            color: CategoryColors.chipText
-                                .withValues(alpha: 0.55),
+                            color:
+                                CategoryColors.chipText.withValues(alpha: 0.55),
                             width: 1.5)
                         : null,
                   ),
