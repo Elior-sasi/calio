@@ -230,6 +230,12 @@ class DayItemsList extends StatelessWidget {
         if (showDateHeader)
           Semantics(
             header: true,
+            label: [
+              dayLongHe(date),
+              if (services.settings.showHebrewDate) heb.format(),
+              if (services.weather.on(date) case final w?) w.spoken,
+            ].join(', '),
+            excludeSemantics: true,
             // שורה אחת קומפקטית (יותר מקום ללוח): "יום ראשון, 29 בנובמבר · י״ט כסלו".
             // מוקטנת במקום להישבר; המלא (עם השנים) מוקרא בקורא המסך.
             child: Padding(
@@ -238,13 +244,7 @@ class DayItemsList extends StatelessWidget {
                 fit: BoxFit.scaleDown,
                 alignment: AlignmentDirectional.centerStart,
                 child: Text.rich(
-                  TextSpan(
-                      semanticsLabel: [
-                        dayLongHe(date),
-                        if (services.settings.showHebrewDate) heb.format(),
-                        if (services.weather.on(date) case final w?) w.spoken,
-                      ].join(', '),
-                      children: [
+                  TextSpan(children: [
                         TextSpan(
                             text:
                                 'יום ${weekdayNamesHe[date.weekday]}, ${date.day} ב${gregorianMonthsHe[date.month - 1]}',
