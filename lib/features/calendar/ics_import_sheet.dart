@@ -62,8 +62,10 @@ class _IcsImportSheetState extends State<IcsImportSheet> {
   Widget build(BuildContext context) {
     final services = CalioScope.of(context);
     final events = IcsImport.parse(widget.text, calendarId: _calendarId);
-    final cals =
-        services.repo.calendars().where((c) => c.writable && c.visible).toList();
+    final cals = services.repo
+        .calendars()
+        .where((c) => c.writable && c.visible)
+        .toList();
     if (!cals.any((c) => c.id == _calendarId) && cals.isNotEmpty) {
       _calendarId = cals.first.id;
     }
@@ -103,7 +105,8 @@ class _IcsImportSheetState extends State<IcsImportSheet> {
                   for (final c in cals)
                     DropdownMenuItem(value: c.id, child: Text(c.displayName)),
                 ],
-                onChanged: (v) => setState(() => _calendarId = v ?? _calendarId),
+                onChanged: (v) =>
+                    setState(() => _calendarId = v ?? _calendarId),
               ),
               const SizedBox(height: 12),
               FilledButton(

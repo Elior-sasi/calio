@@ -4,7 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('ייבוא הזמנה מהמייל', () {
-    const ics = 'BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nDTSTART:20261201T080000Z\r\n'
+    const ics =
+        'BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nDTSTART:20261201T080000Z\r\n'
         'DTEND:20261201T090000Z\r\nSUMMARY:פגישה עם\r\n  רון\r\nLOCATION:תל אביב\\, דיזנגוף\r\n'
         'END:VEVENT\r\nBEGIN:VEVENT\r\nDTSTART;VALUE=DATE:20261205\r\nSUMMARY:חופש\r\nEND:VEVENT\r\nEND:VCALENDAR';
     final ev = IcsImport.parse(ics, calendarId: 'local-personal');

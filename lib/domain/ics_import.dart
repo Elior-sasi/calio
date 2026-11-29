@@ -54,7 +54,8 @@ class IcsImport {
     final start = m['DTSTART'];
     if (start == null) return null;
     final title = _unescape(m['SUMMARY']?.value ?? '').trim();
-    final desc = m['DESCRIPTION'] == null ? null : _unescape(m['DESCRIPTION']!.value);
+    final desc =
+        m['DESCRIPTION'] == null ? null : _unescape(m['DESCRIPTION']!.value);
     final loc = m['LOCATION'] == null ? null : _unescape(m['LOCATION']!.value);
     final allDay = start.params['VALUE'] == 'DATE' || start.value.length == 8;
     if (allDay) {
@@ -72,7 +73,8 @@ class IcsImport {
     }
     final s = _dateTime(start.value);
     final endRaw = m['DTEND']?.value;
-    var e = endRaw == null ? s.add(const Duration(hours: 1)) : _dateTime(endRaw);
+    var e =
+        endRaw == null ? s.add(const Duration(hours: 1)) : _dateTime(endRaw);
     if (e.isBefore(s)) e = s;
     return CalEvent.timed(
         calendarId: calendarId,
@@ -83,10 +85,8 @@ class IcsImport {
         location: loc);
   }
 
-  static CivilDate _date(String v) => CivilDate(
-      int.parse(v.substring(0, 4)),
-      int.parse(v.substring(4, 6)),
-      int.parse(v.substring(6, 8)));
+  static CivilDate _date(String v) => CivilDate(int.parse(v.substring(0, 4)),
+      int.parse(v.substring(4, 6)), int.parse(v.substring(6, 8)));
 
   /// 20261201T100000Z = UTC; בלי Z = שעון מקומי (גם עם TZID - קירוב סביר בישראל)
   static DateTime _dateTime(String v) {
