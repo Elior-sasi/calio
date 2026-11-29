@@ -1,5 +1,13 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+
+/// כפתורי הכותרת: 44 נק׳ באייפון (המינימום של אפל), 48 באנדרואיד.
+BoxConstraints get headerButtonSize {
+  final d = Platform.isIOS ? 44.0 : 48.0;
+  return BoxConstraints.tightFor(width: d, height: d);
+}
 
 /// כותרת קומפקטית: תפריט מימין (RTL), כותרת, פעולות משמאל.
 class PageHeader extends StatelessWidget {
@@ -16,12 +24,14 @@ class PageHeader extends StatelessWidget {
     return Padding(
       padding: EdgeInsets.only(top: top > 24 ? top - 6 : top),
       child: Padding(
-        padding: const EdgeInsetsDirectional.only(start: 4, end: 4),
+        padding: const EdgeInsetsDirectional.only(start: 2, end: 2),
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 48),
           child: Row(
             children: [
               IconButton(
+                constraints: headerButtonSize,
+                padding: EdgeInsets.zero,
                 key: const ValueKey('menu-button'),
                 tooltip: 'תפריט',
                 icon: const Icon(LucideIcons.menu),

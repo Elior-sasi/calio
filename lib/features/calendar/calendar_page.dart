@@ -64,49 +64,56 @@ class CalendarPage extends StatelessWidget {
                       onTap: () => _pickMonth(context),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
-                            vertical: 4, horizontal: 4),
-                        // שורה אחת: החודש ואחריו התאריך העברי הקטן - יותר מקום ללוח.
-                        // מוקטנת במקום להישבר לשתי שורות.
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: AlignmentDirectional.centerStart,
-                          child: Text.rich(
-                            TextSpan(children: [
-                              // השנה רק כשהיא לא השנה הנוכחית (תווית הנגישות תמיד כוללת אותה)
-                              TextSpan(
-                                text: sel.year == cal.today.year
-                                    ? gregorianMonthsHe[sel.month - 1]
-                                    : monthYearHe(sel.year, sel.month),
+                            vertical: 2, horizontal: 4),
+                        // שתי שורות: החודש הלועזי גדול, ומתחתיו החודשים העבריים.
+                        // בלי הקטנה - הכל נכנס בגודל מלא.
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // השנה רק כשהיא לא השנה הנוכחית (תווית הנגישות תמיד כוללת אותה)
+                            Text(
+                              sel.year == cal.today.year
+                                  ? gregorianMonthsHe[sel.month - 1]
+                                  : monthYearHe(sel.year, sel.month),
+                              maxLines: 1,
+                              softWrap: true,
+                              overflow: TextOverflow.clip,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .titleLarge
+                                  ?.copyWith(
+                                      fontSize: 22,
+                                      height: 1.1,
+                                      fontWeight: FontWeight.w800,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurface),
+                            ),
+                            if (showHeb)
+                              Text(
+                                hebrewMonthRange(sel.year, sel.month),
+                                maxLines: 1,
+                                softWrap: true,
+                                overflow: TextOverflow.clip,
                                 style: Theme.of(context)
                                     .textTheme
-                                    .titleLarge
+                                    .bodyMedium
                                     ?.copyWith(
-                                        fontWeight: FontWeight.w800,
+                                        height: 1.15,
                                         color: Theme.of(context)
                                             .colorScheme
-                                            .onSurface),
+                                            .onSurfaceVariant),
                               ),
-                              if (showHeb)
-                                TextSpan(
-                                  text:
-                                      ' · ${hebrewMonthRange(sel.year, sel.month)}',
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .bodyLarge
-                                      ?.copyWith(
-                                          color: Theme.of(context)
-                                              .colorScheme
-                                              .onSurfaceVariant),
-                                ),
-                            ]),
-                            maxLines: 1,
-                          ),
+                          ],
                         ),
                       ),
                     ),
                   ),
                   actions: [
                     IconButton(
+                      constraints: headerButtonSize,
+                      padding: EdgeInsets.zero,
                       tooltip: 'חיפוש',
                       icon: const Icon(LucideIcons.search),
                       onPressed: () => Navigator.of(context).push(
@@ -114,6 +121,8 @@ class CalendarPage extends StatelessWidget {
                               builder: (_) => const SearchPage())),
                     ),
                     IconButton(
+                      constraints: headerButtonSize,
+                      padding: EdgeInsets.zero,
                       key: const ValueKey('today-button'),
                       tooltip: 'היום',
                       onPressed: cal.goToday,
