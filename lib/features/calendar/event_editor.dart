@@ -652,10 +652,12 @@ class _EventEditorPageState extends State<EventEditorPage> {
             ListTile(
               key: const ValueKey('color-sticker'),
               contentPadding: EdgeInsets.zero,
-              leading: Icon(LucideIcons.palette, color: scheme.onSurfaceVariant),
+              leading:
+                  Icon(LucideIcons.palette, color: scheme.onSurfaceVariant),
               title: const Text('צבע ומדבקה'),
               trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                if (_sticker != null) Text(_sticker!, style: const TextStyle(fontSize: 18)),
+                if (_sticker != null)
+                  Text(_sticker!, style: const TextStyle(fontSize: 18)),
                 const SizedBox(width: 6),
                 Container(
                   width: 14,
@@ -792,49 +794,49 @@ class _EventEditorPageState extends State<EventEditorPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-            Text('צבע', style: Theme.of(context).textTheme.labelLarge),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                ChoiceChip(
-                  label: const Text('לפי היומן'),
-                  selected: _color == null,
-                  selectedColor: scheme.primary.withValues(alpha: 0.14),
-                  onSelected: (_) => update(() => _color = null),
-                ),
-                for (final c in eventPalette)
-                  ChoiceChip(
-                    avatar: CircleAvatar(
-                        backgroundColor: Color(c.value), radius: 8),
-                    label: Text(c.name),
-                    selected: _color == c.value,
-                    selectedColor: scheme.primary.withValues(alpha: 0.14),
-                    onSelected: (_) => update(() => _color = c.value),
+                  Text('צבע', style: Theme.of(context).textTheme.labelLarge),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      ChoiceChip(
+                        label: const Text('לפי היומן'),
+                        selected: _color == null,
+                        selectedColor: scheme.primary.withValues(alpha: 0.14),
+                        onSelected: (_) => update(() => _color = null),
+                      ),
+                      for (final c in eventPalette)
+                        ChoiceChip(
+                          avatar: CircleAvatar(
+                              backgroundColor: Color(c.value), radius: 8),
+                          label: Text(c.name),
+                          selected: _color == c.value,
+                          selectedColor: scheme.primary.withValues(alpha: 0.14),
+                          onSelected: (_) => update(() => _color = c.value),
+                        ),
+                    ],
                   ),
-              ],
-            ),
                   const SizedBox(height: 16),
-            Text('מדבקה', style: Theme.of(context).textTheme.labelLarge),
-            const SizedBox(height: 8),
-            Wrap(spacing: 6, runSpacing: 6, children: [
-              ChoiceChip(
-                label: const Text('ללא'),
-                selected: _sticker == null,
-                onSelected: (_) => update(() => _sticker = null),
-              ),
-              for (final (emoji, name) in stickers)
-                ChoiceChip(
-                  label: Text(emoji,
-                      style: const TextStyle(fontSize: 20),
-                      semanticsLabel: name),
-                  tooltip: name,
-                  selected: _sticker == emoji,
-                  selectedColor: scheme.primary.withValues(alpha: 0.14),
-                  onSelected: (_) => update(() => _sticker = emoji),
-                ),
-            ]),
+                  Text('מדבקה', style: Theme.of(context).textTheme.labelLarge),
+                  const SizedBox(height: 8),
+                  Wrap(spacing: 6, runSpacing: 6, children: [
+                    ChoiceChip(
+                      label: const Text('ללא'),
+                      selected: _sticker == null,
+                      onSelected: (_) => update(() => _sticker = null),
+                    ),
+                    for (final (emoji, name) in stickers)
+                      ChoiceChip(
+                        label: Text(emoji,
+                            style: const TextStyle(fontSize: 20),
+                            semanticsLabel: name),
+                        tooltip: name,
+                        selected: _sticker == emoji,
+                        selectedColor: scheme.primary.withValues(alpha: 0.14),
+                        onSelected: (_) => update(() => _sticker = emoji),
+                      ),
+                  ]),
                 ],
               ),
             ),

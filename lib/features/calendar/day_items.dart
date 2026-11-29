@@ -221,8 +221,8 @@ class _Badge extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         width: 4,
         height: 36,
-        decoration: BoxDecoration(
-            color: color, borderRadius: BorderRadius.circular(2)),
+        decoration:
+            BoxDecoration(color: color, borderRadius: BorderRadius.circular(2)),
       );
 }
 

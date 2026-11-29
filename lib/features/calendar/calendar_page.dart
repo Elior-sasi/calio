@@ -528,7 +528,8 @@ class _MiniMonth extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(gregorianMonthsHe[month - 1],
-            style: TextStyle(fontWeight: FontWeight.w800, color: scheme.onSurface)),
+            style: TextStyle(
+                fontWeight: FontWeight.w800, color: scheme.onSurface)),
         const SizedBox(height: 4),
         // שורת ימי השבוע (א׳-ש׳)
         ExcludeSemantics(
@@ -540,8 +541,8 @@ class _MiniMonth extends StatelessWidget {
                     maxLines: 1,
                     textScaler: MediaQuery.textScalerOf(context)
                         .clamp(minScaleFactor: 1.0, maxScaleFactor: 1.2),
-                    style: TextStyle(
-                        fontSize: 9, color: scheme.onSurfaceVariant)),
+                    style:
+                        TextStyle(fontSize: 9, color: scheme.onSurfaceVariant)),
               ),
           ]),
         ),

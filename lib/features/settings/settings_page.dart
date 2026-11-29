@@ -270,7 +270,7 @@ class _SettingsPageState extends State<SettingsPage> {
         ),
         SwitchListTile(
           secondary: const Icon(LucideIcons.alarmClock),
-        title: const Text('תזכורת יציאה'),
+          title: const Text('תזכורת יציאה'),
           subtitle: const Text(
               'לפי זמן הנסיעה שהוגדר באירוע. הערכה ידנית, לא זמן אמת'),
           value: s.leaveReminder,
