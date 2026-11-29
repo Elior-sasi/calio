@@ -71,45 +71,45 @@ class CalendarPage extends StatelessWidget {
                         child: MediaQuery.withClampedTextScaling(
                           maxScaleFactor: 1.2,
                           child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            // השנה רק כשהיא לא השנה הנוכחית (תווית הנגישות תמיד כוללת אותה)
-                            Text(
-                              sel.year == cal.today.year
-                                  ? gregorianMonthsHe[sel.month - 1]
-                                  : monthYearHe(sel.year, sel.month),
-                              maxLines: 1,
-                              softWrap: true,
-                              overflow: TextOverflow.clip,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .titleLarge
-                                  ?.copyWith(
-                                      fontSize: 22,
-                                      height: 1.1,
-                                      fontWeight: FontWeight.w800,
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .onSurface),
-                            ),
-                            if (showHeb)
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              // השנה רק כשהיא לא השנה הנוכחית (תווית הנגישות תמיד כוללת אותה)
                               Text(
-                                hebrewMonthRange(sel.year, sel.month),
+                                sel.year == cal.today.year
+                                    ? gregorianMonthsHe[sel.month - 1]
+                                    : monthYearHe(sel.year, sel.month),
                                 maxLines: 1,
                                 softWrap: true,
                                 overflow: TextOverflow.clip,
                                 style: Theme.of(context)
                                     .textTheme
-                                    .bodyMedium
+                                    .titleLarge
                                     ?.copyWith(
-                                        height: 1.15,
+                                        fontSize: 22,
+                                        height: 1.1,
+                                        fontWeight: FontWeight.w800,
                                         color: Theme.of(context)
                                             .colorScheme
-                                            .onSurfaceVariant),
+                                            .onSurface),
                               ),
-                          ],
-                        ),
+                              if (showHeb)
+                                Text(
+                                  hebrewMonthRange(sel.year, sel.month),
+                                  maxLines: 1,
+                                  softWrap: true,
+                                  overflow: TextOverflow.clip,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .bodyMedium
+                                      ?.copyWith(
+                                          height: 1.15,
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .onSurfaceVariant),
+                                ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
