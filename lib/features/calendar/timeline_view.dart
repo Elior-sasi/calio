@@ -1198,11 +1198,12 @@ class _CreateLayerState extends State<_CreateLayer> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    // לחיצה ארוכה: מסמנת מיד את השעה העגולה שנלחצה (19:00-20:00),
-    // וגרירה מושכת את הסוף ברבעי שעה (לא פחות מרבע שעה)
+    // לחיצה ארוכה: ההתחלה ברבע השעה שנלחץ (19:00 / 19:15 / 19:30 / 19:45),
+    // מיד שעה שלמה, וגרירה מושכת את הסוף ברבעי שעה (לא פחות מרבע שעה)
     final int? a = _from == null
         ? null
-        : ((_from! / widget.hourHeight).floor() * 60).clamp(0, 23 * 60);
+        : ((_from! / widget.hourHeight * 60 / 15).floor() * 15)
+            .clamp(0, 24 * 60 - 15);
     int? b;
     if (a != null) {
       final drag = ((_to! - _from!) / widget.hourHeight * 60 / 15).round() * 15;
