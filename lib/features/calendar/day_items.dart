@@ -124,7 +124,7 @@ String birthdayPreviewTitle(String title) {
   }
 
   String out(String name, String? age, bool heb) =>
-      'יום הולדת${heb ? ' עברי' : ''}${age != null ? ' $age' : ''} - ${keep(name)}';
+      'יום הולדת${heb ? ' עברי' : ''}${age != null ? ' $age' : ''} · ${keep(name)}';
   final t = title.replaceAll('🎂', '').trim();
   // של Calio: "איתי ברקה (24)" / "איתי ברקה - יום הולדת עברי (24)"
   final calio =
@@ -528,8 +528,12 @@ class DayItemTile extends StatelessWidget {
         final age = isBirthdayCalendar(calendar)
             ? RegExp(r'\s*\((\d+)\)\s*$').firstMatch(rawTitle)
             : null;
-        final titleText =
-            age == null ? rawTitle : rawTitle.substring(0, age.start);
+        final noAge = age == null ? rawTitle : rawTitle.substring(0, age.start);
+        // יום הולדת עברי: רק השם, ו"עברי" כתג ליד הגיל
+        final hebBirthday = age != null && noAge.endsWith(' - יום הולדת עברי');
+        final titleText = hebBirthday
+            ? noAge.substring(0, noAge.length - ' - יום הולדת עברי'.length)
+            : noAge;
         final tile = ListTile(
           tileColor: card ? color : null,
           textColor: card ? CategoryColors.chipText : null,
@@ -596,6 +600,29 @@ class DayItemTile extends StatelessWidget {
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
                               color: Color(0xFF2C1600))),
+                    ),
+                  ),
+                ),
+              if (hebBirthday)
+                WidgetSpan(
+                  alignment: PlaceholderAlignment.middle,
+                  child: Semantics(
+                    label: 'יום הולדת עברי',
+                    child: Container(
+                      margin: const EdgeInsetsDirectional.only(start: 6),
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      decoration: BoxDecoration(
+                          border: Border.all(color: const Color(0xFFF69A07)),
+                          borderRadius: BorderRadius.circular(8)),
+                      child: ExcludeSemantics(
+                        child: Text('עברי',
+                            style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: card
+                                    ? CategoryColors.chipText
+                                    : const Color(0xFFF69A07))),
+                      ),
                     ),
                   ),
                 ),

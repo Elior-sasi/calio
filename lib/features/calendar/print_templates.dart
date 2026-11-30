@@ -798,7 +798,7 @@ class _Builder {
       margin: margin,
       textDirection: pw.TextDirection.rtl,
       header: (ctx) => ctx.pageNumber == 1
-          ? header('משימות - ${o.title}', _hebRange())
+          ? header('משימות · ${o.title}', _hebRange())
           : pw.SizedBox(),
       footer: footer,
       build: (_) => [
@@ -876,7 +876,7 @@ Future<Uint8List> buildPrintPdf(
     AppServices s, PrintOptions o, PrintFonts fonts) {
   final b = _Builder(s, o);
   final doc = pw.Document(
-    title: '${o.template.label} - ${o.title}',
+    title: '${o.template.label} · ${o.title}',
     creator: 'Calio',
     theme: pw.ThemeData.withFont(
       base: fonts.regular,

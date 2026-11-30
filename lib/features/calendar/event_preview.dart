@@ -249,7 +249,7 @@ class EventPreview extends StatelessWidget {
                               child: Padding(
                                 padding:
                                     const EdgeInsets.symmetric(vertical: 2),
-                                child: Text('${a.display} - ${a.statusLabel}'),
+                                child: Text('${a.display} · ${a.statusLabel}'),
                               ),
                             ),
                           ),
