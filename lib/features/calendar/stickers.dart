@@ -165,7 +165,7 @@ final Map<String, (String, String)> _byEmoji = {
 };
 
 /// מדבקות עם גרסה בהירה למצב כהה (קובץ _d): מוזיקה, כובע סיום, מחבת.
-const _darkVariants = {'1f3b5', '1f393', '1f373'};
+const _darkVariants = {'1f3b5', '1f373'};
 
 /// מדבקות לחגים שאין בחבילה - נבנו בקוד באותו סגנון (tool/gen_holiday_stickers.py).
 /// לא בבחירת המדבקות: רק לאיורי החגים והשבת.
