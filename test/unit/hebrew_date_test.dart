@@ -95,9 +95,9 @@ void main() {
       expect(on(2027, 10, 23), contains('שמיני עצרת ושמחת תורה'));
     });
     test('חנוכה - הנר נדלק בערב התאריך (כמו Hebcal)', () {
-      expect(on(2027, 12, 24), contains('חנוכה: נר א׳'));
-      expect(on(2027, 12, 30), contains('חנוכה: נר ז׳'));
-      expect(on(2027, 12, 31), contains('חנוכה: נר ח׳'));
+      expect(on(2027, 12, 24), contains('חנוכה א׳'));
+      expect(on(2027, 12, 30), contains('חנוכה ז׳'));
+      expect(on(2027, 12, 31), contains('חנוכה ח׳'));
       expect(on(2028, 1, 1).where((t) => t.startsWith('חנוכה')), isEmpty);
     });
     test('ראש חודש', () {

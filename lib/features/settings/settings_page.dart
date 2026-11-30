@@ -171,6 +171,13 @@ class _SettingsPageState extends State<SettingsPage> {
         }),
       ),
       _EnumChoice<bool>(
+        title: 'סגנון האירועים בסדר היום',
+        values: const [false, true],
+        current: s.agendaCards,
+        label: (v) => v ? 'צבע מלא עם סמל' : 'איור בצד',
+        onChanged: (v) => s.update((x) => x.agendaCards = v),
+      ),
+      _EnumChoice<bool>(
         title: 'סגנון האירועים בתצוגת יום ושבוע',
         values: const [false, true],
         current: s.timelineBarStyle,

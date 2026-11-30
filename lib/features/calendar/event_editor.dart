@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../app/theme.dart' show dangerColor;
+
 import '../../app/format.dart';
 import '../../app/services.dart';
 import '../../domain/hebrew_date.dart';
@@ -1896,7 +1898,10 @@ class _EventEditorPageState extends State<EventEditorPage> {
               itemBuilder: (_) => [
                 const PopupMenuItem(value: 'dup', child: Text('שכפול')),
                 if (!readOnly)
-                  const PopupMenuItem(value: 'delete', child: Text('מחיקה')),
+                  PopupMenuItem(
+                      value: 'delete',
+                      child: Text('מחיקה',
+                          style: TextStyle(color: dangerColor(context)))),
                 const PopupMenuItem(
                     value: 'text', child: Text('שיתוף (וואטסאפ ועוד)')),
                 const PopupMenuItem(

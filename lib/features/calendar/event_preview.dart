@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:timezone/timezone.dart' as tz;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../app/theme.dart' show dangerColor;
 import '../../widgets/glass.dart';
 
 import '../../app/format.dart';
@@ -147,6 +148,10 @@ class EventPreview extends StatelessWidget {
                   // בחו״ל: גם השעה בשעון הבית (כמו "אזור זמן" בסמסונג)
                   if (!e.allDay)
                     if (homeTimeLine(s.settings, e) case final h?) h,
+                  // ספירה לאחור (כמו בסמסונג): "עוד 12 ימים" / "מחר" / "היום"
+                  if (sd.fixed >= s.calendar.today.fixed &&
+                      sd.fixed - s.calendar.today.fixed <= 365)
+                    countdownText(sd, s.calendar.today),
                   if (e.isRecurring)
                     Recurrence.decode(e.rrule)!.describe(e.occurrenceDate),
                 ].join('\n'))),
@@ -352,6 +357,7 @@ class EventPreview extends StatelessWidget {
                 _ActionItem(
                     icon: LucideIcons.trash2,
                     label: 'מחיקה',
+                    danger: true,
                     onTap: () => act('delete')),
               _ActionItem(
                   icon: LucideIcons.ellipsisVertical,
@@ -372,11 +378,15 @@ class _ActionItem extends StatelessWidget {
   final IconData icon;
   final String label;
   final VoidCallback onTap;
+
+  /// פעולה מסוכנת (מחיקה) - באדום, כמו בסמסונג
+  final bool danger;
   const _ActionItem(
       {super.key,
       required this.icon,
       required this.label,
-      required this.onTap});
+      required this.onTap,
+      this.danger = false});
 
   @override
   Widget build(BuildContext context) => Expanded(
@@ -392,10 +402,18 @@ class _ActionItem extends StatelessWidget {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(icon, size: 22),
+                  Icon(icon,
+                      size: 22, color: danger ? dangerColor(context) : null),
                   const SizedBox(height: 4),
                   FittedBox(
-                      fit: BoxFit.scaleDown, child: Text(label, maxLines: 1)),
+                      fit: BoxFit.scaleDown,
+                      child: Text(label,
+                          maxLines: 1,
+                          style: danger
+                              ? TextStyle(
+                                  color: dangerColor(context),
+                                  fontWeight: FontWeight.w600)
+                              : null)),
                 ],
               ),
             ),

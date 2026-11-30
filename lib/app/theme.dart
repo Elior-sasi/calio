@@ -99,7 +99,15 @@ ThemeData buildTheme(AppSettings s, Brightness brightness) {
       shape: const CircleBorder(),
       extendedTextStyle: const TextStyle(fontWeight: FontWeight.w700),
     ),
-    listTileTheme: const ListTileThemeData(minVerticalPadding: 10),
+    // טקסט משני באפור אחיד (כמו בסמסונג); בניגודיות גבוהה - חזק יותר
+    listTileTheme: ListTileThemeData(
+      minVerticalPadding: 10,
+      subtitleTextStyle: TextStyle(
+          fontSize: 14,
+          color: s.highContrast
+              ? (dark ? const Color(0xFFCFCFD4) : const Color(0xFF4D4D52))
+              : (dark ? const Color(0xFF999999) : const Color(0xFF6E6E73))),
+    ),
     // טקסט רמז בשדה ריק: אפור (כמו בסמסונג), לא כמו טקסט שנכתב.
     // בניגודיות גבוהה - כהה/בהיר יותר, עדיין שונה מהטקסט עצמו.
     inputDecorationTheme: InputDecorationTheme(
@@ -133,3 +141,10 @@ ThemeData buildTheme(AppSettings s, Brightness brightness) {
     ),
   );
 }
+
+
+/// צבע לפעולות מסוכנות (מחיקה) - האדום של סמסונג (בהיר / כהה).
+Color dangerColor(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark
+        ? const Color(0xFFF76F68)
+        : const Color(0xFFD93E36);

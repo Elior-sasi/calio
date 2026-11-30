@@ -66,9 +66,10 @@ const eventThemes = <EventTheme>[
       ],
       '🍽️'),
   EventTheme(LucideIcons.coffee, ['קפה', 'coffee'], '☕'),
-  EventTheme(LucideIcons.users, ['פגישה', 'ישיבה', 'ראיון', 'meeting'], '🤝'),
+  // שיחת וידאו לפני פגישה: "פגישה בזום" היא שיחת וידאו, לא פגישה פנים אל פנים
   EventTheme(
       LucideIcons.video, ['זום', 'zoom', 'שיחת וידאו', 'teams', 'meet'], '💻'),
+  EventTheme(LucideIcons.users, ['פגישה', 'ישיבה', 'ראיון', 'meeting'], '🤝'),
   EventTheme(
       LucideIcons.graduationCap,
       [

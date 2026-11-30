@@ -95,6 +95,10 @@ class SideMenu extends StatelessWidget {
                       icon: const Icon(LucideIcons.listChecks),
                       label: 'משימות',
                       selected: currentTab == 1,
+                      badge: services.repo
+                          .tasksDueOn(services.calendar.today)
+                          .where((t) => !t.done)
+                          .length,
                       onTap: () {
                         Navigator.of(context).pop();
                         onSelectTab(1);
@@ -375,11 +379,15 @@ class _MenuTile extends StatelessWidget {
   final String label;
   final bool selected;
   final VoidCallback onTap;
+
+  /// מספר קטן בתג (כמו בסמסונג), למשל משימות להיום שלא בוצעו
+  final int badge;
   const _MenuTile(
       {required this.icon,
       required this.label,
       required this.selected,
-      required this.onTap});
+      required this.onTap,
+      this.badge = 0});
 
   @override
   Widget build(BuildContext context) {
@@ -404,13 +412,35 @@ class _MenuTile extends StatelessWidget {
           selectedTileColor: scheme.primary.withValues(alpha: 0.14),
           shape: const StadiumBorder(),
           // מקום שמור לסימון - אין קפיצה של הטקסט בבחירה
-          trailing: SizedBox(
-            width: 24,
-            child: selected
-                ? Icon(LucideIcons.check,
-                    color: scheme.primary, semanticLabel: 'נבחר')
-                : null,
-          ),
+          trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+            if (badge > 0)
+              Semantics(
+                label: '$badge להיום',
+                excludeSemantics: true,
+                child: Container(
+                  constraints:
+                      const BoxConstraints(minWidth: 22, minHeight: 22),
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  margin: const EdgeInsetsDirectional.only(end: 6),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                      color: scheme.primary,
+                      borderRadius: BorderRadius.circular(11)),
+                  child: Text('$badge',
+                      style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: scheme.onPrimary)),
+                ),
+              ),
+            SizedBox(
+              width: 24,
+              child: selected
+                  ? Icon(LucideIcons.check,
+                      color: scheme.primary, semanticLabel: 'נבחר')
+                  : null,
+            ),
+          ]),
           onTap: onTap,
         ),
       ),

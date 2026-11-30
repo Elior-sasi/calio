@@ -349,8 +349,19 @@ class DayItemsList extends StatelessWidget {
             excludeSemantics: true,
             // שורה אחת קומפקטית (יותר מקום ללוח): "יום ראשון, 29 בנובמבר · י״ט כסלו".
             // מוקטנת במקום להישבר; המלא (עם השנים) מוקרא בקורא המסך.
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 6, 16, 2),
+            // היום: רקע מעוגל מודגש (כמו בסמסונג)
+            child: Container(
+              margin: date == services.calendar.today
+                  ? const EdgeInsets.fromLTRB(10, 4, 10, 0)
+                  : EdgeInsets.zero,
+              decoration: date == services.calendar.today
+                  ? BoxDecoration(
+                      color: scheme.primary.withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(4))
+                  : null,
+              padding: date == services.calendar.today
+                  ? const EdgeInsets.fromLTRB(6, 4, 6, 4)
+                  : const EdgeInsets.fromLTRB(16, 6, 16, 2),
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: AlignmentDirectional.centerStart,
@@ -408,22 +419,63 @@ class DayItemTile extends StatelessWidget {
         final cats = categoriesOf(services, event);
         final th =
             services.settings.showIllustrations ? themeFor(event.title) : null;
-        return ListTile(
-          leading: event.tentative
-              ? DashedBar(color: color, width: 4, height: 36)
-              // איור לפי שם האירוע (ארוחה, טיסה...) במקום הסמל הכללי
-              : th != null
-                  ? EventIllustration(
-                      icon: th.icon,
-                      color: color,
-                      height: 44,
-                      width: 44,
-                      radius: 12)
-                  : _Badge(
-                      color: color,
-                      child: const Icon(LucideIcons.calendarDays)),
+        // סגנון "צבע מלא" (הגדרה): כל אירוע כרטיס בצבע שלו עם סמל קטן
+        final card = services.settings.agendaCards;
+        final icon = th?.icon ?? LucideIcons.calendarDays;
+        // יום הולדת: הגיל בתג כתום (כמו בסמסונג) במקום "(24)" בטקסט
+        final rawTitle = itemTitle(item);
+        final age = isBirthdayCalendar(calendar)
+            ? RegExp(r'\s*\((\d+)\)\s*$').firstMatch(rawTitle)
+            : null;
+        final titleText =
+            age == null ? rawTitle : rawTitle.substring(0, age.start);
+        final tile = ListTile(
+          tileColor: card ? color : null,
+          textColor: card ? CategoryColors.chipText : null,
+          iconColor: card ? CategoryColors.chipText : null,
+          shape: card
+              ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))
+              : null,
+          leading: card
+              ? Icon(icon, size: 22)
+              // איור לכל אירוע (גם בלי נושא: סמל יומן) - בלי פס דק
+              : services.settings.showIllustrations
+                  ? Opacity(
+                      opacity: event.tentative ? 0.6 : 1,
+                      child: EventIllustration(
+                          icon: icon,
+                          color: color,
+                          height: 44,
+                          width: 44,
+                          radius: 12))
+                  : event.tentative
+                      ? DashedBar(color: color, width: 4, height: 36)
+                      : _Badge(
+                          color: color,
+                          child: const Icon(LucideIcons.calendarDays)),
           title: Row(children: [
-            Flexible(child: Text(itemTitle(item))),
+            Flexible(
+                child: Text.rich(TextSpan(text: titleText, children: [
+              if (age != null)
+                WidgetSpan(
+                  alignment: PlaceholderAlignment.middle,
+                  child: Semantics(
+                    label: 'גיל ${age[1]}',
+                    child: Container(
+                      margin: const EdgeInsetsDirectional.only(start: 6),
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      decoration: BoxDecoration(
+                          color: const Color(0xFFF69A07),
+                          borderRadius: BorderRadius.circular(8)),
+                      child: Text(age[1]!,
+                          style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF2C1600))),
+                    ),
+                  ),
+                ),
+            ]))),
             if (cats.isNotEmpty) ...[
               const SizedBox(width: 6),
               CategoryDots(
@@ -446,7 +498,11 @@ class DayItemTile extends StatelessWidget {
             if (calendar != null) calendar.displayName,
             if (event.location != null && event.location!.isNotEmpty)
               placeDisplay(services.settings, event.location!)
-          ].join(' · ')),
+          ].join(' · '),
+              style: card
+                  ? TextStyle(
+                      color: CategoryColors.chipText.withValues(alpha: 0.8))
+                  : null),
           // פעולה מהירה: הצטרפות לפגישה, או ניווט למיקום
           trailing: _quickAction(context, event),
           onTap: () => openEvent(context, event),
@@ -455,6 +511,11 @@ class DayItemTile extends StatelessWidget {
               ? null
               : () => showEventQuickActions(context, event),
         );
+        return card
+            ? Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
+                child: tile)
+            : tile;
       case TaskItem(:final task):
         return CheckboxListTile(
           value: task.done,

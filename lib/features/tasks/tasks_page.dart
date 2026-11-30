@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../app/theme.dart' show dangerColor;
+
 import '../../app/format.dart';
 import '../../app/services.dart';
 import '../../domain/hebrew_date.dart';
@@ -43,6 +45,10 @@ class TasksPageState extends State<TasksPage> {
               onPressed: () => Navigator.pop(c, false),
               child: const Text('ביטול')),
           FilledButton(
+              // מחיקה באדום (כמו בסמסונג)
+              style: FilledButton.styleFrom(
+                  backgroundColor: dangerColor(c),
+                  foregroundColor: const Color(0xFF1A0A0A)),
               onPressed: () => Navigator.pop(c, true),
               child: const Text('מחיקה')),
         ],

@@ -127,6 +127,9 @@ class AppSettings extends ChangeNotifier {
 
   /// ציר השעות: בלוק בצבע מלא (false) או גוון בהיר עם פס צבע בצד (true, כמו בסמסונג).
   bool timelineBarStyle = false;
+
+  /// סדר היום: כל אירוע כרטיס בצבע מלא עם סמל קטן (במקום ריבוע איור)
+  bool agendaCards = false;
   ColorIntensity colorIntensity = ColorIntensity.normal;
   ChipStyle chipStyle = ChipStyle.filled;
 
@@ -315,6 +318,7 @@ class AppSettings extends ChangeNotifier {
         _enumByName(AlertSound.values, j['alertSound'] as String?, alertSound);
     snoozeMinutes = j['snoozeMinutes'] as int? ?? snoozeMinutes;
     timelineBarStyle = j['timelineBarStyle'] as bool? ?? timelineBarStyle;
+    agendaCards = j['agendaCards'] as bool? ?? agendaCards;
     eventTextSize = ((j['eventTextSize'] as num?)?.toDouble() ?? eventTextSize)
         .clamp(0.8, 1.4);
     // סגנון "פס צבע" הוסר (מבלבל) - תמיד מלא בצבע
@@ -363,6 +367,7 @@ class AppSettings extends ChangeNotifier {
         'snoozeMinutes': snoozeMinutes,
         'eventTextSize': eventTextSize,
         'timelineBarStyle': timelineBarStyle,
+        'agendaCards': agendaCards,
         'colorIntensity': colorIntensity.name,
         'chipStyle': chipStyle.name,
         'showIllustrations': showIllustrations,

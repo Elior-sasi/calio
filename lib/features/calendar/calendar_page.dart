@@ -578,11 +578,29 @@ class AgendaView extends StatelessWidget {
       final items = itemsForDay(services, d, preloaded: events);
       if (items.isNotEmpty || i == 0) days.add((d, items));
     }
+    // אין כלום בחודשיים הקרובים: כפתור לחיפוש בטווח רחב יותר (כמו בסמסונג)
+    final empty = days.every((d) => d.$2.isEmpty);
     return ListView.builder(
       padding: EdgeInsets.only(bottom: contentBottomPadding(context)),
-      itemCount: days.length,
-      itemBuilder: (context, i) =>
-          DayItemsList(date: days[i].$1, items: days[i].$2),
+      itemCount: days.length + (empty ? 1 : 0),
+      itemBuilder: (context, i) => i < days.length
+          ? DayItemsList(date: days[i].$1, items: days[i].$2)
+          : Padding(
+              padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
+              child: Column(children: [
+                const Text('אין אירועים בחודשיים הקרובים',
+                    textAlign: TextAlign.center),
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  key: const ValueKey('agenda-wider-search'),
+                  icon: const Icon(LucideIcons.search),
+                  label: const Text('חיפוש בטווח רחב יותר'),
+                  onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                          builder: (_) => const SearchPage())),
+                ),
+              ]),
+            ),
     );
   }
 }
