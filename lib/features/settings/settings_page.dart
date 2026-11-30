@@ -14,6 +14,8 @@ import '../../app/settings.dart';
 import '../../domain/zmanim.dart';
 import '../../integrations/google_calendar.dart';
 import '../../integrations/task_import.dart';
+import '../../integrations/auto_backup.dart';
+import '../../app/format.dart' show hhmm;
 import '../../integrations/share.dart';
 import '../../integrations/location.dart' show refreshAutoLocation;
 import '../../widgets/brand.dart';
@@ -1410,6 +1412,30 @@ class BackupTiles extends StatelessWidget {
           subtitle: const Text(
               'קובץ אחד עם האירועים המקומיים, המשימות, הקטגוריות, התבניות וההגדרות - לשמירה בקבצים, במייל או בדרייב'),
           onTap: () => _backup(context),
+        ),
+        ListenableBuilder(
+          listenable: CalioScope.of(context).settings,
+          builder: (context, _) {
+            final st = CalioScope.of(context).settings;
+            final last = st.lastAutoBackup == null
+                ? null
+                : DateTime.tryParse(st.lastAutoBackup!);
+            return SwitchListTile(
+              key: const ValueKey('auto-backup'),
+              secondary: const Icon(LucideIcons.history),
+              title: const Text('גיבוי אוטומטי שבועי'),
+              subtitle: Text([
+                'קבצים ← בטלפון שלי ← Calio ← גיבויים',
+                if (last != null)
+                  'אחרון: ${last.day}.${last.month} ${hhmm(last)}',
+              ].join('\n')),
+              value: st.autoBackup,
+              onChanged: (v) async {
+                st.update((x) => x.autoBackup = v);
+                if (v) await AutoBackup.run(CalioScope.of(context), force: true);
+              },
+            );
+          },
         ),
         ListTile(
           key: const ValueKey('restore'),

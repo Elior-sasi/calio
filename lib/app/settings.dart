@@ -133,6 +133,12 @@ class AppSettings extends ChangeNotifier {
 
   /// תצוגת חודש: כל אירוע בשורה אחת, נחתך בסוף (true, כמו בסמסונג) או השם המלא בכמה שורות
   bool monthOneLine = true;
+
+  /// גיבוי אוטומטי שבועי לתיקיית Calio באפליקציית הקבצים
+  bool autoBackup = false;
+
+  /// מתי נעשה הגיבוי האוטומטי האחרון (ISO, מקומי)
+  String? lastAutoBackup;
   ColorIntensity colorIntensity = ColorIntensity.normal;
   ChipStyle chipStyle = ChipStyle.filled;
 
@@ -327,6 +333,8 @@ class AppSettings extends ChangeNotifier {
     timelineBarStyle = j['timelineBarStyle'] as bool? ?? timelineBarStyle;
     agendaCards = j['agendaCards'] as bool? ?? agendaCards;
     monthOneLine = j['monthOneLine'] as bool? ?? monthOneLine;
+    autoBackup = j['autoBackup'] as bool? ?? autoBackup;
+    lastAutoBackup = j['lastAutoBackup'] as String? ?? lastAutoBackup;
     eventTextSize = ((j['eventTextSize'] as num?)?.toDouble() ?? eventTextSize)
         .clamp(0.8, 1.4);
     // סגנון "פס צבע" הוסר (מבלבל) - תמיד מלא בצבע
@@ -377,6 +385,8 @@ class AppSettings extends ChangeNotifier {
         'timelineBarStyle': timelineBarStyle,
         'agendaCards': agendaCards,
         'monthOneLine': monthOneLine,
+        'autoBackup': autoBackup,
+        'lastAutoBackup': lastAutoBackup,
         'colorIntensity': colorIntensity.name,
         'chipStyle': chipStyle.name,
         'showIllustrations': showIllustrations,

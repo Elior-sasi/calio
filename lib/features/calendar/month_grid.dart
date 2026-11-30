@@ -466,7 +466,7 @@ class _DayCell extends StatelessWidget {
                         // אותו רווח בכל התאים: המספר של היום באותו גובה כמו
                         // של שאר הימים, ושום דבר לא זז בלחיצה
                         2,
-                        3,
+                        2,
                         1,
                         1),
                 decoration: BoxDecoration(
@@ -514,7 +514,7 @@ class _DayCell extends StatelessWidget {
                                               maxHeight:
                                                   MediaQuery.textScalerOf(
                                                           context)
-                                                      .scale(13)),
+                                                      .scale(12)),
                                           decoration: BoxDecoration(
                                               color: scheme.primary,
                                               borderRadius:
@@ -564,7 +564,8 @@ class _DayCell extends StatelessWidget {
                                   textDirection: TextDirection.rtl,
                                 )),
                       ),
-                      const SizedBox(height: 1),
+                      // רווח שווה מעל ומתחת לכדור המספר של היום (לא צמוד לאירוע הראשון)
+                      const SizedBox(height: 2),
                       Expanded(
                           // צ׳יפים מוגבלים לפי 1.15 בהגדלת טקסט: יותר אירועים נכנסים בתא,
                           // והפרטים המלאים בגודל מלא בסדר היום שמתחת ללוח.

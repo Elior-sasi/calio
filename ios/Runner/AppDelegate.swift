@@ -1,4 +1,5 @@
 import ActivityKit
+import AppIntents
 import Contacts
 import CoreLocation
 import ContactsUI
@@ -95,6 +96,10 @@ enum CalioWidgetData {
       case "available":
         result(FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) != nil)
       case "write":
+        // עותק מקומי ל-Siri ("מה יש לי היום") - עובד גם בלי App Group
+        if let json = call.arguments as? String {
+          UserDefaults.standard.set(json, forKey: "calio.snapshot")
+        }
         guard let json = call.arguments as? String,
               let dir = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) else {
           result(false); return
@@ -682,4 +687,80 @@ final class CalioLocation: NSObject, CLLocationManagerDelegate {
 
   func locationManager(_ m: CLLocationManager, didEnterRegion region: CLRegion) { notify(region) }
   func locationManager(_ m: CLLocationManager, didExitRegion region: CLRegion) { notify(region) }
+}
+
+
+// MARK: - Siri וקיצורים
+
+/// "מה יש לי היום ב-Calio": מקריא את אירועי היום מהעותק שהאפליקציה שומרת.
+@available(iOS 16.0, *)
+struct CalioTodayIntent: AppIntent {
+  static var title: LocalizedStringResource = "מה יש לי היום"
+  static var description = IntentDescription("האירועים של היום ב-Calio")
+
+  func perform() async throws -> some IntentResult & ProvidesDialog {
+    struct Ev: Decodable { let t: String; let s: Double; let a: Bool }
+    struct Snap: Decodable { let events: [Ev] }
+    let cal = Calendar.current
+    let fmt = DateFormatter()
+    fmt.locale = Locale(identifier: "he")
+    fmt.dateFormat = "HH:mm"
+    var lines: [String] = []
+    if let json = UserDefaults.standard.string(forKey: "calio.snapshot"),
+       let snap = try? JSONDecoder().decode(Snap.self, from: Data(json.utf8)) {
+      for e in snap.events {
+        let d = Date(timeIntervalSince1970: e.s)
+        guard cal.isDateInToday(d) || (e.a && d < Date()) else { continue }
+        lines.append(e.a ? e.t : "\(e.t) ב-\(fmt.string(from: d))")
+      }
+    }
+    let text = lines.isEmpty ? "אין אירועים היום" : "היום: " + lines.prefix(6).joined(separator: ", ")
+    return .result(dialog: IntentDialog(stringLiteral: text))
+  }
+}
+
+/// "אירוע חדש ב-Calio": פותח את עורך האירוע.
+@available(iOS 16.0, *)
+struct CalioNewEventIntent: AppIntent {
+  static var title: LocalizedStringResource = "אירוע חדש"
+  static var openAppWhenRun = true
+
+  @MainActor
+  func perform() async throws -> some IntentResult {
+    CalioOpenFile.handleAction("new_event")
+    return .result()
+  }
+}
+
+/// "משימה חדשה ב-Calio"
+@available(iOS 16.0, *)
+struct CalioNewTaskIntent: AppIntent {
+  static var title: LocalizedStringResource = "משימה חדשה"
+  static var openAppWhenRun = true
+
+  @MainActor
+  func perform() async throws -> some IntentResult {
+    CalioOpenFile.handleAction("new_task")
+    return .result()
+  }
+}
+
+@available(iOS 16.0, *)
+struct CalioShortcuts: AppShortcutsProvider {
+  static var appShortcuts: [AppShortcut] {
+    AppShortcut(intent: CalioTodayIntent(),
+                phrases: ["מה יש לי היום ב-\(.applicationName)",
+                          "מה יש היום ב-\(.applicationName)",
+                          "What's on today in \(.applicationName)"],
+                shortTitle: "מה יש לי היום", systemImageName: "calendar")
+    AppShortcut(intent: CalioNewEventIntent(),
+                phrases: ["אירוע חדש ב-\(.applicationName)",
+                          "הוסף אירוע ב-\(.applicationName)",
+                          "New event in \(.applicationName)"],
+                shortTitle: "אירוע חדש", systemImageName: "calendar.badge.plus")
+    AppShortcut(intent: CalioNewTaskIntent(),
+                phrases: ["משימה חדשה ב-\(.applicationName)",
+                          "New task in \(.applicationName)"],
+                shortTitle: "משימה חדשה", systemImageName: "checklist")
+  }
 }

@@ -2,6 +2,7 @@ import ActivityKit
 import AppIntents
 import EventKit
 import SwiftUI
+import UIKit
 import WidgetKit
 
 // ווידג׳טים של Calio (סעיף 9): תאריך עברי, זמני שבת, האירוע הבא.
@@ -63,8 +64,15 @@ private struct Chip: View {
   let text: String
   let bg: Color
   let fg: Color
+  /// מדבקה של Calio בתחילת הצ׳יפ (כמו באפליקציה)
+  var sticker: UIImage? = nil
   var body: some View {
-    Text(text)
+    HStack(spacing: 3) {
+      if let st = sticker {
+        Image(uiImage: st).resizable().frame(width: 15, height: 15).accessibilityHidden(true)
+      }
+      Text(text)
+    }
       .font(.caption).bold()
       .lineLimit(1)
       .foregroundStyle(fg)
@@ -682,7 +690,7 @@ struct EventsView: View {
     } else if family == .accessoryRectangular {
       let e = entry.events[0]
       VStack(alignment: .leading) {
-        Text(e.title).font(.headline).lineLimit(1)
+        Text(widgetSticker(e.title).1).font(.headline).lineLimit(1)
         Text(e.allDay ? "כל היום" : hhmm(e.start)).font(.caption)
       }
     } else if family == .systemMedium {
@@ -707,8 +715,9 @@ struct EventsView: View {
     VStack(alignment: .leading, spacing: 4) {
       ForEach(Array(entry.events.prefix(max).enumerated()), id: \.offset) { _, e in
         let bg = e.color.map { Color(cgColor: $0) } ?? periwinkle
-        Chip(text: e.allDay ? e.title : "\(hhmm(e.start)) \(e.title)", bg: bg, fg: textOn(e.color))
-          .accessibilityLabel("\(e.title), \(e.allDay ? "כל היום" : hhmm(e.start))")
+        let (st, name) = widgetSticker(e.title)
+        Chip(text: e.allDay ? name : "\(hhmm(e.start)) \(name)", bg: bg, fg: textOn(e.color), sticker: st)
+          .accessibilityLabel("\(name), \(e.allDay ? "כל היום" : hhmm(e.start))")
       }
       Spacer(minLength: 0)
     }

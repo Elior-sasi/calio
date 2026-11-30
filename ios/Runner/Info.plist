@@ -33,7 +33,44 @@
 			</dict>
 		</array>
 		<key>LSSupportsOpeningDocumentsInPlace</key>
-		<false/>
+		<true/>
+		<key>UIFileSharingEnabled</key>
+		<true/>
+		<key>UIApplicationShortcutItems</key>
+		<array>
+			<dict>
+				<key>UIApplicationShortcutItemType</key>
+				<string>new_event</string>
+				<key>UIApplicationShortcutItemTitle</key>
+				<string>אירוע חדש</string>
+				<key>UIApplicationShortcutItemIconType</key>
+				<string>UIApplicationShortcutIconTypeAdd</string>
+			</dict>
+			<dict>
+				<key>UIApplicationShortcutItemType</key>
+				<string>new_task</string>
+				<key>UIApplicationShortcutItemTitle</key>
+				<string>משימה חדשה</string>
+				<key>UIApplicationShortcutItemIconType</key>
+				<string>UIApplicationShortcutIconTypeTask</string>
+			</dict>
+			<dict>
+				<key>UIApplicationShortcutItemType</key>
+				<string>today</string>
+				<key>UIApplicationShortcutItemTitle</key>
+				<string>היום</string>
+				<key>UIApplicationShortcutItemIconType</key>
+				<string>UIApplicationShortcutIconTypeDate</string>
+			</dict>
+			<dict>
+				<key>UIApplicationShortcutItemType</key>
+				<string>search</string>
+				<key>UIApplicationShortcutItemTitle</key>
+				<string>חיפוש</string>
+				<key>UIApplicationShortcutItemIconType</key>
+				<string>UIApplicationShortcutIconTypeSearch</string>
+			</dict>
+		</array>
 		<key>LSApplicationQueriesSchemes</key>
 		<array>
 			<string>moovit</string>

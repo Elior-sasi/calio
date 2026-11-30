@@ -35,6 +35,10 @@ class _SearchPageState extends State<SearchPage> {
   _Suggestion? _suggestion;
   int? _color;
   String? _sticker;
+
+  /// טווח: 0 = הכל, 1 = השבוע, 2 = החודש, 3 = השנה
+  int _range = 0;
+  String? _calId;
   late bool _futureOnly = CalioScope.of(context).settings.hidePastEvents;
 
   @override
@@ -60,6 +64,8 @@ class _SearchPageState extends State<SearchPage> {
         _suggestion = null;
         _color = null;
         _sticker = null;
+        _range = 0;
+        _calId = null;
       });
 
   List<CalEvent> _suggested(AppServices services) {
@@ -122,8 +128,23 @@ class _SearchPageState extends State<SearchPage> {
       for (final e in results)
         if (e.sticker != null) e.sticker!
     }.toList();
+    final calIds = {for (final e in results) e.calendarId}.toList();
+    // השבוע מתחיל ביום ראשון
+    final weekStart = today.addDays(-(today.weekday % 7));
+    bool inRange(CalEvent e) {
+      final d = dayOf(e);
+      return switch (_range) {
+        1 => !d.isBefore(weekStart) && d.isBefore(weekStart.addDays(7)),
+        2 => d.year == today.year && d.month == today.month,
+        3 => d.year == today.year,
+        _ => true,
+      };
+    }
+
     results = results
         .where((e) =>
+            inRange(e) &&
+            (_calId == null || e.calendarId == _calId) &&
             (_color == null || colorOf(e) == _color) &&
             (_sticker == null || e.sticker == _sticker) &&
             (!_futureOnly || !dayOf(e).isBefore(today)))
@@ -245,6 +266,36 @@ class _SearchPageState extends State<SearchPage> {
                   selected: _futureOnly,
                   onSelected: (v) => setState(() => _futureOnly = v),
                 ),
+                if (_suggestion == null)
+                  for (final (i, label) in const [
+                    (1, 'השבוע'),
+                    (2, 'החודש'),
+                    (3, 'השנה')
+                  ])
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(start: 6),
+                      child: ChoiceChip(
+                        label: Text(label),
+                        selected: _range == i,
+                        onSelected: (v) =>
+                            setState(() => _range = v ? i : 0),
+                      ),
+                    ),
+                if (calIds.length > 1)
+                  for (final id in calIds)
+                    if (services.repo.calendar(id) case final cal?)
+                      Padding(
+                        padding: const EdgeInsetsDirectional.only(start: 6),
+                        child: ChoiceChip(
+                          avatar: Icon(LucideIcons.circle,
+                              size: 12, color: Color(cal.color)),
+                          label: Text(cal.displayName),
+                          tooltip: 'רק מהיומן ${cal.displayName}',
+                          selected: _calId == id,
+                          onSelected: (v) =>
+                              setState(() => _calId = v ? id : null),
+                        ),
+                      ),
                 if (colors.length > 1)
                   for (final c in colors)
                     Padding(

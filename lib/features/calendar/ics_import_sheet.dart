@@ -20,14 +20,27 @@ class OpenFileHandler {
   static String? _last;
   static DateTime? _lastAt;
 
+  /// פעולה מהירה (לחיצה ארוכה על הסמל / Siri): new_event, new_task, today, search
+  static void Function(String action)? onAction;
+
   static void attach(BuildContext Function() context) {
     _channel.setMethodCallHandler((call) async {
+      if (call.method == 'action') {
+        onAction?.call(call.arguments as String);
+        // טופל - לא לבצע שוב בהפעלה הבאה
+        unawaited(_channel
+            .invokeMethod<String>('pendingAction')
+            .catchError((Object _) => null));
+      }
       if (call.method == 'openIcs') _open(context(), call.arguments as String);
       if (call.method == 'shared') _shared(context(), call.arguments);
       return null;
     });
     unawaited(_channel.invokeMethod<String>('pending').then((t) {
       if (t != null) _open(context(), t);
+    }).catchError((Object _) => null));
+    unawaited(_channel.invokeMethod<String>('pendingAction').then((a) {
+      if (a != null) onAction?.call(a);
     }).catchError((Object _) => null));
     unawaited(_channel.invokeMethod<Object>('pendingShare').then((m) {
       if (m != null) _shared(context(), m);

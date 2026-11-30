@@ -51,11 +51,72 @@ class EventEditorPage extends StatefulWidget {
 }
 
 class _EventEditorPageState extends State<EventEditorPage> {
+  /// אירועים אחרים באותן שעות (לא כל-היום, ביומנים גלויים).
+  List<CalEvent> _overlaps() {
+    if (_allDay || !_end.isAfter(_start)) return const [];
+    final services = CalioScope.of(context);
+    final base = widget.existing;
+    final s = _start.toUtc(), e = _end.toUtc();
+    return services.repo
+        .eventsInRange(CivilDate.fromDateTime(_start),
+            CivilDate.fromDateTime(_end).addDays(1))
+        .where((o) =>
+            !o.allDay &&
+            o.id != base?.id &&
+            (o.seriesId ?? o.id) != (base?.seriesId ?? base?.id) &&
+            (services.repo.calendar(o.calendarId)?.visible ?? true) &&
+            o.startUtc!.isBefore(e) &&
+            o.endUtc!.isAfter(s))
+        .toList();
+  }
+
+  /// אזהרת חפיפה מתחת לשעות - מתעדכנת עם כל שינוי שעה.
+  Widget _overlapBanner(BuildContext context) {
+    final others = _overlaps();
+    if (others.isEmpty) return const SizedBox.shrink();
+    final scheme = Theme.of(context).colorScheme;
+    final warn = Theme.of(context).brightness == Brightness.dark
+        ? const Color(0xFFF2C14E)
+        : const Color(0xFF8A5A00);
+    final list = others
+        .take(2)
+        .map((o) =>
+            '${o.title} ${hhmm(o.startUtc!.toLocal())}-${hhmm(o.endUtc!.toLocal())}')
+        .join(', ');
+    final more = others.length > 2 ? ' ועוד ${others.length - 2}' : '';
+    final text = 'באותה שעה: $list$more';
+    return Padding(
+      padding: const EdgeInsets.only(top: 6, bottom: 4),
+      child: Semantics(
+        liveRegion: true,
+        container: true,
+        label: 'אזהרה: $text',
+        child: ExcludeSemantics(
+          child: Container(
+            key: const ValueKey('overlap-banner'),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            decoration: BoxDecoration(
+              color: warn.withValues(alpha: 0.14),
+              border: Border.all(color: warn.withValues(alpha: 0.6)),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Row(children: [
+              Icon(LucideIcons.triangleAlert, size: 18, color: warn),
+              const SizedBox(width: 8),
+              Expanded(
+                  child: Text(text,
+                      style: TextStyle(color: scheme.onSurface))),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+
   late final TextEditingController _title;
   // הוספה מהירה: זמן שזוהה בכותרת (רק באירוע חדש, עד שמשנים תאריך/שעה ידנית)
   QuickAddResult? _quick;
   bool _manualTime = false;
-  bool _conflictOk = false;
   late final TextEditingController _location;
 
   /// תזכורות לפי מקום ("כשאגיע אל" / "כשאצא מ").
@@ -360,47 +421,7 @@ class _EventEditorPageState extends State<EventEditorPage> {
       travelMinutes: local ? _travel : null,
       clearTravel: !local || _travel == null,
     );
-    // אזהרה על חפיפה עם אירוע אחר (פעם אחת; "לשמור בכל זאת" ממשיך)
-    if (!_conflictOk && !withExtras.allDay) {
-      final services = CalioScope.of(context);
-      final others = services.repo
-          .eventsInRange(startD, CivilDate.fromDateTime(_end).addDays(1))
-          .where((o) =>
-              !o.allDay &&
-              o.id != base?.id &&
-              (o.seriesId ?? o.id) != (base?.seriesId ?? base?.id) &&
-              (services.repo.calendar(o.calendarId)?.visible ?? true) &&
-              o.startUtc!.isBefore(withExtras.endUtc!) &&
-              o.endUtc!.isAfter(withExtras.startUtc!))
-          .toList();
-      if (others.isNotEmpty) {
-        showDialog<bool>(
-          context: context,
-          builder: (c) => AlertDialog(
-            title: const Text('חפיפה עם אירוע אחר'),
-            content: Text(others
-                .take(3)
-                .map((o) =>
-                    '${o.title} · ${hhmm(o.startUtc!.toLocal())}-${hhmm(o.endUtc!.toLocal())}')
-                .join('\n')),
-            actions: [
-              TextButton(
-                  onPressed: () => Navigator.pop(c, false),
-                  child: const Text('לשנות שעה')),
-              FilledButton(
-                  onPressed: () => Navigator.pop(c, true),
-                  child: const Text('לשמור בכל זאת')),
-            ],
-          ),
-        ).then((ok) {
-          if (ok == true) {
-            _conflictOk = true;
-            _save();
-          }
-        });
-        return;
-      }
-    }
+    // חפיפה עם אירוע אחר מוצגת כבר בעורך (מתחת לשעות) - בלי חלון נוסף בשמירה
     if (base?.seriesId != null) {
       _saveOccurrence(withExtras, base!, startD);
       return;
@@ -2058,6 +2079,7 @@ class _EventEditorPageState extends State<EventEditorPage> {
                 }),
               ),
               dateRows(startD, endD),
+              _overlapBanner(context),
             ]),
             const SizedBox(height: 8),
             // תזכורות, חזרה ויומן - תמיד גלויים, כשורות עם הערך בצד (כמו בסמסונג)

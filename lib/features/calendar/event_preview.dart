@@ -452,7 +452,10 @@ Future<void> showEventQuickActions(BuildContext context, CalEvent e) async {
     builder: (c) => SafeArea(
       child: SingleChildScrollView(
           // רשימה ארוכה (או טקסט מוגדל) - נגללת במקום להיחתך
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
+          child: ListTileTheme.merge(
+              // שורות צפופות יותר - הכל נכנס בלי גלילה בטקסט רגיל ומוגדל
+              visualDensity: const VisualDensity(vertical: -2),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Text(
@@ -463,7 +466,6 @@ Future<void> showEventQuickActions(BuildContext context, CalEvent e) async {
         ListTile(
           leading: const Icon(LucideIcons.clipboardCopy),
           title: const Text('העתקת טקסט'),
-          subtitle: const Text('האירוע כטקסט, להדבקה בהודעה'),
           onTap: () => Navigator.pop(c, 'text'),
         ),
         ListTile(
@@ -486,13 +488,28 @@ Future<void> showEventQuickActions(BuildContext context, CalEvent e) async {
           key: const ValueKey('copy-multi'),
           leading: const Icon(LucideIcons.calendarRange),
           title: const Text('העתקה לכמה ימים'),
-          subtitle: const Text('למשל משמרות לא קבועות'),
           onTap: () => Navigator.pop(c, 'multi'),
         ),
-      ])),
+        // מחיקה - באדום ומופרדת; נמחק מיד עם "ביטול" בהודעה
+        if (cal?.writable ?? true) ...[
+          const Divider(height: 8),
+          ListTile(
+            key: const ValueKey('quick-delete'),
+            leading: Icon(LucideIcons.trash2, color: dangerColor(c)),
+            title: Text('מחיקה',
+                style: TextStyle(
+                    color: dangerColor(c), fontWeight: FontWeight.w600)),
+            onTap: () => Navigator.pop(c, 'delete'),
+          ),
+        ],
+      ]))),
     ),
   );
   if (choice == null || !context.mounted) return;
+  if (choice == 'delete') {
+    await _editor(context, e, 'delete');
+    return;
+  }
   if (choice == 'text') {
     copyToClipboard(context, ShareService.buildShareText(e), 'הטקסט הועתק');
     return;

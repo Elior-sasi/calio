@@ -17,6 +17,8 @@ import '../settings/settings_page.dart';
 import '../tasks/tasks_page.dart';
 import '../../integrations/location.dart' show refreshAutoLocation;
 import '../settings/dedupe_page.dart' show restoreHiddenDuplicating;
+import '../../integrations/auto_backup.dart';
+import '../search/search_page.dart';
 import 'side_menu.dart';
 
 /// ריווח תחתון לתוכן גליל: safe area (כולל גובה הסרגל, כש-Scaffold.extendBody פעיל)
@@ -50,9 +52,11 @@ class HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     // קובצי יומן שנפתחו ב-Calio (מהמייל / מהקבצים)
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      OpenFileHandler.onAction = _runAction;
       if (mounted) OpenFileHandler.attach(() => context);
       // יומנים שהוסתרו בעבר ב"ניקוי כפילויות" חוזרים (רק הכפילויות מוסתרות)
       if (!mounted) return;
+      AutoBackup.run(CalioScope.of(context));
       final back = restoreHiddenDuplicating(CalioScope.of(context));
       if (back.isNotEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
@@ -102,6 +106,8 @@ class HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       s.tasks.sync();
       // זמני שבת לפי המיקום: עדכון כשחוזרים לאפליקציה
       refreshAutoLocation(s.settings);
+      // גיבוי שבועי (אם הופעל) - פעם בשבוע לכל היותר
+      AutoBackup.run(s);
     }
   }
 
@@ -132,6 +138,32 @@ class HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       setState(() => _autoVisible = true);
     }
     return false;
+  }
+
+  /// לחיצה ארוכה על סמל האפליקציה / Siri
+  void _runAction(String action) {
+    if (!mounted) return;
+    Navigator.of(context).popUntil((r) => r.isFirst);
+    final services = CalioScope.of(context);
+    switch (action) {
+      case 'new_event':
+        selectTab(0);
+        Navigator.of(context).push(MaterialPageRoute<void>(
+          builder: (_) => EventEditorPage(initialDate: services.calendar.today),
+          fullscreenDialog: true,
+        ));
+      case 'new_task':
+        selectTab(1);
+        WidgetsBinding.instance.addPostFrameCallback(
+            (_) => _tasksKey.currentState?.focusQuickAdd());
+      case 'today':
+        selectTab(0);
+        services.calendar.goToday();
+      case 'search':
+        selectTab(0);
+        Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const SearchPage()));
+    }
   }
 
   Future<void> _onPlus() async {

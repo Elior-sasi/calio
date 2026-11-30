@@ -1,6 +1,7 @@
 # מוסיף ל-Runner.xcodeproj את ההרחבות: ווידג׳ט (WidgetKit) והרחבת שיתוף. אידמפוטנטי.
 # רץ ב-CI על macOS לפני flutter build ios (xcodeproj מגיע עם CocoaPods).
 require 'xcodeproj'
+require 'fileutils'
 
 project_path = File.join(__dir__, '..', 'ios', 'Runner.xcodeproj')
 project = Xcodeproj::Project.open(project_path)
@@ -48,6 +49,16 @@ def add_extension(project, app, name, bundle_id, frameworks, deployment)
     s['LD_RUNPATH_SEARCH_PATHS'] = ['$(inherited)', '@executable_path/Frameworks', '@executable_path/../../Frameworks']
     s['ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME'] = ''
     s['APPLICATION_EXTENSION_API_ONLY'] = 'YES'
+  end
+  # מדבקות Calio בווידג׳ט: עותק של assets/stickers (בלי גרסאות _d) כמשאבים
+  if name == 'CalioWidget'
+    src = File.join(__dir__, '..', 'assets', 'stickers')
+    dst = File.join(__dir__, '..', 'ios', name, 'Stickers')
+    FileUtils.mkdir_p(dst)
+    Dir.glob(File.join(src, '*.png')).reject { |f| f.end_with?('_d.png') }.each { |f| FileUtils.cp(f, dst) }
+    sg = group.new_group('Stickers', 'Stickers')
+    refs = Dir.glob(File.join(dst, '*.png')).sort.map { |f| sg.new_reference(File.basename(f)) }
+    ext.add_resources(refs)
   end
   app.add_dependency(ext)
   bf = embed_phase(project, app).add_file_reference(ext.product_reference)

@@ -7,6 +7,14 @@ class SceneDelegate: FlutterSceneDelegate {
                       options connectionOptions: UIScene.ConnectionOptions) {
     super.scene(scene, willConnectTo: session, options: connectionOptions)
     for c in connectionOptions.urlContexts { CalioOpenFile.handle(c.url) }
+    if let item = connectionOptions.shortcutItem { CalioOpenFile.handleAction(item.type) }
+  }
+
+  // לחיצה ארוכה על סמל האפליקציה: אירוע חדש / משימה חדשה / היום / חיפוש
+  override func windowScene(_ windowScene: UIWindowScene, performActionFor shortcutItem: UIApplicationShortcutItem,
+                            completionHandler: @escaping (Bool) -> Void) {
+    CalioOpenFile.handleAction(shortcutItem.type)
+    completionHandler(true)
   }
 
   override func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
@@ -26,6 +34,9 @@ enum CalioOpenFile {
       if call.method == "pending" {
         result(pending)
         pending = nil
+      } else if call.method == "pendingAction" {
+        result(pendingAction)
+        pendingAction = nil
       } else if call.method == "pendingShare" {
         result(pendingShare)
         pendingShare = nil
@@ -52,6 +63,14 @@ enum CalioOpenFile {
   }
 
   static var pendingShare: [String: Any]?
+  static var pendingAction: String?
+
+  /// פעולה מהירה (סמל / Siri). אם Flutter עוד לא מוכן - נשמרת עד שיבקש.
+  static func handleAction(_ action: String) {
+    // גם נשמרת: בהפעלה קרה Dart עוד לא מאזין לערוץ
+    pendingAction = action
+    channel?.invokeMethod("action", arguments: action)
+  }
 
   static func handle(_ url: URL) {
     if url.scheme == "calio" { handleShare(url); return }

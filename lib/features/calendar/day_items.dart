@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../widgets/glass.dart';
@@ -20,7 +21,9 @@ import '../../widgets/event_marks.dart';
 import '../../integrations/links.dart';
 import '../../integrations/privacy_lock.dart';
 import '../../widgets/event_map.dart';
+import 'event_actions.dart';
 import 'event_editor.dart';
+import '../../app/theme.dart' show dangerColor;
 import 'event_preview.dart';
 import 'illustrations.dart';
 import 'stickers.dart';
@@ -433,6 +436,69 @@ class DayItemsList extends StatelessWidget {
   }
 }
 
+/// החלקה על אירוע: מחיקה (ימינה←שמאלה) או העברה למחר (שמאלה←ימינה).
+/// אותן פעולות גם בתפריט הפעולות של VoiceOver - בלי צורך בהחלקה.
+Widget _swipeActions(BuildContext context, CalEvent event,
+    CalendarInfo? calendar, Widget child) {
+  final writable = calendar?.writable ?? true;
+  if (!writable || originalOfMasked(event) != null) return child;
+  final canMove = EventActions.canMoveDays(event, calendar);
+
+  Future<void> delete() => Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) =>
+            EventEditorPage(existing: event, initialAction: 'delete'),
+        fullscreenDialog: true,
+      ));
+  Future<void> tomorrow() => EventActions.shift(context, event,
+      start: const Duration(days: 1), end: const Duration(days: 1));
+
+  Widget bg(Color color, IconData icon, String label, Alignment align) =>
+      Container(
+        color: color,
+        alignment: align,
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Icon(icon, color: Colors.white),
+          Text(label,
+              style: const TextStyle(
+                  color: Colors.white, fontWeight: FontWeight.w600)),
+        ]),
+      );
+
+  return Semantics(
+    customSemanticsActions: {
+      const CustomSemanticsAction(label: 'מחיקה'): delete,
+      if (canMove) const CustomSemanticsAction(label: 'העברה למחר'): tomorrow,
+    },
+    child: Dismissible(
+      key: ValueKey('swipe-${event.id}-${event.occurrenceDate.iso}'),
+      // RTL: startToEnd = החלקה שמאלה (מחיקה), endToStart = ימינה (למחר)
+      direction: canMove
+          ? DismissDirection.horizontal
+          : DismissDirection.startToEnd,
+      dismissThresholds: const {
+        DismissDirection.startToEnd: 0.35,
+        DismissDirection.endToStart: 0.35,
+      },
+      background: bg(dangerColor(context), LucideIcons.trash2, 'מחיקה',
+          AlignmentDirectional.centerStart.resolve(TextDirection.rtl)),
+      secondaryBackground: bg(const Color(0xFF2F78C4),
+          LucideIcons.arrowLeft, 'למחר',
+          AlignmentDirectional.centerEnd.resolve(TextDirection.rtl)),
+      // הפעולה עצמה נשמרת דרך היומן; הרשימה מתעדכנת לבד
+      confirmDismiss: (dir) async {
+        if (dir == DismissDirection.startToEnd) {
+          await delete();
+        } else {
+          await tomorrow();
+        }
+        return false;
+      },
+      child: child,
+    ),
+  );
+}
+
 class DayItemTile extends StatelessWidget {
   final DayItem item;
   final CivilDate date;
@@ -577,12 +643,13 @@ class DayItemTile extends StatelessWidget {
               ? null
               : () => showEventQuickActions(context, event),
         );
-        return card
+        final shown = card
             ? Padding(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
                 child: tile)
             : tile;
+        return _swipeActions(context, event, calendar, shown);
       case TaskItem(:final task):
         return CheckboxListTile(
           value: task.done,
