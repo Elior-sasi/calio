@@ -170,5 +170,8 @@
 		</array>
 		<key>UIStatusBarHidden</key>
 		<false/>
-	</dict>
+	<!-- ניסיון: תאריך חי על האייקון כמו "לוח שנה" (טריק ישן של מסך הבית) -->
+	<key>SBIconClass</key>
+	<string>SBCalendarApplicationIcon</string>
+</dict>
 </plist>
