@@ -184,9 +184,10 @@ class EventIllustration extends StatelessWidget {
           child: SizedBox(
             height: height,
             width: width,
-            child: sticker != null && symbol == null
-                ? _StickerPattern(sticker: sticker!, color: color)
-                : CustomPaint(painter: _PatternPainter(icon, color, symbol)),
+            child: switch (sticker ?? _autoSticker(symbol, icon)) {
+              final st? => _StickerPattern(sticker: st, color: color),
+              null => CustomPaint(painter: _PatternPainter(icon, color, symbol)),
+            },
           ),
         ),
       );
@@ -254,6 +255,35 @@ class _StickerPattern extends StatelessWidget {
           ),
         ]);
       });
+}
+
+/// מדבקה לאיורי החגים והשבת (במקום הציור), או null - נשאר הציור.
+String? _autoSticker(JewishSymbol? symbol, IconData icon) {
+  if (symbol != null) {
+    return switch (symbol) {
+      JewishSymbol.candles => '🕯️',
+      JewishSymbol.havdalah => 'h:havdalah',
+      JewishSymbol.menorah => 'h:hanukkiah',
+      JewishSymbol.sukkah => 'h:sukkah',
+      JewishSymbol.torah => '📜',
+      JewishSymbol.matzah => 'h:matzah',
+      JewishSymbol.fast => 'h:fast',
+      JewishSymbol.tablets => 'h:tablets',
+    };
+  }
+  final byIcon = <IconData, String>{
+    LucideIcons.apple: '🍎',
+    LucideIcons.crown: '👑',
+    LucideIcons.treeDeciduous: '🌳',
+    LucideIcons.flame: '🔥',
+    LucideIcons.moon: '🌙',
+    LucideIcons.bookOpen: '📖',
+    LucideIcons.bookMarked: '📚',
+    LucideIcons.wheat: '🌾',
+    LucideIcons.utensilsCrossed: 'h:fast',
+    LucideIcons.star: '⭐',
+  };
+  return byIcon[icon];
 }
 
 /// מדבקה לאיור האירוע: המדבקה שנבחרה, אחרת לפי הנושא שזוהה מהשם, אחרת לוח שנה.

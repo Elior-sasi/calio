@@ -160,6 +160,19 @@ const stickerCategories = <StickerCategory>[
 final Map<String, (String, String)> _byEmoji = {
   for (final c in stickerCategories)
     for (final (e, name, file) in c.items) _norm(e): (name, file),
+  ..._holidayStickers,
+};
+
+/// מדבקות לחגים שאין בחבילה - נבנו בקוד באותו סגנון (tool/gen_holiday_stickers.py).
+/// לא בבחירת המדבקות: רק לאיורי החגים והשבת.
+const _holidayStickers = <String, (String, String)>{
+  'h:hanukkiah': ('חנוכייה', 'h_hanukkiah'),
+  'h:sukkah': ('סוכה', 'h_sukkah'),
+  'h:matzah': ('מצה', 'h_matzah'),
+  'h:tablets': ('לוחות הברית', 'h_tablets'),
+  'h:fast': ('צום', 'h_fast'),
+  'h:havdalah': ('צאת הכוכבים', 'h_three_stars'),
+  '🌾': ('עומר', '1f33e'),
 };
 
 String _norm(String e) => e.replaceAll('\uFE0F', '');
