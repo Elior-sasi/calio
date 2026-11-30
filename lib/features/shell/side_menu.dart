@@ -95,7 +95,7 @@ class SideMenu extends StatelessWidget {
                   },
                 ),
                 _MenuTile(
-                  icon: const Icon(LucideIcons.camera),
+                  icon: const Icon(LucideIcons.fileSearch),
                   label: 'זיהוי אירועים מקובץ',
                   selected: false,
                   onTap: () {
@@ -376,7 +376,14 @@ class _MenuTile extends StatelessWidget {
         child: ListTile(
           leading: icon,
           title:
-              Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
+              // שורה אחת: שם ארוך מוקטן מעט רק אם לא נכנס (לא נשבר לשתי שורות)
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(label,
+                    maxLines: 1,
+                    style: const TextStyle(fontWeight: FontWeight.w600)),
+              ),
           selected: selected,
           selectedColor: scheme.primary,
           selectedTileColor: scheme.primary.withValues(alpha: 0.14),
