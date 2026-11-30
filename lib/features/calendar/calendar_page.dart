@@ -610,9 +610,7 @@ class _MonthViewState extends State<MonthView>
                 pixelsPerZoom: c.maxHeight * 0.70,
                 stateLabel: _stateLabel(zoom, fullZoom),
                 // המצב שאליו תוביל החלקה למעלה / למטה (נדרש ל-VoiceOver)
-                increasedLabel: widget.collapsible
-                    ? 'חודש ורשימה'
-                    : 'חודש מלא',
+                increasedLabel: widget.collapsible ? 'חודש ורשימה' : 'חודש מלא',
                 decreasedLabel: widget.collapsible ||
                         _stateLabel(zoom, fullZoom) != 'חודש מלא'
                     ? 'שבוע אחד'
