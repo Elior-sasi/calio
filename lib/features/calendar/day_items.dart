@@ -280,10 +280,7 @@ List<DayItem> itemsForDay(AppServices s, CivilDate d,
     return false;
   }
 
-  final shown = [
-    for (final e in events)
-      if (!hiddenDup(e)) e
-  ];
+  final shown = [for (final e in events) if (!hiddenDup(e)) e];
   final allDay = shown.where((e) => e.allDay).map(item);
   out.addAll(allDay);
   // כפילויות: אירועי "צאת שבת"/"הדלקת נרות" שאפליקציה אחרת כתבה ליומן
@@ -446,9 +443,14 @@ class DayItemTile extends StatelessWidget {
         final icon = th?.icon ?? LucideIcons.calendarDays;
         // יום הולדת: הגיל בתג כתום (כמו בסמסונג) במקום "(24)" בטקסט
         // מדבקה: תמונה 28 בתחילת השם (כמו ברשימת סמסונג), לא אימוג׳י בטקסט
-        final rawTitle = event.sticker == null
-            ? itemTitle(item)
-            : (item as EventItem).displayTitle;
+        // אימוג׳י בתחילת השם ("🎬 שרק") - מדבקה באיור, לא טקסט
+        final (leadSticker, plainTitle) =
+            splitLeadingSticker((item as EventItem).displayTitle);
+        final rawTitle = event.sticker != null || leadSticker != null
+            ? plainTitle
+            : itemTitle(item);
+        // טקסט גדול מאוד: השעה בשורה שמתחת לשם, כדי שהשם לא יישבר בכל מילה
+        final timeCol = _timeColumnFits(context);
         final age = isBirthdayCalendar(calendar)
             ? RegExp(r'\s*\((\d+)\)\s*$').firstMatch(rawTitle)
             : null;
@@ -470,7 +472,8 @@ class DayItemTile extends StatelessWidget {
                       ? Opacity(
                           opacity: event.tentative ? 0.6 : 1,
                           child: EventIllustration(
-                              sticker: illustrationSticker(event.sticker, th),
+                              sticker: illustrationSticker(
+                              event.sticker ?? leadSticker, th),
                               color: color,
                               height: 44,
                               width: 44,
@@ -480,23 +483,26 @@ class DayItemTile extends StatelessWidget {
                           : _Badge(
                               color: color,
                               child: const Icon(LucideIcons.calendarDays)),
-              event.allDay
-                  ? const ['כל היום']
-                  : [
-                      hhmm(event.startUtc!.toLocal()),
-                      hhmm(event.endUtc!.toLocal())
-                    ],
+              !timeCol
+                  ? const []
+                  : event.allDay
+                      ? const ['כל היום']
+                      : [
+                          hhmm(event.startUtc!.toLocal()),
+                          hhmm(event.endUtc!.toLocal())
+                        ],
               dim: card),
           title: Row(children: [
             Flexible(
                 child: Text.rich(TextSpan(children: [
-              if (event.sticker != null &&
+              if ((event.sticker ?? leadSticker) != null &&
                   (card || !services.settings.showIllustrations))
                 WidgetSpan(
                   alignment: PlaceholderAlignment.middle,
                   child: Padding(
                     padding: const EdgeInsetsDirectional.only(end: 6),
-                    child: StickerImage(event.sticker!, size: 28),
+                    child: StickerImage((event.sticker ?? leadSticker)!,
+                        size: 28),
                   ),
                 ),
               TextSpan(text: titleText),
@@ -528,6 +534,10 @@ class DayItemTile extends StatelessWidget {
           ]),
           subtitle: Text(
               [
+                if (!timeCol)
+                  event.allDay
+                      ? 'כל היום'
+                      : '${hhmm(event.startUtc!.toLocal())}-${hhmm(event.endUtc!.toLocal())}',
                 // אירוע של כמה ימים (כמו בגוגל): "יום 2 מתוך 4"
                 if (multiDayPosition(event, date) case (final i, final n))
                   'יום $i מתוך $n',
@@ -585,57 +595,64 @@ class DayItemTile extends StatelessWidget {
             context,
             CategoryColors.holiday(category),
             ListTile(
-              // איור כמו לאירועים (חנוכייה, סוכה, מצה...)
-              leading: _withTime(
-                  services.settings.showIllustrations
-                      ? EventIllustration(
-                          icon: art.icon ?? _holidayIcon(category),
-                          symbol: art.symbol,
-                          color: CategoryColors.holiday(category),
-                          height: 44,
-                          width: 44,
-                          radius: 12)
-                      : _Badge(
-                          color: CategoryColors.holiday(category),
-                          child: Icon(_holidayIcon(category)),
-                        ),
-                  const []),
-              title: Text(title),
-              subtitle: Text(category.label),
-              onTap: () => showDayItemSheet(context, item, date: date),
-            ));
+          // איור כמו לאירועים (חנוכייה, סוכה, מצה...)
+          leading: _withTime(
+              services.settings.showIllustrations
+                  ? EventIllustration(
+                      icon: art.icon ?? _holidayIcon(category),
+                      symbol: art.symbol,
+                      color: CategoryColors.holiday(category),
+                      height: 44,
+                      width: 44,
+                      radius: 12)
+                  : _Badge(
+                      color: CategoryColors.holiday(category),
+                      child: Icon(_holidayIcon(category)),
+                    ),
+              const []),
+          title: Text(title),
+          subtitle: Text(category.label),
+          onTap: () => showDayItemSheet(context, item, date: date),
+        ));
       case ShabbatItem(:final time):
         return _asCard(
             context,
             CategoryColors.shabbat(time.kind),
             ListTile(
-              leading: _withTime(
-                  services.settings.showIllustrations
-                      ? EventIllustration(
-                          symbol: switch (time.kind) {
-                            ShabbatTimeKind.havdalah => JewishSymbol.havdalah,
-                            ShabbatTimeKind.fastStart ||
-                            ShabbatTimeKind.fastEnd =>
-                              JewishSymbol.fast,
-                            _ => JewishSymbol.candles,
-                          },
-                          color: CategoryColors.shabbat(time.kind),
-                          height: 44,
-                          width: 44,
-                          radius: 12)
-                      : _Badge(
-                          color: CategoryColors.shabbat(time.kind),
-                          child: shabbatTimeIcon(time.kind),
-                        ),
-                  [hhmm(time.time)],
-                  dim: services.settings.agendaCards),
-              // כמו אירוע: השעה בעמודה, והשם (בלי היישוב - הוא בהגדרות)
-              title: Text(time.title),
-              onTap: () => showDayItemSheet(context, item),
-            ));
+          leading: _withTime(
+              services.settings.showIllustrations
+                  ? EventIllustration(
+                      symbol: switch (time.kind) {
+                        ShabbatTimeKind.havdalah => JewishSymbol.havdalah,
+                        ShabbatTimeKind.fastStart ||
+                        ShabbatTimeKind.fastEnd =>
+                          JewishSymbol.fast,
+                        _ => JewishSymbol.candles,
+                      },
+                      color: CategoryColors.shabbat(time.kind),
+                      height: 44,
+                      width: 44,
+                      radius: 12)
+                  : _Badge(
+                      color: CategoryColors.shabbat(time.kind),
+                      child: shabbatTimeIcon(time.kind),
+                    ),
+              _timeColumnFits(context) ? [hhmm(time.time)] : const [],
+              dim: services.settings.agendaCards),
+          // כמו אירוע: השעה בעמודה, והשם (בלי היישוב - הוא בהגדרות)
+          title: Text(time.title),
+          subtitle:
+              _timeColumnFits(context) ? null : Text(hhmm(time.time)),
+          onTap: () => showDayItemSheet(context, item),
+        ));
     }
   }
 }
+
+/// עמודת שעה רק כשיש מקום: בטקסט גדול מאוד היא תופסת חצי שורה והשם נשבר
+/// בכל מילה - אז השעה עוברת לשורה שמתחת לשם.
+bool _timeColumnFits(BuildContext context) =>
+    MediaQuery.textScalerOf(context).scale(10) <= 13.5;
 
 /// סגנון "צבע מלא" בסדר היום (הגדרה): גם חגים וזמני שבת ככרטיס בצבע שלהם.
 Widget _asCard(BuildContext context, Color color, ListTile tile) {
@@ -647,7 +664,8 @@ Widget _asCard(BuildContext context, Color color, ListTile tile) {
       textColor: CategoryColors.chipText,
       iconColor: CategoryColors.chipText,
       subtitleTextStyle: TextStyle(
-          fontSize: 14, color: CategoryColors.chipText.withValues(alpha: 0.8)),
+          fontSize: 14,
+          color: CategoryColors.chipText.withValues(alpha: 0.8)),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       child: tile,
     ),

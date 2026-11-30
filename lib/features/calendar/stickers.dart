@@ -188,6 +188,15 @@ final List<(String, String)> stickers = [
     for (final (e, name, _) in c.items) (e, name),
 ];
 
+/// אימוג׳י בתחילת שם אירוע שיש לו מדבקה ("🎬 שרק" מ-Unstage): (מדבקה, שם בלעדיו).
+(String?, String) splitLeadingSticker(String title) {
+  final m = RegExp(r'^\s*([^\p{L}\p{N}\s]+)\s+', unicode: true).firstMatch(title);
+  if (m == null || m.end >= title.length) return (null, title);
+  final e = m[1]!;
+  if (!_byEmoji.containsKey(_norm(e))) return (null, title);
+  return (e, title.substring(m.end));
+}
+
 /// שם נגיש של מדבקה (או האימוג׳י עצמו).
 String stickerName(String emoji) => _byEmoji[_norm(emoji)]?.$1 ?? emoji;
 
