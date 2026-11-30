@@ -15,6 +15,7 @@ import '../../domain/templates.dart';
 import '../../integrations/device_calendar.dart';
 import '../../integrations/google_calendar.dart';
 import '../../integrations/links.dart';
+import '../../domain/text_actions.dart';
 import '../../integrations/location.dart';
 import '../../widgets/place_field.dart';
 import '../../integrations/privacy_lock.dart';
@@ -2466,6 +2467,17 @@ class _EventEditorPageState extends State<EventEditorPage> {
         )
       else if (_att.isEmpty)
         Text('אין משתתפים', style: TextStyle(color: scheme.onSurfaceVariant)),
+      // שליחת הזמנה מכל יומן (גם iCloud): וואטסאפ לאיש קשר או קובץ יומן
+      if (widget.existing != null)
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton.icon(
+            key: const ValueKey('send-invite'),
+            icon: const Icon(LucideIcons.send),
+            label: const Text('שליחת הזמנה'),
+            onPressed: () => sendInvite(context, widget.existing!),
+          ),
+        ),
     ]);
   }
 
@@ -2680,4 +2692,75 @@ String _reminderLabel(int m, bool allDay, {DateTime? start}) {
   if (m % 60 == 0) return '${m ~/ 60} שעות לפני';
   if (m > 60) return '${m ~/ 60} שע׳ ו-${m % 60} דק׳ לפני';
   return '$m דקות לפני';
+}
+
+/// טקסט הזמנה קצר: שם, מתי, איפה וקישור לפגישה.
+String inviteText(CalEvent e) {
+  final day = e.allDay
+      ? e.startDate!
+      : CivilDate.fromDateTime(e.startUtc!.toLocal());
+  final when = e.allDay
+      ? '${dayLongHe(day)}, כל היום'
+      : '${dayLongHe(day)}, ${hhmm(e.startUtc!.toLocal())}-${hhmm(e.endUtc!.toLocal())}';
+  return [
+    'הזמנה: ${e.title}',
+    when,
+    if (e.location?.trim().isNotEmpty ?? false) e.location!.trim(),
+    if (e.joinUrl case final u?) u,
+  ].join('\n');
+}
+
+/// שליחת הזמנה: בוואטסאפ לאיש קשר (טקסט) או כקובץ יומן לכל אפליקציה.
+Future<void> sendInvite(BuildContext context, CalEvent e) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final how = await showModalBottomSheet<String>(
+    context: context,
+    showDragHandle: true,
+    builder: (c) => SafeArea(
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        ListTile(
+          key: const ValueKey('invite-whatsapp'),
+          leading: const Icon(LucideIcons.messageCircle),
+          title: const Text('בוואטסאפ לאיש קשר'),
+          subtitle: const Text('הודעה עם השם, השעה והמקום'),
+          onTap: () => Navigator.pop(c, 'wa'),
+        ),
+        ListTile(
+          key: const ValueKey('invite-file'),
+          leading: const Icon(LucideIcons.calendarPlus),
+          title: const Text('קובץ הזמנה'),
+          subtitle: const Text('נכנס ללוח של המוזמן בלחיצה - בכל אפליקציה'),
+          onTap: () => Navigator.pop(c, 'ics'),
+        ),
+        ListTile(
+          key: const ValueKey('invite-text'),
+          leading: const Icon(LucideIcons.share2),
+          title: const Text('שיתוף כטקסט'),
+          onTap: () => Navigator.pop(c, 'text'),
+        ),
+        const SizedBox(height: 8),
+      ]),
+    ),
+  );
+  if (how == 'text') {
+    await ShareService.shareText(e);
+  } else if (how == 'ics') {
+    await ShareService.shareIcs([e], name: 'invite');
+  } else if (how == 'wa') {
+    try {
+      final r = await const MethodChannel('calio/contacts')
+          .invokeMapMethod<String, Object?>('pick');
+      final phone = r?['phone'] as String?;
+      if (r == null) return;
+      if (phone == null || phone.isEmpty) {
+        messenger.showSnackBar(
+            const SnackBar(content: Text('לאיש הקשר אין מספר טלפון')));
+        return;
+      }
+      final num = TextAction(TextActionKind.phone, phone).whatsappNumber;
+      await Links.open('https://wa.me/$num?text=${Uri.encodeComponent(inviteText(e))}');
+    } on MissingPluginException {
+      // לא זמין בפלטפורמה הזו
+    }
+  }
 }

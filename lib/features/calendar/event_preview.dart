@@ -367,7 +367,8 @@ class EventPreview extends StatelessWidget {
               _ActionItem(
                   icon: LucideIcons.share2,
                   label: 'שיתוף',
-                  onTap: () => ShareService.shareText(e)),
+                  // וואטסאפ לאיש קשר, קובץ הזמנה או טקסט
+                  onTap: () => sendInvite(context, e)),
               if (writable)
                 _ActionItem(
                     icon: LucideIcons.trash2,
