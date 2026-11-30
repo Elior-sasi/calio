@@ -609,6 +609,14 @@ class _MonthViewState extends State<MonthView>
                 zoom: _liveZoom ?? zoom,
                 pixelsPerZoom: c.maxHeight * 0.70,
                 stateLabel: _stateLabel(zoom, fullZoom),
+                // המצב שאליו תוביל החלקה למעלה / למטה (נדרש ל-VoiceOver)
+                increasedLabel: widget.collapsible
+                    ? 'חודש ורשימה'
+                    : 'חודש מלא',
+                decreasedLabel: widget.collapsible ||
+                        _stateLabel(zoom, fullZoom) != 'חודש מלא'
+                    ? 'שבוע אחד'
+                    : 'חודש ורשימה',
                 onChanged: (z) => setState(() => _liveZoom = z),
                 onEnd: () => _snap(fullZoom),
                 onStep: (dir) => _step(dir, fullZoom),
@@ -1078,6 +1086,8 @@ class _MonthResizeHandle extends StatefulWidget {
   final ValueChanged<double> onChanged;
   final VoidCallback onEnd;
   final String stateLabel;
+  final String increasedLabel;
+  final String decreasedLabel;
   final ValueChanged<int> onStep;
   const _MonthResizeHandle(
       {required this.zoom,
@@ -1085,6 +1095,8 @@ class _MonthResizeHandle extends StatefulWidget {
       required this.onChanged,
       required this.onEnd,
       required this.stateLabel,
+      required this.increasedLabel,
+      required this.decreasedLabel,
       required this.onStep});
 
   @override
@@ -1106,6 +1118,8 @@ class _MonthResizeHandleState extends State<_MonthResizeHandle> {
     return Semantics(
       label: 'גובה החודש',
       value: widget.stateLabel,
+      increasedValue: widget.increasedLabel,
+      decreasedValue: widget.decreasedLabel,
       hint: 'החלקה למעלה או למטה: חודש מלא, חודש ורשימה, שבוע אחד',
       onIncrease: () => widget.onStep(1),
       onDecrease: () => widget.onStep(-1),
