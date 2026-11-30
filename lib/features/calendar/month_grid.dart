@@ -353,8 +353,10 @@ class _DayCell extends StatelessWidget {
   /// המספר והתאריך העברי נכנסים יחד בשורה? (מדידה עם אותם גדלים כמו בתצוגה)
   bool _hebFits(
       BuildContext context, double width, String day, String heb, bool today) {
+    // נמדד בגופן האמיתי של התא (לא ברירת המחדל של TextPainter)
+    final base = DefaultTextStyle.of(context).style;
     final tp = TextPainter(
-      text: TextSpan(children: [
+      text: TextSpan(style: base, children: [
         TextSpan(
             text: day,
             style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
@@ -447,7 +449,7 @@ class _DayCell extends StatelessWidget {
                 padding:
                     // היום והנבחר: רווח ברור בין עיגול המספר למסגרת (לא נוגע בה)
                     EdgeInsetsDirectional.fromSTEB(
-                        isToday && selected ? 3.5 : 1,
+                        isToday && selected ? 2.5 : 1,
                         isToday ? (selected ? 4 : 3.5) : 1,
                         1,
                         1),
