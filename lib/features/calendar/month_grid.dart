@@ -731,8 +731,8 @@ class _DayCell extends StatelessWidget {
                             children: [
                               for (final e in splitStickers(daySticker))
                                 Padding(
-                                  padding:
-                                      const EdgeInsets.symmetric(horizontal: 0.5),
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 0.5),
                                   child: StickerImage(e,
                                       size: splitStickers(daySticker).length > 1
                                           ? 22

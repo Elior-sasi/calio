@@ -258,7 +258,10 @@ Future<void> pickDaySticker(BuildContext context, CivilDate d) async {
                   selected: chosen,
                   onTap: (e) => set(() {
                     if (chosen.contains(e)) {
-                      chosen = [for (final x in chosen) if (x != e) x];
+                      chosen = [
+                        for (final x in chosen)
+                          if (x != e) x
+                      ];
                     } else {
                       chosen = [...chosen, e];
                       if (chosen.length > 2) chosen = chosen.sublist(1);

@@ -2634,7 +2634,6 @@ class _EventEditorPageState extends State<EventEditorPage> {
   }
 }
 
-
 String reminderLabel(int m, bool allDay, {DateTime? start}) =>
     _reminderLabel(m, allDay, start: start);
 

@@ -425,10 +425,9 @@ class DayItemTile extends StatelessWidget {
         final icon = th?.icon ?? LucideIcons.calendarDays;
         // יום הולדת: הגיל בתג כתום (כמו בסמסונג) במקום "(24)" בטקסט
         // מדבקה: תמונה 28 בתחילת השם (כמו ברשימת סמסונג), לא אימוג׳י בטקסט
-        final rawTitle =
-            event.sticker == null
-                ? itemTitle(item)
-                : (item as EventItem).displayTitle;
+        final rawTitle = event.sticker == null
+            ? itemTitle(item)
+            : (item as EventItem).displayTitle;
         final age = isBirthdayCalendar(calendar)
             ? RegExp(r'\s*\((\d+)\)\s*$').firstMatch(rawTitle)
             : null;
