@@ -286,7 +286,19 @@ Future<void> pickDaySticker(BuildContext context, CivilDate d) async {
     ),
   );
   if (picked == null) return;
+  final before = dayStickerOf(repo, d) ?? '';
   repo.setSettingAndNotify('daysticker:${d.iso}', picked.join(' '));
+  // הסרה: אפשר לבטל (כמו במחיקת אירוע)
+  if (picked.isEmpty && before.isNotEmpty && context.mounted) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      persist: false,
+      content: const Text('המדבקה הוסרה'),
+      action: SnackBarAction(
+          label: 'ביטול',
+          onPressed: () =>
+              repo.setSettingAndNotify('daysticker:${d.iso}', before)),
+    ));
+  }
 }
 
 Future<void> openNewEvent(BuildContext context, CivilDate d) =>

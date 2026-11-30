@@ -220,7 +220,9 @@ class TaskImportService extends ChangeNotifier {
       try {
         await _channel.invokeMethod(
             'reminderDelete', {'id': id.substring(applePrefix.length + 1)});
-      } catch (_) {}
+      } catch (e) {
+        lastError = 'מחיקה בתזכורות של אפל נכשלה - ננסה שוב בסנכרון הבא';
+      }
     }
   }
 
@@ -276,7 +278,9 @@ class TaskImportService extends ChangeNotifier {
         final (lid, tid) = _googleIds(id);
         await google.callApi('DELETE',
             '$_tasksApi/lists/${Uri.encodeComponent(lid)}/tasks/${Uri.encodeComponent(tid)}');
-      } catch (_) {}
+      } catch (e) {
+        lastError = 'מחיקה ב-Google Tasks נכשלה - ננסה שוב בסנכרון הבא';
+      }
     }
   }
 

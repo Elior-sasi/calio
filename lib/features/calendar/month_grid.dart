@@ -427,6 +427,15 @@ class _DayCell extends StatelessWidget {
       excludeSemantics: true,
       onTap: () => onTap(date),
       onLongPress: () => onLongPress(date),
+      // משימות ביום: סימון "בוצע" גם מ-VoiceOver (תיבת הסימון בתא קטנה מדי)
+      customSemanticsActions: {
+        for (final t in items.whereType<TaskItem>())
+          CustomSemanticsAction(
+                  label: t.task.done
+                      ? 'ביטול סימון: ${t.task.title}'
+                      : 'סימון בוצע: ${t.task.title}'):
+              () => services.tasks.setDone(t.task, !t.task.done),
+      },
       child: GestureDetector(
           key: ValueKey('day-${date.iso}'),
           behavior: HitTestBehavior.opaque,

@@ -414,9 +414,6 @@ class DayItemTile extends StatelessWidget {
     switch (item) {
       case EventItem(:final event, :final calendar):
         final color = Color((item as EventItem).color);
-        final time = event.allDay
-            ? 'כל היום'
-            : '${hhmm(event.startUtc!.toLocal())}-${hhmm(event.endUtc!.toLocal())}';
         final cats = categoriesOf(services, event);
         final th =
             services.settings.showIllustrations ? themeFor(event.title) : null;
@@ -440,7 +437,9 @@ class DayItemTile extends StatelessWidget {
           shape: card
               ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))
               : null,
-          leading: card
+          // קודם המדבקה, ואחריה עמודת השעה (כמו בסמסונג)
+          leading: _withTime(
+              card
               ? Icon(icon, size: 22)
               // איור לכל אירוע (גם בלי נושא: סמל יומן) - בלי פס דק
               : services.settings.showIllustrations
@@ -457,6 +456,13 @@ class DayItemTile extends StatelessWidget {
                       : _Badge(
                           color: color,
                           child: const Icon(LucideIcons.calendarDays)),
+              event.allDay
+                  ? const ['כל היום']
+                  : [
+                      hhmm(event.startUtc!.toLocal()),
+                      hhmm(event.endUtc!.toLocal())
+                    ],
+              dim: card),
           title: Row(children: [
             Flexible(
                 child: Text.rich(TextSpan(children: [
@@ -498,7 +504,6 @@ class DayItemTile extends StatelessWidget {
           ]),
           subtitle: Text(
               [
-                time,
                 // אירוע של כמה ימים (כמו בגוגל): "יום 2 מתוך 4"
                 if (multiDayPosition(event, date) case (final i, final n))
                   'יום $i מתוך $n',
@@ -554,49 +559,91 @@ class DayItemTile extends StatelessWidget {
             title, category == HolidayCategory.fast ? 'fast' : category.name);
         return ListTile(
           // איור כמו לאירועים (חנוכייה, סוכה, מצה...)
-          leading: services.settings.showIllustrations
-              ? EventIllustration(
-                  icon: art.icon ?? _holidayIcon(category),
-                  symbol: art.symbol,
-                  color: CategoryColors.holiday(category),
-                  height: 44,
-                  width: 44,
-                  radius: 12)
-              : _Badge(
-                  color: CategoryColors.holiday(category),
-                  child: Icon(_holidayIcon(category)),
-                ),
+          leading: _withTime(
+              services.settings.showIllustrations
+                  ? EventIllustration(
+                      icon: art.icon ?? _holidayIcon(category),
+                      symbol: art.symbol,
+                      color: CategoryColors.holiday(category),
+                      height: 44,
+                      width: 44,
+                      radius: 12)
+                  : _Badge(
+                      color: CategoryColors.holiday(category),
+                      child: Icon(_holidayIcon(category)),
+                    ),
+              const []),
           title: Text(title),
           subtitle: Text(category.label),
           onTap: () => showDayItemSheet(context, item, date: date),
         );
       case ShabbatItem(:final time):
         return ListTile(
-          leading: services.settings.showIllustrations
-              ? EventIllustration(
-                  symbol: switch (time.kind) {
-                    ShabbatTimeKind.havdalah => JewishSymbol.havdalah,
-                    ShabbatTimeKind.fastStart ||
-                    ShabbatTimeKind.fastEnd =>
-                      JewishSymbol.fast,
-                    _ => JewishSymbol.candles,
-                  },
-                  color: CategoryColors.shabbat(time.kind),
-                  height: 44,
-                  width: 44,
-                  radius: 12)
-              : _Badge(
-                  color: CategoryColors.shabbat(time.kind),
-                  child: shabbatTimeIcon(time.kind),
-                ),
-          // כמו אירוע: השם, ומתחתיו השעה (בלי היישוב - הוא בהגדרות)
+          leading: _withTime(
+              services.settings.showIllustrations
+                  ? EventIllustration(
+                      symbol: switch (time.kind) {
+                        ShabbatTimeKind.havdalah => JewishSymbol.havdalah,
+                        ShabbatTimeKind.fastStart ||
+                        ShabbatTimeKind.fastEnd =>
+                          JewishSymbol.fast,
+                        _ => JewishSymbol.candles,
+                      },
+                      color: CategoryColors.shabbat(time.kind),
+                      height: 44,
+                      width: 44,
+                      radius: 12)
+                  : _Badge(
+                      color: CategoryColors.shabbat(time.kind),
+                      child: shabbatTimeIcon(time.kind),
+                    ),
+              [hhmm(time.time)]),
+          // כמו אירוע: השעה בעמודה, והשם (בלי היישוב - הוא בהגדרות)
           title: Text(time.title),
-          subtitle: Text(hhmm(time.time)),
           onTap: () => showDayItemSheet(context, item),
         );
     }
   }
 }
+
+/// המדבקה / האיור, ואחריו עמודת שעה (כמו בסמסונג): התחלה, ומתחתיה סיום בגוון חלש.
+/// רשימה ריקה - עמודה ריקה, כדי שהשמות יתיישרו.
+Widget _withTime(Widget leading, List<String> times, {bool dim = false}) =>
+    Builder(builder: (context) {
+      final scaler = MediaQuery.textScalerOf(context);
+      final base = Theme.of(context).textTheme.bodyMedium!;
+      final sub = Theme.of(context).listTileTheme.subtitleTextStyle?.color ??
+          Theme.of(context).colorScheme.onSurfaceVariant;
+      return Row(mainAxisSize: MainAxisSize.min, children: [
+        leading,
+        const SizedBox(width: 10),
+        SizedBox(
+          // רוחב לפי גודל הטקסט ("כל היום" נכנס)
+          width: scaler.scale(46),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (var i = 0; i < times.length; i++)
+                Text(times[i],
+                    maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.visible,
+                    style: i == 0
+                        ? base.copyWith(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: dim ? CategoryColors.chipText : null)
+                        : base.copyWith(
+                            fontSize: 11,
+                            color: dim
+                                ? CategoryColors.chipText.withValues(alpha: 0.7)
+                                : sub)),
+            ],
+          ),
+        ),
+      ]);
+    });
 
 IconData _holidayIcon(HolidayCategory c) => switch (c) {
       HolidayCategory.fast => LucideIcons.utensilsCrossed,

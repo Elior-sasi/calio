@@ -734,7 +734,24 @@ class CalioRepository extends ChangeNotifier {
   /// מחליף את המשימות של מקור; משימה שנמחקה ב-Calio נשארת מחוקה גם אם
   /// עדיין קיימת במקור (המחיקה שם נכשלה או לא הסתיימה). מחזיר את המזהים האלה,
   /// כדי לנסות שוב למחוק אותם במקור.
+  Set<String> _tombstones() {
+    final v = setting('tasks.tombstones');
+    if (v == null || v.isEmpty) return {};
+    return {for (final x in (jsonDecode(v) as List)) x as String};
+  }
+
+  void _setTombstones(Set<String> ids) => setSetting(
+      'tasks.tombstones', jsonEncode(ids.toList().reversed.take(500).toList()));
+
   List<String> replaceProviderTasks(String prefix, List<CalTask> tasks) {
+    // נמחקו מהסל אבל עוד קיימים במקור: לא מוחזרים, ומנסים שוב למחוק במקור
+    final tomb = _tombstones();
+    final incoming = {for (final t in tasks) t.id};
+    final stillThere = {
+      for (final id in tomb)
+        if (!id.startsWith('$prefix:') || incoming.contains(id)) id
+    };
+    if (stillThere.length != tomb.length) _setTombstones(stillThere);
     final trashed = {
       for (final r in _sql.select(
           'SELECT id, deleted_at FROM tasks WHERE id LIKE ? AND deleted_at IS NOT NULL',
@@ -746,6 +763,10 @@ class CalioRepository extends ChangeNotifier {
     try {
       _sql.execute("DELETE FROM tasks WHERE id LIKE ?", ['$prefix:%']);
       for (final t in tasks) {
+        if (tomb.contains(t.id)) {
+          again.add(t.id);
+          continue;
+        }
         final del = trashed[t.id];
         if (del != null) again.add(t.id);
         _sql.execute(
@@ -847,6 +868,17 @@ class CalioRepository extends ChangeNotifier {
           'DELETE FROM events WHERE deleted_at IS NOT NULL AND deleted_at < ?',
           [cutoff]);
       n += _sql.updatedRows;
+      // משימה מתזכורות אפל / Google שנמחקה ב-Calio ועוד לא נמחקה במקור:
+      // זוכרים אותה, כדי שלא "תחזור" בסנכרון אחרי שהסל התרוקן
+      final gone = [
+        for (final r in _sql.select(
+            "SELECT id FROM tasks WHERE deleted_at IS NOT NULL AND deleted_at < ? AND id LIKE '%:%'",
+            [cutoff]))
+          r['id'] as String
+      ];
+      if (gone.isNotEmpty) {
+        _setTombstones({..._tombstones(), ...gone});
+      }
       _sql.execute(
           'DELETE FROM tasks WHERE deleted_at IS NOT NULL AND deleted_at < ?',
           [cutoff]);

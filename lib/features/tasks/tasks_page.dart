@@ -220,12 +220,27 @@ class TasksPageState extends State<TasksPage> {
     final services = CalioScope.of(context);
     final scheme = Theme.of(context).colorScheme;
     return ListenableBuilder(
-      listenable: services.repo,
+      listenable: Listenable.merge([services.repo, services.tasks]),
       builder: (context, _) {
         final today = services.calendar.today;
         final tasks = services.repo.tasks(includeCompleted: _showCompleted);
+        final err = services.tasks.lastError;
         return Column(
           children: [
+            // שגיאת סנכרון / מחיקה במקור - לא נבלעת בשקט
+            if (err != null)
+              Semantics(
+                liveRegion: true,
+                child: MaterialBanner(
+                  leading: Icon(Icons.error_outline, color: scheme.error),
+                  content: Text(err),
+                  actions: [
+                    TextButton(
+                        onPressed: () => services.tasks.sync(),
+                        child: const Text('לנסות שוב')),
+                  ],
+                ),
+              ),
             PageHeader(
               title: Text(_selecting ? '${_sel.length} נבחרו' : 'משימות',
                   style: Theme.of(context)

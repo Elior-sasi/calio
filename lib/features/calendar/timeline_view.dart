@@ -142,18 +142,37 @@ class _TimelineViewState extends State<TimelineView> {
       children: [
         SizedBox(
           width: labelW,
-          child: IconButton(
-            tooltip: widget.days == 1 ? 'היום הקודם' : 'התקופה הקודמת',
-            icon: const Icon(LucideIcons.chevronRight),
-            onPressed: () => shift(-1),
-          ),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            IconButton(
+              tooltip: widget.days == 1 ? 'היום הקודם' : 'התקופה הקודמת',
+              visualDensity: services.settings.showWeekNumbers && widget.days > 1
+                  ? VisualDensity.compact
+                  : null,
+              icon: const Icon(LucideIcons.chevronRight),
+              onPressed: () => shift(-1),
+            ),
+            // מספר שבוע (הגדרה, כמו בסמסונג) - גם בתצוגת שבוע
+            if (services.settings.showWeekNumbers && widget.days > 1)
+              Text('שבוע ${weekOfYear(days.first)}',
+                  maxLines: 1,
+                  softWrap: false,
+                  overflow: TextOverflow.visible,
+                  style: TextStyle(
+                      fontSize: 9,
+                      fontWeight: FontWeight.w600,
+                      color: scheme.onSurfaceVariant)),
+          ]),
         ),
         for (final d in days)
           Expanded(
             child: Semantics(
               button: true,
               selected: d == cal.selected,
-              label: dayLongHe(d),
+              label: [
+                dayLongHe(d),
+                for (final st in splitStickers(dayStickerOf(services.repo, d)))
+                  'מדבקה ${stickerName(st)}',
+              ].join(', '),
               excludeSemantics: true,
               child: InkWell(
                 onTap: () => cal.select(d),
@@ -196,6 +215,14 @@ class _TimelineViewState extends State<TimelineView> {
                                     fontWeight: FontWeight.w600),
                               ),
                             ),
+                            // מדבקות היום (כמו בסמסונג, 28)
+                            for (final st in splitStickers(
+                                dayStickerOf(services.repo, d)))
+                              Padding(
+                                padding:
+                                    const EdgeInsetsDirectional.only(start: 6),
+                                child: StickerImage(st, size: 28),
+                              ),
                           ],
                         )
                       : Column(mainAxisSize: MainAxisSize.min, children: [
@@ -226,6 +253,17 @@ class _TimelineViewState extends State<TimelineView> {
                                 style: TextStyle(
                                     fontSize: 11,
                                     color: scheme.onSurfaceVariant)),
+                          if (splitStickers(dayStickerOf(services.repo, d))
+                              case final sts when sts.isNotEmpty)
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                for (final st in sts)
+                                  StickerImage(st,
+                                      size: sts.length > 1 ? 14 : 18,
+                                      semantic: false),
+                              ],
+                            ),
                         ]),
                 ),
               ),
@@ -1136,6 +1174,10 @@ class _CreateLayerState extends State<_CreateLayer> {
   double? _from;
   double? _to;
 
+  /// הקשה ראשונה מסמנת שעה (כמו בסמסונג); הקשה שנייה עליה פותחת אירוע חדש.
+  /// כך גלילה או נגיעה בטעות לא פותחות עורך.
+  int? _pending;
+
   int _snap(double dy) =>
       ((dy / widget.hourHeight * 60) / 15).round().clamp(0, 24 * 4) * 15;
 
@@ -1161,12 +1203,21 @@ class _CreateLayerState extends State<_CreateLayer> {
       onTapUp: (d) {
         final hour =
             (d.localPosition.dy / widget.hourHeight).floor().clamp(0, 23);
+        if (_pending != hour) {
+          HapticFeedback.selectionClick();
+          setState(() => _pending = hour);
+          return;
+        }
+        setState(() => _pending = null);
         final s = _at(hour * 60);
         _open(s, s.add(const Duration(hours: 1)));
       },
       onLongPressStart: (d) {
         HapticFeedback.mediumImpact();
-        setState(() => _from = _to = d.localPosition.dy);
+        setState(() {
+          _pending = null;
+          _from = _to = d.localPosition.dy;
+        });
       },
       onLongPressMoveUpdate: (d) => setState(() => _to = d.localPosition.dy),
       onLongPressEnd: (_) {
@@ -1175,6 +1226,32 @@ class _CreateLayerState extends State<_CreateLayer> {
       },
       onLongPressCancel: () => setState(() => _from = _to = null),
       child: Stack(children: [
+        if (_pending case final h? when a == null)
+          Positioned(
+            top: h * widget.hourHeight + 1,
+            height: widget.hourHeight - 2,
+            left: 2,
+            right: 2,
+            child: IgnorePointer(
+              child: Container(
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: scheme.primary.withValues(alpha: 0.16),
+                  border: Border.all(color: scheme.primary, width: 1.5),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                      '+ \u200E${hhmm(_at(h * 60))}-${hhmm(_at(h * 60 + 60))}\u200E · הקשה נוספת ליצירה',
+                      style: TextStyle(
+                          color: scheme.primary,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 12)),
+                ),
+              ),
+            ),
+          ),
         if (a != null)
           Positioned(
             top: a / 60 * widget.hourHeight,
