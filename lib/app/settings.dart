@@ -130,6 +130,9 @@ class AppSettings extends ChangeNotifier {
 
   /// סדר היום: כל אירוע כרטיס בצבע מלא עם סמל קטן (במקום ריבוע איור)
   bool agendaCards = false;
+
+  /// תצוגת חודש: כל אירוע בשורה אחת, נחתך בסוף (true, כמו בסמסונג) או השם המלא בכמה שורות
+  bool monthOneLine = true;
   ColorIntensity colorIntensity = ColorIntensity.normal;
   ChipStyle chipStyle = ChipStyle.filled;
 
@@ -319,6 +322,7 @@ class AppSettings extends ChangeNotifier {
     snoozeMinutes = j['snoozeMinutes'] as int? ?? snoozeMinutes;
     timelineBarStyle = j['timelineBarStyle'] as bool? ?? timelineBarStyle;
     agendaCards = j['agendaCards'] as bool? ?? agendaCards;
+    monthOneLine = j['monthOneLine'] as bool? ?? monthOneLine;
     eventTextSize = ((j['eventTextSize'] as num?)?.toDouble() ?? eventTextSize)
         .clamp(0.8, 1.4);
     // סגנון "פס צבע" הוסר (מבלבל) - תמיד מלא בצבע
@@ -368,6 +372,7 @@ class AppSettings extends ChangeNotifier {
         'eventTextSize': eventTextSize,
         'timelineBarStyle': timelineBarStyle,
         'agendaCards': agendaCards,
+        'monthOneLine': monthOneLine,
         'colorIntensity': colorIntensity.name,
         'chipStyle': chipStyle.name,
         'showIllustrations': showIllustrations,

@@ -589,9 +589,66 @@ class _DayCell extends StatelessWidget {
                                   final take = math.min(items.length, fit);
                                   final visible = items.take(take).toList();
                                   final hidden = items.length - visible.length;
-                                  // כמו בסמסונג: כל אירוע בשורה אחת (נחתך בסוף);
-                                  // הפירוט המלא ברשימת היום שמתחת ללוח
+                                  // מקום פנוי בתא מנוצל לשם האירוע: כל השורות הפנויות (עד 8)
+                                  // השורות הפנויות מחולקות לפי הצורך: אירוע עם שם ארוך מקבל
+                                  // יותר, ולא כל אירוע אותו מספר (כמו בסמסונג).
+                                  final lineStyle = DefaultTextStyle.of(context)
+                                      .style
+                                      .merge(const TextStyle(
+                                          fontSize: 10,
+                                          height: 1.15,
+                                          fontWeight: FontWeight.w500,
+                                          fontFamily: chipFont,
+                                          letterSpacing: chipLetterSpacing,
+                                          fontVariations: chipFontVariations));
+                                  int need(DayItem i) {
+                                    final t = chipLabel(i);
+                                    final n = i is ShabbatItem
+                                        ? wrapWordLines(i.time.title, lineStyle,
+                                                c.maxWidth - 3, scaler, 7)
+                                            .length
+                                        : wrapWordLines(
+                                                keepWordsWhole(t),
+                                                lineStyle,
+                                                c.maxWidth - 3,
+                                                scaler,
+                                                8)
+                                            .length;
+                                    final hasDetail = i is ShabbatItem ||
+                                        (i is EventItem &&
+                                            !isBirthdayCalendar(i.calendar) &&
+                                            (!i.event.allDay ||
+                                                (i.event.location
+                                                        ?.trim()
+                                                        .isNotEmpty ??
+                                                    false)));
+                                    return (n + (hasDetail ? 1 : 0))
+                                        .clamp(1, 8);
+                                  }
+
                                   final alloc = {for (final i in visible) i: 1};
+                                  // בחירה בהגדרות: שורה אחת לכל אירוע (כמו בסמסונג, ברירת מחדל)
+                                  // או שם מלא בכמה שורות כשיש מקום בתא
+                                  if (!CalioScope.of(context).settings.monthOneLine &&
+                                      hidden == 0 &&
+                                      visible.isNotEmpty) {
+                                    final needs = {
+                                      for (final i in visible) i: need(i)
+                                    };
+                                    var spare = fit - visible.length;
+                                    var gave = true;
+                                    while (spare > 0 && gave) {
+                                      gave = false;
+                                      for (final i in visible) {
+                                        if (spare == 0) break;
+                                        if (alloc[i]! < needs[i]!) {
+                                          alloc[i] = alloc[i]! + 1;
+                                          spare--;
+                                          gave = true;
+                                        }
+                                      }
+                                    }
+                                  }
 
                                   // גובה שורת מספר היום (לאן ש"+N" עולה)
                                   final numH = (TextPainter(

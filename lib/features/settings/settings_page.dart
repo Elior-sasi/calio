@@ -171,6 +171,13 @@ class _SettingsPageState extends State<SettingsPage> {
         }),
       ),
       _EnumChoice<bool>(
+        title: 'אירועים בתצוגת חודש',
+        values: const [true, false],
+        current: s.monthOneLine,
+        label: (v) => v ? 'שורה אחת לכל אירוע' : 'שם מלא בכמה שורות',
+        onChanged: (v) => s.update((x) => x.monthOneLine = v),
+      ),
+      _EnumChoice<bool>(
         title: 'סגנון האירועים בסדר היום',
         values: const [false, true],
         current: s.agendaCards,
