@@ -531,9 +531,16 @@ class DayItemTile extends StatelessWidget {
         final noAge = age == null ? rawTitle : rawTitle.substring(0, age.start);
         // יום הולדת עברי: רק השם, ו"עברי" כתג ליד הגיל
         final hebBirthday = age != null && noAge.endsWith(' - יום הולדת עברי');
+        // לועזי - רק כשלאותו אדם יש גם יום הולדת עברי (ימי הולדת של Calio עם שנת לידה)
+        final gregBirthday = age != null &&
+            !hebBirthday &&
+            services.birthdays.hebrew &&
+            RegExp(r':\d{4}$').hasMatch(event.id);
         final titleText = hebBirthday
-            ? noAge.substring(0, noAge.length - ' - יום הולדת עברי'.length)
-            : noAge;
+            ? '${noAge.substring(0, noAge.length - ' - יום הולדת עברי'.length)} · עברי'
+            : gregBirthday
+                ? '$noAge · לועזי'
+                : noAge;
         final tile = ListTile(
           tileColor: card ? color : null,
           textColor: card ? CategoryColors.chipText : null,
@@ -583,7 +590,14 @@ class DayItemTile extends StatelessWidget {
                         StickerImage((event.sticker ?? leadSticker)!, size: 28),
                   ),
                 ),
-              TextSpan(text: titleText),
+              TextSpan(
+                  text: titleText,
+                  // VoiceOver: "שובל בובליל, יום הולדת עברי" (לא "נקודה עברי")
+                  semanticsLabel: hebBirthday || gregBirthday
+                      ? titleText
+                          .replaceFirst(' · עברי', ', יום הולדת עברי')
+                          .replaceFirst(' · לועזי', ', יום הולדת לועזי')
+                      : null),
               if (age != null)
                 WidgetSpan(
                   alignment: PlaceholderAlignment.middle,
@@ -600,29 +614,6 @@ class DayItemTile extends StatelessWidget {
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
                               color: Color(0xFF2C1600))),
-                    ),
-                  ),
-                ),
-              if (hebBirthday)
-                WidgetSpan(
-                  alignment: PlaceholderAlignment.middle,
-                  child: Semantics(
-                    label: 'יום הולדת עברי',
-                    child: Container(
-                      margin: const EdgeInsetsDirectional.only(start: 6),
-                      padding: const EdgeInsets.symmetric(horizontal: 6),
-                      decoration: BoxDecoration(
-                          border: Border.all(color: const Color(0xFFF69A07)),
-                          borderRadius: BorderRadius.circular(8)),
-                      child: ExcludeSemantics(
-                        child: Text('עברי',
-                            style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                color: card
-                                    ? CategoryColors.chipText
-                                    : const Color(0xFFF69A07))),
-                      ),
                     ),
                   ),
                 ),
