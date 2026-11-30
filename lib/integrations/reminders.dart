@@ -454,8 +454,7 @@ NotificationDetails notificationDetailsFor(AlertSound sound,
       channelDescription: 'תזכורות לאירועים ב-Calio',
       importance: urgent ? Importance.max : Importance.high,
       priority: urgent ? Priority.max : Priority.high,
-      category:
-          urgent || fullScreen ? AndroidNotificationCategory.alarm : null,
+      category: urgent || fullScreen ? AndroidNotificationCategory.alarm : null,
       // התראה במסך מלא (אנדרואיד, כמו בסמסונג) - לפי ההגדרה
       fullScreenIntent: fullScreen,
       sound: file == null ? null : RawResourceAndroidNotificationSound(file),
@@ -522,8 +521,8 @@ Future<void> handleSnoozeAction(
     id: snoozeIdBase + DateTime.now().millisecondsSinceEpoch % 40000,
     scheduledDate: at,
     notificationDetails: notificationDetailsFor(
-            fullScreen: p['fs'] == true,
-            sound,
+        fullScreen: p['fs'] == true,
+        sound,
         snoozeMinutes: p['m'] as int? ?? 10,
         navigation: p['loc'] != null,
         delay: p['eid'] != null,

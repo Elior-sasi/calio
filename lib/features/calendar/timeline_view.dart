@@ -1225,7 +1225,6 @@ Widget eventBlockBar(BuildContext context, Color color, Widget child) {
   ]);
 }
 
-
 /// "+N": אירועים חופפים שלא נכנסו (יותר מ-3). לחיצה פותחת את הרשימה.
 class _MoreBlock extends StatelessWidget {
   final List<DayItem> items;

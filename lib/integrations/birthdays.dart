@@ -32,13 +32,15 @@ class BirthdayService extends ChangeNotifier {
   bool get hebrew => repo.setting('birthdays.hebrew') != '0';
 
   /// תזכורת לימי הולדת: דקות לפני 9:00 של היום (כמו אירוע יום שלם), או -1 בלי.
-  int get reminder => int.tryParse(repo.setting('birthdays.reminder') ?? '') ?? 0;
+  int get reminder =>
+      int.tryParse(repo.setting('birthdays.reminder') ?? '') ?? 0;
 
   Future<void> setReminder(int v) async {
     repo.setSetting('birthdays.reminder', '$v');
     if (enabled) await sync();
     notifyListeners();
   }
+
   String? lastError;
 
   Future<bool> setEnabled(bool v) async {
