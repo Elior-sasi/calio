@@ -347,6 +347,8 @@ class _SettingsPageState extends State<SettingsPage> {
               'בהגדרות האייפון: ריכוז > בוחרים מצב (למשל "לא להפריע") > אפליקציות > הוספה > Calio. '
               'מעכשיו כל התזכורות של Calio יעברו גם כשהמצב פעיל.'),
           isThreeLine: true,
+          // סמלים במרכז הגובה - כמו המתגים בשורות שמסביב
+          titleAlignment: ListTileTitleAlignment.center,
           trailing: const Icon(LucideIcons.externalLink),
           onTap: () => launchUrl(Uri.parse('app-settings:')),
         ),
@@ -505,6 +507,8 @@ class _SettingsPageState extends State<SettingsPage> {
       ),
       const _Section('נגישות', LucideIcons.accessibility),
       ListTile(
+        // סמל כמו בשאר השורות - הכותרת מיושרת עם הכותרות שמתחת
+        leading: const Icon(Icons.format_size),
         title: const Text('גודל טקסט'),
         subtitle: Semantics(
           label: 'גודל טקסט',

@@ -158,6 +158,8 @@ class CategoriesPage extends StatelessWidget {
         return Scaffold(
           appBar: AppBar(title: const Text('קטגוריות')),
           floatingActionButton: FloatingActionButton.extended(
+            // צורת גלולה - בעיגול הטקסט יוצא מהכפתור
+            shape: const StadiumBorder(),
             onPressed: () => editCategory(context),
             icon: const Icon(LucideIcons.plus),
             label: const Text('קטגוריה חדשה'),
@@ -267,6 +269,7 @@ class _ColorRulesPageState extends State<ColorRulesPage> {
     return Scaffold(
       appBar: AppBar(title: const Text('צביעה לפי תנאים')),
       floatingActionButton: FloatingActionButton.extended(
+        shape: const StadiumBorder(),
         onPressed: () => _edit(),
         icon: const Icon(LucideIcons.plus),
         label: const Text('כלל חדש'),
