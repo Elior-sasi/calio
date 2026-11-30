@@ -599,7 +599,8 @@ class DayItemTile extends StatelessWidget {
                   semanticsLabel: hebBirthday || gregBirthday
                       ? titleText
                           .replaceFirst('\u00A0·\u00A0עברי', ', יום הולדת עברי')
-                          .replaceFirst('\u00A0·\u00A0לועזי', ', יום הולדת לועזי')
+                          .replaceFirst(
+                              '\u00A0·\u00A0לועזי', ', יום הולדת לועזי')
                       : null),
               if (age != null)
                 WidgetSpan(

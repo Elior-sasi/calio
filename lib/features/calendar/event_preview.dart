@@ -128,7 +128,8 @@ class EventPreview extends StatelessWidget {
                           var title = isBirthdayCalendar(cal)
                               ? birthdayPreviewTitle(e.title)
                               : e.title;
-                          if (isBirthdayCalendar(cal) && title.contains(' · ')) {
+                          if (isBirthdayCalendar(cal) &&
+                              title.contains(' · ')) {
                             final tp = TextPainter(
                               text: TextSpan(
                                   text: title,
@@ -143,26 +144,28 @@ class EventPreview extends StatelessWidget {
                             tp.dispose();
                           }
                           return Semantics(
-                          header: true,
-                          child: Text.rich(
-                              TextSpan(children: [
-                                // בלי איור למעלה: המדבקה ליד השם
-                                if (e.sticker != null &&
-                                    !s.settings.showIllustrations)
-                                  WidgetSpan(
-                                    alignment: PlaceholderAlignment.middle,
-                                    child: Padding(
-                                      padding: const EdgeInsetsDirectional.only(
-                                          end: 8),
-                                      child: StickerImage(e.sticker!, size: 36),
+                            header: true,
+                            child: Text.rich(
+                                TextSpan(children: [
+                                  // בלי איור למעלה: המדבקה ליד השם
+                                  if (e.sticker != null &&
+                                      !s.settings.showIllustrations)
+                                    WidgetSpan(
+                                      alignment: PlaceholderAlignment.middle,
+                                      child: Padding(
+                                        padding:
+                                            const EdgeInsetsDirectional.only(
+                                                end: 8),
+                                        child:
+                                            StickerImage(e.sticker!, size: 36),
+                                      ),
                                     ),
-                                  ),
-                                // יום הולדת מהאייפון: "נהוראי גניש 27 · עברי" במקום
-                                // "יום הולדת 27 של נהוראי גניש בלוח השנה העברי"
-                                TextSpan(text: title),
-                              ]),
-                              style: theme.textTheme.headlineSmall),
-                        );
+                                  // יום הולדת מהאייפון: "נהוראי גניש 27 · עברי" במקום
+                                  // "יום הולדת 27 של נהוראי גניש בלוח השנה העברי"
+                                  TextSpan(text: title),
+                                ]),
+                                style: theme.textTheme.headlineSmall),
+                          );
                         }),
                       ),
                     ])),
