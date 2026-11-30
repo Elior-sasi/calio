@@ -481,7 +481,7 @@ class TasksPageState extends State<TasksPage> {
                                 setState(_sel.clear);
                               case 'date':
                                 final d = await showDatePicker(
-      builder: datePickerScale,
+                                  builder: datePickerScale,
                                   context: context,
                                   initialDate:
                                       services.calendar.today.toLocalDateTime(),

@@ -790,7 +790,7 @@ class _EventEditorPageState extends State<EventEditorPage> {
                 icon: const Icon(LucideIcons.calendarX),
                 onPressed: () async {
                   final d = await showDatePicker(
-      builder: datePickerScale,
+                    builder: datePickerScale,
                     context: context,
                     initialDate:
                         (_until ?? CivilDate.fromDateTime(_start).addDays(30))
@@ -2776,7 +2776,7 @@ class _EventEditorPageState extends State<EventEditorPage> {
             label: const Text('להציע זמן אחר'),
             onPressed: () async {
               final d = await showDatePicker(
-      builder: datePickerScale,
+                builder: datePickerScale,
                 context: context,
                 initialDate: _start,
                 firstDate: DateTime.now().subtract(const Duration(days: 1)),
