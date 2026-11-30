@@ -66,6 +66,13 @@ def add_extension(project, app, name, bundle_id, frameworks, deployment)
   puts "#{name} target added"
 end
 
+# סמלי אפליקציה חלופיים (הגדרות ← אייקון האפליקציה). כלי הסמלים ב-CI דורס את
+# ההגדרה ל-"AppIcon" - מחזירים אותה כאן, לפני הבנייה.
+app.build_configurations.each do |c|
+  c.build_settings['ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES'] = 'AppIconMiddle AppIconNeutral'
+  c.build_settings['ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS'] = 'YES'
+end
+
 add_extension(project, app, 'CalioWidget', 'com.eliorsasi.calio.widget', %w[WidgetKit SwiftUI], '17.0')
 add_extension(project, app, 'CalioShare', 'com.eliorsasi.calio.share', %w[UIKit UniformTypeIdentifiers], '17.0')
 project.save
