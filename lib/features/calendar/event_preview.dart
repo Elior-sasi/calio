@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import '../../widgets/date_picker_scale.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:timezone/timezone.dart' as tz;
@@ -559,6 +560,7 @@ Future<void> showEventQuickActions(BuildContext context, CalEvent e) async {
     to = from.addDays(1);
   } else {
     final d = await showDatePicker(
+      builder: datePickerScale,
       context: context,
       initialDate: from.addDays(1).toLocalDateTime(),
       firstDate: DateTime(2000),

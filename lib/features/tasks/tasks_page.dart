@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/date_picker_scale.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/theme.dart' show dangerColor;
@@ -188,6 +189,7 @@ class TasksPageState extends State<TasksPage> {
     final services = CalioScope.of(context);
     final initial = (t.dueDate ?? services.calendar.today).toLocalDateTime();
     final d = await showDatePicker(
+      builder: datePickerScale,
       context: context,
       initialDate: initial,
       firstDate: DateTime(1900),
@@ -479,6 +481,7 @@ class TasksPageState extends State<TasksPage> {
                                 setState(_sel.clear);
                               case 'date':
                                 final d = await showDatePicker(
+      builder: datePickerScale,
                                   context: context,
                                   initialDate:
                                       services.calendar.today.toLocalDateTime(),

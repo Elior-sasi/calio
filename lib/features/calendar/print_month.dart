@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import '../../widgets/date_picker_scale.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -115,6 +116,7 @@ class _PrintPageState extends State<PrintPage> {
 
   Future<void> _pickDay() async {
     final d = await showDatePicker(
+      builder: datePickerScale,
       context: context,
       initialDate: _start.toLocalDateTime(),
       firstDate: DateTime(2000),
