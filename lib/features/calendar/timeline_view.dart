@@ -1203,6 +1203,13 @@ class _CreateLayerState extends State<_CreateLayer> {
     final scheme = Theme.of(context).colorScheme;
     final a = _from == null ? null : math.min(_snap(_from!), _snap(_to!));
     var b = _from == null ? null : math.max(_snap(_from!), _snap(_to!));
+    // לחיצה ארוכה בלי גרירה ברורה (פחות מרבע שעה) = שעה שלמה מהנקודה שנבחרה;
+    // רק גרירה מעבר לזה קובעת אורך אחר
+    if (a != null &&
+        (_to! - _from!).abs() < widget.hourHeight / 4 &&
+        b! - a < 60) {
+      b = a + 60;
+    }
     if (a != null && b! - a < 15) b = a + 15;
     return GestureDetector(
       behavior: HitTestBehavior.translucent,
