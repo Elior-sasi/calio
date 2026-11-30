@@ -366,11 +366,16 @@ class DayItemsList extends StatelessWidget {
   final CivilDate date;
   final List<DayItem> items;
   final bool showDateHeader;
+
+  /// חלון צר (החלון הצף של היום): השם בשורה מלאה, והשעה בתחילת השורה
+  /// השנייה - מודגשת ובספרות ברוחב קבוע, כך שהשעות מיושרות זו מתחת לזו
+  final bool timeBelow;
   const DayItemsList(
       {super.key,
       required this.date,
       required this.items,
-      this.showDateHeader = true});
+      this.showDateHeader = true,
+      this.timeBelow = false});
 
   @override
   Widget build(BuildContext context) {
@@ -436,7 +441,8 @@ class DayItemsList extends StatelessWidget {
               fullscreenDialog: true,
             )),
           ),
-        for (final i in items) DayItemTile(item: i, date: date),
+        for (final i in items)
+          DayItemTile(item: i, date: date, timeBelow: timeBelow),
         if (services.settings.showZmanim) ZmanimTile(date: date),
       ],
     );
@@ -507,7 +513,12 @@ Widget _swipeActions(BuildContext context, CalEvent event,
 class DayItemTile extends StatelessWidget {
   final DayItem item;
   final CivilDate date;
-  const DayItemTile({super.key, required this.item, required this.date});
+  final bool timeBelow;
+  const DayItemTile(
+      {super.key,
+      required this.item,
+      required this.date,
+      this.timeBelow = false});
 
   @override
   Widget build(BuildContext context) {
@@ -531,7 +542,7 @@ class DayItemTile extends StatelessWidget {
             ? plainTitle
             : itemTitle(item);
         // טקסט גדול מאוד: השעה בשורה שמתחת לשם, כדי שהשם לא יישבר בכל מילה
-        final timeCol = _timeColumnFits(context);
+        final timeCol = !timeBelow && _timeColumnFits(context);
         final age = isBirthdayCalendar(calendar)
             ? RegExp(r'\s*\((\d+)\)\s*$').firstMatch(rawTitle)
             : null;
@@ -628,12 +639,22 @@ class DayItemTile extends StatelessWidget {
                   colors: [for (final c in cats) Color(c.color)], size: 8),
             ],
           ]),
-          subtitle: Text(
-              [
-                if (!timeCol)
-                  event.allDay
+          subtitle: Text.rich(TextSpan(children: [
+            // השעה בתחילת השורה, מודגשת ובספרות ברוחב קבוע (מיושרת בטור)
+            if (!timeCol)
+              TextSpan(
+                  text: event.allDay
                       ? 'כל היום'
-                      : '${hhmm(event.startUtc!.toLocal())}-${hhmm(event.endUtc!.toLocal())}',
+                      : '\u2066${hhmm(event.startUtc!.toLocal())}-${hhmm(event.endUtc!.toLocal())}\u2069',
+                  style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                      color: card
+                          ? CategoryColors.chipText
+                          : Theme.of(context).colorScheme.onSurface)),
+            TextSpan(
+                text: [
+                  if (!timeCol) '',
                 // אירוע של כמה ימים (כמו בגוגל): "יום 2 מתוך 4"
                 if (multiDayPosition(event, date) case (final i, final n))
                   'יום $i מתוך $n',
@@ -650,7 +671,8 @@ class DayItemTile extends StatelessWidget {
                 if (calendar != null) calendar.displayName,
                 if (event.location != null && event.location!.isNotEmpty)
                   placeDisplay(services.settings, event.location!)
-              ].join(' · '),
+              ].join(' · ')),
+          ]),
               style: card
                   ? TextStyle(
                       color: CategoryColors.chipText.withValues(alpha: 0.8))

@@ -1234,7 +1234,8 @@ Future<void> showDayPopup(BuildContext context, CivilDate day) {
                     DayItemsList(
                         date: d,
                         items: itemsForDay(services, d),
-                        showDateHeader: false),
+                        showDateHeader: false,
+                        timeBelow: true),
                   ]),
                 ),
                 Padding(
