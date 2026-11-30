@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -372,8 +373,11 @@ class _MonthViewState extends State<MonthView>
         ((weekStart(d).fixed - _anchor.fixed) / (7 * widget.weeks!)).floor();
   }
 
+  Timer? _popupTimer;
+
   @override
   void dispose() {
+    _popupTimer?.cancel();
     _snapAnim.dispose();
     _pages.dispose();
     super.dispose();
@@ -582,10 +586,16 @@ class _MonthViewState extends State<MonthView>
                     if (services.settings.tapOpensDay) {
                       cal.setView(CalendarViewKind.day);
                     } else if (services.settings.dayPopup) {
-                      showDayPopup(context, d);
+                      // החלון נפתח אחרי רגע קצר: הקשה שנייה (כפולה) מבטלת אותו
+                      // ופותחת את ציר השעות
+                      _popupTimer?.cancel();
+                      _popupTimer = Timer(const Duration(milliseconds: 360), () {
+                        if (mounted) showDayPopup(context, d);
+                      });
                     }
                   },
                   onDoubleTapDay: (d) {
+                    _popupTimer?.cancel();
                     cal.select(d);
                     cal.setView(CalendarViewKind.day);
                   },
