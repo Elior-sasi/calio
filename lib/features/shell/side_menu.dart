@@ -378,12 +378,12 @@ class _MenuTile extends StatelessWidget {
           title:
               // שורה אחת: שם ארוך מוקטן מעט רק אם לא נכנס (לא נשבר לשתי שורות)
               FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: AlignmentDirectional.centerStart,
-                child: Text(label,
-                    maxLines: 1,
-                    style: const TextStyle(fontWeight: FontWeight.w600)),
-              ),
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerStart,
+            child: Text(label,
+                maxLines: 1,
+                style: const TextStyle(fontWeight: FontWeight.w600)),
+          ),
           selected: selected,
           selectedColor: scheme.primary,
           selectedTileColor: scheme.primary.withValues(alpha: 0.14),
