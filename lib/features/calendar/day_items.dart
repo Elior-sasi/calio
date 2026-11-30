@@ -701,22 +701,22 @@ Widget _withTime(Widget leading, List<String> times, {bool dim = false}) {
         child: MediaQuery(
           data: MediaQuery.of(context).copyWith(textScaler: scaler),
           child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            for (var i = 0; i < times.length; i++)
-              Text(times[i],
-                  // "כל היום" נשבר לשתי שורות אם צריך
-                  maxLines: 2,
-                  style: i == 0
-                      ? first
-                      : base.copyWith(
-                          fontSize: 11,
-                          color: dim
-                              ? CategoryColors.chipText.withValues(alpha: 0.7)
-                              : sub)),
-          ],
-        ),
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (var i = 0; i < times.length; i++)
+                Text(times[i],
+                    // "כל היום" נשבר לשתי שורות אם צריך
+                    maxLines: 2,
+                    style: i == 0
+                        ? first
+                        : base.copyWith(
+                            fontSize: 11,
+                            color: dim
+                                ? CategoryColors.chipText.withValues(alpha: 0.7)
+                                : sub)),
+            ],
+          ),
         ),
       ),
     ]);
