@@ -263,7 +263,25 @@ List<DayItem> itemsForDay(AppServices s, CivilDate d,
   if (hebcalVisible) {
     out.addAll(info.holidays.map((h) => HolidayItem(h.title, h.category)));
   }
-  final allDay = events.where((e) => e.allDay).map(item);
+  // יומן שסומן ב"ניקוי כפילויות": מוסתרים רק הדברים ש-Calio כבר מציגה
+  // (זמני שבת, חגים, ימי הולדת) - שאר האירועים שלו נשארים
+  final normHol = {
+    for (final h in info.holidays) _dupNorm(h.title),
+  };
+  bool hiddenDup(CalEvent e) {
+    final c = cals[e.calendarId];
+    if (c == null || s.repo.setting('hidedups:${c.id}') != '1') return false;
+    if (isShabbatTitle(e.title)) return true;
+    if (s.birthdays.enabled && isBirthdayCalendar(c)) return true;
+    if (e.allDay) {
+      final t = _dupNorm(e.title);
+      return t.isNotEmpty && normHol.any((h) => h.contains(t) || t.contains(h));
+    }
+    return false;
+  }
+
+  final shown = [for (final e in events) if (!hiddenDup(e)) e];
+  final allDay = shown.where((e) => e.allDay).map(item);
   out.addAll(allDay);
   // כפילויות: אירועי "צאת שבת"/"הדלקת נרות" שאפליקציה אחרת כתבה ליומן
   // מוסתרים כשזמני השבת של Calio כבר מוצגים באותו יום.
@@ -276,7 +294,7 @@ List<DayItem> itemsForDay(AppServices s, CivilDate d,
   }
 
   final timed = <(DateTime, DayItem)>[
-    for (final e in events.where((e) => !e.allDay && !duplicateOfShabbat(e)))
+    for (final e in shown.where((e) => !e.allDay && !duplicateOfShabbat(e)))
       (e.startUtc!.toLocal(), item(e)),
     if (hebcalVisible)
       for (final t in info.times) (t.time.toLocal(), ShabbatItem(t)),
@@ -290,6 +308,9 @@ List<DayItem> itemsForDay(AppServices s, CivilDate d,
   }
   return out;
 }
+
+String _dupNorm(String t) =>
+    t.replaceAll(RegExp(r'[^\u05D0-\u05EAa-zA-Z0-9]+'), ' ').trim();
 
 /// מעבר שעון קיץ/חורף ביום הזה (לפי אזור הזמן של הטלפון), או null.
 String? clockChangeOn(CivilDate d) {
@@ -557,7 +578,10 @@ class DayItemTile extends StatelessWidget {
       case HolidayItem(:final title, :final category):
         final art = holidayArt(
             title, category == HolidayCategory.fast ? 'fast' : category.name);
-        return ListTile(
+        return _asCard(
+            context,
+            CategoryColors.holiday(category),
+            ListTile(
           // איור כמו לאירועים (חנוכייה, סוכה, מצה...)
           leading: _withTime(
               services.settings.showIllustrations
@@ -576,9 +600,12 @@ class DayItemTile extends StatelessWidget {
           title: Text(title),
           subtitle: Text(category.label),
           onTap: () => showDayItemSheet(context, item, date: date),
-        );
+        ));
       case ShabbatItem(:final time):
-        return ListTile(
+        return _asCard(
+            context,
+            CategoryColors.shabbat(time.kind),
+            ListTile(
           leading: _withTime(
               services.settings.showIllustrations
                   ? EventIllustration(
@@ -597,53 +624,80 @@ class DayItemTile extends StatelessWidget {
                       color: CategoryColors.shabbat(time.kind),
                       child: shabbatTimeIcon(time.kind),
                     ),
-              [hhmm(time.time)]),
+              [hhmm(time.time)],
+              dim: services.settings.agendaCards),
           // כמו אירוע: השעה בעמודה, והשם (בלי היישוב - הוא בהגדרות)
           title: Text(time.title),
           onTap: () => showDayItemSheet(context, item),
-        );
+        ));
     }
   }
 }
 
+/// סגנון "צבע מלא" בסדר היום (הגדרה): גם חגים וזמני שבת ככרטיס בצבע שלהם.
+Widget _asCard(BuildContext context, Color color, ListTile tile) {
+  if (!CalioScope.of(context).settings.agendaCards) return tile;
+  return Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
+    child: ListTileTheme.merge(
+      tileColor: color,
+      textColor: CategoryColors.chipText,
+      iconColor: CategoryColors.chipText,
+      subtitleTextStyle: TextStyle(
+          fontSize: 14,
+          color: CategoryColors.chipText.withValues(alpha: 0.8)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      child: tile,
+    ),
+  );
+}
+
 /// המדבקה / האיור, ואחריו עמודת שעה (כמו בסמסונג): התחלה, ומתחתיה סיום בגוון חלש.
-/// רשימה ריקה - עמודה ריקה, כדי שהשמות יתיישרו.
-Widget _withTime(Widget leading, List<String> times, {bool dim = false}) =>
-    Builder(builder: (context) {
-      final scaler = MediaQuery.textScalerOf(context);
-      final base = Theme.of(context).textTheme.bodyMedium!;
-      final sub = Theme.of(context).listTileTheme.subtitleTextStyle?.color ??
-          Theme.of(context).colorScheme.onSurfaceVariant;
-      return Row(mainAxisSize: MainAxisSize.min, children: [
-        leading,
-        const SizedBox(width: 10),
-        SizedBox(
-          // רוחב לפי גודל הטקסט ("כל היום" נכנס)
-          width: scaler.scale(46),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (var i = 0; i < times.length; i++)
-                Text(times[i],
-                    maxLines: 1,
-                    softWrap: false,
-                    overflow: TextOverflow.visible,
-                    style: i == 0
-                        ? base.copyWith(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: dim ? CategoryColors.chipText : null)
-                        : base.copyWith(
-                            fontSize: 11,
-                            color: dim
-                                ? CategoryColors.chipText.withValues(alpha: 0.7)
-                                : sub)),
-            ],
-          ),
+/// בלי שעות (חגים) - בלי עמודה. רוחב העמודה לפי "00:00" בגודל הטקסט הנוכחי.
+Widget _withTime(Widget leading, List<String> times, {bool dim = false}) {
+  if (times.isEmpty) return leading;
+  return Builder(builder: (context) {
+    final scaler = MediaQuery.textScalerOf(context);
+    final base = Theme.of(context).textTheme.bodyMedium!;
+    final sub = Theme.of(context).listTileTheme.subtitleTextStyle?.color ??
+        Theme.of(context).colorScheme.onSurfaceVariant;
+    final first = base.copyWith(
+        fontSize: 13,
+        fontWeight: FontWeight.w600,
+        color: dim ? CategoryColors.chipText : null);
+    final tp = TextPainter(
+        text: TextSpan(text: '00:00', style: first),
+        textDirection: TextDirection.ltr,
+        textScaler: scaler)
+      ..layout();
+    final w = tp.width + 2;
+    tp.dispose();
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      leading,
+      const SizedBox(width: 8),
+      SizedBox(
+        width: w,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (var i = 0; i < times.length; i++)
+              Text(times[i],
+                  // "כל היום" נשבר לשתי שורות אם צריך
+                  maxLines: 2,
+                  style: i == 0
+                      ? first
+                      : base.copyWith(
+                          fontSize: 11,
+                          color: dim
+                              ? CategoryColors.chipText.withValues(alpha: 0.7)
+                              : sub)),
+          ],
         ),
-      ]);
-    });
+      ),
+    ]);
+  });
+}
 
 IconData _holidayIcon(HolidayCategory c) => switch (c) {
       HolidayCategory.fast => LucideIcons.utensilsCrossed,

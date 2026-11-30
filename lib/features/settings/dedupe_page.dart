@@ -59,6 +59,7 @@ List<DuplicatingCalendar> findDuplicatingCalendars(AppServices s) {
   for (final c in s.repo.calendars()) {
     if (!c.visible || c.provider == 'local' || c.provider == 'hebcal') continue;
     if (c.id == 'birthdays:contacts') continue;
+    if (s.repo.setting('hidedups:${c.id}') == '1') continue;
     final mine = events.where((e) => e.calendarId == c.id).toList();
     var sh = 0, bd = 0, ho = 0;
     for (final e in mine) {
@@ -119,7 +120,8 @@ class _DedupePageState extends State<DedupePage> {
       const Padding(
         padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
         child: Text('יומנים חיצוניים עם דברים ש-Calio כבר מציגה בעצמה. '
-            'ההסתרה רק מפסיקה להציג אותם ב-Calio - לא נמחק כלום מהאייפון.'),
+            '"הסתרת כפילויות" מסתירה רק אותם (זמני שבת, חגים, ימי הולדת) - '
+            'שאר האירועים של היומן נשארים, ולא נמחק כלום מהאייפון.'),
       ),
       for (final d in cals)
         ListTile(
@@ -129,15 +131,22 @@ class _DedupePageState extends State<DedupePage> {
           trailing: TextButton(
             onPressed: () {
               final s = CalioScope.of(context);
-              s.repo.saveCalendar(d.calendar.copyWith(visible: false));
+              // רק הכפילויות (זמני שבת, חגים, ימי הולדת) - שאר האירועים נשארים
+              s.repo.setSettingAndNotify('hidedups:${d.calendar.id}', '1');
               ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                  content: Text('"${d.calendar.displayName}" הוסתר ב-Calio')));
+                  persist: false,
+                  content: Text(
+                      'הכפילויות מ"${d.calendar.displayName}" הוסתרו. שאר האירועים שלו נשארים'),
+                  action: SnackBarAction(
+                      label: 'ביטול',
+                      onPressed: () => s.repo.setSettingAndNotify(
+                          'hidedups:${d.calendar.id}', ''))));
               setState(() {
                 _cals = findDuplicatingCalendars(s);
                 _items = findLocalDuplicates(s);
               });
             },
-            child: const Text('הסתרה'),
+            child: const Text('הסתרת כפילויות'),
           ),
         ),
       const Divider(),

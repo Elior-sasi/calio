@@ -463,9 +463,10 @@ class _DayCell extends StatelessWidget {
                 padding:
                     // היום והנבחר: רווח ברור בין עיגול המספר למסגרת (לא נוגע בה)
                     EdgeInsetsDirectional.fromSTEB(
-                        // אותו רווח בהיום גם כשנבחר וגם כשלא - שום דבר לא זז בלחיצה
-                        isToday ? 2.5 : 1,
-                        isToday ? 4 : 1,
+                        // אותו רווח בכל התאים: המספר של היום באותו גובה כמו
+                        // של שאר הימים, ושום דבר לא זז בלחיצה
+                        2,
+                        3,
                         1,
                         1),
                 decoration: BoxDecoration(
@@ -639,9 +640,12 @@ class _DayCell extends StatelessWidget {
                                   final alloc = {for (final i in visible) i: 1};
                                   // בחירה בהגדרות: שורה אחת לכל אירוע (כמו בסמסונג, ברירת מחדל)
                                   // או שם מלא בכמה שורות כשיש מקום בתא
-                                  if (!CalioScope.of(context)
-                                          .settings
-                                          .monthOneLine &&
+                                  // שורה אחת - אלא אם הלוח מורחב ויש מקום
+                                  // (6 שורות ומעלה בתא): אז השם המלא
+                                  if ((!CalioScope.of(context)
+                                              .settings
+                                              .monthOneLine ||
+                                          fit >= 6) &&
                                       hidden == 0 &&
                                       visible.isNotEmpty) {
                                     final needs = {
