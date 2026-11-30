@@ -18,6 +18,7 @@ import '../tasks/tasks_page.dart';
 import '../../integrations/location.dart' show refreshAutoLocation;
 import '../settings/dedupe_page.dart' show restoreHiddenDuplicating;
 import '../../integrations/auto_backup.dart';
+import '../../integrations/travel_refresh.dart';
 import '../search/search_page.dart';
 import 'side_menu.dart';
 
@@ -108,6 +109,8 @@ class HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       refreshAutoLocation(s.settings);
       // גיבוי שבועי (אם הופעל) - פעם בשבוע לכל היותר
       AutoBackup.run(s);
+      // "הגיע הזמן לצאת" לפי המפה: זמני הנסיעה של היום ומחר מתעדכנים
+      TravelRefresh.run(s);
     }
   }
 

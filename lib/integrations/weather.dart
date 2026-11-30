@@ -1,4 +1,4 @@
-/// תחזית ל-7 ימים מ-Open-Meteo (בלי מפתח, בלי חשבון). לבחירה בלבד - כבוי כברירת מחדל.
+/// תחזית ל-10 ימים מ-Open-Meteo (בלי מפתח, בלי חשבון). לבחירה בלבד - כבוי כברירת מחדל.
 /// נשלח רק מיקום היישוב שנבחר בהגדרות (לא המיקום המדויק של הטלפון).
 library;
 
@@ -79,7 +79,7 @@ class WeatherService extends ChangeNotifier {
         'daily':
             'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max',
         'timezone': 'Asia/Jerusalem',
-        'forecast_days': '7',
+        'forecast_days': '10',
       });
       final r = await http.get(uri).timeout(const Duration(seconds: 15));
       if (r.statusCode != 200) return;

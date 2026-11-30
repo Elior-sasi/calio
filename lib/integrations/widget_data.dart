@@ -16,6 +16,7 @@ class WidgetDataService {
   final CalioRepository repo;
   final CivilDate Function() today;
   Timer? _debounce;
+  final _seen = <String>{};
 
   WidgetDataService(this.repo, {required this.today}) {
     if (!supported) return;
@@ -55,6 +56,7 @@ class WidgetDataService {
 
   @visibleForTesting
   String buildJson() {
+    _seen.clear();
     final t = today();
     final now = DateTime.now();
     final events = repo
@@ -64,6 +66,9 @@ class WidgetDataService {
             (e.allDay
                 ? !e.endDateExclusive!.toLocalDateTime().isBefore(now)
                 : e.endUtc!.toLocal().isAfter(now)))
+        // אותו אירוע מכמה יומנים (אותו שם ואותו זמן) - פעם אחת, כמו בלוח
+        .where((e) => _seen.add(
+            '${e.title.trim().toLowerCase()}|${e.allDay ? e.startDate!.iso : e.startUtc!.millisecondsSinceEpoch}'))
         .take(30)
         .map(_json)
         .toList();

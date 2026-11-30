@@ -1178,21 +1178,6 @@ class _Chip extends StatelessWidget {
                             );
                           }),
                   ),
-                  // אותו אירוע בעוד יומנים (אוחד): מספר היומנים
-                  if (item case EventItem(:final alsoIn)
-                      when alsoIn.isNotEmpty && c.maxWidth >= 36)
-                    Container(
-                      margin: const EdgeInsetsDirectional.only(start: 1),
-                      padding: const EdgeInsets.symmetric(horizontal: 2),
-                      decoration: BoxDecoration(
-                          color: fg.withValues(alpha: 0.85),
-                          borderRadius: BorderRadius.circular(4)),
-                      child: Text('${alsoIn.length + 1}',
-                          style: TextStyle(
-                              fontSize: 8,
-                              fontWeight: FontWeight.w800,
-                              color: stripe ? scheme.surface : bg)),
-                    ),
                   if (item case EventItem(:final event)
                       when event.categories.isNotEmpty && c.maxWidth >= 44)
                     Padding(

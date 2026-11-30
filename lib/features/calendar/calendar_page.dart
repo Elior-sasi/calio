@@ -159,6 +159,8 @@ class CalendarPage extends StatelessWidget {
           TimelineView(key: const ValueKey('view-day'), days: 1),
         CalendarViewKind.agenda =>
           AgendaView(key: const ValueKey('view-agenda')),
+        CalendarViewKind.quarter =>
+          QuarterView(key: const ValueKey('view-quarter')),
         CalendarViewKind.year => YearView(key: const ValueKey('view-year')),
       };
 
@@ -694,15 +696,111 @@ class YearView extends StatelessWidget {
   }
 }
 
+/// רבעון: שלושה חודשים זה לצד זה, נקודה צבעונית ביום עם אירועים,
+/// והקשה על יום מציגה את סדר היום שלו מתחת.
+class QuarterView extends StatelessWidget {
+  const QuarterView({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final services = CalioScope.of(context);
+    final cal = services.calendar;
+    final sel = cal.selected;
+    final scheme = Theme.of(context).colorScheme;
+    // הרבעון מתחיל בחודש הנבחר
+    final first = CivilDate(sel.year, sel.month, 1);
+    CivilDate monthAt(int k) {
+      final m0 = first.month - 1 + k;
+      return CivilDate(first.year + m0 ~/ 12, m0 % 12 + 1, 1);
+    }
+
+    final end = monthAt(3);
+    final events = services.repo.eventsInRange(first, end);
+    // צבע ראשון לכל יום (לנקודה), ומספר הפריטים (לקורא המסך)
+    final dots = <CivilDate, int>{};
+    final counts = <CivilDate, int>{};
+    for (var d = first; d.isBefore(end); d = d.addDays(1)) {
+      final items = itemsForDay(services, d,
+          preloaded: events, includeTasks: false);
+      final evs = items.whereType<EventItem>().toList();
+      if (evs.isNotEmpty) {
+        dots[d] = evs.first.color;
+        counts[d] = evs.length;
+      }
+    }
+    final narrow = MediaQuery.sizeOf(context).width < 360;
+    return ListView(
+      padding: EdgeInsets.only(bottom: contentBottomPadding(context)),
+      children: [
+        Row(children: [
+          IconButton(
+              tooltip: 'שלושת החודשים הקודמים',
+              icon: const Icon(LucideIcons.chevronRight),
+              onPressed: () => cal.jumpTo(CivilDate(
+                  monthAt(-3).year, monthAt(-3).month, 1))),
+          Expanded(
+              child: Text(
+                  '${gregorianMonthsHe[first.month - 1]} - ${gregorianMonthsHe[monthAt(2).month - 1]} ${monthAt(2).year}',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontWeight: FontWeight.w700))),
+          IconButton(
+              tooltip: 'שלושת החודשים הבאים',
+              icon: const Icon(LucideIcons.chevronLeft),
+              onPressed: () =>
+                  cal.jumpTo(CivilDate(end.year, end.month, 1))),
+        ]),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          child: Flex(
+            // מסך צר מאוד: החודשים אחד מתחת לשני
+            direction: narrow ? Axis.vertical : Axis.horizontal,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (var k = 0; k < 3; k++)
+                Flexible(
+                  child: Padding(
+                    padding: const EdgeInsets.all(4),
+                    child: _MiniMonth(
+                      year: monthAt(k).year,
+                      month: monthAt(k).month,
+                      today: cal.today,
+                      accent: scheme.primary,
+                      selected: sel,
+                      dots: dots,
+                      counts: counts,
+                      onDay: cal.select,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const Divider(),
+        DayItemsList(date: sel, items: itemsForDay(services, sel)),
+      ],
+    );
+  }
+}
+
 class _MiniMonth extends StatelessWidget {
   final int year, month;
   final CivilDate today;
   final Color accent;
+
+  /// רבעון: יום נבחר, נקודות צבע, מספר אירועים, והקשה על יום
+  final CivilDate? selected;
+  final Map<CivilDate, int> dots;
+  final Map<CivilDate, int> counts;
+  final ValueChanged<CivilDate>? onDay;
   const _MiniMonth(
       {required this.year,
       required this.month,
       required this.today,
-      required this.accent});
+      required this.accent,
+      this.selected,
+      this.dots = const {},
+      this.counts = const {},
+      this.onDay});
 
   @override
   Widget build(BuildContext context) {
@@ -741,12 +839,17 @@ class _MiniMonth extends StatelessWidget {
                   final d = start.addDays(w * 7 + i);
                   final inMonth = d.month == month;
                   final isToday = d == today;
-                  return Container(
+                  final isSel = onDay != null && d == selected;
+                  final cell = Container(
                     alignment: Alignment.center,
                     padding: const EdgeInsets.symmetric(vertical: 1.5),
                     decoration: isToday
                         ? BoxDecoration(color: accent, shape: BoxShape.circle)
-                        : null,
+                        : isSel
+                            ? BoxDecoration(
+                                border: Border.all(color: accent, width: 1.5),
+                                shape: BoxShape.circle)
+                            : null,
                     child: Text(
                       inMonth ? '${d.day}' : '',
                       maxLines: 1,
@@ -756,6 +859,38 @@ class _MiniMonth extends StatelessWidget {
                       style: TextStyle(
                           fontSize: 10,
                           color: isToday ? scheme.onPrimary : scheme.onSurface),
+                    ),
+                  );
+                  if (onDay == null || !inMonth) return cell;
+                  final dot = dots[d];
+                  final n = counts[d] ?? 0;
+                  return Semantics(
+                    button: true,
+                    selected: isSel,
+                    label:
+                        '${d.day} ב${gregorianMonthsHe[month - 1]}${n == 0 ? '' : ', $n אירועים'}',
+                    excludeSemantics: true,
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: () => onDay!(d),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 30),
+                        child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              cell,
+                              Container(
+                                width: 4,
+                                height: 4,
+                                margin: const EdgeInsets.only(top: 1),
+                                decoration: BoxDecoration(
+                                    color: dot == null
+                                        ? Colors.transparent
+                                        : Color(dot),
+                                    shape: BoxShape.circle),
+                              ),
+                            ]),
+                      ),
                     ),
                   );
                 }),

@@ -88,6 +88,7 @@ enum CalendarViewKind {
   week('שבוע'),
   twoWeeks('שבועיים'),
   month('חודש'),
+  quarter('רבעון'),
   year('שנה');
 
   final String label;

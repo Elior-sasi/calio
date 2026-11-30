@@ -7,6 +7,7 @@ import '../../domain/holidays.dart';
 import '../../domain/models.dart';
 import '../../widgets/brand.dart';
 import '../calendar/calendars_page.dart';
+import '../calendar/interesting_calendars_page.dart';
 import '../calendar/day_items.dart'
     show isBirthdayCalendar, birthdayColor, calendarName;
 import '../calendar/extract_page.dart';
@@ -306,7 +307,7 @@ class SideMenu extends StatelessWidget {
                             }
                           }, key: const ValueKey('alt-birthdays')),
                           toggle(
-                              'מזג אוויר (7 ימים)',
+                              'מזג אוויר (10 ימים)',
                               services.weather.enabled,
                               (v) => services.weather
                                   .setEnabled(v, services.settings.location),
@@ -347,6 +348,17 @@ class SideMenu extends StatelessWidget {
                           messenger.showSnackBar(
                               SnackBar(content: Text('הסנכרון נכשל: $e')));
                         }
+                      },
+                    ),
+                    ListTile(
+                      key: const ValueKey('interesting-calendars'),
+                      leading: Icon(LucideIcons.sparkles,
+                          color: scheme.onSurfaceVariant),
+                      title: const Text('יומנים מעניינים'),
+                      onTap: () {
+                        Navigator.of(context).pop();
+                        Navigator.of(context).push(MaterialPageRoute<void>(
+                            builder: (_) => const InterestingCalendarsPage()));
                       },
                     ),
                     ListTile(
@@ -425,6 +437,7 @@ class SideMenu extends StatelessWidget {
         CalendarViewKind.week => LucideIcons.calendarRange,
         CalendarViewKind.twoWeeks => LucideIcons.calendarRange,
         CalendarViewKind.month => LucideIcons.calendarDays,
+        CalendarViewKind.quarter => LucideIcons.columns3,
         CalendarViewKind.year => LucideIcons.grid3x3,
       };
 }

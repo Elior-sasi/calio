@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -160,6 +161,9 @@ class _EventEditorPageState extends State<EventEditorPage> {
       }
     }
     if (e != null) {
+      _autoTravel =
+          services.repo.setting('autotravel:${CalioRepository.metaKey(e)}');
+      if (_autoTravel == '') _autoTravel = null;
       _urgent =
           services.repo.setting('urgent:${CalioRepository.metaKey(e)}') == '1';
       _pause =
@@ -214,6 +218,10 @@ class _EventEditorPageState extends State<EventEditorPage> {
   List<String> _cats = [];
   late final TextEditingController _meeting;
   int? _travel;
+
+  /// זמן נסיעה אוטומטי לפי Apple Maps: car / transit / walk (null = ידני)
+  String? _autoTravel;
+  bool _etaBusy = false;
   bool _createMeet = false;
   String? _error;
 
@@ -1648,6 +1656,9 @@ class _EventEditorPageState extends State<EventEditorPage> {
         await _deleteRemote(base!);
       } else {
         services.repo.saveEvent(e);
+        // זמן נסיעה אוטומטי: מתעדכן בכל חזרה לאפליקציה לפי המיקום והתנועה
+        services.repo.setSetting(
+            'autotravel:${CalioRepository.metaKey(e)}', _autoTravel ?? '');
         if (_geo.isNotEmpty || _geoHadAny) {
           GeoReminders.save(
               services.repo, CalioRepository.metaKey(e), _geo, e.title);
@@ -2445,6 +2456,38 @@ class _EventEditorPageState extends State<EventEditorPage> {
     );
   }
 
+  static String _modeOf(int v) => switch (v) {
+        -2 => 'transit',
+        -3 => 'walk',
+        _ => 'car',
+      };
+
+  /// זמן נסיעה מהמיקום הנוכחי ליעד, לפי שעת האירוע (Apple Maps)
+  Future<void> _computeEta(String mode, String dest) async {
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _etaBusy = true);
+    final place = _pickedPlace;
+    final m = await LocationService.eta(
+        lat: place != null && dest == place.label ? place.lat : null,
+        lon: place != null && dest == place.label ? place.lon : null,
+        address: dest,
+        arrival: _start,
+        mode: mode);
+    if (!mounted) return;
+    setState(() {
+      _etaBusy = false;
+      if (m != null) {
+        _autoTravel = mode;
+        _travel = m;
+      }
+    });
+    if (m == null) {
+      messenger.showSnackBar(const SnackBar(
+          content: Text(
+              'לא נמצא מסלול - בדוק את המיקום, או אשר גישה למיקום בהגדרות')));
+    }
+  }
+
   /// ניווט ליעד וזמן נסיעה להתראת יציאה (סעיף 8). מוצג רק כשיש מיקום.
   Widget _travelRow(BuildContext context) {
     final settings = CalioScope.of(context).settings;
@@ -2469,7 +2512,15 @@ class _EventEditorPageState extends State<EventEditorPage> {
               ),
               if (local && !_allDay)
                 DropdownButton<int>(
-                  value: _travel ?? 0,
+                  value: switch (_autoTravel) {
+                    'car' => -1,
+                    'transit' => -2,
+                    'walk' => -3,
+                    _ => const [0, 10, 15, 20, 30, 45, 60, 90]
+                            .contains(_travel ?? 0)
+                        ? _travel ?? 0
+                        : 0,
+                  },
                   underline: const SizedBox.shrink(),
                   items: [
                     for (final m in const [0, 10, 15, 20, 30, 45, 60, 90])
@@ -2479,10 +2530,37 @@ class _EventEditorPageState extends State<EventEditorPage> {
                             ? 'בלי זמן נסיעה'
                             : 'נסיעה $m דק׳ - תזכורת יציאה'),
                       ),
+                    // אוטומטי לפי המפה (Apple Maps) - באייפון בלבד
+                    if (defaultTargetPlatform == TargetPlatform.iOS)
+                      for (final (v, l) in const [
+                        (-1, 'ברכב'),
+                        (-2, 'בתחבורה ציבורית'),
+                        (-3, 'ברגל')
+                      ])
+                        DropdownMenuItem(
+                          value: v,
+                          child: Text(_autoTravel == _modeOf(v) &&
+                                  _travel != null
+                              ? 'הגיע הזמן לצאת - $l ($_travel דק׳)'
+                              : 'הגיע הזמן לצאת - $l, לפי המפה'),
+                        ),
                   ],
-                  onChanged: (m) =>
-                      setState(() => _travel = (m ?? 0) == 0 ? null : m),
+                  onChanged: (m) {
+                    if (m != null && m < 0) {
+                      _computeEta(_modeOf(m), dest);
+                      return;
+                    }
+                    setState(() {
+                      _autoTravel = null;
+                      _travel = (m ?? 0) == 0 ? null : m;
+                    });
+                  },
                 ),
+              if (_etaBusy)
+                const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2)),
             ],
           ),
         );

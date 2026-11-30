@@ -5,6 +5,7 @@ import CoreLocation
 import ContactsUI
 import EventKit
 import EventKitUI
+import MapKit
 import Flutter
 import UIKit
 import Vision
@@ -773,6 +774,37 @@ final class CalioLocation: NSObject, CLLocationManagerDelegate {
         let list = (call.arguments as? [[String: Any]]) ?? []
         self.apply(list)
         result(true)
+      // זמן נסיעה מהמיקום הנוכחי ליעד (Apple Maps, בלי מפתח): דקות, או nil
+      case "eta":
+        let a = (call.arguments as? [String: Any]) ?? [:]
+        let req = MKDirections.Request()
+        req.source = MKMapItem.forCurrentLocation()
+        switch a["mode"] as? String {
+        case "transit": req.transportType = .transit
+        case "walk": req.transportType = .walking
+        default: req.transportType = .automobile
+        }
+        if let ms = a["arrival"] as? Int {
+          req.arrivalDate = Date(timeIntervalSince1970: Double(ms) / 1000)
+        }
+        let go: (MKMapItem) -> Void = { dest in
+          req.destination = dest
+          MKDirections(request: req).calculateETA { resp, _ in
+            DispatchQueue.main.async {
+              result(resp.map { Int(($0.expectedTravelTime / 60).rounded(.up)) })
+            }
+          }
+        }
+        if let lat = a["lat"] as? Double, let lon = a["lon"] as? Double {
+          go(MKMapItem(placemark: MKPlacemark(coordinate: CLLocationCoordinate2D(latitude: lat, longitude: lon))))
+        } else if let address = a["address"] as? String, !address.isEmpty {
+          CLGeocoder().geocodeAddressString(address) { marks, _ in
+            guard let m = marks?.first else { DispatchQueue.main.async { result(nil) }; return }
+            go(MKMapItem(placemark: MKPlacemark(placemark: m)))
+          }
+        } else {
+          result(nil)
+        }
       default:
         result(FlutterMethodNotImplemented)
       }

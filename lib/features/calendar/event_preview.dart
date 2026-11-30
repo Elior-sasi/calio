@@ -216,9 +216,6 @@ class EventPreview extends StatelessWidget {
                       child: Text([
                         calendarName(cal),
                         if (!writable) 'לקריאה בלבד',
-                        // אותו אירוע ביומנים נוספים (אוחד בלוח)
-                        for (final o in duplicateCalendarsOf(s, e))
-                          'גם ב: ${calendarName(o)}',
                       ].join('\n')),
                     ),
                   ])),

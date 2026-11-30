@@ -38,6 +38,26 @@ class LocationService {
     }
   }
 
+  /// זמן נסיעה בדקות מהמיקום הנוכחי ליעד (Apple Maps באייפון), או null.
+  /// [mode]: car / transit / walk.
+  static Future<int?> eta(
+      {double? lat,
+      double? lon,
+      String? address,
+      required DateTime arrival,
+      String mode = 'car'}) async {
+    try {
+      return await _ch.invokeMethod<int>('eta', {
+        if (lat != null && lon != null) ...{'lat': lat, 'lon': lon},
+        if (address != null) 'address': address,
+        'arrival': arrival.millisecondsSinceEpoch,
+        'mode': mode,
+      });
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// מעדכן את האזורים שהמערכת מנטרת (עד 20 באייפון).
   static Future<bool> syncRegions(List<Map<String, Object>> regions) async {
     try {
