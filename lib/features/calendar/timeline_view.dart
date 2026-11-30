@@ -1184,15 +1184,6 @@ class _CreateLayerState extends State<_CreateLayer> {
   /// כך גלילה או נגיעה בטעות לא פותחות עורך.
   int? _pending;
 
-  /// עיגול לרבע שעה, עם "מגנט" לשעה עגולה: עד 10 דקות ממנה - נתפס בה
-  /// (גרירה ל-20:00 לא קופצת ל-20:15 בתזוזה קטנה של האצבע).
-  int _snap(double dy) {
-    final m = (dy / widget.hourHeight * 60).clamp(0.0, 24 * 60.0);
-    final hour = (m / 60).round() * 60;
-    if ((m - hour).abs() <= 10) return hour;
-    return ((m / 15).round() * 15).clamp(0, 24 * 60);
-  }
-
   DateTime _at(int minutes) =>
       DateTime(widget.date.year, widget.date.month, widget.date.day)
           .add(Duration(minutes: minutes));
@@ -1207,9 +1198,16 @@ class _CreateLayerState extends State<_CreateLayer> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final a = _from == null ? null : math.min(_snap(_from!), _snap(_to!));
-    var b = _from == null ? null : math.max(_snap(_from!), _snap(_to!));
-    if (a != null && b! - a < 15) b = a + 15;
+    // לחיצה ארוכה: מסמנת מיד את השעה העגולה שנלחצה (19:00-20:00),
+    // וגרירה מושכת את הסוף ברבעי שעה (לא פחות מרבע שעה)
+    final int? a = _from == null
+        ? null
+        : ((_from! / widget.hourHeight).floor() * 60).clamp(0, 23 * 60);
+    int? b;
+    if (a != null) {
+      final drag = ((_to! - _from!) / widget.hourHeight * 60 / 15).round() * 15;
+      b = (a + 60 + drag).clamp(a + 15, 24 * 60);
+    }
     return GestureDetector(
       behavior: HitTestBehavior.translucent,
       onTapUp: (d) {
