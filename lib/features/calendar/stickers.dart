@@ -164,6 +164,9 @@ final Map<String, (String, String)> _byEmoji = {
   ..._holidayStickers,
 };
 
+/// מדבקות עם גרסה בהירה למצב כהה (קובץ _d): מוזיקה, כובע סיום, מחבת, זיקוקים, מיקרופון.
+const _darkVariants = {'1f3b5', '1f393', '1f373', '1f386', '1f3a4'};
+
 /// מדבקות לחגים שאין בחבילה - נבנו בקוד באותו סגנון (tool/gen_holiday_stickers.py).
 /// לא בבחירת המדבקות: רק לאיורי החגים והשבת.
 const _holidayStickers = <String, (String, String)>{
@@ -198,8 +201,11 @@ class StickerImage extends StatelessWidget {
   final String emoji;
   final double size;
   final bool semantic;
+
+  /// על רקע בהיר תמיד (עיגול האיור): המקור, גם במצב כהה
+  final bool onLight;
   const StickerImage(this.emoji,
-      {super.key, this.size = 24, this.semantic = true});
+      {super.key, this.size = 24, this.semantic = true, this.onLight = false});
 
   @override
   Widget build(BuildContext context) {
@@ -209,7 +215,11 @@ class StickerImage extends StatelessWidget {
           style: TextStyle(fontSize: size * 0.8, height: 1),
           semanticsLabel: semantic ? emoji : '');
     }
-    final img = Image.asset('assets/stickers/${hit.$2}.png',
+    // במצב כהה: גרסה בהירה למדבקות שהחלק הכהה שלהן נבלע ברקע
+    final dark = !onLight &&
+        Theme.of(context).brightness == Brightness.dark &&
+        _darkVariants.contains(hit.$2);
+    final img = Image.asset('assets/stickers/${hit.$2}${dark ? '_d' : ''}.png',
         width: size,
         height: size,
         filterQuality: FilterQuality.medium,

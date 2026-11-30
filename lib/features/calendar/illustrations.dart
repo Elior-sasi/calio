@@ -251,7 +251,8 @@ class _StickerPattern extends StatelessWidget {
               decoration: const BoxDecoration(
                   color: Color(0xFFFFF7EE), shape: BoxShape.circle),
               alignment: Alignment.center,
-              child: StickerImage(sticker, size: r * 1.35, semantic: false),
+              child: StickerImage(sticker,
+                  size: r * 1.35, semantic: false, onLight: true),
             ),
           ),
         ]);

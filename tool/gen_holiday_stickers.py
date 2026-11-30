@@ -356,8 +356,10 @@ def main():
         'recolor_1f3b5': recolor_dark(fluent / 'orig_music.png', (110, 70, 200), (235, 200, 255), thr=150, sat_max=80),
         'recolor_1f393': recolor_dark(fluent / 'orig_cap.png', (90, 55, 170), (215, 190, 255), thr=120),
         'recolor_1f373': recolor_dark(fluent / 'orig_pan.png', (90, 95, 120), (225, 228, 240), thr=130, sat_max=70),
-        # פגישה: שני אנשים בכחול בהיר (במקור כהים)
-        'people': recolor(fluent / '1f465_full.png', (92, 110, 190), (205, 215, 255)),
+        'recolor_1f386': recolor_dark(fluent / 'orig_fireworks.png', (95, 60, 185), (190, 160, 255), thr=120, sat_max=120),
+        'recolor_1f3a4': recolor_dark(fluent / 'orig_mic.png', (90, 55, 170), (215, 190, 255), thr=110),
+        # פגישה: שני אנשים בסגול בהיר (במקור כהים)
+        'people': recolor(fluent / '1f465_full.png', (110, 75, 195), (225, 205, 255)),
         'fast': fast(fluent),
         'hanukkiah': hanukkiah(fluent / '1f54e.png'),
     }
