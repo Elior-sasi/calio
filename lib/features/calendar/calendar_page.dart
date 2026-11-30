@@ -140,16 +140,18 @@ class CalendarPage extends StatelessWidget {
                     ),
                   ],
                 ),
-                Expanded(child: _viewFor(cal.view)),
+                Expanded(
+                    child: _viewFor(
+                        cal.view, services.settings.monthWeekMode)),
               ],
             ));
       },
     );
   }
 
-  Widget _viewFor(CalendarViewKind v) => switch (v) {
+  Widget _viewFor(CalendarViewKind v, bool weekMode) => switch (v) {
         // חודש מכווץ לשבוע אחד (גרירת הידית למעלה) - גרירה למטה מחזירה את החודש
-        CalendarViewKind.month => CalioScopeSettings.weekMode(context)
+        CalendarViewKind.month => weekMode
             ? MonthView(
                 key: const ValueKey('view-month-week'),
                 weeks: 1,
@@ -316,12 +318,6 @@ Future<void> openNewEvent(BuildContext context, CivilDate d) =>
     ));
 
 /// תצוגת חודש (או שבועיים): גריד + סדר יום של היום הנבחר מתחת, בלי לצאת מהחודש.
-/// קריאת מצב "שבוע אחד" של החודש מההגדרות.
-class CalioScopeSettings {
-  static bool weekMode(BuildContext context) =>
-      CalioScope.of(context).settings.monthWeekMode;
-}
-
 class MonthView extends StatefulWidget {
   final int? weeks; // null = חודש מלא
 
