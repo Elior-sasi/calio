@@ -111,8 +111,12 @@ const birthdayColor = 0xFFF48FB1;
 /// "יום הולדת 18 של אופק בלוח השנה העברי" -> "אופק 18 · עברי".
 /// כותרת לחלון האירוע: "יום הולדת עברי 27 - נהוראי גניש" (בלי "בלוח השנה העברי").
 String birthdayPreviewTitle(String title) {
-  // השם לא נשבר באמצע ("איתי / ברקה")
-  String keep(String name) => name.trim().replaceAll(' ', '\u00A0');
+  // שם קצר (עד 2 מילים) לא נשבר באמצע ("איתי / ברקה"); שם ארוך - נשבר בין
+  // מילים כרגיל, אחרת הוא נחתך באמצע מילה ("המג / ניב")
+  String keep(String name) {
+    final n = name.trim();
+    return n.split(RegExp(r'\s+')).length <= 2 ? n.replaceAll(' ', '\u00A0') : n;
+  }
   String out(String name, String? age, bool heb) =>
       'יום הולדת${heb ? ' עברי' : ''}${age != null ? ' $age' : ''} - ${keep(name)}';
   final t = title.replaceAll('🎂', '').trim();

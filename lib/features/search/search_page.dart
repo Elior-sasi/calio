@@ -6,7 +6,7 @@ import '../../app/format.dart';
 import '../../app/services.dart';
 import '../../domain/hebrew_date.dart';
 import '../../domain/models.dart';
-import '../calendar/day_items.dart' show isBirthdayCalendar;
+import '../calendar/day_items.dart' show isBirthdayCalendar, dupKey;
 import '../calendar/event_preview.dart';
 
 /// חיפוש בכל היומנים (כותרת, תיאור, מיקום), עם חיפושים אחרונים, הצעות
@@ -128,6 +128,22 @@ class _SearchPageState extends State<SearchPage> {
             (_sticker == null || e.sticker == _sticker) &&
             (!_futureOnly || !dayOf(e).isBefore(today)))
         .toList();
+    // סדר: קודם הקרובים מהיום והלאה, ואחריהם מה שעבר (מהקרוב לרחוק).
+    // אותו אירוע מכמה יומנים (למשל יום הולדת מאנשי הקשר ומהאייפון) - פעם אחת
+    if (_suggestion == null) {
+      final seen = <String>{};
+      results = [
+        for (final e in results)
+          if (services.repo.calendar(e.calendarId)?.visible ?? true)
+            if (seen.add(dupKey(e))) e
+      ];
+      int rank(CalEvent e) => dayOf(e).fixed - today.fixed;
+      results.sort((a, b) {
+        final ra = rank(a), rb = rank(b);
+        if ((ra >= 0) != (rb >= 0)) return ra >= 0 ? -1 : 1;
+        return ra >= 0 ? ra.compareTo(rb) : rb.compareTo(ra);
+      });
+    }
     final tasks = q.length < 2 || _suggestion != null
         ? const <CalTask>[]
         : services.repo.tasks().where((t) => t.title.contains(q)).toList();
