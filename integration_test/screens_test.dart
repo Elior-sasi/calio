@@ -297,7 +297,12 @@ void main() {
     await t.tap(find.byKey(const ValueKey('repeat-row')));
     await t.pumpAndSettle();
     await shot(t, 'new_repeat_sheet');
-    await t.tap(find.text('סיום').last);
+    // בטקסט ענק הכפתור יכול להיות מחוץ למסך - סוגרים דרך הניווט
+    if (find.text('סיום').hitTestable().evaluate().isNotEmpty) {
+      await t.tap(find.text('סיום').hitTestable().last);
+    } else {
+      t.state<NavigatorState>(find.byType(Navigator).first).pop();
+    }
     await t.pumpAndSettle();
     t.state<NavigatorState>(find.byType(Navigator).first).pop();
     await t.pumpAndSettle();

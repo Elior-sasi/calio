@@ -449,8 +449,9 @@ class _DayCell extends StatelessWidget {
                 padding:
                     // היום והנבחר: רווח ברור בין עיגול המספר למסגרת (לא נוגע בה)
                     EdgeInsetsDirectional.fromSTEB(
-                        isToday && selected ? 2.5 : 1,
-                        isToday ? (selected ? 4 : 3.5) : 1,
+                        // אותו רווח בהיום גם כשנבחר וגם כשלא - שום דבר לא זז בלחיצה
+                        isToday ? 2.5 : 1,
+                        isToday ? 4 : 1,
                         1,
                         1),
                 decoration: BoxDecoration(
