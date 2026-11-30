@@ -589,7 +589,8 @@ class _MonthViewState extends State<MonthView>
                       // החלון נפתח אחרי רגע קצר: הקשה שנייה (כפולה) מבטלת אותו
                       // ופותחת את ציר השעות
                       _popupTimer?.cancel();
-                      _popupTimer = Timer(const Duration(milliseconds: 360), () {
+                      _popupTimer =
+                          Timer(const Duration(milliseconds: 360), () {
                         if (mounted) showDayPopup(context, d);
                       });
                     }
