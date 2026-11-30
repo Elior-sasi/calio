@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:timezone/timezone.dart' as tz;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../widgets/glass.dart';
+
 import '../../app/format.dart';
 import '../../app/services.dart';
 import '../../app/settings.dart';
@@ -28,10 +30,9 @@ import 'multi_date_picker.dart';
 /// אירוע פרטי נעול נפתח ישר למסך הנעילה.
 Future<void> openEvent(BuildContext context, CalEvent e) {
   if (originalOfMasked(e) != null) return _editor(context, e);
-  return showModalBottomSheet<void>(
+  return showGlassSheet<void>(
     context: context,
     isScrollControlled: true,
-    showDragHandle: true,
     builder: (_) => EventPreview(event: e, hostContext: context),
   );
 }
@@ -408,9 +409,8 @@ Future<void> showEventQuickActions(BuildContext context, CalEvent e) async {
   final s = CalioScope.of(context);
   final cal = s.repo.calendar(e.calendarId);
   final canMove = EventActions.canMoveDays(e, cal);
-  final choice = await showModalBottomSheet<String>(
+  final choice = await showGlassSheet<String>(
     context: context,
-    showDragHandle: true,
     builder: (c) => SafeArea(
       child: SingleChildScrollView(
           // רשימה ארוכה (או טקסט מוגדל) - נגללת במקום להיחתך

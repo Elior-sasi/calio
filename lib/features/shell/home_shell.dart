@@ -1,6 +1,10 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+
+import '../../widgets/glass.dart';
 
 import '../../app/app.dart';
 import '../../app/services.dart';
@@ -186,12 +190,31 @@ class HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
               : AnimatedScale(
                   scale: _fabVisible ? 1 : 0,
                   duration: motion(context, const Duration(milliseconds: 180)),
-                  child: FloatingActionButton(
-                    key: const ValueKey('fab-plus'),
-                    tooltip: tab == 1 ? 'משימה חדשה' : 'אירוע חדש',
-                    onPressed: _onPlus,
-                    child: const Icon(LucideIcons.plus, size: 28),
-                  )),
+                  // זכוכית עדינה (כמו ב-One UI): 80% אטום, טשטוש ובוהק דק למעלה
+                  child: Builder(builder: (context) {
+                    final glass = glassOn(context);
+                    final accent = Theme.of(context).colorScheme.primary;
+                    final fab = FloatingActionButton(
+                      key: const ValueKey('fab-plus'),
+                      tooltip: tab == 1 ? 'משימה חדשה' : 'אירוע חדש',
+                      onPressed: _onPlus,
+                      elevation: glass ? 0 : null,
+                      backgroundColor:
+                          glass ? accent.withValues(alpha: 0.8) : null,
+                      shape: glass
+                          ? CircleBorder(
+                              side: BorderSide(
+                                  color: Colors.white.withValues(alpha: 0.22)))
+                          : null,
+                      child: const Icon(LucideIcons.plus, size: 28),
+                    );
+                    if (!glass) return fab;
+                    return ClipOval(
+                      child: BackdropFilter(
+                          filter: ui.ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+                          child: fab),
+                    );
+                  })),
           // ב-RTL "end" הוא צד שמאל: הפלוס צף משמאל ואינו תופס שורה.
           floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
           bottomNavigationBar: bottomBar,

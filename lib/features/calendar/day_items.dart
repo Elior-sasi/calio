@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../widgets/glass.dart';
+
 import '../../app/category_colors.dart';
 import '../../app/format.dart';
 import '../../app/settings.dart';
@@ -679,9 +681,8 @@ Future<void> showDayItemSheet(BuildContext context, DayItem item,
       (item is ShabbatItem
           ? CivilDate.fromDateTime(item.time.time.toLocal())
           : services.calendar.selected);
-  return showModalBottomSheet<void>(
+  return showGlassSheet<void>(
     context: context,
-    showDragHandle: true,
     isScrollControlled: true,
     builder: (c) => SafeArea(
       child: SingleChildScrollView(

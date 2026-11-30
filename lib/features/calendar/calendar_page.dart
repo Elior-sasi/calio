@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../widgets/glass.dart';
+
 import '../../app/app.dart';
 import '../../app/format.dart';
 import '../../app/services.dart';
@@ -191,9 +193,8 @@ class _TodayIcon extends StatelessWidget {
 /// לחיצה ארוכה על יום: אירוע חדש, או מדבקה ליום (כמו בסמסונג).
 Future<void> showDayActions(BuildContext context, CivilDate d) async {
   final repo = CalioScope.of(context).repo;
-  final choice = await showModalBottomSheet<String>(
+  final choice = await showGlassSheet<String>(
     context: context,
-    showDragHandle: true,
     builder: (c) => SafeArea(
       child: SingleChildScrollView(
           // רשימה ארוכה (או טקסט מוגדל) - נגללת במקום להיחתך
