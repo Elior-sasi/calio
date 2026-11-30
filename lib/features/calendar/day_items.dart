@@ -447,7 +447,7 @@ class DayItemTile extends StatelessWidget {
                   ? Opacity(
                       opacity: event.tentative ? 0.6 : 1,
                       child: EventIllustration(
-                          icon: icon,
+                          sticker: illustrationSticker(event.sticker, th),
                           color: color,
                           height: 44,
                           width: 44,
@@ -460,7 +460,8 @@ class DayItemTile extends StatelessWidget {
           title: Row(children: [
             Flexible(
                 child: Text.rich(TextSpan(children: [
-              if (event.sticker != null)
+              if (event.sticker != null &&
+                  (card || !services.settings.showIllustrations))
                 WidgetSpan(
                   alignment: PlaceholderAlignment.middle,
                   child: Padding(

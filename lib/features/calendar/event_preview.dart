@@ -97,12 +97,13 @@ class EventPreview extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
           children: [
             // איור לפי שם האירוע (קישוטי)
+            // מדבקה במרכז ומדבקות קטנות ברקע: שנבחרה, או לפי הנושא שזוהה
             if (s.settings.showIllustrations)
-              if (themeFor(e.title) case final th?)
+              if (e.sticker ?? themeFor(e.title)?.emoji case final st?)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),
                   child: EventIllustration(
-                      icon: th.icon,
+                      sticker: st,
                       color: tunedColor(
                           e.color ??
                               (isBirthdayCalendar(cal)
@@ -125,7 +126,9 @@ class EventPreview extends StatelessWidget {
                           header: true,
                           child: Text.rich(
                               TextSpan(children: [
-                                if (e.sticker != null)
+                                // בלי איור למעלה: המדבקה ליד השם
+                                if (e.sticker != null &&
+                                    !s.settings.showIllustrations)
                                   WidgetSpan(
                                     alignment: PlaceholderAlignment.middle,
                                     child: Padding(

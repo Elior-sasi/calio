@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'stickers.dart';
 
 import '../../widgets/brand.dart';
 
@@ -124,7 +125,7 @@ const eventThemes = <EventTheme>[
   EventTheme(LucideIcons.landmark,
       ['תערוכה', 'מוזיאון', 'גלריה', 'museum', 'exhibition'], '🖼️'),
   EventTheme(LucideIcons.ticket,
-      ['אנימה', 'כנס', 'קומיקון', 'מתחם', 'פסטיבל', 'anime', 'con'], '🎌'),
+      ['אנימה', 'כנס', 'קומיקון', 'מתחם', 'פסטיבל', 'anime', 'con'], '🎟️'),
   EventTheme(LucideIcons.trophy,
       ['משחק', 'כדורגל', 'כדורסל', 'ספורט', 'טורניר', 'game', 'match'], '⚽'),
   EventTheme(LucideIcons.baby, ['גן', 'ילדים', 'בייביסיטר', 'הורים'], '🧸'),
@@ -163,10 +164,14 @@ class EventIllustration extends StatelessWidget {
   final double height;
   final double? width;
   final double radius;
+
+  /// מדבקה תלת-ממדית במרכז, ומדבקות קטנות שקופות ברקע (במקום הציור)
+  final String? sticker;
   const EventIllustration(
       {super.key,
       this.icon = LucideIcons.calendarDays,
       this.symbol,
+      this.sticker,
       required this.color,
       this.height = 96,
       this.width,
@@ -179,11 +184,81 @@ class EventIllustration extends StatelessWidget {
           child: SizedBox(
             height: height,
             width: width,
-            child: CustomPaint(painter: _PatternPainter(icon, color, symbol)),
+            child: sticker != null && symbol == null
+                ? _StickerPattern(sticker: sticker!, color: color)
+                : CustomPaint(painter: _PatternPainter(icon, color, symbol)),
           ),
         ),
       );
 }
+
+/// רקע בצבע האירוע עם מדבקות קטנות שקופות בזווית, ומדבקה גדולה על עיגול בהיר.
+class _StickerPattern extends StatelessWidget {
+  final String sticker;
+  final Color color;
+  const _StickerPattern({required this.sticker, required this.color});
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, c) {
+        final w = c.maxWidth.isFinite ? c.maxWidth : c.maxHeight;
+        final h = c.maxHeight;
+        final small = math.min(w, h) < 80;
+        final step = small ? 18.0 : 36.0;
+        final tiny = small ? 10.0 : 20.0;
+        final r = math.min(w, h) * (small ? 0.36 : 0.3);
+        final span = math.max(w, h);
+        return Stack(children: [
+          Positioned.fill(child: ColoredBox(color: color)),
+          // הדוגמה ברקע: שקופה ובזווית (כמו נייר עטיפה)
+          Positioned.fill(
+            child: Opacity(
+              opacity: 0.3,
+              child: ClipRect(
+                child: OverflowBox(
+                  maxWidth: span * 1.5,
+                  maxHeight: span * 1.5,
+                  child: Transform.rotate(
+                    angle: -15 * math.pi / 180,
+                    child: SizedBox(
+                      width: span * 1.5,
+                      height: span * 1.5,
+                      child: Stack(children: [
+                        for (var y = 0.0, row = 0;
+                            y < span * 1.5;
+                            y += step, row++)
+                          for (var x = row.isOdd ? step / 2 : 0.0;
+                              x < span * 1.5;
+                              x += step)
+                            Positioned(
+                              left: x,
+                              top: y,
+                              child: StickerImage(sticker,
+                                  size: tiny, semantic: false),
+                            ),
+                      ]),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Center(
+            child: Container(
+              width: r * 2,
+              height: r * 2,
+              decoration: const BoxDecoration(
+                  color: Color(0xFFFFF7EE), shape: BoxShape.circle),
+              alignment: Alignment.center,
+              child: StickerImage(sticker, size: r * 1.35, semantic: false),
+            ),
+          ),
+        ]);
+      });
+}
+
+/// מדבקה לאיור האירוע: המדבקה שנבחרה, אחרת לפי הנושא שזוהה מהשם, אחרת לוח שנה.
+String illustrationSticker(String? chosen, EventTheme? theme) =>
+    chosen ?? theme?.emoji ?? '📅';
 
 class _PatternPainter extends CustomPainter {
   final IconData icon;
