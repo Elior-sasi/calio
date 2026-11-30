@@ -833,10 +833,13 @@ Future<void> showDayItemSheet(BuildContext context, DayItem item,
               child: Text(title, style: Theme.of(c).textTheme.headlineSmall),
             ),
             const SizedBox(height: 8),
+            // שתי שורות (כמו בסמסונג): תאריך ותאריך עברי, ומתחת השעה / הסוג
             Text([
-              dayLongHe(d),
-              if (services.settings.showHebrewDate)
-                HebrewDate.fromCivil(d).format(withYear: false),
+              dayDetailHe(d,
+                  today: services.calendar.today,
+                  hebrew: services.settings.showHebrewDate
+                      ? HebrewDate.fromCivil(d).format(withYear: false)
+                      : null),
               sub,
             ].join('\n')),
             if (item is ShabbatItem) ...[

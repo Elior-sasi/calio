@@ -30,6 +30,13 @@ String monthYearHe(int year, int month) =>
 String dayLongHe(CivilDate d) =>
     'יום ${weekdayNamesHe[d.weekday]}, ${d.day} ב${gregorianMonthsHe[d.month - 1]} ${d.year}';
 
+/// שורת תאריך לחלון פרטים (כמו בסמסונג): "שישי, 13 בנובמבר · ג׳ כסלו".
+/// השנה רק כשהיא לא השנה של [today].
+String dayDetailHe(CivilDate d, {required CivilDate today, String? hebrew}) => [
+      '${weekdayNamesHe[d.weekday]}, ${d.day} ב${gregorianMonthsHe[d.month - 1]}${d.year == today.year ? '' : ' ${d.year}'}',
+      if (hebrew != null) hebrew,
+    ].join(' · ');
+
 String dayShortHe(CivilDate d) =>
     '${weekdayLettersHe[d.weekday]} ${d.day}.${d.month}';
 

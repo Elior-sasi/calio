@@ -151,22 +151,26 @@ class EventPreview extends StatelessWidget {
             row(
                 LucideIcons.clock,
                 Text([
-                  dayLongHe(sd) +
-                      (s.settings.showHebrewDate
-                          // בשורה משלו - בלי "·" שנשבר לתחילת שורה
-                          ? '\n${HebrewDate.fromCivil(sd).format(withYear: false)}'
-                          : ''),
-                  if (ed != sd) 'עד ${dayLongHe(ed)}',
-                  e.allDay
-                      ? 'כל היום'
-                      : '${hhmm(e.startUtc!.toLocal())}-${hhmm(e.endUtc!.toLocal())}',
+                  // שתי שורות (כמו בסמסונג): תאריך ותאריך עברי, ומתחת השעה
+                  dayDetailHe(sd,
+                      today: s.calendar.today,
+                      hebrew: s.settings.showHebrewDate
+                          ? HebrewDate.fromCivil(sd).format(withYear: false)
+                          : null),
+                  if (ed != sd)
+                    'עד ${dayDetailHe(ed, today: s.calendar.today)}',
+                  [
+                    e.allDay
+                        ? 'כל היום'
+                        : '${hhmm(e.startUtc!.toLocal())}-${hhmm(e.endUtc!.toLocal())}',
+                    // ספירה לאחור (כמו בסמסונג): "עוד 12 ימים" / "מחר" / "היום"
+                    if (sd.fixed >= s.calendar.today.fixed &&
+                        sd.fixed - s.calendar.today.fixed <= 365)
+                      countdownText(sd, s.calendar.today),
+                  ].join(' · '),
                   // בחו״ל: גם השעה בשעון הבית (כמו "אזור זמן" בסמסונג)
                   if (!e.allDay)
                     if (homeTimeLine(s.settings, e) case final h?) h,
-                  // ספירה לאחור (כמו בסמסונג): "עוד 12 ימים" / "מחר" / "היום"
-                  if (sd.fixed >= s.calendar.today.fixed &&
-                      sd.fixed - s.calendar.today.fixed <= 365)
-                    countdownText(sd, s.calendar.today),
                   if (e.isRecurring)
                     Recurrence.decode(e.rrule)!.describe(e.occurrenceDate),
                 ].join('\n'))),
