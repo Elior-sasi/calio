@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:file_selector/file_selector.dart' as fs;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -140,6 +141,7 @@ class _SettingsPageState extends State<SettingsPage> {
       const DeviceCalendarTile(),
       if (GoogleConfig.configured) const GoogleCalendarTile(),
       const _Section('מראה ותצוגה', LucideIcons.palette),
+      if (Platform.isIOS) const _AppIconPicker(),
       _EnumChoice<ThemeChoice>(
         title: 'ערכת נושא',
         values: ThemeChoice.values,
@@ -859,6 +861,98 @@ class _MultiChoice extends StatelessWidget {
                   : current.where((x) => x != v).toList()),
             ),
         ]),
+      ]),
+    );
+  }
+}
+
+/// בחירת סמל האפליקציה (אייפון): כחול / אמצע / ניטרלי - כל אחד בגרסה בהירה וכהה.
+class _AppIconPicker extends StatefulWidget {
+  const _AppIconPicker();
+  @override
+  State<_AppIconPicker> createState() => _AppIconPickerState();
+}
+
+class _AppIconPickerState extends State<_AppIconPicker> {
+  static const _ch = MethodChannel('calio/app_icon');
+  static const _options = [
+    ('AppIcon', 'כחול'),
+    ('AppIconMiddle', 'אמצע'),
+    ('AppIconNeutral', 'ניטרלי'),
+  ];
+  String _current = 'AppIcon';
+
+  @override
+  void initState() {
+    super.initState();
+    _ch.invokeMethod<String>('current').then((v) {
+      if (mounted) setState(() => _current = v ?? 'AppIcon');
+    }).catchError((_) {});
+  }
+
+  Future<void> _set(String name) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await _ch.invokeMethod<bool>('set', name == 'AppIcon' ? null : name);
+      if (mounted) setState(() => _current = name);
+    } catch (e) {
+      messenger.showSnackBar(
+          const SnackBar(content: Text('לא הצלחתי להחליף את הסמל')));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('אייקון האפליקציה'),
+        const SizedBox(height: 2),
+        Text('הבחירה משנה את הסמל גם במצב בהיר וגם במצב כהה',
+            style: Theme.of(context).textTheme.bodySmall),
+        const SizedBox(height: 8),
+        for (final (name, label) in _options)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Semantics(
+              button: true,
+              selected: name == _current,
+              label: 'סמל $label',
+              excludeSemantics: true,
+              child: InkWell(
+                key: ValueKey('app-icon-$name'),
+                borderRadius: BorderRadius.circular(12),
+                onTap: () => _set(name),
+                child: Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                        color: name == _current
+                            ? scheme.primary
+                            : scheme.outlineVariant,
+                        width: name == _current ? 2 : 1),
+                  ),
+                  child: Row(children: [
+                    for (final m in ['light', 'dark'])
+                      Padding(
+                        padding: const EdgeInsetsDirectional.only(end: 8),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(11),
+                          child: Image.asset('assets/brand/icon_${name}_$m.png',
+                              width: 48, height: 48),
+                        ),
+                      ),
+                    const SizedBox(width: 4),
+                    Expanded(child: Text(label)),
+                    if (name == _current)
+                      Icon(LucideIcons.check, color: scheme.primary),
+                  ]),
+                ),
+              ),
+            ),
+          ),
       ]),
     );
   }

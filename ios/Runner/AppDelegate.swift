@@ -50,6 +50,37 @@ import flutter_local_notifications
     if let r7 = engineBridge.pluginRegistry.registrar(forPlugin: "CalioWidgetData") {
       CalioWidgetData.register(r7)
     }
+    if let r8 = engineBridge.pluginRegistry.registrar(forPlugin: "CalioAppIcon") {
+      CalioAppIcon.register(r8)
+    }
+  }
+}
+
+/// בחירת סמל אפליקציה (הגדרות ← אייקון האפליקציה). ערוץ: calio/app_icon.
+/// set(name): null = הסמל הראשי, או AppIconMiddle / AppIconNeutral.
+enum CalioAppIcon {
+  static func register(_ registrar: FlutterPluginRegistrar) {
+    let ch = FlutterMethodChannel(name: "calio/app_icon", binaryMessenger: registrar.messenger())
+    ch.setMethodCallHandler { call, result in
+      switch call.method {
+      case "current":
+        result(UIApplication.shared.alternateIconName)
+      case "set":
+        let name = call.arguments as? String
+        guard UIApplication.shared.supportsAlternateIcons else { result(false); return }
+        UIApplication.shared.setAlternateIconName(name) { error in
+          DispatchQueue.main.async {
+            if let error = error {
+              result(FlutterError(code: "icon", message: error.localizedDescription, details: nil))
+            } else {
+              result(true)
+            }
+          }
+        }
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
   }
 }
 
