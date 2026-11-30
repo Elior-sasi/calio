@@ -616,13 +616,18 @@ class _DayColumn extends StatelessWidget {
         // משבצות ריקות ליצירה: הקשה = שעה עגולה; לחיצה ארוכה וגרירה = טווח
         Positioned.fill(
             child: _CreateLayer(date: date, hourHeight: hourHeight)),
-        DecoratedBox(
-          decoration: BoxDecoration(
-            border: BorderDirectional(
-                start: BorderSide(
-                    color: scheme.outline.withValues(alpha: 0.2), width: 0.5)),
+        // קו העמודה בלבד - לא תופס הקשות (BoxDecoration "תופס" כל נקודה בתוכו,
+        // ואז ההקשה לא הגיעה לשכבת היצירה שמתחתיו)
+        IgnorePointer(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              border: BorderDirectional(
+                  start: BorderSide(
+                      color: scheme.outline.withValues(alpha: 0.2),
+                      width: 0.5)),
+            ),
+            child: const SizedBox.expand(),
           ),
-          child: const SizedBox.expand(),
         ),
         // עד 3 אירועים חופפים זה לצד זה (כמו בסמסונג); השאר ב-"+N"
         for (var k = 0; k < blocks.length; k++)
