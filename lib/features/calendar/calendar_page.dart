@@ -372,9 +372,23 @@ class _MonthViewState extends State<MonthView> {
   double? _pinchStart;
   double _zoomStart = 1.0;
 
+  /// גובה החודש בזמן גרירה/צביטה: מתעדכן בכל תזוזה (משיכה חלקה) ונשמר
+  /// בהגדרות רק בסוף - בלי שמירה ורענון של כל האפליקציה בכל פיקסל.
+  double? _liveZoom;
+
+  void _commitZoom() {
+    final z = _liveZoom;
+    if (z == null) return;
+    CalioScope.of(context).settings.update((s) => s.monthZoom = z);
+    setState(() => _liveZoom = null);
+  }
+
   void _endPointer(PointerEvent e) {
     _pointers.remove(e.pointer);
-    if (_pointers.length < 2) _pinchStart = null;
+    if (_pointers.length < 2 && _pinchStart != null) {
+      _pinchStart = null;
+      _commitZoom();
+    }
   }
 
   @override
@@ -404,7 +418,7 @@ class _MonthViewState extends State<MonthView> {
       final weeksShown =
           widget.weeks ?? weeksInMonth(cal.selected.year, cal.selected.month);
       // צביטה מגדילה את גובה השבועות (כמו בסמסונג); הלוח נגלל עם סדר היום
-      final zoom = services.settings.monthZoom;
+      final zoom = _liveZoom ?? services.settings.monthZoom;
       final gridH = (c.maxHeight * (widget.weeks == null ? 0.70 : 0.34) * zoom)
           .clamp(minRow * weeksShown * 0.6, 2400.0);
       final rowH = (gridH - weekdayHeaderHeight(context)) / weeksShown;
@@ -422,13 +436,11 @@ class _MonthViewState extends State<MonthView> {
             final dist = (pts[0] - pts[1]).distance;
             if (_pinchStart == null) {
               _pinchStart = dist;
-              _zoomStart = services.settings.monthZoom;
+              _zoomStart = _liveZoom ?? services.settings.monthZoom;
               return;
             }
             final z = (_zoomStart * dist / _pinchStart!).clamp(0.6, 2.2);
-            if ((z - services.settings.monthZoom).abs() > 0.03) {
-              services.settings.update((s) => s.monthZoom = z);
-            }
+            setState(() => _liveZoom = z);
           },
           onPointerUp: _endPointer,
           onPointerCancel: _endPointer,
@@ -494,10 +506,10 @@ class _MonthViewState extends State<MonthView> {
           if (widget.weeks == null)
             SliverToBoxAdapter(
               child: _MonthResizeHandle(
-                zoom: services.settings.monthZoom,
+                zoom: zoom,
                 pixelsPerZoom: c.maxHeight * 0.70,
-                onChanged: (z) =>
-                    services.settings.update((s) => s.monthZoom = z),
+                onChanged: (z) => setState(() => _liveZoom = z),
+                onEnd: _commitZoom,
               ),
             )
           else
@@ -962,10 +974,12 @@ class _MonthResizeHandle extends StatefulWidget {
   final double zoom;
   final double pixelsPerZoom;
   final ValueChanged<double> onChanged;
+  final VoidCallback onEnd;
   const _MonthResizeHandle(
       {required this.zoom,
       required this.pixelsPerZoom,
-      required this.onChanged});
+      required this.onChanged,
+      required this.onEnd});
 
   @override
   State<_MonthResizeHandle> createState() => _MonthResizeHandleState();
@@ -977,7 +991,7 @@ class _MonthResizeHandleState extends State<_MonthResizeHandle> {
 
   void _set(double z) {
     final v = z.clamp(0.6, 2.2).toDouble();
-    if ((v - widget.zoom).abs() > 0.02) widget.onChanged(v);
+    if (v != widget.zoom) widget.onChanged(v);
   }
 
   @override
@@ -991,8 +1005,14 @@ class _MonthResizeHandleState extends State<_MonthResizeHandle> {
           '${((widget.zoom + 0.2).clamp(0.6, 2.2) * 100).round()} אחוז',
       decreasedValue:
           '${((widget.zoom - 0.2).clamp(0.6, 2.2) * 100).round()} אחוז',
-      onIncrease: () => _set(widget.zoom + 0.2),
-      onDecrease: () => _set(widget.zoom - 0.2),
+      onIncrease: () {
+        _set(widget.zoom + 0.2);
+        widget.onEnd();
+      },
+      onDecrease: () {
+        _set(widget.zoom - 0.2);
+        widget.onEnd();
+      },
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onVerticalDragStart: (_) {
@@ -1005,7 +1025,14 @@ class _MonthResizeHandleState extends State<_MonthResizeHandle> {
             _set(_start! + _dy / widget.pixelsPerZoom);
           }
         },
-        onVerticalDragEnd: (_) => _start = null,
+        onVerticalDragEnd: (_) {
+          _start = null;
+          widget.onEnd();
+        },
+        onVerticalDragCancel: () {
+          _start = null;
+          widget.onEnd();
+        },
         child: SizedBox(
           height: 22,
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
