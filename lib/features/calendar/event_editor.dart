@@ -1524,6 +1524,8 @@ class _EventEditorPageState extends State<EventEditorPage> {
       }
     }
     if (target == null) return;
+    // מדבקה: נשמרת ב-Calio (ליומן האייפון / Google אין שדה למדבקה)
+    s.repo.setRemoteSticker(CalioRepository.metaKey(target), e.sticker);
     s.repo.setEventMeta(CalioRepository.metaKey(target),
         tentative: e.tentative,
         categories: e.categories,

@@ -95,11 +95,31 @@ class CalioRepository extends ChangeNotifier {
     return e.id;
   }
 
+  /// מדבקה שנבחרה ב-Calio לאירוע מיומן האייפון / Google (שם אין לה מקום)
+  Map<String, String>? _stickerCache;
+  Map<String, String> get _stickers => _stickerCache ??= {
+        for (final r in _sql.select(
+            "SELECT key, value FROM settings WHERE key LIKE 'sticker:%'"))
+          if ((r['value'] as String).isNotEmpty)
+            (r['key'] as String).substring(8): r['value'] as String
+      };
+
+  void setRemoteSticker(String key, String? sticker) {
+    setSetting('sticker:$key', sticker ?? '');
+    _stickerCache = null;
+    notifyListeners();
+  }
+
   CalEvent _applyMeta(CalEvent e) {
-    final m = _meta[metaKey(e)];
-    return m == null
+    final key = metaKey(e);
+    final m = _meta[key];
+    var out = m == null
         ? e
         : e.copyMeta(tentative: m.$1, categories: m.$2, isPrivate: m.$3);
+    if (e.sticker == null) {
+      if (_stickers[key] case final st?) out = out.copyWith(sticker: st);
+    }
+    return out;
   }
 
   /// שמירת "לא ודאי" וקטגוריות - עובד גם לאירועי Google ויומן האייפון.
