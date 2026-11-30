@@ -1184,8 +1184,14 @@ class _CreateLayerState extends State<_CreateLayer> {
   /// כך גלילה או נגיעה בטעות לא פותחות עורך.
   int? _pending;
 
-  int _snap(double dy) =>
-      ((dy / widget.hourHeight * 60) / 15).round().clamp(0, 24 * 4) * 15;
+  /// עיגול לרבע שעה, עם "מגנט" לשעה עגולה: עד 10 דקות ממנה - נתפס בה
+  /// (גרירה ל-20:00 לא קופצת ל-20:15 בתזוזה קטנה של האצבע).
+  int _snap(double dy) {
+    final m = (dy / widget.hourHeight * 60).clamp(0.0, 24 * 60.0);
+    final hour = (m / 60).round() * 60;
+    if ((m - hour).abs() <= 10) return hour;
+    return ((m / 15).round() * 15).clamp(0, 24 * 60);
+  }
 
   DateTime _at(int minutes) =>
       DateTime(widget.date.year, widget.date.month, widget.date.day)
@@ -1203,13 +1209,6 @@ class _CreateLayerState extends State<_CreateLayer> {
     final scheme = Theme.of(context).colorScheme;
     final a = _from == null ? null : math.min(_snap(_from!), _snap(_to!));
     var b = _from == null ? null : math.max(_snap(_from!), _snap(_to!));
-    // לחיצה ארוכה בלי גרירה ברורה (פחות מרבע שעה) = שעה שלמה מהנקודה שנבחרה;
-    // רק גרירה מעבר לזה קובעת אורך אחר
-    if (a != null &&
-        (_to! - _from!).abs() < widget.hourHeight / 4 &&
-        b! - a < 60) {
-      b = a + 60;
-    }
     if (a != null && b! - a < 15) b = a + 15;
     return GestureDetector(
       behavior: HitTestBehavior.translucent,
