@@ -629,7 +629,9 @@ class _DayCell extends StatelessWidget {
                                   final alloc = {for (final i in visible) i: 1};
                                   // בחירה בהגדרות: שורה אחת לכל אירוע (כמו בסמסונג, ברירת מחדל)
                                   // או שם מלא בכמה שורות כשיש מקום בתא
-                                  if (!CalioScope.of(context).settings.monthOneLine &&
+                                  if (!CalioScope.of(context)
+                                          .settings
+                                          .monthOneLine &&
                                       hidden == 0 &&
                                       visible.isNotEmpty) {
                                     final needs = {
