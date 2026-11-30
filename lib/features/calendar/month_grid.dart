@@ -529,12 +529,14 @@ class _DayCell extends StatelessWidget {
                                           alignment: Alignment.center,
                                           // לא גבוה משורת המספר - לא בולט מעל המסגרת
                                           constraints: BoxConstraints(
-                                              minHeight: MediaQuery.textScalerOf(
-                                                      context)
-                                                  .scale(12),
-                                              maxHeight: MediaQuery.textScalerOf(
-                                                      context)
-                                                  .scale(12),
+                                              minHeight:
+                                                  MediaQuery.textScalerOf(
+                                                          context)
+                                                      .scale(12),
+                                              maxHeight:
+                                                  MediaQuery.textScalerOf(
+                                                          context)
+                                                      .scale(12),
                                               minWidth: MediaQuery.textScalerOf(
                                                       context)
                                                   .scale(12)),
