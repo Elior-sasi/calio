@@ -115,8 +115,11 @@ String birthdayPreviewTitle(String title) {
   // מילים כרגיל, אחרת הוא נחתך באמצע מילה ("המג / ניב")
   String keep(String name) {
     final n = name.trim();
-    return n.split(RegExp(r'\s+')).length <= 2 ? n.replaceAll(' ', '\u00A0') : n;
+    return n.split(RegExp(r'\s+')).length <= 2
+        ? n.replaceAll(' ', '\u00A0')
+        : n;
   }
+
   String out(String name, String? age, bool heb) =>
       'יום הולדת${heb ? ' עברי' : ''}${age != null ? ' $age' : ''} - ${keep(name)}';
   final t = title.replaceAll('🎂', '').trim();
