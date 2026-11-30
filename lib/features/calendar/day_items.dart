@@ -135,7 +135,7 @@ String birthdayPreviewTitle(String title) {
   // של האייפון: "יום הולדת 27 של ... בלוח השנה העברי"
   final short = shortBirthdayTitle(t);
   if (short == t) return title;
-  final m = RegExp(r'^(.+?)(?: (\d+))?( · עברי)?$').firstMatch(short);
+  final m = RegExp(r'^(.+?)(?: (\d+))?(\u00A0·\u00A0עברי)?$').firstMatch(short);
   if (m == null) return title;
   return out(m[1]!, m[2], m[3] != null);
 }
@@ -164,8 +164,15 @@ String shortBirthdayTitle(String title) {
     name = en[1];
     age = en[2];
   }
-  if (name == null) return t;
-  return [name.trim(), if (age != null) age].join(' ') + (heb ? ' · עברי' : '');
+  if (name == null) {
+    // של Calio: "🎂 שם - יום הולדת עברי (27)" -> "🎂 שם · עברי (27)"
+    // (רווחים קשיחים: "· עברי" לא נשבר מהשם)
+    final c = RegExp(r'^(.*?) - יום הולדת עברי((?: \(\d+\))?)$').firstMatch(t);
+    if (c != null) return '${c[1]}\u00A0·\u00A0עברי${c[2]}';
+    return t;
+  }
+  return [name.trim(), if (age != null) age].join(' ') +
+      (heb ? '\u00A0·\u00A0עברי' : '');
 }
 
 bool isBirthdayCalendar(CalendarInfo? c) {
@@ -530,17 +537,13 @@ class DayItemTile extends StatelessWidget {
             : null;
         final noAge = age == null ? rawTitle : rawTitle.substring(0, age.start);
         // יום הולדת עברי: רק השם, ו"עברי" כתג ליד הגיל
-        final hebBirthday = age != null && noAge.endsWith(' - יום הולדת עברי');
+        final hebBirthday = age != null && noAge.endsWith('\u00A0·\u00A0עברי');
         // לועזי - רק כשלאותו אדם יש גם יום הולדת עברי (ימי הולדת של Calio עם שנת לידה)
         final gregBirthday = age != null &&
             !hebBirthday &&
             services.birthdays.hebrew &&
             RegExp(r':\d{4}$').hasMatch(event.id);
-        final titleText = hebBirthday
-            ? '${noAge.substring(0, noAge.length - ' - יום הולדת עברי'.length)} · עברי'
-            : gregBirthday
-                ? '$noAge · לועזי'
-                : noAge;
+        final titleText = gregBirthday ? '$noAge\u00A0·\u00A0לועזי' : noAge;
         final tile = ListTile(
           tileColor: card ? color : null,
           textColor: card ? CategoryColors.chipText : null,
@@ -595,8 +598,8 @@ class DayItemTile extends StatelessWidget {
                   // VoiceOver: "שובל בובליל, יום הולדת עברי" (לא "נקודה עברי")
                   semanticsLabel: hebBirthday || gregBirthday
                       ? titleText
-                          .replaceFirst(' · עברי', ', יום הולדת עברי')
-                          .replaceFirst(' · לועזי', ', יום הולדת לועזי')
+                          .replaceFirst('\u00A0·\u00A0עברי', ', יום הולדת עברי')
+                          .replaceFirst('\u00A0·\u00A0לועזי', ', יום הולדת לועזי')
                       : null),
               if (age != null)
                 WidgetSpan(

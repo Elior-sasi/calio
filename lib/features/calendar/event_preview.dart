@@ -122,7 +122,27 @@ class EventPreview extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Expanded(
-                        child: Semantics(
+                        child: LayoutBuilder(builder: (context, tc) {
+                          // יום הולדת: בשורה אחת "יום הולדת עברי 27 · שם";
+                          // אם לא נכנס - שתי שורות בלי נקודה תלויה בסוף השורה
+                          var title = isBirthdayCalendar(cal)
+                              ? birthdayPreviewTitle(e.title)
+                              : e.title;
+                          if (isBirthdayCalendar(cal) && title.contains(' · ')) {
+                            final tp = TextPainter(
+                              text: TextSpan(
+                                  text: title,
+                                  style: theme.textTheme.headlineSmall),
+                              textDirection: TextDirection.rtl,
+                              textScaler: MediaQuery.textScalerOf(context),
+                              maxLines: 1,
+                            )..layout();
+                            if (tp.width > tc.maxWidth) {
+                              title = title.replaceFirst(' · ', '\n');
+                            }
+                            tp.dispose();
+                          }
+                          return Semantics(
                           header: true,
                           child: Text.rich(
                               TextSpan(children: [
@@ -139,13 +159,11 @@ class EventPreview extends StatelessWidget {
                                   ),
                                 // יום הולדת מהאייפון: "נהוראי גניש 27 · עברי" במקום
                                 // "יום הולדת 27 של נהוראי גניש בלוח השנה העברי"
-                                TextSpan(
-                                    text: isBirthdayCalendar(cal)
-                                        ? birthdayPreviewTitle(e.title)
-                                        : e.title),
+                                TextSpan(text: title),
                               ]),
                               style: theme.textTheme.headlineSmall),
-                        ),
+                        );
+                        }),
                       ),
                     ])),
             row(

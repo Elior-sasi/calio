@@ -995,7 +995,8 @@ class _Chip extends StatelessWidget {
       textScaler: MediaQuery.textScalerOf(context),
       maxLines: 1,
     )..layout();
-    final fits = tp.width <= (width - 1) * lines * 0.9;
+    // בלי מרווח ביטחון: "ר״ח כסלו" מוצג כשבאמת נכנס (כמו "חג הסיגד")
+    final fits = tp.width <= (width - 1) * lines;
     tp.dispose();
     return fits ? full : short;
   }
