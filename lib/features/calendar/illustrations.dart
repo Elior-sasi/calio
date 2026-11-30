@@ -17,6 +17,8 @@ class EventTheme {
 }
 
 const eventThemes = <EventTheme>[
+  // כרטיס (🎟️ בכותרת, למשל מ-Unstage) - קודם לכל מילה אחרת בכותרת
+  EventTheme(LucideIcons.ticket, ['🎟', 'כרטיס', 'כרטיסים', 'ticket'], '🎟️'),
   EventTheme(
       LucideIcons.cake,
       ['יום הולדת', 'יומולדת', 'מסיבה', 'חגיגה', 'birthday', 'party', '🎂'],
@@ -121,7 +123,7 @@ const eventThemes = <EventTheme>[
   EventTheme(LucideIcons.waves, ['ים', 'חוף', 'בריכה', 'beach'], '🏖️'),
   EventTheme(LucideIcons.landmark,
       ['תערוכה', 'מוזיאון', 'גלריה', 'museum', 'exhibition'], '🖼️'),
-  EventTheme(LucideIcons.tv,
+  EventTheme(LucideIcons.tent,
       ['אנימה', 'כנס', 'קומיקון', 'מתחם', 'פסטיבל', 'anime', 'con'], '🎌'),
   EventTheme(LucideIcons.trophy,
       ['משחק', 'כדורגל', 'כדורסל', 'ספורט', 'טורניר', 'game', 'match'], '⚽'),

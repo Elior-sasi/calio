@@ -2475,9 +2475,42 @@ class _EventEditorPageState extends State<EventEditorPage> {
   /// תשובה להזמנה ב-Google: מגיע / אולי / לא מגיע.
   Widget? _rsvp(BuildContext context) {
     final e = widget.existing;
-    if (e == null ||
-        e.myResponse == null ||
-        _remote(e.calendarId) != GoogleCalendarService.provider) return null;
+    if (e == null || e.myResponse == null) return null;
+    // iCloud / Exchange באייפון: אפל לא מאפשרת לכתוב תשובה, אז פותחים את מסך האירוע של אפל
+    if (_remote(e.calendarId) == DeviceCalendarService.provider) {
+      if (!Platform.isIOS) return null;
+      final mine = e.myResponse;
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text('מגיע/ה?', style: Theme.of(context).textTheme.labelLarge),
+          if (mine != null && mine != 'needsAction')
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(switch (mine) {
+                'accepted' => 'ענית: כן',
+                'declined' => 'ענית: לא',
+                _ => 'ענית: אולי',
+              }),
+            ),
+          const SizedBox(height: 6),
+          OutlinedButton.icon(
+            key: const ValueKey('rsvp-native'),
+            icon: const Icon(LucideIcons.mailCheck),
+            label: const Text('לענות להזמנה'),
+            onPressed: () async {
+              final ok =
+                  await CalioScope.of(context).device.showNative(e);
+              if (!ok && context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                    content: Text('לא נמצא האירוע ביומן של המכשיר')));
+              }
+            },
+          ),
+        ]),
+      );
+    }
+    if (_remote(e.calendarId) != GoogleCalendarService.provider) return null;
     Future<void> answer(String status, {String? comment}) async {
       final messenger = ScaffoldMessenger.of(context);
       try {

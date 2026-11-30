@@ -3,6 +3,7 @@ import Contacts
 import CoreLocation
 import ContactsUI
 import EventKit
+import EventKitUI
 import Flutter
 import UIKit
 import Vision
@@ -83,7 +84,12 @@ enum CalioWidgetData {
 
 /// גישה ליומני המכשיר דרך EventKit (iCloud, Google ושאר החשבונות שבהגדרות iOS) - סעיף 5.2.
 /// ערוץ: calio/device_calendar. אירוע ושינוי ביומן נשלחים כ-"changed".
-final class CalioDeviceCalendar: NSObject {
+final class CalioDeviceCalendar: NSObject, EKEventViewDelegate {
+  func eventViewController(_ controller: EKEventViewController, didCompleteWith action: EKEventViewAction) {
+    controller.dismiss(animated: true)
+    storeChanged()
+  }
+
   static var shared: CalioDeviceCalendar?
   private let store = EKEventStore()
   private let channel: FlutterMethodChannel
@@ -231,6 +237,23 @@ final class CalioDeviceCalendar: NSObject {
       } catch {
         result(FlutterError(code: "save", message: error.localizedDescription, details: nil))
       }
+
+    // מסך האירוע של אפל - שם אפשר לענות להזמנה (iCloud / Exchange), כי EventKit לא מאפשר לכתוב תשובה
+    case "showEvent":
+      guard let id = args["id"] as? String else { result(false); return }
+      let ev: EKEvent?
+      if let start = args["occurrenceStart"] as? Int { ev = findOccurrence(id: id, startMs: start) } else { ev = store.event(withIdentifier: id) }
+      guard let e = ev else { result(false); return }
+      let vc = EKEventViewController()
+      vc.event = e
+      vc.allowsEditing = false
+      vc.delegate = self
+      let nav = UINavigationController(rootViewController: vc)
+      var top = UIApplication.shared.connectedScenes
+        .compactMap { ($0 as? UIWindowScene)?.keyWindow?.rootViewController }.first
+      while let presented = top?.presentedViewController { top = presented }
+      top?.present(nav, animated: true)
+      result(true)
 
     case "deleteEvent":
       guard let id = args["id"] as? String else { result(false); return }

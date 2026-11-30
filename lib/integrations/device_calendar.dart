@@ -247,6 +247,18 @@ class DeviceCalendarService extends ChangeNotifier {
     await sync();
   }
 
+  /// פותח את מסך האירוע של אפל, שבו אפשר לענות להזמנה (אפל לא מאפשרת לענות מאפליקציה אחרת).
+  Future<bool> showNative(CalEvent e) async {
+    final occ = e.etag != null && e.etag!.startsWith('occ:')
+        ? int.tryParse(e.etag!.substring(4))
+        : null;
+    return await _channel.invokeMethod<bool>('showEvent', {
+          'id': e.providerEventId,
+          if (occ != null) 'occurrenceStart': occ,
+        }) ??
+        false;
+  }
+
   Future<void> deleteFromDevice(CalEvent e) async {
     final occ = e.etag != null && e.etag!.startsWith('occ:')
         ? int.tryParse(e.etag!.substring(4))
