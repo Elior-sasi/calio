@@ -2696,9 +2696,8 @@ String _reminderLabel(int m, bool allDay, {DateTime? start}) {
 
 /// טקסט הזמנה קצר: שם, מתי, איפה וקישור לפגישה.
 String inviteText(CalEvent e) {
-  final day = e.allDay
-      ? e.startDate!
-      : CivilDate.fromDateTime(e.startUtc!.toLocal());
+  final day =
+      e.allDay ? e.startDate! : CivilDate.fromDateTime(e.startUtc!.toLocal());
   final when = e.allDay
       ? '${dayLongHe(day)}, כל היום'
       : '${dayLongHe(day)}, ${hhmm(e.startUtc!.toLocal())}-${hhmm(e.endUtc!.toLocal())}';
@@ -2758,7 +2757,8 @@ Future<void> sendInvite(BuildContext context, CalEvent e) async {
         return;
       }
       final num = TextAction(TextActionKind.phone, phone).whatsappNumber;
-      await Links.open('https://wa.me/$num?text=${Uri.encodeComponent(inviteText(e))}');
+      await Links.open(
+          'https://wa.me/$num?text=${Uri.encodeComponent(inviteText(e))}');
     } on MissingPluginException {
       // לא זמין בפלטפורמה הזו
     }
