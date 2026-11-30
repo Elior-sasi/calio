@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../calendar/stickers.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/format.dart';
@@ -260,7 +261,7 @@ class _SearchPageState extends State<SearchPage> {
                   Padding(
                     padding: const EdgeInsetsDirectional.only(start: 6),
                     child: ChoiceChip(
-                      label: Text(st),
+                      label: StickerImage(st, size: 22),
                       tooltip: 'סינון לפי מדבקה',
                       selected: _sticker == st,
                       onSelected: (v) =>

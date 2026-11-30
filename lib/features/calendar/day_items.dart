@@ -23,6 +23,7 @@ import '../../widgets/event_map.dart';
 import 'event_editor.dart';
 import 'event_preview.dart';
 import 'illustrations.dart';
+import 'stickers.dart';
 import '../settings/settings_page.dart' show ShabbatSettingsPage;
 
 /// פריט יום מאוחד לתצוגה: אירוע, משימה, מועד או זמן שבת.
@@ -423,7 +424,11 @@ class DayItemTile extends StatelessWidget {
         final card = services.settings.agendaCards;
         final icon = th?.icon ?? LucideIcons.calendarDays;
         // יום הולדת: הגיל בתג כתום (כמו בסמסונג) במקום "(24)" בטקסט
-        final rawTitle = itemTitle(item);
+        // מדבקה: תמונה 28 בתחילת השם (כמו ברשימת סמסונג), לא אימוג׳י בטקסט
+        final rawTitle =
+            event.sticker == null
+                ? itemTitle(item)
+                : (item as EventItem).displayTitle;
         final age = isBirthdayCalendar(calendar)
             ? RegExp(r'\s*\((\d+)\)\s*$').firstMatch(rawTitle)
             : null;
@@ -455,7 +460,16 @@ class DayItemTile extends StatelessWidget {
                           child: const Icon(LucideIcons.calendarDays)),
           title: Row(children: [
             Flexible(
-                child: Text.rich(TextSpan(text: titleText, children: [
+                child: Text.rich(TextSpan(children: [
+              if (event.sticker != null)
+                WidgetSpan(
+                  alignment: PlaceholderAlignment.middle,
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.only(end: 6),
+                    child: StickerImage(event.sticker!, size: 28),
+                  ),
+                ),
+              TextSpan(text: titleText),
               if (age != null)
                 WidgetSpan(
                   alignment: PlaceholderAlignment.middle,

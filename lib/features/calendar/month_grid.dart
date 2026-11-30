@@ -12,6 +12,7 @@ import '../../domain/models.dart';
 import '../../widgets/event_map.dart';
 import '../../widgets/event_marks.dart';
 import 'day_items.dart';
+import 'stickers.dart';
 import 'event_actions.dart';
 
 /// מספר השבוע בשנה (שבוע מתחיל ביום ראשון; שבוע 1 = השבוע של 1 בינואר).
@@ -406,7 +407,10 @@ class _DayCell extends StatelessWidget {
     if (showHeb) label.write(', ${heb.format(withYear: false)}');
     if (isToday) label.write(', היום');
     final daySticker = dayStickerOf(services.repo, date);
-    if (daySticker != null) label.write(', מדבקה $daySticker');
+    if (daySticker != null) {
+      label.write(
+          ', מדבקה ${splitStickers(daySticker).map(stickerName).join(' ו')}');
+    }
     if (eventCount + spanLabels.length > 0) {
       label.write(', ${eventCount + spanLabels.length} אירועים');
     }
@@ -525,10 +529,6 @@ class _DayCell extends StatelessWidget {
                                           color: fg,
                                         ),
                                       ),
-                                    if (daySticker != null)
-                                      TextSpan(
-                                          text: ' $daySticker',
-                                          style: const TextStyle(fontSize: 10)),
                                     if (showHeb &&
                                         _hebFits(
                                             context,
@@ -722,6 +722,26 @@ class _DayCell extends StatelessWidget {
                                   );
                                 }),
                               ))),
+                      // מדבקות היום בתחתית התא (כמו בסמסונג): 24, ושתיים - 22 כל אחת
+                      if (daySticker != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 1, bottom: 3),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              for (final e in splitStickers(daySticker))
+                                Padding(
+                                  padding:
+                                      const EdgeInsets.symmetric(horizontal: 0.5),
+                                  child: StickerImage(e,
+                                      size: splitStickers(daySticker).length > 1
+                                          ? 22
+                                          : 24,
+                                      semantic: false),
+                                ),
+                            ],
+                          ),
+                        ),
                     ],
                   ),
                 ),
@@ -991,6 +1011,9 @@ class _Chip extends StatelessWidget {
             (item as EventItem).event.rrule != null);
     final icon = switch (item) {
       ShabbatItem s => shabbatTimeIcon(s.time.kind, size: iconSize, color: fg),
+      // מדבקת אירוע בתוך הפס (כמו בסמסונג, 14)
+      EventItem(:final event) when event.sticker != null =>
+        StickerImage(event.sticker!, size: scaler.scale(13), semantic: false),
       // סמלים קטנים בתוך הצ׳יפ (כמו בגוגל) במקום אימוג׳י בטקסט
       _ when isBirthday => Icon(LucideIcons.cake, size: iconSize, color: fg),
       _ when recurring =>

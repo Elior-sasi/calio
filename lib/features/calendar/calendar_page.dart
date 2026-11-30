@@ -15,6 +15,7 @@ import '../search/search_page.dart';
 import '../shell/home_shell.dart';
 import 'day_items.dart';
 import 'event_editor.dart';
+import 'stickers.dart';
 import 'month_grid.dart';
 import 'timeline_view.dart';
 
@@ -213,10 +214,13 @@ Future<void> showDayActions(BuildContext context, CivilDate d) async {
         ListTile(
           key: const ValueKey('day-sticker'),
           leading: const Icon(LucideIcons.smile),
-          title: const Text('מדבקה ליום'),
-          subtitle: dayStickerOf(repo, d) == null
+          title: const Text('מדבקות ליום'),
+          trailing: dayStickerOf(repo, d) == null
               ? null
-              : Text('עכשיו: ${dayStickerOf(repo, d)}'),
+              : Row(mainAxisSize: MainAxisSize.min, children: [
+                  for (final e in splitStickers(dayStickerOf(repo, d)))
+                    StickerImage(e, size: 28),
+                ]),
           onTap: () => Navigator.pop(c, 'sticker'),
         ),
         TextButton(
@@ -231,48 +235,55 @@ Future<void> showDayActions(BuildContext context, CivilDate d) async {
 
 Future<void> pickDaySticker(BuildContext context, CivilDate d) async {
   final repo = CalioScope.of(context).repo;
-  final scheme = Theme.of(context).colorScheme;
-  final current = dayStickerOf(repo, d);
-  final picked = await showModalBottomSheet<String>(
+  // עד שתי מדבקות ליום (כמו בסמסונג)
+  var chosen = splitStickers(dayStickerOf(repo, d));
+  final picked = await showModalBottomSheet<List<String>>(
     context: context,
     showDragHandle: true,
-    builder: (c) => SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text('מדבקה ליום ${d.day}.${d.month}',
-                  style: Theme.of(c).textTheme.titleLarge),
-              const SizedBox(height: 8),
-              Wrap(spacing: 6, runSpacing: 6, children: [
-                ChoiceChip(
-                  label: const Text('ללא'),
-                  selected: current == null,
-                  onSelected: (_) => Navigator.pop(c, ''),
+    isScrollControlled: true,
+    builder: (c) => StatefulBuilder(
+      builder: (c, set) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('מדבקות ליום ${d.day}.${d.month}',
+                    style: Theme.of(c).textTheme.titleLarge),
+                const SizedBox(height: 2),
+                Text('אפשר עד שתיים', style: Theme.of(c).textTheme.bodySmall),
+                const SizedBox(height: 10),
+                StickerPicker(
+                  selected: chosen,
+                  onTap: (e) => set(() {
+                    if (chosen.contains(e)) {
+                      chosen = [for (final x in chosen) if (x != e) x];
+                    } else {
+                      chosen = [...chosen, e];
+                      if (chosen.length > 2) chosen = chosen.sublist(1);
+                    }
+                  }),
                 ),
-                for (final (emoji, name) in stickers)
-                  ChoiceChip(
-                    label: Text(emoji,
-                        style: const TextStyle(fontSize: 20),
-                        semanticsLabel: name),
-                    tooltip: name,
-                    selected: current == emoji,
-                    selectedColor: scheme.primary.withValues(alpha: 0.14),
-                    onSelected: (_) => Navigator.pop(c, emoji),
+                const SizedBox(height: 12),
+                Row(children: [
+                  Expanded(
+                    child: FilledButton(
+                        onPressed: () => Navigator.pop(c, chosen),
+                        child: const Text('שמירה')),
                   ),
+                  const SizedBox(width: 8),
+                  TextButton(
+                      onPressed: () => Navigator.pop(c, const <String>[]),
+                      child: const Text('ללא מדבקה')),
+                ]),
               ]),
-              const SizedBox(height: 12),
-              TextButton(
-                  onPressed: () => Navigator.pop(c),
-                  child: const Text('ביטול')),
-            ]),
+        ),
       ),
     ),
   );
   if (picked == null) return;
-  repo.setSettingAndNotify('daysticker:${d.iso}', picked);
+  repo.setSettingAndNotify('daysticker:${d.iso}', picked.join(' '));
 }
 
 Future<void> openNewEvent(BuildContext context, CivilDate d) =>

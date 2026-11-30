@@ -22,6 +22,7 @@ import '../../widgets/event_map.dart';
 import '../../integrations/share.dart';
 import 'attachments_section.dart';
 import 'day_items.dart';
+import 'stickers.dart';
 import 'illustrations.dart';
 import 'event_actions.dart';
 import 'event_editor.dart';
@@ -122,13 +123,24 @@ class EventPreview extends StatelessWidget {
                       Expanded(
                         child: Semantics(
                           header: true,
-                          child: Text(
-                              // יום הולדת מהאייפון: "נהוראי גניש 27 · עברי" במקום
-                              // "יום הולדת 27 של נהוראי גניש בלוח השנה העברי"
-                              (e.sticker == null ? '' : '${e.sticker} ') +
-                                  (isBirthdayCalendar(cal)
-                                      ? birthdayPreviewTitle(e.title)
-                                      : e.title),
+                          child: Text.rich(
+                              TextSpan(children: [
+                                if (e.sticker != null)
+                                  WidgetSpan(
+                                    alignment: PlaceholderAlignment.middle,
+                                    child: Padding(
+                                      padding: const EdgeInsetsDirectional.only(
+                                          end: 8),
+                                      child: StickerImage(e.sticker!, size: 36),
+                                    ),
+                                  ),
+                                // יום הולדת מהאייפון: "נהוראי גניש 27 · עברי" במקום
+                                // "יום הולדת 27 של נהוראי גניש בלוח השנה העברי"
+                                TextSpan(
+                                    text: isBirthdayCalendar(cal)
+                                        ? birthdayPreviewTitle(e.title)
+                                        : e.title),
+                              ]),
                               style: theme.textTheme.headlineSmall),
                         ),
                       ),

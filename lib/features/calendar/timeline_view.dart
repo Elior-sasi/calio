@@ -16,6 +16,7 @@ import '../../domain/models.dart';
 import '../../widgets/event_map.dart';
 import '../shell/home_shell.dart';
 import 'day_items.dart';
+import 'stickers.dart';
 import 'event_actions.dart';
 import 'event_editor.dart';
 import 'event_preview.dart';
@@ -899,6 +900,17 @@ class _DraggableEventState extends State<_DraggableEvent> {
                                   padding: EdgeInsetsDirectional.only(end: 3),
                                   child: DashedBar(
                                       color: CategoryColors.chipText, width: 3),
+                                ),
+                              // מדבקת אירוע (כמו בתצוגת יום בסמסונג)
+                              if (event.sticker != null && bc.maxWidth >= 70)
+                                Padding(
+                                  padding: const EdgeInsetsDirectional.only(
+                                      end: 4, top: 1),
+                                  child: Align(
+                                    alignment: Alignment.topCenter,
+                                    child: StickerImage(event.sticker!,
+                                        size: 22, semantic: false),
+                                  ),
                                 ),
                               Expanded(
                                 child: Column(

@@ -24,6 +24,7 @@ import '../../widgets/event_map.dart';
 import 'attachments_section.dart';
 import 'categories_ui.dart';
 import 'illustrations.dart' show themeFor;
+import 'stickers.dart';
 
 /// יצירה ועריכה של אירוע. יצירה מהירה: כותרת בלבד ושמירה.
 class EventEditorPage extends StatefulWidget {
@@ -2294,23 +2295,19 @@ class _EventEditorPageState extends State<EventEditorPage> {
                   const SizedBox(height: 16),
                   Text('מדבקה', style: Theme.of(context).textTheme.labelLarge),
                   const SizedBox(height: 8),
-                  Wrap(spacing: 6, runSpacing: 6, children: [
-                    ChoiceChip(
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: ChoiceChip(
                       label: const Text('ללא'),
                       selected: _sticker == null,
                       onSelected: (_) => update(() => _sticker = null),
                     ),
-                    for (final (emoji, name) in stickers)
-                      ChoiceChip(
-                        label: Text(emoji,
-                            style: const TextStyle(fontSize: 20),
-                            semanticsLabel: name),
-                        tooltip: name,
-                        selected: _sticker == emoji,
-                        selectedColor: scheme.primary.withValues(alpha: 0.14),
-                        onSelected: (_) => update(() => _sticker = emoji),
-                      ),
-                  ]),
+                  ),
+                  const SizedBox(height: 8),
+                  StickerPicker(
+                    selected: [if (_sticker != null) _sticker!],
+                    onTap: (e) => update(() => _sticker = e),
+                  ),
                   const SizedBox(height: 16),
                   SizedBox(
                     width: double.infinity,
@@ -2637,25 +2634,6 @@ class _EventEditorPageState extends State<EventEditorPage> {
   }
 }
 
-/// מדבקות: אימוג׳י ושם נגיש.
-const stickers = <(String, String)>[
-  ('🎂', 'יום הולדת'),
-  ('🎉', 'חגיגה'),
-  ('❤️', 'לב'),
-  ('💼', 'עבודה'),
-  ('📚', 'לימודים'),
-  ('🏥', 'רפואה'),
-  ('✈️', 'טיסה'),
-  ('🚗', 'נסיעה'),
-  ('🍽️', 'ארוחה'),
-  ('🛒', 'קניות'),
-  ('⚽', 'ספורט'),
-  ('🎬', 'סרט'),
-  ('🎵', 'מוזיקה'),
-  ('🕯️', 'נרות'),
-  ('⭐', 'חשוב'),
-  ('📌', 'נעוץ'),
-];
 
 String reminderLabel(int m, bool allDay, {DateTime? start}) =>
     _reminderLabel(m, allDay, start: start);
