@@ -15,16 +15,21 @@ MAIN = ASSETS / "AppIcon.appiconset"
 # שם: (בהיר מעלה, בהיר מטה, כהה מעלה, כהה מטה, קווי רשת)
 VARIANTS = {
     "AppIconMiddle": ("#FFFFFF", "#EDF1F8", "#232838", "#11141D", "#8A93AD"),
-    "AppIconNeutral": ("#FFFFFF", "#F2F2F4", "#232325", "#0F0F10", "#8E8E93"),
+    "AppIconNeutral": ("#FFFFFF", "#F2F2F4", "#202022", "#0E0E0F", "#8E8E93"),
 }
 
 
-def variant_svg(dark, top, bottom, grid):
+def variant_svg(dark, top, bottom, grid, apple_black=False):
     s = gen_logo.svg(dark, icon=True)
     sheet = "#253550" if dark else "#FFFFFF"
     s = s.replace("<defs>", f'<defs><linearGradient id="vb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{top}"/><stop offset="1" stop-color="{bottom}"/></linearGradient>', 1)
     s = s.replace(f'fill="{sheet}"/>', 'fill="url(#vb)"/>', 1)
-    return s.replace("#8298BD", grid)
+    s = s.replace("#8298BD", grid)
+    if apple_black:
+        # השחור של אפל: בלי ברק לבן בפינה, וקווי רשת עדינים
+        s = s.replace('stroke-opacity="0.333"', 'stroke-opacity="0.16"')
+        s = re.sub(r'<rect width="[\d.]+" height="[\d.]+" rx="[^"]*" fill="url\(#gl\)"/>', '', s)
+    return s
 
 
 def render(svg_text, out_png):
@@ -39,7 +44,7 @@ def main():
         for name, (lt, lb, dt, db, grid) in VARIANTS.items():
             light, dark = Path(tmp) / f"{name}_l.png", Path(tmp) / f"{name}_d.png"
             render(variant_svg(False, lt, lb, grid), light)
-            render(variant_svg(True, dt, db, grid), dark)
+            render(variant_svg(True, dt, db, grid, apple_black=name == "AppIconNeutral"), dark)
             d = ASSETS / f"{name}.appiconset"
             if d.exists():
                 shutil.rmtree(d)
