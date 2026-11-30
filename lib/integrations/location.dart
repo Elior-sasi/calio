@@ -212,7 +212,8 @@ class GeoReminders {
 
 /// זמני שבת לפי המיקום: מעדכן את מיקום החישוב לפי הטלפון (אם הופעל בהגדרות).
 /// השם - היישוב המובנה הקרוב (עד 15 ק״מ), אחרת "המיקום שלי". עדכון רק אם זזת מעל 2 ק״מ.
-Future<bool> refreshAutoLocation(AppSettings settings, {bool force = false}) async {
+Future<bool> refreshAutoLocation(AppSettings settings,
+    {bool force = false}) async {
   if (!settings.autoLocation && !force) return false;
   final pos = await LocationService.current();
   if (pos == null) return false;
