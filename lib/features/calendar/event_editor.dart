@@ -2029,7 +2029,7 @@ class _EventEditorPageState extends State<EventEditorPage> {
                     padding: const EdgeInsets.only(top: 6),
                     child: ActionChip(
                       key: const ValueKey('sticker-suggest'),
-                      avatar: Text(th.emoji),
+                      avatar: StickerImage(th.emoji, size: 20),
                       label: const Text('הוספת מדבקה'),
                       tooltip: 'הוספת המדבקה ${th.emoji} לאירוע',
                       onPressed: () => setState(() => _sticker = th.emoji),

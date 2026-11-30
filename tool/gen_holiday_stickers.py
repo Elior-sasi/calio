@@ -240,6 +240,24 @@ def shabbat_candles(fluent):
     return img
 
 
+def recolor(src, dark, light):
+    """מדבקה כהה של Fluent בצבעים בהירים, עם ההצללה של המקור."""
+    im = Image.open(src).convert('RGBA')
+    px = im.load()
+    lums = [sum(px[x, y][:3]) / 3 for y in range(im.height) for x in range(im.width) if px[x, y][3]]
+    lo, hi = min(lums), max(lums)
+    out = im.copy()
+    op = out.load()
+    for y in range(im.height):
+        for x in range(im.width):
+            r, g, b, a = px[x, y]
+            if a:
+                t = ((r + g + b) / 3 - lo) / max(1, hi - lo)
+                t = t ** 0.7
+                op[x, y] = tuple(int(dark[i] + (light[i] - dark[i]) * t) for i in range(3)) + (a,)
+    return out.resize((N, N), Image.LANCZOS)
+
+
 def fast(fluent):
     img = Image.new('RGBA', (N, N), (0, 0, 0, 0))
     bread = Image.open(fluent / '1f35e.png').convert('RGBA').resize((p(176), p(176)), Image.LANCZOS)
@@ -315,6 +333,8 @@ def main():
         'havdalah_one_flame': havdalah_one_flame(),
         'three_stars': three_stars(),
         'shabbat_candles': shabbat_candles(fluent),
+        # פגישה: שני אנשים בכחול בהיר (במקור כהים)
+        'people': recolor(fluent / '1f465_full.png', (92, 110, 190), (205, 215, 255)),
         'fast': fast(fluent),
         'hanukkiah': hanukkiah(fluent / '1f54e.png'),
     }
