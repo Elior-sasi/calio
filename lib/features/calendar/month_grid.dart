@@ -457,6 +457,10 @@ class _DayCell extends StatelessWidget {
                   // נבחר = רקע צבוע + מסגרת; היום = מסגרת בלבד (ומספר בצבע הדגשה).
                   color:
                       selected ? scheme.primary.withValues(alpha: 0.18) : null,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                // המסגרת מצוירת מעל התוכן: אירוע בתחתית התא לא "חותך" את הפינות המעוגלות
+                foregroundDecoration: BoxDecoration(
                   // רוחב מסגרת קבוע - הבחירה לא משנה את גודל התוכן.
                   border: Border.all(
                     color: selected ? scheme.primary : Colors.transparent,
@@ -466,7 +470,9 @@ class _DayCell extends StatelessWidget {
                   ),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: ClipRect(
+                // התוכן נחתך בפינות המעוגלות של התא (לא בפינה ישרה מעבר למסגרת)
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(7),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
