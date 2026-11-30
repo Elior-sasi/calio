@@ -522,7 +522,10 @@ class _DayCell extends StatelessWidget {
                                               borderRadius:
                                                   BorderRadius.circular(5)),
                                           // בגובה השורה בדיוק - לא נוגע בקו השבוע
-                                          child: Text('${date.day}',
+                                          // מרכוז אופטי: הספרות יושבות מעט גבוה ושמאלה בגופן
+                                          child: Transform.translate(
+                                            offset: const Offset(0.5, 0.5),
+                                            child: Text('${date.day}',
                                               style: TextStyle(
                                                   fontSize: 12,
                                                   height: 1.0,
@@ -531,6 +534,8 @@ class _DayCell extends StatelessWidget {
                                                           .even,
                                                   fontWeight: FontWeight.w800,
                                                   color: scheme.onPrimary)),
+                                          ),
+
                                         ),
                                       )
                                     else

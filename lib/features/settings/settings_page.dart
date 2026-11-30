@@ -231,22 +231,7 @@ class _SettingsPageState extends State<SettingsPage> {
         title: const Text('לחיצה על יום פותחת את ציר השעות'),
         subtitle: const Text('כבוי: לחיצה מציגה את סדר היום מתחת לחודש'),
         value: s.tapOpensDay,
-        onChanged: (v) => s.update((x) {
-          x.tapOpensDay = v;
-          if (v) x.dayPopup = false;
-        }),
-      ),
-      SwitchListTile(
-        key: const ValueKey('day-popup'),
-        secondary: const Icon(LucideIcons.layers),
-        title: const Text('לחיצה על יום פותחת חלון עם אירועי היום'),
-        subtitle:
-            const Text('כמו בסמסונג: החלקה בחלון עוברת ליום הקודם או הבא'),
-        value: s.dayPopup,
-        onChanged: (v) => s.update((x) {
-          x.dayPopup = v;
-          if (v) x.tapOpensDay = false;
-        }),
+        onChanged: (v) => s.update((x) => x.tapOpensDay = v),
       ),
       // חלופה נגישה לצביטה בתצוגת חודש
       _EnumChoice<double>(

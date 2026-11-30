@@ -585,7 +585,11 @@ class _MonthViewState extends State<MonthView>
                     cal.select(d);
                     if (services.settings.tapOpensDay) {
                       cal.setView(CalendarViewKind.day);
-                    } else if (services.settings.dayPopup) {
+                    } else if (widget.weeks == null &&
+                        !widget.collapsible &&
+                        (zoom - fullZoom).abs() < 0.05) {
+                      // חודש מלא (אין רשימה מתחת): האירועים בחלון צף.
+                      // בחודש ורשימה / שבוע ורשימה - הרשימה מתעדכנת, בלי חלון.
                       // החלון נפתח אחרי רגע קצר: הקשה שנייה (כפולה) מבטלת אותו
                       // ופותחת את ציר השעות
                       _popupTimer?.cancel();
