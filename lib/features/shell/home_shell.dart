@@ -15,6 +15,7 @@ import '../calendar/event_editor.dart';
 import '../calendar/ics_import_sheet.dart';
 import '../settings/settings_page.dart';
 import '../tasks/tasks_page.dart';
+import '../../integrations/location.dart' show refreshAutoLocation;
 import 'side_menu.dart';
 
 /// ריווח תחתון לתוכן גליל: safe area (כולל גובה הסרגל, כש-Scaffold.extendBody פעיל)
@@ -90,6 +91,8 @@ class HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       s.device.scheduleSync();
       if (s.google.connected) s.google.sync();
       s.tasks.sync();
+      // זמני שבת לפי המיקום: עדכון כשחוזרים לאפליקציה
+      refreshAutoLocation(s.settings);
     }
   }
 

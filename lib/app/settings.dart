@@ -175,6 +175,9 @@ class AppSettings extends ChangeNotifier {
   int candleMinutes = 30;
   HavdalahMethod havdalahMethod = HavdalahMethod.degrees85;
   GeoLocation location = builtInLocations.first;
+
+  /// זמני שבת לפי המיקום של הטלפון (מתעדכן לבד כשעוברים מקום)
+  bool autoLocation = false;
   double textScale = 1.0;
   bool highContrast = false;
   bool reduceMotion = false;
@@ -281,6 +284,7 @@ class AppSettings extends ChangeNotifier {
         HavdalahMethod.values, j['havdalahMethod'] as String?, havdalahMethod);
     final loc = j['location'];
     if (loc is Map<String, dynamic>) location = GeoLocation.fromJson(loc);
+    autoLocation = j['autoLocation'] as bool? ?? autoLocation;
     textScale = (j['textScale'] as num?)?.toDouble() ?? textScale;
     highContrast = j['highContrast'] as bool? ?? highContrast;
     reduceMotion = j['reduceMotion'] as bool? ?? reduceMotion;
@@ -397,6 +401,7 @@ class AppSettings extends ChangeNotifier {
         'candleMinutes': candleMinutes,
         'havdalahMethod': havdalahMethod.name,
         'location': location.toJson(),
+        'autoLocation': autoLocation,
         'textScale': textScale,
         'highContrast': highContrast,
         'reduceMotion': reduceMotion,

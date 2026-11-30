@@ -526,7 +526,12 @@ class _DayColumn extends StatelessWidget {
           blocks.add((item: i, top: top, bottom: bottom));
         case ShabbatItem(:final time):
           final top = _y(time.time.toLocal());
-          blocks.add((item: i, top: top, bottom: top + hourHeight / 2));
+          // גבוה מספיק לשתי שורות (שם ושעה), כמו אירוע קצר
+          blocks.add((
+            item: i,
+            top: top,
+            bottom: top + math.max(hourHeight / 2, minBlock)
+          ));
         default:
           break;
       }
@@ -678,7 +683,7 @@ class _Block extends StatelessWidget {
       case ShabbatItem(:final time):
         final c = CategoryColors.shabbat(time.kind);
         return Semantics(
-          label: '${time.title}: ${hhmm(time.time)}',
+          label: '${time.title} ${hhmm(time.time)}',
           button: true,
           excludeSemantics: true,
           child: GestureDetector(
@@ -712,7 +717,8 @@ class _Block extends StatelessWidget {
                     ],
                     Expanded(
                       child: full
-                          ? Text('${time.title}: ${hhmm(time.time)}',
+                          // כמו אירוע: השם, ומתחתיו השעה
+                          ? Text('${time.title}\n${hhmm(time.time)}',
                               overflow: TextOverflow.clip,
                               maxLines: 2,
                               style: style)

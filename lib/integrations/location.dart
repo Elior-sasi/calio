@@ -3,8 +3,11 @@
 library;
 
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
+import '../domain/zmanim.dart';
+import '../app/settings.dart';
 import 'package:http/http.dart' as http;
 
 import '../data/repositories.dart';
@@ -205,4 +208,41 @@ class GeoReminders {
     }
     return LocationService.syncRegions(regions.take(20).toList());
   }
+}
+
+/// זמני שבת לפי המיקום: מעדכן את מיקום החישוב לפי הטלפון (אם הופעל בהגדרות).
+/// השם - היישוב המובנה הקרוב (עד 15 ק״מ), אחרת "המיקום שלי". עדכון רק אם זזת מעל 2 ק״מ.
+Future<bool> refreshAutoLocation(AppSettings settings, {bool force = false}) async {
+  if (!settings.autoLocation && !force) return false;
+  final pos = await LocationService.current();
+  if (pos == null) return false;
+  final (lat, lon) = pos;
+  double km(double a1, double o1, double a2, double o2) {
+    const r = 6371.0;
+    final da = (a2 - a1) * math.pi / 180, dO = (o2 - o1) * math.pi / 180;
+    final h = math.sin(da / 2) * math.sin(da / 2) +
+        math.cos(a1 * math.pi / 180) *
+            math.cos(a2 * math.pi / 180) *
+            math.sin(dO / 2) *
+            math.sin(dO / 2);
+    return 2 * r * math.asin(math.sqrt(h));
+  }
+
+  final cur = settings.location;
+  if (!force && km(cur.latitude, cur.longitude, lat, lon) < 2) return true;
+  GeoLocation? near;
+  var best = double.infinity;
+  for (final l in builtInLocations) {
+    final d = km(l.latitude, l.longitude, lat, lon);
+    if (d < best) {
+      best = d;
+      near = l;
+    }
+  }
+  settings.update((x) => x.location = GeoLocation(
+      name: best <= 15 && near != null ? near.name : 'המיקום שלי',
+      latitude: lat,
+      longitude: lon,
+      tzid: near?.tzid ?? cur.tzid));
+  return true;
 }

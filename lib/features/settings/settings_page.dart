@@ -15,6 +15,7 @@ import '../../domain/zmanim.dart';
 import '../../integrations/google_calendar.dart';
 import '../../integrations/task_import.dart';
 import '../../integrations/share.dart';
+import '../../integrations/location.dart' show refreshAutoLocation;
 import '../../widgets/brand.dart';
 import '../../widgets/page_header.dart';
 import '../../widgets/place_field.dart';
@@ -1453,11 +1454,29 @@ class ShabbatSettingsPage extends StatelessWidget {
             onChanged: (v) => s.update((x) => x.showZmanim = v),
           ),
           if (s.showShabbatTimes) ...[
+            SwitchListTile(
+              key: const ValueKey('auto-location'),
+              secondary: const Icon(LucideIcons.locateFixed),
+              title: const Text('לפי המיקום שלי'),
+              subtitle: const Text('הזמנים מתעדכנים לבד כשעוברים מקום'),
+              value: s.autoLocation,
+              onChanged: (v) async {
+                final messenger = ScaffoldMessenger.of(context);
+                s.update((x) => x.autoLocation = v);
+                if (v && !await refreshAutoLocation(s, force: true)) {
+                  s.update((x) => x.autoLocation = false);
+                  messenger.showSnackBar(const SnackBar(
+                      content: Text(
+                          'אין גישה למיקום - אפשר לאשר בהגדרות האייפון ← Calio ← מיקום')));
+                }
+              },
+            ),
             ListTile(
               leading: const Icon(LucideIcons.mapPin),
               title: const Text('מיקום לחישוב'),
               subtitle: Text(
                   '${s.location.name} (${s.location.latitude.toStringAsFixed(4)}, ${s.location.longitude.toStringAsFixed(4)})'),
+              enabled: !s.autoLocation,
               onTap: () => _pickLocation(context),
             ),
             _EnumChoice<int>(
