@@ -677,7 +677,7 @@ class _Block extends StatelessWidget {
       case ShabbatItem(:final time):
         final c = CategoryColors.shabbat(time.kind);
         return Semantics(
-          label: '${time.title} ${hhmm(time.time)}',
+          label: '${time.title}: ${hhmm(time.time)}',
           button: true,
           excludeSemantics: true,
           child: GestureDetector(
@@ -711,7 +711,7 @@ class _Block extends StatelessWidget {
                     ],
                     Expanded(
                       child: full
-                          ? Text('${time.title} ${hhmm(time.time)}',
+                          ? Text('${time.title}: ${hhmm(time.time)}',
                               overflow: TextOverflow.clip,
                               maxLines: 2,
                               style: style)

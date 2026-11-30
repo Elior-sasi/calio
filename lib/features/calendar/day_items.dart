@@ -316,7 +316,7 @@ String itemTitle(DayItem i) => switch (i) {
           : '${event.sticker} ${i.displayTitle}',
       TaskItem(:final task) => task.title,
       HolidayItem(:final title) => title,
-      ShabbatItem(:final time) => '${time.title} ${hhmm(time.time)}',
+      ShabbatItem(:final time) => '${time.title}: ${hhmm(time.time)}',
     };
 
 /// רשימת פריטים ליום (סדר יום).
@@ -575,7 +575,7 @@ class DayItemTile extends StatelessWidget {
                   color: CategoryColors.shabbat(time.kind),
                   child: shabbatTimeIcon(time.kind),
                 ),
-          title: Text('${time.title} ${hhmm(time.time)}'),
+          title: Text('${time.title}: ${hhmm(time.time)}'),
           subtitle: Text(services.settings.location.name),
           onTap: () => showDayItemSheet(context, item),
         );
@@ -728,7 +728,7 @@ Future<void> showDayItemSheet(BuildContext context, DayItem item,
         );
       }(),
     ShabbatItem(:final time) => (
-        '${time.title} ${hhmm(time.time)}',
+        '${time.title}: ${hhmm(time.time)}',
         services.settings.location.name,
         CategoryColors.shabbat(time.kind),
         null,
