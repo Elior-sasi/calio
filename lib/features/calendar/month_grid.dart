@@ -526,16 +526,15 @@ class _DayCell extends StatelessWidget {
                                           child: Transform.translate(
                                             offset: const Offset(0.5, 0.5),
                                             child: Text('${date.day}',
-                                              style: TextStyle(
-                                                  fontSize: 12,
-                                                  height: 1.0,
-                                                  leadingDistribution:
-                                                      TextLeadingDistribution
-                                                          .even,
-                                                  fontWeight: FontWeight.w800,
-                                                  color: scheme.onPrimary)),
+                                                style: TextStyle(
+                                                    fontSize: 12,
+                                                    height: 1.0,
+                                                    leadingDistribution:
+                                                        TextLeadingDistribution
+                                                            .even,
+                                                    fontWeight: FontWeight.w800,
+                                                    color: scheme.onPrimary)),
                                           ),
-
                                         ),
                                       )
                                     else
