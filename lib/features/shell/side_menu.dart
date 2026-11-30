@@ -24,7 +24,11 @@ class SideMenu extends StatelessWidget {
     final services = CalioScope.of(context);
     final scheme = Theme.of(context).colorScheme;
     return Drawer(
-      child: SafeArea(
+      // תקרה אחידה להגדלת הטקסט בתפריט: בגודל רגיל אין שינוי; בטקסט מוגדל
+      // כל השמות באותו גודל ונכנסים בשורה אחת
+      child: MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 1.3,
+        child: SafeArea(
         child: ListenableBuilder(
           listenable: Listenable.merge([services.calendar, services.repo]),
           builder: (context, _) {
@@ -291,7 +295,7 @@ class SideMenu extends StatelessWidget {
             );
           },
         ),
-      ),
+      )),
     );
   }
 
