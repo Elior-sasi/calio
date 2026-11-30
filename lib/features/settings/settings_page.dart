@@ -1041,36 +1041,37 @@ class DeviceCalendarTile extends StatelessWidget {
         }
         return Column(children: [
           adaptiveTrailing(
-            context,
-            ListTile(
-            key: const ValueKey('device-calendar-tile'),
-            leading: Icon(LucideIcons.calendarSync,
-                color: device.connected ? scheme.primary : null),
-            title: Text(name),
-            subtitle: Text(status,
-                style: device.lastError != null && device.connected
-                    ? TextStyle(color: scheme.error)
-                    : null),
-            trailing: device.connected
-                ? IconButton(
-                    tooltip: 'רענון',
-                    icon: const Icon(LucideIcons.refreshCw),
-                    onPressed: device.syncing ? null : device.sync,
-                  )
-                : FilledButton(
-                    key: const ValueKey('device-connect'),
-                    onPressed: () async {
-                      final ok = await device.connect();
-                      if (!ok && context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                              content: Text(device.lastError ?? 'החיבור נכשל')),
-                        );
-                      }
-                    },
-                    child: const Text('חיבור'),
-                  ),
-          )),
+              context,
+              ListTile(
+                key: const ValueKey('device-calendar-tile'),
+                leading: Icon(LucideIcons.calendarSync,
+                    color: device.connected ? scheme.primary : null),
+                title: Text(name),
+                subtitle: Text(status,
+                    style: device.lastError != null && device.connected
+                        ? TextStyle(color: scheme.error)
+                        : null),
+                trailing: device.connected
+                    ? IconButton(
+                        tooltip: 'רענון',
+                        icon: const Icon(LucideIcons.refreshCw),
+                        onPressed: device.syncing ? null : device.sync,
+                      )
+                    : FilledButton(
+                        key: const ValueKey('device-connect'),
+                        onPressed: () async {
+                          final ok = await device.connect();
+                          if (!ok && context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                  content:
+                                      Text(device.lastError ?? 'החיבור נכשל')),
+                            );
+                          }
+                        },
+                        child: const Text('חיבור'),
+                      ),
+              )),
           if (device.connected)
             Align(
               alignment: AlignmentDirectional.centerStart,
@@ -1128,32 +1129,32 @@ class GoogleCalendarTile extends StatelessWidget {
                     : '${g.account ?? 'מחובר'}${last == null ? '' : ' · עודכן ${last.hour.toString().padLeft(2, '0')}:${last.minute.toString().padLeft(2, '0')}'}';
         return Column(children: [
           adaptiveTrailing(
-            context,
-            ListTile(
-            key: const ValueKey('google-tile'),
-            leading: Icon(LucideIcons.calendarDays,
-                color: g.connected ? scheme.primary : null),
-            title: const Text('Google Calendar'),
-            subtitle: Text(status,
-                style: g.lastError != null && g.connected
-                    ? TextStyle(color: scheme.error)
-                    : null),
-            trailing: g.connected
-                ? IconButton(
-                    tooltip: 'רענון',
-                    icon: const Icon(LucideIcons.refreshCw),
-                    onPressed: g.syncing ? null : g.sync)
-                : FilledButton(
-                    onPressed: () async {
-                      final ok = await g.connect();
-                      if (!ok && g.lastError != null && context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text(g.lastError!)));
-                      }
-                    },
-                    child: const Text('התחברות'),
-                  ),
-          )),
+              context,
+              ListTile(
+                key: const ValueKey('google-tile'),
+                leading: Icon(LucideIcons.calendarDays,
+                    color: g.connected ? scheme.primary : null),
+                title: const Text('Google Calendar'),
+                subtitle: Text(status,
+                    style: g.lastError != null && g.connected
+                        ? TextStyle(color: scheme.error)
+                        : null),
+                trailing: g.connected
+                    ? IconButton(
+                        tooltip: 'רענון',
+                        icon: const Icon(LucideIcons.refreshCw),
+                        onPressed: g.syncing ? null : g.sync)
+                    : FilledButton(
+                        onPressed: () async {
+                          final ok = await g.connect();
+                          if (!ok && g.lastError != null && context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text(g.lastError!)));
+                          }
+                        },
+                        child: const Text('התחברות'),
+                      ),
+              )),
           if (g.connected)
             Align(
               alignment: AlignmentDirectional.centerStart,
@@ -1618,7 +1619,6 @@ class _IcloudCalendarTile extends StatelessWidget {
     );
   }
 }
-
 
 /// טקסט גדול מאוד: הכפתור שבצד השורה עובר מתחת לטקסט - כדי ששם כמו
 /// "Google Calendar" לא יישבר באמצע מילה ברוחב צר
