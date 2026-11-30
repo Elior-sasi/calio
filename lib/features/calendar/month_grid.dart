@@ -847,8 +847,8 @@ List<String> wrapWordLines(
   if (cur.isNotEmpty && lines.length < maxLines) lines.add(cur);
   // נחתך: השורה האחרונה שמוצגת לא נגמרת במקף תלוי ("שנה!-" -> "שנה!")
   if (truncated && lines.isNotEmpty) {
-    lines[lines.length - 1] = lines.last
-        .replaceFirst(RegExp('[\\-־][\u200B\u2060]*\$'), '');
+    lines[lines.length - 1] =
+        lines.last.replaceFirst(RegExp('[\\-־][\u200B\u2060]*\$'), '');
   }
   return lines.take(maxLines).toList();
 }
