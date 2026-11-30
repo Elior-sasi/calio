@@ -16,6 +16,7 @@ import '../calendar/ics_import_sheet.dart';
 import '../settings/settings_page.dart';
 import '../tasks/tasks_page.dart';
 import '../../integrations/location.dart' show refreshAutoLocation;
+import '../settings/dedupe_page.dart' show restoreHiddenDuplicating;
 import 'side_menu.dart';
 
 /// ריווח תחתון לתוכן גליל: safe area (כולל גובה הסרגל, כש-Scaffold.extendBody פעיל)
@@ -50,6 +51,14 @@ class HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     // קובצי יומן שנפתחו ב-Calio (מהמייל / מהקבצים)
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) OpenFileHandler.attach(() => context);
+      // יומנים שהוסתרו בעבר ב"ניקוי כפילויות" חוזרים (רק הכפילויות מוסתרות)
+      if (!mounted) return;
+      final back = restoreHiddenDuplicating(CalioScope.of(context));
+      if (back.isNotEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(
+                '${back.join(', ')} מוצגים שוב - רק הכפילויות שבהם מוסתרות')));
+      }
     });
   }
 

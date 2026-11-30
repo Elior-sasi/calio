@@ -52,12 +52,15 @@ String _norm(String t) =>
 
 /// יומנים גלויים (לא של Calio) שרוב מה שבהם - או לפחות 3 - כבר מוצג ב-Calio:
 /// זמני שבת וחג, ימי הולדת (כשימי ההולדת מאנשי הקשר פעילים) וחגים. שנה קדימה.
-List<DuplicatingCalendar> findDuplicatingCalendars(AppServices s) {
+List<DuplicatingCalendar> findDuplicatingCalendars(AppServices s,
+    {bool hiddenOnly = false}) {
   final today = CivilDate.fromDateTime(DateTime.now());
-  final events = s.repo.eventsInRange(today.addDays(-30), today.addDays(365));
+  final events = s.repo.eventsInRange(today.addDays(-30), today.addDays(365),
+      includeHidden: hiddenOnly);
   final out = <DuplicatingCalendar>[];
   for (final c in s.repo.calendars()) {
-    if (!c.visible || c.provider == 'local' || c.provider == 'hebcal') continue;
+    if (c.visible == hiddenOnly) continue;
+    if (c.provider == 'local' || c.provider == 'hebcal') continue;
     if (c.id == 'birthdays:contacts') continue;
     if (s.repo.setting('hidedups:${c.id}') == '1') continue;
     final mine = events.where((e) => e.calendarId == c.id).toList();
@@ -81,6 +84,27 @@ List<DuplicatingCalendar> findDuplicatingCalendars(AppServices s) {
   }
   out.sort((a, b) => b.dups.compareTo(a.dups));
   return out;
+}
+
+/// פעם אחת: יומנים שהוסתרו בעבר בגלל כפילויות (ההסתרה הישנה הסתירה את כל
+/// היומן) - חוזרים להיות מוצגים, ורק הכפילויות שלהם מוסתרות. מחזיר את שמותיהם.
+List<String> restoreHiddenDuplicating(AppServices s) {
+  if (s.repo.setting('migr.hidedups') == '1') return const [];
+  // עוד לא נטענו אירועים (לפני סנכרון ראשון) - ננסה בפעם הבאה
+  final today = CivilDate.fromDateTime(DateTime.now());
+  if (s.repo
+      .eventsInRange(today, today.addDays(60), includeHidden: true)
+      .isEmpty) {
+    return const [];
+  }
+  s.repo.setSetting('migr.hidedups', '1');
+  final names = <String>[];
+  for (final d in findDuplicatingCalendars(s, hiddenOnly: true)) {
+    s.repo.setSetting('hidedups:${d.calendar.id}', '1');
+    s.repo.saveCalendar(d.calendar.copyWith(visible: true));
+    names.add(d.calendar.displayName);
+  }
+  return names;
 }
 
 DateTime _start(CalEvent e) =>
