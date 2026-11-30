@@ -669,6 +669,40 @@ class _DayCell extends StatelessWidget {
                                     }
                                   }
 
+                                  // חג ששמו לא נכנס בשורה אחת ואין לו קיצור טבעי
+                                  // ("תענית אסתר", "הושענא רבה"): שתי שורות כשיש מקום
+                                  // בתא - במקום שם חתוך
+                                  if (hidden == 0) {
+                                    var spare = fit -
+                                        alloc.values.fold(0, (a, b) => a + b);
+                                    bool oneLine(String t) {
+                                      final tp = TextPainter(
+                                        text: TextSpan(
+                                            text: t, style: lineStyle),
+                                        textDirection: TextDirection.rtl,
+                                        textScaler: scaler,
+                                        maxLines: 1,
+                                      )..layout();
+                                      final ok =
+                                          tp.width <= c.maxWidth - 4;
+                                      tp.dispose();
+                                      return ok;
+                                    }
+
+                                    for (final i in visible) {
+                                      if (spare <= 0) break;
+                                      if (i is! HolidayItem ||
+                                          alloc[i] != 1) continue;
+                                      final labels = [
+                                        chipLabel(i),
+                                        ...chipShortLabels(i)
+                                      ];
+                                      if (labels.any(oneLine)) continue;
+                                      alloc[i] = 2;
+                                      spare--;
+                                    }
+                                  }
+
                                   // גובה שורת מספר היום (לאן ש"+N" עולה)
                                   final numH = (TextPainter(
                                     text: const TextSpan(
