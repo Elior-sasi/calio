@@ -392,6 +392,8 @@ class _MonthViewState extends State<MonthView>
   /// בהגדרות רק בסוף - בלי שמירה ורענון של כל האפליקציה בכל פיקסל.
   double? _liveZoom;
 
+  double? _fullZoom;
+
   void _commitZoom() {
     final z = _liveZoom;
     if (z == null) return;
@@ -449,7 +451,7 @@ class _MonthViewState extends State<MonthView>
   /// שם המצב (לקורא המסך)
   String _stateLabel(double z, double fullZoom) => widget.collapsible
       ? 'שבוע אחד'
-      : (z - fullZoom).abs() < 0.05
+      : z >= fullZoom - 0.05
           ? 'חודש מלא'
           : 'חודש ורשימה';
 
@@ -465,7 +467,7 @@ class _MonthViewState extends State<MonthView>
       }
       return;
     }
-    final full = (st.monthZoom - fullZoom).abs() < 0.05;
+    final full = st.monthZoom >= fullZoom - 0.05;
     if (dir > 0 && !full) st.update((s) => s.monthZoom = fullZoom);
     if (dir < 0 && full) st.update((s) => s.monthZoom = 1.0);
     if (dir < 0 && !full) {
@@ -480,7 +482,13 @@ class _MonthViewState extends State<MonthView>
     _pointers.remove(e.pointer);
     if (_pointers.length < 2 && _pinchStart != null) {
       _pinchStart = null;
-      _commitZoom();
+      // צביטה נצמדת לשלושת המצבים כמו הידית - אחרת נשמר זום "באמצע"
+      // שנראה כמו חודש מלא אבל לא נחשב כזה (ואז אין חלון צף)
+      if (_fullZoom case final f?) {
+        _snap(f);
+      } else {
+        _commitZoom();
+      }
     }
   }
 
@@ -520,6 +528,9 @@ class _MonthViewState extends State<MonthView>
               : 0.34;
       // חודש מלא: הגריד תופס את כל הגובה (מעל הידית)
       final fullZoom = (c.maxHeight - 22) / (c.maxHeight * 0.70);
+      _fullZoom = fullZoom;
+      // חודש מלא = אין רשימה מתחת (גם זום שנשמר גדול יותר)
+      final isFull = !widget.collapsible && zoom >= fullZoom - 0.05;
       final gridH = (c.maxHeight * fraction * zoom)
           .clamp(minRow * weeksShown * 0.6, 2400.0);
       final rowH = (gridH - weekdayHeaderHeight(context)) / weeksShown;
@@ -587,7 +598,7 @@ class _MonthViewState extends State<MonthView>
                       cal.setView(CalendarViewKind.day);
                     } else if (widget.weeks == null &&
                         !widget.collapsible &&
-                        (zoom - fullZoom).abs() < 0.05) {
+                        isFull) {
                       // חודש מלא (אין רשימה מתחת): האירועים בחלון צף.
                       // בחודש ורשימה / שבוע ורשימה - הרשימה מתעדכנת, בלי חלון.
                       // החלון נפתח אחרי רגע קצר: הקשה שנייה (כפולה) מבטלת אותו
