@@ -138,6 +138,12 @@ jobs:
         run: |
           mkdir -p build/ipa/Payload
           cp -R build/ios/iphoneos/Runner.app build/ipa/Payload/
+          # מספר בנייה עולה בכל גרסה (גם בווידג׳טים): בלי זה iOS שומר את
+          # תיאור הווידג׳טים הישן מההתקנה הראשונה, והם נשארים ריקים / חסרים
+          for pl in build/ipa/Payload/Runner.app/Info.plist build/ipa/Payload/Runner.app/PlugIns/*.appex/Info.plist; do
+            plutil -replace CFBundleVersion -string "${{ github.run_number }}" "$pl"
+            plutil -replace CFBundleShortVersionString -string "0.1.${{ github.run_number }}" "$pl"
+          done
           cd build/ipa && zip -qry Calio-unsigned.ipa Payload && cp Calio-unsigned.ipa Calio.ipa
 
       - uses: actions/upload-artifact@v4

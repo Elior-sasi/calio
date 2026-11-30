@@ -256,7 +256,7 @@ private func gregorianMonth(_ d: Date) -> String {
 
 struct HebrewDateWidget: Widget {
   var body: some WidgetConfiguration {
-    AppIntentConfiguration(kind: "CalioHebrewDate", intent: ShabbatConfig.self, provider: DateProvider()) { entry in
+    AppIntentConfiguration(kind: "CalioHebrewDate.v2", intent: ShabbatConfig.self, provider: DateProvider()) { entry in
       HebrewDateView(entry: entry).themed(entry.theme)
         .containerBackground(for: .widget) { ThemedBg(theme: entry.theme) }
     }
@@ -608,7 +608,7 @@ struct ShabbatView: View {
 
 struct ShabbatWidget: Widget {
   var body: some WidgetConfiguration {
-    AppIntentConfiguration(kind: "CalioShabbat", intent: ShabbatConfig.self, provider: ShabbatProvider()) { entry in
+    AppIntentConfiguration(kind: "CalioShabbat.v2", intent: ShabbatConfig.self, provider: ShabbatProvider()) { entry in
       ShabbatView(entry: entry).themed(entry.theme)
         .containerBackground(for: .widget) { ThemedBg(theme: entry.theme) }
     }
@@ -757,7 +757,7 @@ private struct MiniMonth: View {
 
 struct NextEventsWidget: Widget {
   var body: some WidgetConfiguration {
-    AppIntentConfiguration(kind: "CalioNextEvents", intent: EventsConfig.self, provider: EventsProvider()) { entry in
+    AppIntentConfiguration(kind: "CalioNextEvents.v2", intent: EventsConfig.self, provider: EventsProvider()) { entry in
       EventsView(entry: entry).themed(entry.theme)
         .containerBackground(for: .widget) { ThemedBg(theme: entry.theme) }
     }
@@ -916,7 +916,7 @@ struct CountdownView: View {
 
 struct CountdownWidget: Widget {
   var body: some WidgetConfiguration {
-    AppIntentConfiguration(kind: "CalioCountdown", intent: CountdownConfig.self, provider: CountdownProvider()) { entry in
+    AppIntentConfiguration(kind: "CalioCountdown.v2", intent: CountdownConfig.self, provider: CountdownProvider()) { entry in
       CountdownView(entry: entry).themed(entry.theme)
         .containerBackground(for: .widget) { ThemedBg(theme: entry.theme) }
     }
@@ -1012,7 +1012,7 @@ struct TodayView: View {
 
 struct TodayWidget: Widget {
   var body: some WidgetConfiguration {
-    StaticConfiguration(kind: "CalioToday", provider: TodayProvider()) { entry in
+    StaticConfiguration(kind: "CalioToday.v2", provider: TodayProvider()) { entry in
       TodayView(entry: entry)
         .containerBackground(for: .widget) { Color.clear }
     }
