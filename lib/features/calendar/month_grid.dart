@@ -521,18 +521,26 @@ class _DayCell extends StatelessWidget {
                                       WidgetSpan(
                                         alignment: PlaceholderAlignment.middle,
                                         child: Container(
-                                          padding: const EdgeInsets.symmetric(
-                                              horizontal: 3),
+                                          // עיגול מלא לספרה אחת, גלולה לשתיים
+                                          // (לא מלבן מעוגל - נראה כמו טיפה)
+                                          padding: EdgeInsets.symmetric(
+                                              horizontal:
+                                                  date.day > 9 ? 2.5 : 0),
+                                          alignment: Alignment.center,
                                           // לא גבוה משורת המספר - לא בולט מעל המסגרת
                                           constraints: BoxConstraints(
-                                              maxHeight:
-                                                  MediaQuery.textScalerOf(
-                                                          context)
-                                                      .scale(12)),
-                                          decoration: BoxDecoration(
+                                              minHeight: MediaQuery.textScalerOf(
+                                                      context)
+                                                  .scale(12),
+                                              maxHeight: MediaQuery.textScalerOf(
+                                                      context)
+                                                  .scale(12),
+                                              minWidth: MediaQuery.textScalerOf(
+                                                      context)
+                                                  .scale(12)),
+                                          decoration: ShapeDecoration(
                                               color: scheme.primary,
-                                              borderRadius:
-                                                  BorderRadius.circular(5)),
+                                              shape: const StadiumBorder()),
                                           // בגובה השורה בדיוק - לא נוגע בקו השבוע
                                           // מרכוז אופטי: הספרות יושבות מעט גבוה ושמאלה בגופן
                                           child: Transform.translate(
