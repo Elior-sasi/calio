@@ -1942,6 +1942,12 @@ class _EventEditorPageState extends State<EventEditorPage> {
               decoration: InputDecoration(
                   // כרטיס מעוגל בלי קו (כמו בסמסונג); "כותרת" בלי משפט לדוגמה
                   hintText: 'כותרת',
+                  // רמז אפור באותו גודל כמו הכותרת (כמו בסמסונג)
+                  hintStyle: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      color: Theme.of(context)
+                          .inputDecorationTheme
+                          .hintStyle
+                          ?.color),
                   border: UnderlineInputBorder(
                       borderSide: BorderSide(
                           color: scheme.outline.withValues(alpha: 0.2))),

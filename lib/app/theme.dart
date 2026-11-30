@@ -100,6 +100,14 @@ ThemeData buildTheme(AppSettings s, Brightness brightness) {
       extendedTextStyle: const TextStyle(fontWeight: FontWeight.w700),
     ),
     listTileTheme: const ListTileThemeData(minVerticalPadding: 10),
+    // טקסט רמז בשדה ריק: אפור (כמו בסמסונג), לא כמו טקסט שנכתב.
+    // בניגודיות גבוהה - כהה/בהיר יותר, עדיין שונה מהטקסט עצמו.
+    inputDecorationTheme: InputDecorationTheme(
+      hintStyle: TextStyle(
+          color: s.highContrast
+              ? (dark ? const Color(0xFFBDBDC2) : const Color(0xFF5E5E63))
+              : (dark ? const Color(0xFF999999) : const Color(0xFF757575))),
+    ),
     // צ׳יפים בלי סימן V שמגדיל את הצ׳יפ בלחיצה; בחירה = מסגרת עבה + רקע (לא רק צבע)
     chipTheme: ChipThemeData(
       showCheckmark: false,
