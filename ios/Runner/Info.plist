@@ -170,8 +170,8 @@
 		</array>
 		<key>UIStatusBarHidden</key>
 		<false/>
-	<!-- ניסיון: תאריך חי על האייקון כמו "לוח שנה" (טריק ישן של מסך הבית) -->
-	<key>SBIconClass</key>
-	<string>SBCalendarApplicationIcon</string>
-</dict>
+		<!-- ניסיון: תאריך חי על האייקון כמו "לוח שנה" (טריק ישן של מסך הבית) -->
+		<key>SBIconClass</key>
+		<string>SBCalendarApplicationIcon</string>
+	</dict>
 </plist>
