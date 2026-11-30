@@ -46,6 +46,7 @@ class _SearchPageState extends State<SearchPage> {
     final t = q.trim();
     if (t.length < 2) return;
     final s = CalioScope.of(context).settings;
+    if (!s.showRecentSearches) return;
     s.update((x) => x.recentSearches = [
           t,
           ...x.recentSearches.where((r) => r != t),
@@ -185,7 +186,8 @@ class _SearchPageState extends State<SearchPage> {
                   ),
               ]),
             ),
-            if (services.settings.recentSearches.isNotEmpty) ...[
+            if (services.settings.showRecentSearches &&
+                services.settings.recentSearches.isNotEmpty) ...[
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 16, 8, 0),
                 child: Row(children: [

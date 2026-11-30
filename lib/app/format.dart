@@ -17,6 +17,13 @@ const weekdayNamesHe = [
 ];
 const weekdayLettersHe = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
 
+/// היום הראשון בשבוע בתצוגות (0 ראשון, 1 שני, 6 שבת) - מההגדרות.
+int firstWeekday = 0;
+void setFirstWeekday(int d) => firstWeekday = d % 7;
+
+/// אינדקס יום בשבוע (0=ראשון) של העמודה [col] בשורת השבוע.
+int weekdayAt(int col) => (col + firstWeekday) % 7;
+
 String monthYearHe(int year, int month) =>
     '${gregorianMonthsHe[month - 1]} $year';
 

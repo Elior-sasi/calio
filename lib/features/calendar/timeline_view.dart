@@ -533,6 +533,7 @@ class _DayColumn extends StatelessWidget {
     blocks.sort((a, b) => a.top.compareTo(b.top));
     final lane = <int>[];
     final laneCount = <int>[];
+    final groupOf = <int>[];
     var groupStart = 0;
     var groupBottom = -1.0;
     final laneEnds = <double>[];
@@ -554,10 +555,18 @@ class _DayColumn extends StatelessWidget {
       }
       lane.add(l);
       laneCount.add(0);
+      groupOf.add(groupStart);
       groupBottom = math.max(groupBottom, b.bottom);
     }
     for (var j = groupStart; j < blocks.length; j++) {
       laneCount[j] = laneEnds.length;
+    }
+    const maxCols = 3;
+    final hidden = <int, List<int>>{};
+    for (var k = 0; k < blocks.length; k++) {
+      if (laneCount[k] > maxCols && lane[k] >= maxCols - 1) {
+        (hidden[groupOf[k]] ??= []).add(k);
+      }
     }
 
     return Stack(
@@ -575,17 +584,28 @@ class _DayColumn extends StatelessWidget {
           ),
           child: const SizedBox.expand(),
         ),
+        // עד 3 אירועים חופפים זה לצד זה (כמו בסמסונג); השאר ב-"+N"
         for (var k = 0; k < blocks.length; k++)
+          if (laneCount[k] <= maxCols || lane[k] < maxCols - 1)
+            PositionedDirectional(
+              top: blocks[k].top,
+              height: blocks[k].bottom - blocks[k].top,
+              start: width * lane[k] / math.min(laneCount[k], maxCols) + 1,
+              width: width / math.min(laneCount[k], maxCols) - 2,
+              child: _Block(
+                  item: blocks[k].item,
+                  calendars: calendars,
+                  hourHeight: hourHeight,
+                  dayWidth: width),
+            ),
+        for (final entry in hidden.entries)
           PositionedDirectional(
-            top: blocks[k].top,
-            height: blocks[k].bottom - blocks[k].top,
-            start: width * lane[k] / laneCount[k] + 1,
-            width: width / laneCount[k] - 2,
-            child: _Block(
-                item: blocks[k].item,
-                calendars: calendars,
-                hourHeight: hourHeight,
-                dayWidth: width),
+            top: entry.value.map((k) => blocks[k].top).reduce(math.min),
+            height: math.min(hourHeight / 2, 36),
+            start: width * (maxCols - 1) / maxCols + 1,
+            width: width / maxCols - 2,
+            child: _MoreBlock(
+                items: [for (final k in entry.value) blocks[k].item]),
           ),
         if (isToday)
           PositionedDirectional(
@@ -1203,4 +1223,60 @@ Widget eventBlockBar(BuildContext context, Color color, Widget child) {
             color: color, borderRadius: BorderRadius.circular(1.5))),
     Expanded(child: child),
   ]);
+}
+
+
+/// "+N": אירועים חופפים שלא נכנסו (יותר מ-3). לחיצה פותחת את הרשימה.
+class _MoreBlock extends StatelessWidget {
+  final List<DayItem> items;
+  const _MoreBlock({required this.items});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Semantics(
+      button: true,
+      label: 'עוד ${items.length} אירועים: ${items.map(itemTitle).join(', ')}',
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: () => showModalBottomSheet<void>(
+          context: context,
+          showDragHandle: true,
+          builder: (c) => SafeArea(
+            child: ListView(shrinkWrap: true, children: [
+              for (final i in items)
+                ListTile(
+                  title: Text(itemTitle(i)),
+                  subtitle: switch (i) {
+                    EventItem(:final event) when !event.allDay => Text(
+                        '${hhmm(event.startUtc!.toLocal())}-${hhmm(event.endUtc!.toLocal())}'),
+                    _ => null,
+                  },
+                  onTap: () {
+                    Navigator.pop(c);
+                    switch (i) {
+                      case EventItem(:final event):
+                        openEvent(context, event);
+                      default:
+                        showDayItemSheet(context, i);
+                    }
+                  },
+                ),
+            ]),
+          ),
+        ),
+        child: Container(
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+              color: scheme.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(3)),
+          child: FittedBox(
+            child: Text('+${items.length}',
+                style: TextStyle(
+                    fontWeight: FontWeight.w800, color: scheme.onSurface)),
+          ),
+        ),
+      ),
+    );
+  }
 }

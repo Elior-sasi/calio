@@ -154,6 +154,22 @@ class _SettingsPageState extends State<SettingsPage> {
         label: (v) => v.label,
         onChanged: (v) => s.update((x) => x.colorIntensity = v),
       ),
+      _EnumChoice<int>(
+        title: 'היום הראשון בשבוע',
+        values: const [0, 1, 6],
+        current: s.weekStartDay,
+        label: (d) => const {0: 'ראשון', 1: 'שני', 6: 'שבת'}[d]!,
+        onChanged: (v) => s.update((x) => x.weekStartDay = v),
+      ),
+      SwitchListTile(
+        secondary: const Icon(LucideIcons.search),
+        title: const Text('הצגת חיפושים אחרונים'),
+        value: s.showRecentSearches,
+        onChanged: (v) => s.update((x) {
+          x.showRecentSearches = v;
+          if (!v) x.recentSearches = [];
+        }),
+      ),
       _EnumChoice<bool>(
         title: 'סגנון האירועים בתצוגת יום ושבוע',
         values: const [false, true],
@@ -248,11 +264,32 @@ class _SettingsPageState extends State<SettingsPage> {
       ),
       _MultiChoice(
         title: 'תזכורת ברירת מחדל לאירוע של כל היום',
-        values: const [120, 0, 780, 1440, 10080],
+        values: const [120, 0, 780, 960, 1440, 10080],
         current: s.defaultAllDayReminders,
         label: (m) => reminderLabel(m, true),
         onChanged: (v) => s.update((x) => x.defaultAllDayReminders = v),
       ),
+      // ימי הולדת מאנשי הקשר: מתי להזכיר (כמו "תאריכים חשובים" בסמסונג)
+      if (CalioScope.of(context).birthdays.enabled)
+        _EnumChoice<int>(
+          title: 'תזכורת לימי הולדת',
+          values: const [-1, 0, 960, 10080],
+          current: CalioScope.of(context).birthdays.reminder,
+          label: (m) => m < 0 ? 'בלי' : reminderLabel(m, true),
+          onChanged: (v) async {
+            await CalioScope.of(context).birthdays.setReminder(v);
+            s.update((_) {});
+          },
+        ),
+      // אנדרואיד בלבד: באייפון אפל לא מאפשרת התראה במסך מלא לאפליקציות
+      if (Platform.isAndroid)
+        SwitchListTile(
+          secondary: const Icon(LucideIcons.maximize),
+          title: const Text('התראה במסך מלא'),
+          subtitle: const Text('התראת אירוע שממלאת את המסך, גם כשהוא נעול'),
+          value: s.fullScreenAlerts,
+          onChanged: (v) => s.update((x) => x.fullScreenAlerts = v),
+        ),
       _EnumChoice<int>(
         title: 'תקציר יומי בבוקר',
         values: const [-1, 6, 7, 8, 9],
@@ -336,6 +373,12 @@ class _SettingsPageState extends State<SettingsPage> {
       ),
       const _Section('משימות', LucideIcons.listChecks),
       const TaskImportTile(),
+      SwitchListTile(
+        secondary: const Icon(LucideIcons.circleCheck),
+        title: const Text('הצגת משימות שבוצעו בלוח'),
+        value: s.showCompletedTasks,
+        onChanged: (v) => s.update((x) => x.showCompletedTasks = v),
+      ),
       SwitchListTile(
         secondary: const Icon(LucideIcons.listChecks),
         title: const Text('העברת משימות פתוחות להיום'),

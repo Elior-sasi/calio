@@ -279,7 +279,12 @@ List<DayItem> itemsForDay(AppServices s, CivilDate d,
       for (final t in info.times) (t.time.toLocal(), ShabbatItem(t)),
   ]..sort((a, b) => a.$1.compareTo(b.$1));
   out.addAll(timed.map((x) => x.$2));
-  if (includeTasks) out.addAll(s.repo.tasksDueOn(d).map(TaskItem.new));
+  if (includeTasks) {
+    out.addAll(s.repo
+        .tasksDueOn(d)
+        .where((t) => s.settings.showCompletedTasks || !t.done)
+        .map(TaskItem.new));
+  }
   return out;
 }
 

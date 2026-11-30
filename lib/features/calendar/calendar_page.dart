@@ -676,7 +676,7 @@ class _MiniMonth extends StatelessWidget {
           child: Row(children: [
             for (var i = 0; i < 7; i++)
               Expanded(
-                child: Text(weekdayLettersHe[i].replaceAll('׳', ''),
+                child: Text(weekdayLettersHe[weekdayAt(i)].replaceAll('׳', ''),
                     textAlign: TextAlign.center,
                     maxLines: 1,
                     textScaler: MediaQuery.textScalerOf(context)

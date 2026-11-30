@@ -327,7 +327,9 @@ class ReminderScheduler {
       await _plugin.zonedSchedule(
         id: id++,
         scheduledDate: tz.TZDateTime.from(n.at, tz.local),
-        notificationDetails: notificationDetailsFor(sound,
+        notificationDetails: notificationDetailsFor(
+            fullScreen: settings?.fullScreenAlerts ?? false,
+            sound,
             snoozeMinutes: snooze,
             navigation: n.location != null,
             delay: n.eventId != null,
@@ -344,6 +346,7 @@ class ReminderScheduler {
           if (n.location != null) 'nav': settings?.navApp.name,
           if (n.eventId != null) 'eid': n.eventId,
           if (n.urgent) 'u': 1,
+          if (settings?.fullScreenAlerts ?? false) 'fs': true,
         }),
       );
     }
@@ -439,7 +442,8 @@ NotificationDetails notificationDetailsFor(AlertSound sound,
     {int snoozeMinutes = 10,
     bool navigation = false,
     bool delay = false,
-    bool urgent = false}) {
+    bool urgent = false,
+    bool fullScreen = false}) {
   final file = sound.file;
   final channel = file == null ? 'calio_reminders' : 'calio_$file';
   final name = file == null ? 'תזכורות' : 'תזכורות - ${sound.label}';
@@ -450,7 +454,10 @@ NotificationDetails notificationDetailsFor(AlertSound sound,
       channelDescription: 'תזכורות לאירועים ב-Calio',
       importance: urgent ? Importance.max : Importance.high,
       priority: urgent ? Priority.max : Priority.high,
-      category: urgent ? AndroidNotificationCategory.alarm : null,
+      category:
+          urgent || fullScreen ? AndroidNotificationCategory.alarm : null,
+      // התראה במסך מלא (אנדרואיד, כמו בסמסונג) - לפי ההגדרה
+      fullScreenIntent: fullScreen,
       sound: file == null ? null : RawResourceAndroidNotificationSound(file),
       // באנדרואיד מוצגות עד 3 פעולות
       actions: [
@@ -514,7 +521,9 @@ Future<void> handleSnoozeAction(
   await plugin.zonedSchedule(
     id: snoozeIdBase + DateTime.now().millisecondsSinceEpoch % 40000,
     scheduledDate: at,
-    notificationDetails: notificationDetailsFor(sound,
+    notificationDetails: notificationDetailsFor(
+            fullScreen: p['fs'] == true,
+            sound,
         snoozeMinutes: p['m'] as int? ?? 10,
         navigation: p['loc'] != null,
         delay: p['eid'] != null,

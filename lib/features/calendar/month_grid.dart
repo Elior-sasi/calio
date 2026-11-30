@@ -23,8 +23,9 @@ int weekOfYear(CivilDate d) {
   return (ws.fixed - firstWeek.fixed) ~/ 7 + 1;
 }
 
-/// תחילת השבוע (יום ראשון) של תאריך.
-CivilDate weekStart(CivilDate d) => d.addDays(-d.weekday);
+/// תחילת השבוע של תאריך (לפי היום הראשון בשבוע מההגדרות; ברירת מחדל ראשון).
+CivilDate weekStart(CivilDate d) =>
+    d.addDays(-((d.weekday - firstWeekday) % 7));
 
 /// גובה שורת שמות הימים (שורה אחת, כולל ריפוד).
 double weekdayHeaderHeight(BuildContext context) =>
@@ -72,13 +73,13 @@ class WeeksGrid extends StatelessWidget {
         for (var i = 0; i < 7; i++)
           Expanded(
             child: Semantics(
-              label: 'יום ${weekdayNamesHe[i]}',
+              label: 'יום ${weekdayNamesHe[weekdayAt(i)]}',
               excludeSemantics: true,
               child: Padding(
                 // שורה נמוכה (כמו בסמסונג) - יותר מקום לתאים
                 padding: const EdgeInsets.symmetric(vertical: 2),
                 child: Text(
-                  weekdayLettersHe[i],
+                  weekdayLettersHe[weekdayAt(i)],
                   key: ValueKey('weekday-$i'),
                   maxLines: 1,
                   softWrap: false,

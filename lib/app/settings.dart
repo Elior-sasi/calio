@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
+import 'format.dart' show setFirstWeekday;
 import '../data/repositories.dart';
 import '../domain/color_rules.dart';
 import '../domain/holidays.dart';
@@ -135,6 +136,18 @@ class AppSettings extends ChangeNotifier {
   /// גובה השעות בציר (צביטה): 0.6 - 2.5.
   double timelineZoom = 1.0;
   bool showWeekNumbers = false;
+
+  /// היום הראשון בשבוע: 0 ראשון, 1 שני, 6 שבת.
+  int weekStartDay = 0;
+
+  /// משימות שבוצעו - מוצגות בלוח
+  bool showCompletedTasks = true;
+
+  /// חיפושים אחרונים - מוצגים בחיפוש
+  bool showRecentSearches = true;
+
+  /// אנדרואיד: התראת אירוע במסך מלא (כמו בסמסונג)
+  bool fullScreenAlerts = false;
   bool verticalMonthScroll = false;
   bool hideDeclined = false;
 
@@ -143,7 +156,7 @@ class AppSettings extends ChangeNotifier {
 
   /// האירוע הבא במסך הנעילה (Live Activity) - לבחירה.
   bool nextEventLockScreen = false;
-  int snoozeMinutes = 10;
+  int snoozeMinutes = 5;
   bool showZmanim = false;
   bool tapOpensDay = false;
   int candleReminder = 0; // דקות לפני הדלקת נרות, 0 = כבוי
@@ -175,7 +188,8 @@ class AppSettings extends ChangeNotifier {
   List<int> defaultReminders = [10];
 
   /// לאירוע של כל היום (דקות לפני 9:00 של היום; 0 = ב-9:00 ביום עצמו).
-  List<int> defaultAllDayReminders = [0];
+  // יום לפני ב-17:00 (כמו בסמסונג); הערך = דקות לפני 9:00 של היום
+  List<int> defaultAllDayReminders = [960];
 
   /// כמה פעמים ברצף נבחרה אותה תזכורת שונה מברירת המחדל (להצעה לשנות).
   String reminderStreak = '';
@@ -221,6 +235,7 @@ class AppSettings extends ChangeNotifier {
   void _load() {
     final j = _repo.settingJson('app');
     if (j == null) return;
+    setFirstWeekday(j['weekStartDay'] as int? ?? 0);
     theme = _enumByName(ThemeChoice.values, j['theme'] as String?, theme);
     accent = _enumByName(AccentChoice.values, j['accent'] as String?, accent);
     // מעבר חד-פעמי לברירת המחדל החדשה (בלי סרגל)
@@ -310,6 +325,10 @@ class AppSettings extends ChangeNotifier {
     colorIntensity = _enumByName(
         ColorIntensity.values, j['colorIntensity'] as String?, colorIntensity);
     showWeekNumbers = j['showWeekNumbers'] as bool? ?? showWeekNumbers;
+    weekStartDay = j['weekStartDay'] as int? ?? weekStartDay;
+    showCompletedTasks = j['showCompletedTasks'] as bool? ?? showCompletedTasks;
+    showRecentSearches = j['showRecentSearches'] as bool? ?? showRecentSearches;
+    fullScreenAlerts = j['fullScreenAlerts'] as bool? ?? fullScreenAlerts;
     verticalMonthScroll =
         j['verticalMonthScroll'] as bool? ?? verticalMonthScroll;
     hideDeclined = j['hideDeclined'] as bool? ?? hideDeclined;
@@ -349,6 +368,10 @@ class AppSettings extends ChangeNotifier {
         'showIllustrations': showIllustrations,
         'timelineZoom': timelineZoom,
         'showWeekNumbers': showWeekNumbers,
+        'weekStartDay': weekStartDay,
+        'showCompletedTasks': showCompletedTasks,
+        'showRecentSearches': showRecentSearches,
+        'fullScreenAlerts': fullScreenAlerts,
         'verticalMonthScroll': verticalMonthScroll,
         'hideDeclined': hideDeclined,
         'nextEventLockScreen': nextEventLockScreen,
@@ -394,6 +417,7 @@ class AppSettings extends ChangeNotifier {
   /// שינוי ושמירה מיידית.
   void update(void Function(AppSettings s) change) {
     change(this);
+    setFirstWeekday(weekStartDay);
     _repo.setSetting('app', jsonEncode(toJson()));
     notifyListeners();
   }

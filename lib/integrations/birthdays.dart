@@ -30,6 +30,15 @@ class BirthdayService extends ChangeNotifier {
 
   bool get enabled => repo.setting('birthdays.enabled') == '1';
   bool get hebrew => repo.setting('birthdays.hebrew') != '0';
+
+  /// תזכורת לימי הולדת: דקות לפני 9:00 של היום (כמו אירוע יום שלם), או -1 בלי.
+  int get reminder => int.tryParse(repo.setting('birthdays.reminder') ?? '') ?? 0;
+
+  Future<void> setReminder(int v) async {
+    repo.setSetting('birthdays.reminder', '$v');
+    if (enabled) await sync();
+    notifyListeners();
+  }
   String? lastError;
 
   Future<bool> setEnabled(bool v) async {
@@ -86,7 +95,8 @@ class BirthdayService extends ChangeNotifier {
             sortOrder: prev?.sortOrder ?? 90,
           )
         ],
-        generate(list, from, to, hebrew: hebrew),
+        generate(list, from, to,
+            hebrew: hebrew, reminders: reminder < 0 ? const [] : [reminder]),
         from,
         to,
       );
@@ -104,7 +114,7 @@ class BirthdayService extends ChangeNotifier {
   /// אירועי יום שלם לכל יום הולדת בחלון [from, to). נבדק בבדיקות.
   static List<CalEvent> generate(
       List<ContactBirthday> list, CivilDate from, CivilDate to,
-      {bool hebrew = true}) {
+      {bool hebrew = true, List<int> reminders = const [0]}) {
     final out = <CalEvent>[];
     final now = DateTime.now().toUtc();
     CalEvent ev(String id, String title, CivilDate d, String? note) => CalEvent(
@@ -117,7 +127,7 @@ class BirthdayService extends ChangeNotifier {
           endDateExclusive: d.addDays(1),
           timezone: 'Asia/Jerusalem',
           updatedAt: now,
-          reminders: const [0],
+          reminders: reminders,
         );
     for (final b in list) {
       for (var y = from.year; y < to.year; y++) {
