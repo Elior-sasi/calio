@@ -141,8 +141,7 @@ class CalendarPage extends StatelessWidget {
                   ],
                 ),
                 Expanded(
-                    child: _viewFor(
-                        cal.view, services.settings.monthWeekMode)),
+                    child: _viewFor(cal.view, services.settings.monthWeekMode)),
               ],
             ));
       },
