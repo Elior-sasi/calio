@@ -989,15 +989,21 @@ class _EnumChoice<T> extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(title),
         const SizedBox(height: 6),
-        Wrap(spacing: 8, runSpacing: 8, children: [
-          for (final v in values)
-            ChoiceChip(
-              label: Text(label(v)),
-              selected: v == current,
-              selectedColor: scheme.primary.withValues(alpha: 0.14),
-              onSelected: (_) => onChanged(v),
-            ),
-        ]),
+        // טקסט גדול מאוד: כפתור שלא נכנס בשורה נשבר לשתי שורות (לא נחתך)
+        LayoutBuilder(
+          builder: (context, c) => Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final v in values)
+              ChoiceChip(
+                label: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: c.maxWidth - 40),
+                  child: Text(label(v), softWrap: true),
+                ),
+                selected: v == current,
+                selectedColor: scheme.primary.withValues(alpha: 0.14),
+                onSelected: (_) => onChanged(v),
+              ),
+          ]),
+        ),
       ]),
     );
   }
@@ -1034,7 +1040,9 @@ class DeviceCalendarTile extends StatelessWidget {
           status = 'מחובר';
         }
         return Column(children: [
-          ListTile(
+          adaptiveTrailing(
+            context,
+            ListTile(
             key: const ValueKey('device-calendar-tile'),
             leading: Icon(LucideIcons.calendarSync,
                 color: device.connected ? scheme.primary : null),
@@ -1062,7 +1070,7 @@ class DeviceCalendarTile extends StatelessWidget {
                     },
                     child: const Text('חיבור'),
                   ),
-          ),
+          )),
           if (device.connected)
             Align(
               alignment: AlignmentDirectional.centerStart,
@@ -1119,7 +1127,9 @@ class GoogleCalendarTile extends StatelessWidget {
                     ? 'שגיאה: ${g.lastError}'
                     : '${g.account ?? 'מחובר'}${last == null ? '' : ' · עודכן ${last.hour.toString().padLeft(2, '0')}:${last.minute.toString().padLeft(2, '0')}'}';
         return Column(children: [
-          ListTile(
+          adaptiveTrailing(
+            context,
+            ListTile(
             key: const ValueKey('google-tile'),
             leading: Icon(LucideIcons.calendarDays,
                 color: g.connected ? scheme.primary : null),
@@ -1143,7 +1153,7 @@ class GoogleCalendarTile extends StatelessWidget {
                     },
                     child: const Text('התחברות'),
                   ),
-          ),
+          )),
           if (g.connected)
             Align(
               alignment: AlignmentDirectional.centerStart,
@@ -1607,4 +1617,26 @@ class _IcloudCalendarTile extends StatelessWidget {
       },
     );
   }
+}
+
+
+/// טקסט גדול מאוד: הכפתור שבצד השורה עובר מתחת לטקסט - כדי ששם כמו
+/// "Google Calendar" לא יישבר באמצע מילה ברוחב צר
+Widget adaptiveTrailing(BuildContext context, ListTile t) {
+  final big = MediaQuery.textScalerOf(context).scale(10) > 15;
+  if (!big || t.trailing == null) return t;
+  return ListTile(
+    key: t.key,
+    leading: t.leading,
+    title: t.title,
+    subtitle: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (t.subtitle != null) t.subtitle!,
+        const SizedBox(height: 6),
+        t.trailing!,
+      ],
+    ),
+  );
 }
