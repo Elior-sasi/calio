@@ -262,7 +262,7 @@ class _StickerPattern extends StatelessWidget {
 String? _autoSticker(JewishSymbol? symbol, IconData icon) {
   if (symbol != null) {
     return switch (symbol) {
-      JewishSymbol.candles => '🕯️',
+      JewishSymbol.candles => 'h:candles',
       JewishSymbol.havdalah => 'h:havdalah',
       JewishSymbol.menorah => 'h:hanukkiah',
       JewishSymbol.sukkah => 'h:sukkah',

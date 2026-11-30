@@ -166,6 +166,7 @@ final Map<String, (String, String)> _byEmoji = {
 /// מדבקות לחגים שאין בחבילה - נבנו בקוד באותו סגנון (tool/gen_holiday_stickers.py).
 /// לא בבחירת המדבקות: רק לאיורי החגים והשבת.
 const _holidayStickers = <String, (String, String)>{
+  'h:candles': ('נרות שבת', 'h_shabbat_candles'),
   'h:hanukkiah': ('חנוכייה', 'h_hanukkiah'),
   'h:sukkah': ('סוכה', 'h_sukkah'),
   'h:matzah': ('מצה', 'h_matzah'),

@@ -231,6 +231,28 @@ def havdalah_one_flame():
     return img
 
 
+def shabbat_candles():
+    """שני נרות שבת בפמוטים, בצבעי הנר של Fluent."""
+    img = Image.new('RGBA', (N, N), (0, 0, 0, 0))
+    for cx in (p(60), p(132)):
+        # פמוט
+        base = m()
+        d = ImageDraw.Draw(base)
+        d.ellipse((cx - p(30), p(164), cx + p(30), p(184)), fill=255)
+        d.rounded_rectangle((cx - p(7), p(132), cx + p(7), p(174)), radius=p(4), fill=255)
+        d.ellipse((cx - p(24), p(122), cx + p(24), p(140)), fill=255)
+        img.alpha_composite(shade(base, hexc('#FFD86B'), hexc('#D98A1E'), bevel=4))
+        img.alpha_composite(gloss(base, base.getbbox(), 80))
+        # נר
+        body = m()
+        ImageDraw.Draw(body).rounded_rectangle((cx - p(17), p(52), cx + p(17), p(132)), radius=p(9), fill=255)
+        img.alpha_composite(shade(body, hexc('#FFF6D5'), hexc('#F4CCC6'), bevel=5))
+        img.alpha_composite(gloss(body, body.getbbox(), 90))
+        ImageDraw.Draw(img).line((cx, p(52), cx, p(44)), fill=hexc('#3A2A20'), width=p(2.5))
+        flame(img, cx, p(47), p(40))
+    return img
+
+
 def fast(fluent):
     img = Image.new('RGBA', (N, N), (0, 0, 0, 0))
     bread = Image.open(fluent / '1f35e.png').convert('RGBA').resize((p(176), p(176)), Image.LANCZOS)
@@ -305,6 +327,7 @@ def main():
         'havdalah': havdalah(),
         'havdalah_one_flame': havdalah_one_flame(),
         'three_stars': three_stars(),
+        'shabbat_candles': shabbat_candles(),
         'fast': fast(fluent),
         'hanukkiah': hanukkiah(fluent / '1f54e.png'),
     }
