@@ -1218,12 +1218,37 @@ class _Chip extends StatelessWidget {
                                             (item as TaskItem).task.done
                                         ? TextDecoration.lineThrough
                                         : null);
-                            final label = _fit(
-                                context,
-                                c.maxWidth -
-                                    (suffix == null
-                                        ? 0
-                                        : scaler.scale(10) * 2.2));
+                            final avail = c.maxWidth -
+                                (suffix == null ? 0 : scaler.scale(10) * 2.2);
+                            final label = _fit(context, avail);
+                            // חג בשורה אחת שהשם שלו לא נכנס (התא מלא, אין מקום
+                            // לשורה שנייה): אותיות קטנות במעט, עד 10% - השם המלא
+                            // במקום שם חתוך
+                            if (item is HolidayItem && lines == 1) {
+                              final tp = TextPainter(
+                                text: TextSpan(
+                                    text: label,
+                                    style: DefaultTextStyle.of(context)
+                                        .style
+                                        .merge(style)),
+                                textDirection: TextDirection.rtl,
+                                textScaler: scaler,
+                                maxLines: 1,
+                              )..layout();
+                              final w = tp.width;
+                              tp.dispose();
+                              if (w > avail - 1) {
+                                final k = (avail - 1) / w;
+                                if (k >= 0.9) {
+                                  return Text(label,
+                                      maxLines: 1,
+                                      softWrap: false,
+                                      overflow: TextOverflow.clip,
+                                      style: style.copyWith(
+                                          fontSize: 10 * k - 0.05));
+                                }
+                              }
+                            }
                             // כשנשאר מקום: שורת פרטים (שעה / מיקום)
                             final detail = lines >= 2 ? _detail(context) : null;
                             final used = detail == null
