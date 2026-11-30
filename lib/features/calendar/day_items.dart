@@ -432,10 +432,11 @@ class DayItemsList extends StatelessWidget {
               ),
             ),
           ),
+        // יום ריק: "אין אירועים" (כמו בסמסונג) - ההוספה בפלוס / בכפתור החלון
         if (items.isEmpty)
           ListTile(
-            leading: Icon(LucideIcons.calendarPlus, color: scheme.primary),
-            title: const Text('אין אירועים - הוספת אירוע'),
+            title: Text('אין אירועים',
+                style: TextStyle(color: scheme.onSurfaceVariant)),
             onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
               builder: (_) => EventEditorPage(initialDate: date),
               fullscreenDialog: true,
