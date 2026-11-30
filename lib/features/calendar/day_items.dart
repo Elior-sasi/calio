@@ -651,10 +651,9 @@ class DayItemTile extends StatelessWidget {
   }
 }
 
-/// עמודת שעה רק כשיש מקום: בטקסט גדול מאוד היא תופסת חצי שורה והשם נשבר
-/// בכל מילה - אז השעה עוברת לשורה שמתחת לשם.
-bool _timeColumnFits(BuildContext context) =>
-    MediaQuery.textScalerOf(context).scale(10) <= 13.5;
+/// עמודת שעה תמיד (גם בטקסט גדול). כדי שהשם לא יישבר בכל מילה, השעה בעמודה
+/// מוגבלת להגדלה של פי 1.3 - השם עצמו גדל כרגיל.
+bool _timeColumnFits(BuildContext context) => true;
 
 /// סגנון "צבע מלא" בסדר היום (הגדרה): גם חגים וזמני שבת ככרטיס בצבע שלהם.
 Widget _asCard(BuildContext context, Color color, ListTile tile) {
@@ -678,7 +677,8 @@ Widget _asCard(BuildContext context, Color color, ListTile tile) {
 Widget _withTime(Widget leading, List<String> times, {bool dim = false}) {
   if (times.isEmpty) return leading;
   return Builder(builder: (context) {
-    final scaler = MediaQuery.textScalerOf(context);
+    final scaler = MediaQuery.textScalerOf(context)
+        .clamp(minScaleFactor: 1, maxScaleFactor: 1.3);
     final base = Theme.of(context).textTheme.bodyMedium!;
     final sub = Theme.of(context).listTileTheme.subtitleTextStyle?.color ??
         Theme.of(context).colorScheme.onSurfaceVariant;
@@ -698,7 +698,9 @@ Widget _withTime(Widget leading, List<String> times, {bool dim = false}) {
       const SizedBox(width: 8),
       SizedBox(
         width: w,
-        child: Column(
+        child: MediaQuery(
+          data: MediaQuery.of(context).copyWith(textScaler: scaler),
+          child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -714,6 +716,7 @@ Widget _withTime(Widget leading, List<String> times, {bool dim = false}) {
                               ? CategoryColors.chipText.withValues(alpha: 0.7)
                               : sub)),
           ],
+        ),
         ),
       ),
     ]);
