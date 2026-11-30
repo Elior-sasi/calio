@@ -753,10 +753,12 @@ class QuarterView extends StatelessWidget {
           child: Flex(
             // מסך צר מאוד: החודשים אחד מתחת לשני
             direction: narrow ? Axis.vertical : Axis.horizontal,
+            mainAxisSize: narrow ? MainAxisSize.min : MainAxisSize.max,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               for (var k = 0; k < 3; k++)
                 Flexible(
+                  fit: narrow ? FlexFit.loose : FlexFit.tight,
                   child: Padding(
                     padding: const EdgeInsets.all(4),
                     child: _MiniMonth(
