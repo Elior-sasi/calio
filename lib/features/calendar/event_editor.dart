@@ -134,10 +134,31 @@ class _EventEditorPageState extends State<EventEditorPage> {
     _geoLoaded = true;
     final e = widget.existing;
     final services = CalioScope.of(context);
+    // אירוע חדש: יומן ברירת המחדל מההגדרות (למשל "Calio" ב-iCloud)
+    if (e == null && _calendarId == 'local-personal') {
+      final def = services.settings.defaultCalendarId;
+      if (def != null &&
+          (services.repo.calendar(def)?.writable ?? false)) {
+        _calendarId = def;
+      }
+    }
     if (e == null && _reminders.isEmpty) {
       _reminders.addAll(_allDay
           ? services.settings.defaultAllDayReminders
           : services.settings.defaultReminders);
+    }
+    // אירוע חוזר מיומן האייפון: החזרה מוצגת בעורך ואפשר לשנות אותה
+    if (e != null && e.rrule == null) {
+      _devRuleOrig = DeviceCalendarService.ruleOf(services.repo, e);
+      if (Recurrence.decode(_devRuleOrig) case final rec?) {
+        _repeat = rec.freq;
+        _until = rec.until;
+        _interval = rec.interval;
+        _count = rec.count;
+        _byDays = {...rec.byDays};
+        _monthMode = rec.monthlyMode;
+        _months = {...rec.months};
+      }
     }
     if (e != null) {
       _urgent =
@@ -159,6 +180,12 @@ class _EventEditorPageState extends State<EventEditorPage> {
   late String _calendarId;
   int? _color;
   RepeatFreq? _repeat;
+
+  /// חוק החזרה המקורי של אירוע מיומן האייפון (לזיהוי שינוי)
+  String? _devRuleOrig;
+
+  /// שמירה באירוע חוזר מיומן האייפון: גם במופעים הבאים
+  bool _devFuture = false;
   CivilDate? _until;
   int _interval = 1;
   int? _count;
@@ -325,6 +352,10 @@ class _EventEditorPageState extends State<EventEditorPage> {
   }
 
   void _save() {
+    // אירוע פרטי חדש לא נשמר ביומני האייפון/Google (שם אין נעילה) - ביומן האישי
+    if (_private && _isNew && _remote(_calendarId) != null) {
+      _calendarId = 'local-personal';
+    }
     // בהוספה מהירה - הכותרת בלי מילות הזמן
     final title = (_quick != null &&
                 !_manualTime &&
@@ -425,8 +456,55 @@ class _EventEditorPageState extends State<EventEditorPage> {
       _saveOccurrence(withExtras, base!, startD);
       return;
     }
+    if (_remote(_calendarId) == DeviceCalendarService.provider) {
+      if (_repeat == RepeatFreq.hebrewMonthly ||
+          _repeat == RepeatFreq.hebrewYearly) {
+        setState(() => _error =
+            'חזרה לפי התאריך העברי אפשרית רק ביומן של Calio - בחר יומן אחר או חזרה רגילה');
+        return;
+      }
+      // אירוע חוזר מהאייפון בלי שינוי בחזרה: רק המופע הזה או גם הבאים
+      if (_devRuleOrig != null && _devRule() == _devRuleOrig) {
+        _askDeviceSpan(save: true).then((span) {
+          if (span == null || !mounted) return;
+          _devFuture = span == 'next';
+          _persist(withExtras, base, startD);
+        });
+        return;
+      }
+    }
     _persist(withExtras, base, startD);
   }
+
+  /// החזרה שנבחרה בעורך, בפורמט של Calio ('' = בלי חזרה).
+  String _devRule() => _repeat == null
+      ? ''
+      : Recurrence(_repeat!,
+              interval: _interval,
+              until: _until,
+              count: _until == null ? _count : null,
+              byDays: _repeat == RepeatFreq.weekly ? _byDays : const {},
+              monthlyMode: _monthMode,
+              months: _months)
+          .encode();
+
+  /// אירוע חוזר מיומן האייפון: "רק הזה" / "הזה וכל הבאים" (EventKit: thisEvent / futureEvents)
+  Future<String?> _askDeviceSpan({required bool save}) => showDialog<String>(
+        context: context,
+        builder: (c) => SimpleDialog(
+          title: Text(save ? 'שמירה באירוע חוזר' : 'מחיקת אירוע חוזר'),
+          children: [
+            SimpleDialogOption(
+                onPressed: () => Navigator.pop(c, 'one'),
+                child: Text(save ? 'רק באירוע הזה' : 'רק המופע הזה')),
+            SimpleDialogOption(
+                onPressed: () => Navigator.pop(c, 'next'),
+                child: Text(save
+                    ? 'באירוע הזה ובכל הבאים'
+                    : 'המופע הזה וכל הבאים')),
+          ],
+        ),
+      );
 
   /// עריכת מופע של אירוע חוזר: רק המופע הזה או כל הסדרה.
   Future<void> _saveOccurrence(
@@ -1527,9 +1605,20 @@ class _EventEditorPageState extends State<EventEditorPage> {
 
   Future<void> _saveRemote(String provider, CalEvent e) {
     final s = CalioScope.of(context);
-    return provider == GoogleCalendarService.provider
-        ? s.google.saveToGoogle(e)
-        : s.device.saveToDevice(e);
+    if (provider == GoogleCalendarService.provider) {
+      return s.google.saveToGoogle(e);
+    }
+    // יומן האייפון: חזרה (רק כשהשתנתה או באירוע חדש), "גם הבאים", ומיקום עם קואורדינטות
+    final rule = _devRule();
+    final existingDevice = e.providerEventId != null;
+    final ruleChanged =
+        existingDevice ? rule != (_devRuleOrig ?? '') : rule.isNotEmpty;
+    final place = _pickedPlace;
+    return s.device.saveToDevice(e,
+        rrule: ruleChanged ? rule : null,
+        future: _devFuture,
+        lat: place != null && e.location == place.label ? place.lat : null,
+        lon: place != null && e.location == place.label ? place.lon : null);
   }
 
   Future<void> _deleteRemote(CalEvent e) {
@@ -1674,10 +1763,20 @@ class _EventEditorPageState extends State<EventEditorPage> {
     if (_remote(e.calendarId) != null) {
       final navigator = Navigator.of(context);
       final messenger = ScaffoldMessenger.of(context);
+      // אירוע חוזר מיומן האייפון: רק המופע הזה או גם הבאים
+      var future = false;
+      if (_remote(e.calendarId) == DeviceCalendarService.provider &&
+          DeviceCalendarService.ruleOf(services.repo, e) != null) {
+        final span = await _askDeviceSpan(save: false);
+        if (span == null) return;
+        future = span == 'next';
+      }
       try {
         // עותק בסל המחזור לפני המחיקה מהמקור - אפשר לשחזר 30 יום
         services.repo.trashRemoteCopy(e);
-        await _deleteRemote(e);
+        await (future
+            ? services.device.deleteFromDevice(e, future: true)
+            : _deleteRemote(e));
         navigator.pop();
         messenger.showSnackBar(
             SnackBar(content: Text('"${e.title}" הועבר לסל המחזור')));
@@ -2092,7 +2191,8 @@ class _EventEditorPageState extends State<EventEditorPage> {
                     semanticsLabel: 'תזכורות: ${_remindersText()}'),
                 onTap: _openRemindersSheet,
               ),
-              if (_remote(_calendarId) == null)
+              // חזרה: ביומן של Calio וגם ביומני האייפון (לא ב-Google)
+              if (_remote(_calendarId) != GoogleCalendarService.provider)
                 ListTile(
                   key: const ValueKey('repeat-row'),
                   contentPadding: EdgeInsets.zero,

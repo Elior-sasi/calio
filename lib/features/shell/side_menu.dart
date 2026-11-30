@@ -33,6 +33,22 @@ class SideMenu extends StatelessWidget {
               listenable: Listenable.merge([services.calendar, services.repo]),
               builder: (context, _) {
                 final calendars = services.repo.calendars();
+                // שמות של יומנים גלויים שמופיעים יותר מפעם אחת (כפילות)
+                final seenNames = <String>{};
+                final dupNames = <String>{
+                  for (final c in calendars)
+                    if (c.visible &&
+                        c.provider != 'hebcal' &&
+                        !_hiddenBirthdays(services, c) &&
+                        !seenNames.add(_norm(c)))
+                      _norm(c)
+                }
+                  // רק כשאחד מהם מינוי (לוח שמנוי אליו פעמיים) - לא שני יומני
+                  // "עבודה" נפרדים בחשבונות שונים
+                  ..removeWhere((n) => !calendars.any((c) =>
+                      _norm(c) == n &&
+                      services.repo.setting('calkind:${c.id}') ==
+                          'subscription'));
                 return ListView(
                   padding: const EdgeInsets.symmetric(vertical: 8),
                   children: [
@@ -133,7 +149,8 @@ class SideMenu extends StatelessWidget {
                                 c.provider != 'hebcal' &&
                                 c.provider != 'birthdays')
                             .toList())
-                        .entries) ...[
+                        .entries)
+                      if (g.value.any((c) => !_hiddenBirthdays(services, c))) ...[
                       Padding(
                         padding:
                             const EdgeInsetsDirectional.fromSTEB(20, 8, 20, 0),
@@ -149,9 +166,7 @@ class SideMenu extends StatelessWidget {
                       ),
                       for (final c in g.value)
                         // יומן ימי ההולדת של האייפון מוסתר כשימי ההולדת של Calio פעילים
-                        if (!(services.birthdays.enabled &&
-                            c.id != 'birthdays:contacts' &&
-                            isBirthdayCalendar(c)))
+                        if (!_hiddenBirthdays(services, c))
                           MergeSemantics(
                             child: SwitchListTile(
                               dense: true,
@@ -173,11 +188,43 @@ class SideMenu extends StatelessWidget {
                                       shape: BoxShape.circle),
                                 ),
                               ),
-                              title: Text(
-                                calendarName(c),
+                              title: Text.rich(
+                                TextSpan(children: [
+                                  TextSpan(text: calendarName(c)),
+                                  if (_kindLabel(services, c) case final k?)
+                                    WidgetSpan(
+                                      alignment: PlaceholderAlignment.middle,
+                                      child: Container(
+                                        margin: const EdgeInsetsDirectional.only(
+                                            start: 6),
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 5),
+                                        decoration: BoxDecoration(
+                                          border: Border.all(
+                                              color: scheme.outline),
+                                          borderRadius:
+                                              BorderRadius.circular(6),
+                                        ),
+                                        child: Text(k,
+                                            style: TextStyle(
+                                                fontSize: 11,
+                                                color: scheme.onSurfaceVariant)),
+                                      ),
+                                    ),
+                                ]),
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                               ),
+                              // אותו יומן מופעל פעמיים (למשל מינוי ב-iCloud וגם ב-Google)
+                              subtitle: c.visible && dupNames.contains(_norm(c))
+                                  ? Text(
+                                      'אותו יומן מופעל פעמיים - האירועים כפולים',
+                                      style: TextStyle(
+                                          color: Theme.of(context).brightness ==
+                                                  Brightness.dark
+                                              ? const Color(0xFFF2C14E)
+                                              : const Color(0xFF8A5A00)))
+                                  : null,
                             ),
                           ),
                     ],
@@ -313,6 +360,26 @@ class SideMenu extends StatelessWidget {
           )),
     );
   }
+
+  static bool _hiddenBirthdays(AppServices services, CalendarInfo c) =>
+      services.birthdays.enabled &&
+      c.id != 'birthdays:contacts' &&
+      isBirthdayCalendar(c);
+
+  static String _norm(CalendarInfo c) =>
+      calendarName(c).trim().toLowerCase();
+
+  /// תג סוג היומן (לפי EventKit)
+  static String? _kindLabel(AppServices s, CalendarInfo c) =>
+      switch (s.repo.setting('calkind:${c.id}')) {
+        'subscription' => 'מינוי',
+        'birthday' => 'ימי הולדת',
+        'icloud' => 'iCloud',
+        'google' => 'Google',
+        'exchange' => 'Exchange',
+        'local' => 'באייפון',
+        _ => c.provider == 'google' ? 'Google' : null,
+      };
 
   static Map<String, List<CalendarInfo>> _groups(List<CalendarInfo> all) {
     final out = <String, List<CalendarInfo>>{};

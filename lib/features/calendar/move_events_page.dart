@@ -11,15 +11,19 @@ import '../../integrations/google_calendar.dart';
 /// העברת אירועים מיומן ליומן (כמו בסמסונג): מקומי, יומן האייפון/המכשיר ו-Google.
 /// אירועים עתידיים (ומהשבוע האחרון); אירוע מועבר נמחק מהיומן המקורי.
 class MoveEventsPage extends StatefulWidget {
-  const MoveEventsPage({super.key});
+  const MoveEventsPage({super.key, this.from, this.to});
+
+  /// בחירה מראש (למשל מהיומן האישי ליומן "Calio" ב-iCloud)
+  final String? from;
+  final String? to;
 
   @override
   State<MoveEventsPage> createState() => _MoveEventsPageState();
 }
 
 class _MoveEventsPageState extends State<MoveEventsPage> {
-  String? _from;
-  String? _to;
+  late String? _from = widget.from;
+  late String? _to = widget.to;
   bool _busy = false;
   String? _result;
   final Set<String> _chosen = {};
@@ -76,6 +80,8 @@ class _MoveEventsPageState extends State<MoveEventsPage> {
     });
     var ok = 0, failed = 0;
     final to = _to!;
+    // מחיקה מיומן האייפון - בסוף, בפעולה אחת (אם נכשלת - המקור נשאר, לא נמחק חלקית)
+    final devDelete = <CalEvent>[];
     for (final e in list.where((e) => _chosen.contains(e.id))) {
       try {
         final from = _remote(e.calendarId), dest = _remote(to);
@@ -94,9 +100,11 @@ class _MoveEventsPageState extends State<MoveEventsPage> {
             s.repo.trashEvent(e.id);
           } else {
             s.repo.trashRemoteCopy(e);
-            from == GoogleCalendarService.provider
-                ? await s.google.deleteFromGoogle(e)
-                : await s.device.deleteFromDevice(e);
+            if (from == GoogleCalendarService.provider) {
+              await s.google.deleteFromGoogle(e);
+            } else {
+              devDelete.add(e);
+            }
           }
         }
         ok++;
@@ -104,11 +112,18 @@ class _MoveEventsPageState extends State<MoveEventsPage> {
         failed++;
       }
     }
+    var deleteFailed = false;
+    try {
+      await s.device.deleteManyFromDevice(devDelete);
+    } catch (_) {
+      deleteFailed = true;
+    }
     if (!mounted) return;
     setState(() {
       _busy = false;
       _chosen.clear();
       _result = 'הועברו $ok אירועים${failed > 0 ? ', $failed נכשלו' : ''}.'
+          '${deleteFailed ? ' המחיקה מיומן האייפון נכשלה - המקור נשאר, לא נמחק כלום.' : ''}'
           ' אפשר לשחזר מהמקור דרך סל המחזור.';
     });
   }

@@ -25,6 +25,7 @@ import '../calendar/categories_ui.dart';
 import '../calendar/event_editor.dart' show reminderLabel;
 import '../shell/home_shell.dart';
 import 'dedupe_page.dart';
+import '../calendar/move_events_page.dart';
 import 'trash_page.dart';
 
 class SettingsPage extends StatefulWidget {
@@ -559,6 +560,7 @@ class _SettingsPageState extends State<SettingsPage> {
       ),
       const GroqKeyTile(),
       const _Section('נתונים', LucideIcons.database),
+      const _IcloudCalendarTile(),
       const BackupTiles(),
       ListTile(
         leading: const Icon(LucideIcons.share2),
@@ -1545,6 +1547,60 @@ class ShabbatSettingsPage extends StatelessWidget {
           ),
         ]),
       ),
+    );
+  }
+}
+
+
+/// יומן "Calio" בתוך יומני האייפון (iCloud): אירועים חדשים נשמרים בו, ומופיעים
+/// ביומן של אפל, בשעון וב-Mac. אירועים פרטיים נשארים ב-Calio בלבד.
+class _IcloudCalendarTile extends StatelessWidget {
+  const _IcloudCalendarTile();
+
+  @override
+  Widget build(BuildContext context) {
+    final s = CalioScope.of(context);
+    return ListenableBuilder(
+      listenable: Listenable.merge([s.settings, s.repo]),
+      builder: (context, _) {
+        final id = s.settings.defaultCalendarId;
+        final on = id != null && s.repo.calendar(id) != null;
+        return SwitchListTile(
+          key: const ValueKey('icloud-calendar'),
+          secondary: const Icon(LucideIcons.calendarSync),
+          title: const Text('שמירת האירועים של Calio ביומני האייפון'),
+          subtitle: const Text(
+              'יומן "Calio" ב-iCloud - מופיע ביומן של אפל, בשעון וב-Mac. אירועים פרטיים נשארים ב-Calio'),
+          value: on,
+          onChanged: (v) async {
+            final messenger = ScaffoldMessenger.of(context);
+            final navigator = Navigator.of(context);
+            if (!v) {
+              s.settings.update((x) => x.defaultCalendarId = null);
+              return;
+            }
+            final cal = await s.device.ensureCalioCalendar();
+            if (cal == null) {
+              messenger.showSnackBar(const SnackBar(
+                  content: Text('אין גישה ליומני האייפון - אפשר לאשר בהגדרות האייפון ← Calio ← יומנים')));
+              return;
+            }
+            s.settings.update((x) => x.defaultCalendarId = cal);
+            messenger.showSnackBar(SnackBar(
+              persist: false,
+              duration: const Duration(seconds: 8),
+              content: const Text(
+                  'אירועים חדשים יישמרו ביומן "Calio". להעביר גם את הקיימים?'),
+              action: SnackBarAction(
+                label: 'העברה',
+                onPressed: () => navigator.push(MaterialPageRoute<void>(
+                    builder: (_) =>
+                        MoveEventsPage(from: 'local-personal', to: cal))),
+              ),
+            ));
+          },
+        );
+      },
     );
   }
 }

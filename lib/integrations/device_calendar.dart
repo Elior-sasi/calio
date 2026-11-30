@@ -88,6 +88,8 @@ class DeviceCalendarService extends ChangeNotifier {
       var order = 100;
       for (final m in rawCals) {
         final id = '$provider:${m['id']}';
+        // סוג היומן לפי EventKit (מינוי / ימי הולדת / iCloud / Google...)
+        if (m['kind'] case final String k) repo.setSetting('calkind:$id', k);
         final prev = existing[id];
         calendars.add(CalendarInfo(
           id: id,
@@ -111,6 +113,14 @@ class DeviceCalendarService extends ChangeNotifier {
               const [];
       final events =
           rawEvents.map(eventFromNative).whereType<CalEvent>().toList();
+      // חוק החזרה של כל סדרה (לעורך: הצגה ושינוי, "רק הזה" / "גם הבאים")
+      final seenRules = <String>{};
+      for (final m in rawEvents) {
+        if (m['id'] case final String nid
+            when m['rrule'] is String && seenRules.add(nid)) {
+          repo.setSetting('devrrule:$nid', m['rrule'] as String);
+        }
+      }
       repo.replaceProviderWindow(provider, calendars, events, from, to);
       repo.setSetting(
           'device.lastSync', DateTime.now().millisecondsSinceEpoch.toString());
@@ -212,7 +222,30 @@ class DeviceCalendarService extends ChangeNotifier {
   }
 
   /// כתיבה ליומן המכשיר (יצירה או עדכון), ואז רענון המטמון.
-  Future<void> saveToDevice(CalEvent e) async {
+  /// יומן "Calio" בתוך יומני האייפון (iCloud) - יוצר אם אין, ומחזיר את המזהה ב-Calio.
+  Future<String?> ensureCalioCalendar() async {
+    if (!connected && !await connect()) return null;
+    final id = await _channel
+        .invokeMethod<String>('ensureCalendar', {'title': 'Calio'});
+    if (id == null) return null;
+    await sync();
+    return '$provider:$id';
+  }
+
+  /// חוק החזרה (בפורמט של Calio) של אירוע מיומן האייפון, או null.
+  static String? ruleOf(CalioRepository repo, CalEvent e) {
+    if (!e.calendarId.startsWith('$provider:') || e.providerEventId == null) {
+      return null;
+    }
+    final r = repo.setting('devrrule:${e.providerEventId}');
+    return r == null || r.isEmpty ? null : r;
+  }
+
+  /// [rrule]: null = בלי שינוי בחזרה; '' = הסרת החזרה; אחרת חוק חדש.
+  /// [future]: שמירה גם במופעים הבאים של אירוע חוזר.
+  /// [lat]/[lon]: מיקום עם קואורדינטות (מפה וזמן יציאה ביומן של אפל).
+  Future<void> saveToDevice(CalEvent e,
+      {String? rrule, bool future = false, double? lat, double? lon}) async {
     final nativeCal = e.calendarId.substring(provider.length + 1);
     final occ = e.etag != null && e.etag!.startsWith('occ:')
         ? int.tryParse(e.etag!.substring(4))
@@ -243,7 +276,13 @@ class DeviceCalendarService extends ChangeNotifier {
       'allDay': e.allDay,
       'start': start,
       'end': end,
+      if (rrule != null) 'rrule': rrule,
+      if (future) 'span': 'future',
+      if (lat != null && lon != null) ...{'lat': lat, 'lon': lon},
     });
+    if (rrule != null && e.providerEventId != null) {
+      repo.setSetting('devrrule:${e.providerEventId}', rrule);
+    }
     await sync();
   }
 
@@ -259,13 +298,31 @@ class DeviceCalendarService extends ChangeNotifier {
         false;
   }
 
-  Future<void> deleteFromDevice(CalEvent e) async {
+  Future<void> deleteFromDevice(CalEvent e, {bool future = false}) async {
     final occ = e.etag != null && e.etag!.startsWith('occ:')
         ? int.tryParse(e.etag!.substring(4))
         : null;
     await _channel.invokeMethod<bool>('deleteEvent', {
       'id': e.providerEventId,
       if (occ != null) 'occurrenceStart': occ,
+      if (future) 'span': 'future',
+    });
+    await sync();
+  }
+
+  /// מחיקה מרוכזת: הכל בפעולה אחת ביומן האייפון - אם משהו נכשל, שום דבר לא נמחק
+  /// (נזרקת שגיאה).
+  Future<void> deleteManyFromDevice(List<CalEvent> list) async {
+    if (list.isEmpty) return;
+    await _channel.invokeMethod<bool>('deleteEvents', {
+      'items': [
+        for (final e in list)
+          {
+            'id': e.providerEventId,
+            if (e.etag != null && e.etag!.startsWith('occ:'))
+              'occurrenceStart': int.tryParse(e.etag!.substring(4)),
+          }
+      ],
     });
     await sync();
   }

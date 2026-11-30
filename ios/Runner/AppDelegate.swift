@@ -127,6 +127,106 @@ final class CalioDeviceCalendar: NSObject, EKEventViewDelegate {
   }
 
   static var shared: CalioDeviceCalendar?
+
+  /// חוק חזרה של EventKit -> הפורמט של Calio ("FREQ=weekly;INTERVAL=1;BYDAY=0,2")
+  static func calioRule(_ e: EKEvent) -> String? {
+    guard let r = e.recurrenceRules?.first else { return nil }
+    var p: [String] = []
+    switch r.frequency {
+    case .daily: p.append("FREQ=daily")
+    case .weekly: p.append("FREQ=weekly")
+    case .monthly: p.append("FREQ=monthly")
+    case .yearly: p.append("FREQ=yearly")
+    @unknown default: return nil
+    }
+    p.append("INTERVAL=\(max(1, r.interval))")
+    if let end = r.recurrenceEnd {
+      if let d = end.endDate {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "yyyy-MM-dd"
+        p.append("UNTIL=\(f.string(from: d))")
+      } else if end.occurrenceCount > 0 {
+        p.append("COUNT=\(end.occurrenceCount)")
+      }
+    }
+    let days = r.daysOfTheWeek ?? []
+    if r.frequency == .weekly, !days.isEmpty {
+      p.append("BYDAY=" + days.map { String($0.dayOfTheWeek.rawValue - 1) }.sorted().joined(separator: ","))
+    }
+    if r.frequency == .monthly || r.frequency == .yearly {
+      if let d = days.first, d.weekNumber != 0 {
+        p.append(d.weekNumber < 0 ? "MODE=lastWeekday" : "MODE=nthWeekday")
+      } else if r.daysOfTheMonth?.first?.intValue == -1 {
+        p.append("MODE=lastDay")
+      }
+    }
+    return p.joined(separator: ";")
+  }
+
+  /// הפורמט של Calio -> חוק EventKit. חזרה לפי התאריך העברי - לא נתמכת ביומני האייפון.
+  static func ekRule(_ s: String, start: Date) -> EKRecurrenceRule? {
+    var m: [String: String] = [:]
+    for part in s.split(separator: ";") {
+      let kv = part.split(separator: "=", maxSplits: 1).map(String.init)
+      if kv.count == 2 { m[kv[0]] = kv[1] }
+    }
+    let freq: EKRecurrenceFrequency
+    switch m["FREQ"] {
+    case "daily": freq = .daily
+    case "weekly": freq = .weekly
+    case "monthly": freq = .monthly
+    case "yearly": freq = .yearly
+    default: return nil
+    }
+    let interval = Int(m["INTERVAL"] ?? "") ?? 1
+    var end: EKRecurrenceEnd?
+    if let u = m["UNTIL"] {
+      let f = DateFormatter()
+      f.locale = Locale(identifier: "en_US_POSIX")
+      f.dateFormat = "yyyy-MM-dd"
+      if let d = f.date(from: u) { end = EKRecurrenceEnd(end: d.addingTimeInterval(86399)) }
+    } else if let c = Int(m["COUNT"] ?? ""), c > 0 {
+      end = EKRecurrenceEnd(occurrenceCount: c)
+    }
+    let cal = Calendar(identifier: .gregorian)
+    let wdNum = cal.component(.weekday, from: start) // 1 = ראשון
+    var daysOfWeek: [EKRecurrenceDayOfWeek]?
+    var daysOfMonth: [NSNumber]?
+    if freq == .weekly, let b = m["BYDAY"], !b.isEmpty {
+      daysOfWeek = b.split(separator: ",").compactMap { Int($0) }
+        .compactMap { EKWeekday(rawValue: $0 + 1) }.map { EKRecurrenceDayOfWeek($0) }
+    }
+    if freq == .monthly, let wd = EKWeekday(rawValue: wdNum) {
+      switch m["MODE"] {
+      case "nthWeekday":
+        let nth = (cal.component(.day, from: start) - 1) / 7 + 1
+        daysOfWeek = [EKRecurrenceDayOfWeek(wd, weekNumber: nth)]
+      case "lastWeekday": daysOfWeek = [EKRecurrenceDayOfWeek(wd, weekNumber: -1)]
+      case "lastDay": daysOfMonth = [-1]
+      default: break
+      }
+    }
+    return EKRecurrenceRule(recurrenceWith: freq, interval: max(1, interval),
+                            daysOfTheWeek: daysOfWeek, daysOfTheMonth: daysOfMonth,
+                            monthsOfTheYear: nil, weeksOfTheYear: nil, daysOfTheYear: nil,
+                            setPositions: nil, end: end)
+  }
+
+  /// סוג היומן לפי EventKit (לא לפי השם): מינוי, ימי הולדת, iCloud, Google, Exchange, באייפון
+  static func kind(_ c: EKCalendar) -> String {
+    switch c.type {
+    case .subscription: return "subscription"
+    case .birthday: return "birthday"
+    case .exchange: return "exchange"
+    case .local: return "local"
+    default: break
+    }
+    let t = (c.source?.title ?? "").lowercased()
+    if t == "icloud" { return "icloud" }
+    if t.contains("gmail") || t.contains("google") { return "google" }
+    return "caldav"
+  }
   private let store = EKEventStore()
   private let channel: FlutterMethodChannel
 
@@ -200,6 +300,7 @@ final class CalioDeviceCalendar: NSObject, EKEventViewDelegate {
           "color": argb(c.cgColor),
           "writable": c.allowsContentModifications,
           "source": c.source?.title ?? "",
+          "kind": CalioDeviceCalendar.kind(c),
         ]
       }
       result(cals)
@@ -227,6 +328,8 @@ final class CalioDeviceCalendar: NSObject, EKEventViewDelegate {
           "end": ms(e.endDate),
           "tz": e.timeZone?.identifier,
           "recurring": e.hasRecurrenceRules,
+          // חוק החזרה בפורמט של Calio (לעורך: הצגה, שינוי, "גם הבאים")
+          "rrule": CalioDeviceCalendar.calioRule(e),
           "modified": ms(e.lastModifiedDate),
           // התראות האירוע (דקות לפני ההתחלה) - Calio מתריע במקום היומן המקורי
           "alarms": (e.alarms ?? []).map { max(0, Int(-$0.relativeOffset / 60)) },
@@ -268,7 +371,24 @@ final class CalioDeviceCalendar: NSObject, EKEventViewDelegate {
         event.isAllDay = args["allDay"] as? Bool ?? false
         if let s = args["start"] as? Int { event.startDate = Date(timeIntervalSince1970: Double(s) / 1000) }
         if let e = args["end"] as? Int { event.endDate = Date(timeIntervalSince1970: Double(e) / 1000) }
-        try store.save(event, span: .thisEvent, commit: true)
+        // מיקום עם קואורדינטות: מפה וזמן יציאה ביומן של אפל
+        if let lat = args["lat"] as? Double, let lon = args["lon"] as? Double {
+          let loc = EKStructuredLocation(title: (args["location"] as? String) ?? "")
+          loc.geoLocation = CLLocation(latitude: lat, longitude: lon)
+          event.structuredLocation = loc
+        }
+        // חזרה: "" = בלי חזרה; מחרוזת = חוק חדש (שינוי חוק חל על הסדרה מכאן והלאה)
+        var future = (args["span"] as? String) == "future"
+        if let rr = args["rrule"] as? String {
+          if rr.isEmpty {
+            event.recurrenceRules = nil
+          } else if let rule = CalioDeviceCalendar.ekRule(rr, start: event.startDate) {
+            event.recurrenceRules = [rule]
+          }
+          // שינוי חוק באירוע קיים חל על הסדרה מהמופע הזה והלאה
+          if args["id"] != nil { future = true }
+        }
+        try store.save(event, span: future ? .futureEvents : .thisEvent, commit: true)
         result(event.eventIdentifier)
       } catch {
         result(FlutterError(code: "save", message: error.localizedDescription, details: nil))
@@ -291,15 +411,54 @@ final class CalioDeviceCalendar: NSObject, EKEventViewDelegate {
       top?.present(nav, animated: true)
       result(true)
 
+    // יומן "Calio" ב-iCloud (או בחשבון ברירת המחדל) - נוצר פעם אחת, מחזיר מזהה
+    case "ensureCalendar":
+      let title = args["title"] as? String ?? "Calio"
+      if let found = store.calendars(for: .event).first(where: { $0.title == title && $0.allowsContentModifications }) {
+        result(found.calendarIdentifier); return
+      }
+      let cal = EKCalendar(for: .event, eventStore: store)
+      cal.title = title
+      cal.cgColor = CGColor(srgbRed: 0x8E / 255, green: 0x97 / 255, blue: 0xF5 / 255, alpha: 1)
+      let icloud = store.sources.first { $0.sourceType == .calDAV && $0.title.lowercased() == "icloud" }
+      guard let src = icloud ?? store.defaultCalendarForNewEvents?.source else {
+        result(FlutterError(code: "source", message: "לא נמצא חשבון יומן", details: nil)); return
+      }
+      cal.source = src
+      do {
+        try store.saveCalendar(cal, commit: true)
+        result(cal.calendarIdentifier)
+      } catch {
+        result(FlutterError(code: "calendar", message: error.localizedDescription, details: nil))
+      }
+
     case "deleteEvent":
       guard let id = args["id"] as? String else { result(false); return }
       let ev: EKEvent?
       if let start = args["occurrenceStart"] as? Int { ev = findOccurrence(id: id, startMs: start) } else { ev = store.event(withIdentifier: id) }
       guard let e = ev else { result(false); return }
       do {
-        try store.remove(e, span: .thisEvent, commit: true)
+        let span: EKSpan = (args["span"] as? String) == "future" ? .futureEvents : .thisEvent
+        try store.remove(e, span: span, commit: true)
         result(true)
       } catch {
+        result(FlutterError(code: "delete", message: error.localizedDescription, details: nil))
+      }
+
+    // מחיקה מרוכזת: הכל בפעולה אחת - אם משהו נכשל, שום דבר לא נמחק
+    case "deleteEvents":
+      let items = args["items"] as? [[String: Any]] ?? []
+      do {
+        for it in items {
+          guard let id = it["id"] as? String else { continue }
+          let ev: EKEvent?
+          if let start = it["occurrenceStart"] as? Int { ev = findOccurrence(id: id, startMs: start) } else { ev = store.event(withIdentifier: id) }
+          if let e = ev { try store.remove(e, span: .thisEvent, commit: false) }
+        }
+        try store.commit()
+        result(true)
+      } catch {
+        store.reset()
         result(FlutterError(code: "delete", message: error.localizedDescription, details: nil))
       }
 
