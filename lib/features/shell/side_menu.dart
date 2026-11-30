@@ -150,84 +150,90 @@ class SideMenu extends StatelessWidget {
                                 c.provider != 'birthdays')
                             .toList())
                         .entries)
-                      if (g.value.any((c) => !_hiddenBirthdays(services, c))) ...[
-                      Padding(
-                        padding:
-                            const EdgeInsetsDirectional.fromSTEB(20, 8, 20, 0),
-                        child: Text(
-                          g.key,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context)
-                              .textTheme
-                              .labelMedium
-                              ?.copyWith(color: scheme.onSurfaceVariant),
-                        ),
-                      ),
-                      for (final c in g.value)
-                        // יומן ימי ההולדת של האייפון מוסתר כשימי ההולדת של Calio פעילים
-                        if (!_hiddenBirthdays(services, c))
-                          MergeSemantics(
-                            child: SwitchListTile(
-                              dense: true,
-                              visualDensity: VisualDensity.compact,
-                              contentPadding: const EdgeInsetsDirectional.only(
-                                  start: 20, end: 12),
-                              value: c.visible,
-                              onChanged: (v) => services.repo
-                                  .saveCalendar(c.copyWith(visible: v)),
-                              secondary: Semantics(
-                                label: 'צבע ${colorName(c.color)}',
-                                child: Container(
-                                  width: 14,
-                                  height: 14,
-                                  decoration: BoxDecoration(
-                                      color: Color(isBirthdayCalendar(c)
-                                          ? birthdayColor
-                                          : c.color),
-                                      shape: BoxShape.circle),
-                                ),
-                              ),
-                              title: Text.rich(
-                                TextSpan(children: [
-                                  TextSpan(text: calendarName(c)),
-                                  if (_kindLabel(services, c) case final k?)
-                                    WidgetSpan(
-                                      alignment: PlaceholderAlignment.middle,
-                                      child: Container(
-                                        margin: const EdgeInsetsDirectional.only(
-                                            start: 6),
-                                        padding: const EdgeInsets.symmetric(
-                                            horizontal: 5),
-                                        decoration: BoxDecoration(
-                                          border: Border.all(
-                                              color: scheme.outline),
-                                          borderRadius:
-                                              BorderRadius.circular(6),
-                                        ),
-                                        child: Text(k,
-                                            style: TextStyle(
-                                                fontSize: 11,
-                                                color: scheme.onSurfaceVariant)),
-                                      ),
-                                    ),
-                                ]),
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              // אותו יומן מופעל פעמיים (למשל מינוי ב-iCloud וגם ב-Google)
-                              subtitle: c.visible && dupNames.contains(_norm(c))
-                                  ? Text(
-                                      'אותו יומן מופעל פעמיים - האירועים כפולים',
-                                      style: TextStyle(
-                                          color: Theme.of(context).brightness ==
-                                                  Brightness.dark
-                                              ? const Color(0xFFF2C14E)
-                                              : const Color(0xFF8A5A00)))
-                                  : null,
-                            ),
+                      if (g.value
+                          .any((c) => !_hiddenBirthdays(services, c))) ...[
+                        Padding(
+                          padding: const EdgeInsetsDirectional.fromSTEB(
+                              20, 8, 20, 0),
+                          child: Text(
+                            g.key,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context)
+                                .textTheme
+                                .labelMedium
+                                ?.copyWith(color: scheme.onSurfaceVariant),
                           ),
-                    ],
+                        ),
+                        for (final c in g.value)
+                          // יומן ימי ההולדת של האייפון מוסתר כשימי ההולדת של Calio פעילים
+                          if (!_hiddenBirthdays(services, c))
+                            MergeSemantics(
+                              child: SwitchListTile(
+                                dense: true,
+                                visualDensity: VisualDensity.compact,
+                                contentPadding:
+                                    const EdgeInsetsDirectional.only(
+                                        start: 20, end: 12),
+                                value: c.visible,
+                                onChanged: (v) => services.repo
+                                    .saveCalendar(c.copyWith(visible: v)),
+                                secondary: Semantics(
+                                  label: 'צבע ${colorName(c.color)}',
+                                  child: Container(
+                                    width: 14,
+                                    height: 14,
+                                    decoration: BoxDecoration(
+                                        color: Color(isBirthdayCalendar(c)
+                                            ? birthdayColor
+                                            : c.color),
+                                        shape: BoxShape.circle),
+                                  ),
+                                ),
+                                title: Text.rich(
+                                  TextSpan(children: [
+                                    TextSpan(text: calendarName(c)),
+                                    if (_kindLabel(services, c) case final k?)
+                                      WidgetSpan(
+                                        alignment: PlaceholderAlignment.middle,
+                                        child: Container(
+                                          margin:
+                                              const EdgeInsetsDirectional.only(
+                                                  start: 6),
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 5),
+                                          decoration: BoxDecoration(
+                                            border: Border.all(
+                                                color: scheme.outline),
+                                            borderRadius:
+                                                BorderRadius.circular(6),
+                                          ),
+                                          child: Text(k,
+                                              style: TextStyle(
+                                                  fontSize: 11,
+                                                  color:
+                                                      scheme.onSurfaceVariant)),
+                                        ),
+                                      ),
+                                  ]),
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                // אותו יומן מופעל פעמיים (למשל מינוי ב-iCloud וגם ב-Google)
+                                subtitle: c.visible &&
+                                        dupNames.contains(_norm(c))
+                                    ? Text(
+                                        'אותו יומן מופעל פעמיים - האירועים כפולים',
+                                        style: TextStyle(
+                                            color:
+                                                Theme.of(context).brightness ==
+                                                        Brightness.dark
+                                                    ? const Color(0xFFF2C14E)
+                                                    : const Color(0xFF8A5A00)))
+                                    : null,
+                              ),
+                            ),
+                      ],
                     const Divider(),
                     // לוחות משניים: כל אחד מופעל ומכובה בנפרד (כמו "לוחות חלופיים" בסמסונג)
                     _SectionTitle('לוחות משניים'),
@@ -366,8 +372,7 @@ class SideMenu extends StatelessWidget {
       c.id != 'birthdays:contacts' &&
       isBirthdayCalendar(c);
 
-  static String _norm(CalendarInfo c) =>
-      calendarName(c).trim().toLowerCase();
+  static String _norm(CalendarInfo c) => calendarName(c).trim().toLowerCase();
 
   /// תג סוג היומן (לפי EventKit)
   static String? _kindLabel(AppServices s, CalendarInfo c) =>

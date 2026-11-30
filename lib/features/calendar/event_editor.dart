@@ -137,8 +137,7 @@ class _EventEditorPageState extends State<EventEditorPage> {
     // אירוע חדש: יומן ברירת המחדל מההגדרות (למשל "Calio" ב-iCloud)
     if (e == null && _calendarId == 'local-personal') {
       final def = services.settings.defaultCalendarId;
-      if (def != null &&
-          (services.repo.calendar(def)?.writable ?? false)) {
+      if (def != null && (services.repo.calendar(def)?.writable ?? false)) {
         _calendarId = def;
       }
     }
@@ -499,9 +498,8 @@ class _EventEditorPageState extends State<EventEditorPage> {
                 child: Text(save ? 'רק באירוע הזה' : 'רק המופע הזה')),
             SimpleDialogOption(
                 onPressed: () => Navigator.pop(c, 'next'),
-                child: Text(save
-                    ? 'באירוע הזה ובכל הבאים'
-                    : 'המופע הזה וכל הבאים')),
+                child: Text(
+                    save ? 'באירוע הזה ובכל הבאים' : 'המופע הזה וכל הבאים')),
           ],
         ),
       );

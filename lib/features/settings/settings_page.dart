@@ -1551,7 +1551,6 @@ class ShabbatSettingsPage extends StatelessWidget {
   }
 }
 
-
 /// יומן "Calio" בתוך יומני האייפון (iCloud): אירועים חדשים נשמרים בו, ומופיעים
 /// ביומן של אפל, בשעון וב-Mac. אירועים פרטיים נשארים ב-Calio בלבד.
 class _IcloudCalendarTile extends StatelessWidget {
@@ -1582,7 +1581,8 @@ class _IcloudCalendarTile extends StatelessWidget {
             final cal = await s.device.ensureCalioCalendar();
             if (cal == null) {
               messenger.showSnackBar(const SnackBar(
-                  content: Text('אין גישה ליומני האייפון - אפשר לאשר בהגדרות האייפון ← Calio ← יומנים')));
+                  content: Text(
+                      'אין גישה ליומני האייפון - אפשר לאשר בהגדרות האייפון ← Calio ← יומנים')));
               return;
             }
             s.settings.update((x) => x.defaultCalendarId = cal);
