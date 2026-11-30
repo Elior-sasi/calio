@@ -180,6 +180,10 @@ class WeeksGrid extends StatelessWidget {
                           it
                     ],
                     reservedLanes: lanes,
+                    spanLanes: {
+                      for (final s in spans)
+                        if (i >= s.$2 && i <= s.$3) s.$4: s.$1
+                    },
                     spanLabels: [
                       for (final s in spans)
                         if (i >= s.$2 && i <= s.$3)
@@ -319,6 +323,11 @@ class _DayCell extends StatelessWidget {
   /// שורות עליונות שמוקצות לפסים של אירועים רב-יומיים (מצוירים מעל השבוע).
   final int reservedLanes;
 
+  /// פס של אירוע רב-יומי שעובר ביום הזה, לפי שורה: הפס עצמו מצויר מעל
+  /// השבוע (בלי מגע), וכאן יש לו "ידית" שקופה בכל יום - לחיצה ארוכה עליה
+  /// גוררת את האירוע (כמו צ׳יפ רגיל)
+  final Map<int, EventItem> spanLanes;
+
   /// כותרות האירועים הרב-יומיים ביום הזה, לקורא המסך.
   final List<String> spanLabels;
 
@@ -326,6 +335,7 @@ class _DayCell extends StatelessWidget {
     required this.date,
     required this.items,
     this.reservedLanes = 0,
+    this.spanLanes = const {},
     this.spanLabels = const [],
     required this.dim,
     required this.onTap,
@@ -375,7 +385,8 @@ class _DayCell extends StatelessWidget {
   }
 
   /// אירוע שאפשר להזיז נגרר בלחיצה ארוכה; אחרים מוצגים כרגיל.
-  Widget _draggable(BuildContext context, DayItem i, Widget chip) {
+  Widget _draggable(BuildContext context, DayItem i, Widget chip,
+      {Widget? feedback}) {
     if (i is! EventItem) return chip;
     final cal = CalioScope.of(context).repo.calendar(i.event.calendarId);
     if (!EventActions.canMoveDays(i.event, cal)) return chip;
@@ -384,9 +395,10 @@ class _DayCell extends StatelessWidget {
       hapticFeedbackOnStart: true,
       feedback: Material(
         color: Colors.transparent,
-        child: SizedBox(width: 90, child: chip),
+        child: SizedBox(width: 90, child: feedback ?? chip),
       ),
-      childWhenDragging: Opacity(opacity: 0.35, child: chip),
+      childWhenDragging:
+          feedback != null ? chip : Opacity(opacity: 0.35, child: chip),
       child: chip,
     );
   }
@@ -757,8 +769,25 @@ class _DayCell extends StatelessWidget {
                                             crossAxisAlignment:
                                                 CrossAxisAlignment.stretch,
                                             children: [
-                                              if (reserved > 0)
-                                                SizedBox(height: reserved),
+                                              for (var l = 0;
+                                                  l < reservedLanes;
+                                                  l++)
+                                                if (spanLanes[l] case final sp?)
+                                                  _draggable(
+                                                      context,
+                                                      sp,
+                                                      // שקוף אבל נוגע: הפס
+                                                      // המצויר מעליו בלי מגע
+                                                      ColoredBox(
+                                                          color: Colors
+                                                              .transparent,
+                                                          child: SizedBox(
+                                                              height: chipH)),
+                                                      feedback: _Chip(
+                                                          item: sp,
+                                                          minHeight: chipH))
+                                                else
+                                                  SizedBox(height: chipH),
                                               for (final i in visible)
                                                 _draggable(
                                                     context,
