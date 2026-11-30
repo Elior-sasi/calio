@@ -353,7 +353,8 @@ def main():
         'three_stars': three_stars(),
         'shabbat_candles': shabbat_candles(fluent),
         # מדבקות כהות מדי במצב כהה - צבע בהיר (רק החלקים הכהים)
-        'recolor_1f3b5': recolor_dark(fluent / 'orig_music.png', (110, 70, 200), (235, 200, 255), thr=150, sat_max=80),
+        # תו: בגוון הבקר (סגול עמוק), אותו קובץ בבהיר ובכהה
+        'recolor_1f3b5': recolor_dark(fluent / 'orig_music.png', (72, 42, 128), (160, 128, 220), thr=150, sat_max=80),
         'recolor_1f393': recolor_dark(fluent / 'orig_cap.png', (90, 55, 170), (215, 190, 255), thr=120),
         'recolor_1f373': recolor_dark(fluent / 'orig_pan.png', (90, 95, 120), (225, 228, 240), thr=130, sat_max=70),
         # פגישה: שני אנשים בכחול (במקור כהים)
