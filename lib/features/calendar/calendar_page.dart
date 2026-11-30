@@ -512,9 +512,8 @@ class _MonthViewState extends State<MonthView>
       final weeksShown =
           widget.weeks ?? weeksInMonth(cal.selected.year, cal.selected.month);
       // צביטה מגדילה את גובה השבועות (כמו בסמסונג); הלוח נגלל עם סדר היום
-      final zoom = widget.collapsible
-          ? 1.0
-          : (_liveZoom ?? services.settings.monthZoom);
+      final zoom =
+          widget.collapsible ? 1.0 : (_liveZoom ?? services.settings.monthZoom);
       final fraction = widget.weeks == null
           ? 0.70
           : widget.weeks == 1
@@ -1152,7 +1151,6 @@ class _MonthResizeHandleState extends State<_MonthResizeHandle> {
     );
   }
 }
-
 
 /// חלון צף עם אירועי היום (כמו בסמסונג): החלקה ימינה/שמאלה עוברת יום,
 /// ובתחתית "אירוע חדש". חיצים גם לקורא המסך.

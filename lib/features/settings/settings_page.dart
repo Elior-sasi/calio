@@ -240,8 +240,8 @@ class _SettingsPageState extends State<SettingsPage> {
         key: const ValueKey('day-popup'),
         secondary: const Icon(LucideIcons.layers),
         title: const Text('לחיצה על יום פותחת חלון עם אירועי היום'),
-        subtitle: const Text(
-            'כמו בסמסונג: החלקה בחלון עוברת ליום הקודם או הבא'),
+        subtitle:
+            const Text('כמו בסמסונג: החלקה בחלון עוברת ליום הקודם או הבא'),
         value: s.dayPopup,
         onChanged: (v) => s.update((x) {
           x.dayPopup = v;
