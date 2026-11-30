@@ -290,6 +290,11 @@ void main() {
     await t.tapAt(Offset(dv.left + dv.width * 0.4, dv.top + dv.height * 0.62));
     await t.pumpAndSettle();
     await shot(t, 'day_tap_mark');
+    // אם ההקשה פגעה באירוע ופתחה חלון - סוגרים לפני ההמשך
+    t
+        .state<NavigatorState>(find.byType(Navigator).first)
+        .popUntil((r) => r.isFirst);
+    await t.pumpAndSettle();
     s.calendar.setView(CalendarViewKind.agenda);
     await shot(t, 'new_agenda');
     // גיליון החזרה (שורה קומפקטית כמו בסמסונג)
