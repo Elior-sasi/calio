@@ -142,7 +142,6 @@ ThemeData buildTheme(AppSettings s, Brightness brightness) {
   );
 }
 
-
 /// צבע לפעולות מסוכנות (מחיקה) - האדום של סמסונג (בהיר / כהה).
 Color dangerColor(BuildContext context) =>
     Theme.of(context).brightness == Brightness.dark

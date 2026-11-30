@@ -86,8 +86,7 @@ class HolidayCalendar {
         if (d == 29) add('חג הסיגד', HolidayCategory.modern);
       case HebrewMonth.kislev:
         if (d == 24) add('חנוכה א׳', HolidayCategory.minor);
-        if (d >= 25)
-          add('חנוכה ${gematria(d - 23)}', HolidayCategory.minor);
+        if (d >= 25) add('חנוכה ${gematria(d - 23)}', HolidayCategory.minor);
       case HebrewMonth.tevet:
         final kislevDays = HebrewDate.daysInMonth(y, HebrewMonth.kislev);
         final candle = d + kislevDays - 23; // נר שנדלק בערב התאריך

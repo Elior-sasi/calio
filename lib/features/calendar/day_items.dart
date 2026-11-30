@@ -482,23 +482,26 @@ class DayItemTile extends StatelessWidget {
                   colors: [for (final c in cats) Color(c.color)], size: 8),
             ],
           ]),
-          subtitle: Text([
-            time,
-            // אירוע של כמה ימים (כמו בגוגל): "יום 2 מתוך 4"
-            if (multiDayPosition(event, date) case (final i, final n))
-              'יום $i מתוך $n',
-            if (event.tentative) 'לא ודאי',
-            if (event.myResponse == 'declined') 'סירבת',
-            if (event.attendees.isNotEmpty) '${event.attendees.length} משתתפים',
-            if (cats.isNotEmpty) cats.map((c) => c.name).join(', '),
-            if (event.isRecurring)
-              Recurrence.decode(event.rrule)!.describe(event.occurrenceDate),
-            if (event.countdown)
-              countdownText(event.occurrenceDate, services.calendar.today),
-            if (calendar != null) calendar.displayName,
-            if (event.location != null && event.location!.isNotEmpty)
-              placeDisplay(services.settings, event.location!)
-          ].join(' · '),
+          subtitle: Text(
+              [
+                time,
+                // אירוע של כמה ימים (כמו בגוגל): "יום 2 מתוך 4"
+                if (multiDayPosition(event, date) case (final i, final n))
+                  'יום $i מתוך $n',
+                if (event.tentative) 'לא ודאי',
+                if (event.myResponse == 'declined') 'סירבת',
+                if (event.attendees.isNotEmpty)
+                  '${event.attendees.length} משתתפים',
+                if (cats.isNotEmpty) cats.map((c) => c.name).join(', '),
+                if (event.isRecurring)
+                  Recurrence.decode(event.rrule)!
+                      .describe(event.occurrenceDate),
+                if (event.countdown)
+                  countdownText(event.occurrenceDate, services.calendar.today),
+                if (calendar != null) calendar.displayName,
+                if (event.location != null && event.location!.isNotEmpty)
+                  placeDisplay(services.settings, event.location!)
+              ].join(' · '),
               style: card
                   ? TextStyle(
                       color: CategoryColors.chipText.withValues(alpha: 0.8))
@@ -513,7 +516,8 @@ class DayItemTile extends StatelessWidget {
         );
         return card
             ? Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
                 child: tile)
             : tile;
       case TaskItem(:final task):
