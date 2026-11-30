@@ -386,7 +386,7 @@ class AppSettings extends ChangeNotifier {
         'agendaCards': agendaCards,
         'monthOneLine': monthOneLine,
         'autoBackup': autoBackup,
-        'lastAutoBackup': lastAutoBackup,
+        if (lastAutoBackup != null) 'lastAutoBackup': lastAutoBackup!,
         'colorIntensity': colorIntensity.name,
         'chipStyle': chipStyle.name,
         'showIllustrations': showIllustrations,
