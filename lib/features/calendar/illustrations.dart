@@ -123,7 +123,7 @@ const eventThemes = <EventTheme>[
   EventTheme(LucideIcons.waves, ['ים', 'חוף', 'בריכה', 'beach'], '🏖️'),
   EventTheme(LucideIcons.landmark,
       ['תערוכה', 'מוזיאון', 'גלריה', 'museum', 'exhibition'], '🖼️'),
-  EventTheme(LucideIcons.tent,
+  EventTheme(LucideIcons.ticket,
       ['אנימה', 'כנס', 'קומיקון', 'מתחם', 'פסטיבל', 'anime', 'con'], '🎌'),
   EventTheme(LucideIcons.trophy,
       ['משחק', 'כדורגל', 'כדורסל', 'ספורט', 'טורניר', 'game', 'match'], '⚽'),
