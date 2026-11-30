@@ -442,10 +442,12 @@ class DayItemsList extends StatelessWidget {
             title: Text('אין אירועים',
                 style: TextStyle(color: scheme.onSurfaceVariant)),
             // עם הכפתור הגלוי - השורה עצמה רק טקסט (בלי שתי פעולות זהות)
-            onTap: addButtonWhenEmpty ? null : () => Navigator.of(context).push(MaterialPageRoute<void>(
-              builder: (_) => EventEditorPage(initialDate: date),
-              fullscreenDialog: true,
-            )),
+            onTap: addButtonWhenEmpty
+                ? null
+                : () => Navigator.of(context).push(MaterialPageRoute<void>(
+                      builder: (_) => EventEditorPage(initialDate: date),
+                      fullscreenDialog: true,
+                    )),
           ),
         if (items.isEmpty && addButtonWhenEmpty)
           Center(
