@@ -12,7 +12,8 @@ import 'package:calio/features/calendar/event_editor.dart';
 import 'package:calio/features/calendar/extract_page.dart';
 import 'package:calio/features/calendar/move_events_page.dart';
 import 'package:calio/features/calendar/print_month.dart';
-import 'package:calio/features/calendar/calendar_page.dart' show showDayActions;
+import 'package:calio/features/calendar/calendar_page.dart'
+    show showDayActions, showDayPopup;
 import 'package:calio/features/calendar/event_preview.dart'
     show showEventQuickActions;
 import 'package:calio/features/settings/dedupe_page.dart';
@@ -22,6 +23,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:calio/widgets/date_picker_scale.dart';
+import 'package:calio/widgets/event_map.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 
 const today = CivilDate(2026, 11, 28);
@@ -361,6 +364,37 @@ void main() {
     await t.pumpAndSettle();
     showDayActions(ctx, today);
     await shot(t, 'qa_day_actions');
+    t.state<NavigatorState>(find.byType(Navigator).first).pop();
+    await t.pumpAndSettle();
+
+    // חלונות: החלון הצף של היום, לוח תאריך ושעון (בטקסט גדול נחתכו מספרים)
+    showDayPopup(ctx, today);
+    await shot(t, 'qa_day_popup');
+    t.state<NavigatorState>(find.byType(Navigator).first).pop();
+    await t.pumpAndSettle();
+    showDatePicker(
+        context: ctx,
+        builder: datePickerScale,
+        initialDate: DateTime(2027, 1, 29),
+        firstDate: DateTime(2020),
+        lastDate: DateTime(2035),
+        helpText: 'תאריך התחלה');
+    await shot(t, 'qa_date_picker');
+    t.state<NavigatorState>(find.byType(Navigator).first).pop();
+    await t.pumpAndSettle();
+    showTimePicker(
+        context: ctx,
+        initialTime: const TimeOfDay(hour: 20, minute: 45),
+        helpText: 'שעת התחלה',
+        builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
+            child: child!));
+    await shot(t, 'qa_time_picker');
+    t.state<NavigatorState>(find.byType(Navigator).first).pop();
+    await t.pumpAndSettle();
+    s.settings.update((x) => x.navAsk = true);
+    showNavigationChooser(ctx, 'סינמטק ירושלים, דרך חברון 11');
+    await shot(t, 'qa_nav_chooser');
     t.state<NavigatorState>(find.byType(Navigator).first).pop();
     await t.pumpAndSettle();
 
