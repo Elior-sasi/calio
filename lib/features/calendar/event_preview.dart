@@ -447,10 +447,9 @@ class _ActionItem extends StatelessWidget {
                       fit: BoxFit.scaleDown,
                       child: Text(label,
                           maxLines: 1,
+                          // אדום בלבד, באותו משקל כמו השאר - שורה אחידה
                           style: danger
-                              ? TextStyle(
-                                  color: dangerColor(context),
-                                  fontWeight: FontWeight.w600)
+                              ? TextStyle(color: dangerColor(context))
                               : null)),
                 ],
               ),
