@@ -258,6 +258,25 @@ def recolor(src, dark, light):
     return out.resize((N, N), Image.LANCZOS)
 
 
+def recolor_dark(src, dark, light, thr=110, sat_max=60):
+    """צובע רק את החלקים הכהים והאפורים של מדבקה (החלקים הצבעוניים נשארים)."""
+    im = Image.open(src).convert('RGBA')
+    px = im.load()
+    out = im.copy()
+    op = out.load()
+    for y in range(im.height):
+        for x in range(im.width):
+            r, g, b, a = px[x, y]
+            if not a:
+                continue
+            lum = 0.299 * r + 0.587 * g + 0.114 * b
+            sat = max(r, g, b) - min(r, g, b)
+            if lum < thr + 40 and sat < sat_max + (40 if lum < thr else 0):
+                t = min(1, lum / (thr + 40)) ** 0.6
+                op[x, y] = tuple(int(dark[i] + (light[i] - dark[i]) * t) for i in range(3)) + (a,)
+    return out.resize((N, N), Image.LANCZOS)
+
+
 def fast(fluent):
     img = Image.new('RGBA', (N, N), (0, 0, 0, 0))
     bread = Image.open(fluent / '1f35e.png').convert('RGBA').resize((p(176), p(176)), Image.LANCZOS)
@@ -333,6 +352,10 @@ def main():
         'havdalah_one_flame': havdalah_one_flame(),
         'three_stars': three_stars(),
         'shabbat_candles': shabbat_candles(fluent),
+        # מדבקות כהות מדי במצב כהה - צבע בהיר (רק החלקים הכהים)
+        'recolor_1f3b5': recolor_dark(fluent / 'orig_music.png', (110, 70, 200), (235, 200, 255), thr=150, sat_max=80),
+        'recolor_1f393': recolor_dark(fluent / 'orig_cap.png', (90, 55, 170), (215, 190, 255), thr=120),
+        'recolor_1f373': recolor_dark(fluent / 'orig_pan.png', (90, 95, 120), (225, 228, 240), thr=130, sat_max=70),
         # פגישה: שני אנשים בכחול בהיר (במקור כהים)
         'people': recolor(fluent / '1f465_full.png', (92, 110, 190), (205, 215, 255)),
         'fast': fast(fluent),
