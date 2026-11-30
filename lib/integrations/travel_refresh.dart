@@ -25,8 +25,8 @@ class TravelRefresh {
       if (!start.isAfter(now)) continue;
       final loc = e.location?.trim() ?? '';
       if (loc.isEmpty) continue;
-      final m = await LocationService.eta(
-          address: loc, arrival: start, mode: mode);
+      final m =
+          await LocationService.eta(address: loc, arrival: start, mode: mode);
       if (m != null && m != e.travelMinutes) {
         s.repo.saveEvent(e.copyWith(travelMinutes: m));
       }

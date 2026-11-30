@@ -2539,10 +2539,10 @@ class _EventEditorPageState extends State<EventEditorPage> {
                       ])
                         DropdownMenuItem(
                           value: v,
-                          child: Text(_autoTravel == _modeOf(v) &&
-                                  _travel != null
-                              ? 'הגיע הזמן לצאת - $l ($_travel דק׳)'
-                              : 'הגיע הזמן לצאת - $l, לפי המפה'),
+                          child: Text(
+                              _autoTravel == _modeOf(v) && _travel != null
+                                  ? 'הגיע הזמן לצאת - $l ($_travel דק׳)'
+                                  : 'הגיע הזמן לצאת - $l, לפי המפה'),
                         ),
                   ],
                   onChanged: (m) {

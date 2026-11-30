@@ -58,8 +58,7 @@ class InterestingCalendarsPage extends StatelessWidget {
           keyboardType: TextInputType.url,
           textDirection: TextDirection.ltr,
           decoration: const InputDecoration(
-              labelText: 'קישור ללוח (ICS / webcal)',
-              hintText: 'https://...'),
+              labelText: 'קישור ללוח (ICS / webcal)', hintText: 'https://...'),
         ),
         actions: [
           TextButton(

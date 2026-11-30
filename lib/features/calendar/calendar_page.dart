@@ -720,8 +720,8 @@ class QuarterView extends StatelessWidget {
     final dots = <CivilDate, int>{};
     final counts = <CivilDate, int>{};
     for (var d = first; d.isBefore(end); d = d.addDays(1)) {
-      final items = itemsForDay(services, d,
-          preloaded: events, includeTasks: false);
+      final items =
+          itemsForDay(services, d, preloaded: events, includeTasks: false);
       final evs = items.whereType<EventItem>().toList();
       if (evs.isNotEmpty) {
         dots[d] = evs.first.color;
@@ -736,8 +736,8 @@ class QuarterView extends StatelessWidget {
           IconButton(
               tooltip: 'שלושת החודשים הקודמים',
               icon: const Icon(LucideIcons.chevronRight),
-              onPressed: () => cal.jumpTo(CivilDate(
-                  monthAt(-3).year, monthAt(-3).month, 1))),
+              onPressed: () => cal
+                  .jumpTo(CivilDate(monthAt(-3).year, monthAt(-3).month, 1))),
           Expanded(
               child: Text(
                   '${gregorianMonthsHe[first.month - 1]} - ${gregorianMonthsHe[monthAt(2).month - 1]} ${monthAt(2).year}',
@@ -746,8 +746,7 @@ class QuarterView extends StatelessWidget {
           IconButton(
               tooltip: 'שלושת החודשים הבאים',
               icon: const Icon(LucideIcons.chevronLeft),
-              onPressed: () =>
-                  cal.jumpTo(CivilDate(end.year, end.month, 1))),
+              onPressed: () => cal.jumpTo(CivilDate(end.year, end.month, 1))),
         ]),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 6),
