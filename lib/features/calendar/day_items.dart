@@ -370,12 +370,16 @@ class DayItemsList extends StatelessWidget {
   /// חלון צר (החלון הצף של היום): השם בשורה מלאה, והשעה בתחילת השורה
   /// השנייה - מודגשת ובספרות ברוחב קבוע, כך שהשעות מיושרות זו מתחת לזו
   final bool timeBelow;
+
+  /// רשימה מתחת לחודש / לרבעון: ביום ריק גם כפתור "אירוע חדש" גלוי
+  final bool addButtonWhenEmpty;
   const DayItemsList(
       {super.key,
       required this.date,
       required this.items,
       this.showDateHeader = true,
-      this.timeBelow = false});
+      this.timeBelow = false,
+      this.addButtonWhenEmpty = false});
 
   @override
   Widget build(BuildContext context) {
@@ -437,10 +441,30 @@ class DayItemsList extends StatelessWidget {
           ListTile(
             title: Text('אין אירועים',
                 style: TextStyle(color: scheme.onSurfaceVariant)),
-            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+            // עם הכפתור הגלוי - השורה עצמה רק טקסט (בלי שתי פעולות זהות)
+            onTap: addButtonWhenEmpty ? null : () => Navigator.of(context).push(MaterialPageRoute<void>(
               builder: (_) => EventEditorPage(initialDate: date),
               fullscreenDialog: true,
             )),
+          ),
+        if (items.isEmpty && addButtonWhenEmpty)
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: OutlinedButton.icon(
+                key: const ValueKey('empty-day-new-event'),
+                icon: const Icon(LucideIcons.plus),
+                label: const Text('אירוע חדש'),
+                style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(48, 48),
+                    shape: const StadiumBorder()),
+                onPressed: () =>
+                    Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (_) => EventEditorPage(initialDate: date),
+                  fullscreenDialog: true,
+                )),
+              ),
+            ),
           ),
         for (final i in items)
           DayItemTile(item: i, date: date, timeBelow: timeBelow),

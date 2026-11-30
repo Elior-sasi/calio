@@ -639,7 +639,9 @@ class _MonthViewState extends State<MonthView>
             const SliverToBoxAdapter(child: Divider(height: 1)),
           SliverToBoxAdapter(
             child: DayItemsList(
-                date: cal.selected, items: itemsForDay(services, cal.selected)),
+                date: cal.selected,
+                items: itemsForDay(services, cal.selected),
+                addButtonWhenEmpty: true),
           ),
           SliverToBoxAdapter(
               child: SizedBox(height: contentBottomPadding(context))),
@@ -912,7 +914,10 @@ class QuarterView extends StatelessWidget {
           ),
         ),
         const Divider(),
-        DayItemsList(date: sel, items: itemsForDay(services, sel)),
+        DayItemsList(
+            date: sel,
+            items: itemsForDay(services, sel),
+            addButtonWhenEmpty: true),
       ],
     );
   }
