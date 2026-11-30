@@ -186,7 +186,8 @@ class EventIllustration extends StatelessWidget {
             width: width,
             child: switch (sticker ?? _autoSticker(symbol, icon)) {
               final st? => _StickerPattern(sticker: st, color: color),
-              null => CustomPaint(painter: _PatternPainter(icon, color, symbol)),
+              null =>
+                CustomPaint(painter: _PatternPainter(icon, color, symbol)),
             },
           ),
         ),
