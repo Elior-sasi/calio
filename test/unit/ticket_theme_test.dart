@@ -6,6 +6,7 @@ void main() {
   test('כרטיס 🎟️ קודם למילים אחרות בכותרת', () {
     expect(themeFor('🎟️ מתחם ONE PIECE – יוצאים להרפתקה')?.icon,
         LucideIcons.ticket);
+    expect(themeFor('פגישה בזום עם מעיין')?.icon, LucideIcons.video);
     expect(themeFor('מתחם אנימה')?.icon, LucideIcons.ticket);
   });
 }

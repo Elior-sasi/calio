@@ -96,6 +96,15 @@ void main() {
     expect(narrow.first.contains('טארה'), isTrue);
   });
 
+  testWidgets('נחתך: אין מקף תלוי בסוף השורה האחרונה', (tester) async {
+    const st = TextStyle(fontSize: 10);
+    final lines = wrapWordLines(
+        'שרק-חגיגות 25 שנה!-מדובב', st, 45, TextScaler.noScaling, 2);
+    expect(lines.length, 2);
+    expect(lines.last.replaceAll(RegExp('[\u200B\u2060]'), ''),
+        isNot(endsWith('-')));
+  });
+
   test('חנוכה תמיד "חנוכה", בלי "נר"', () {
     expect(
         chipShortLabel(
