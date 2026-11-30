@@ -431,10 +431,10 @@ class _DayCell extends StatelessWidget {
       customSemanticsActions: {
         for (final t in items.whereType<TaskItem>())
           CustomSemanticsAction(
-                  label: t.task.done
-                      ? 'ביטול סימון: ${t.task.title}'
-                      : 'סימון בוצע: ${t.task.title}'):
-              () => services.tasks.setDone(t.task, !t.task.done),
+              label: t.task.done
+                  ? 'ביטול סימון: ${t.task.title}'
+                  : 'סימון בוצע: ${t.task.title}'): () =>
+              services.tasks.setDone(t.task, !t.task.done),
       },
       child: GestureDetector(
           key: ValueKey('day-${date.iso}'),

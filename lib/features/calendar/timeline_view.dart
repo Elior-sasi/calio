@@ -145,9 +145,10 @@ class _TimelineViewState extends State<TimelineView> {
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             IconButton(
               tooltip: widget.days == 1 ? 'היום הקודם' : 'התקופה הקודמת',
-              visualDensity: services.settings.showWeekNumbers && widget.days > 1
-                  ? VisualDensity.compact
-                  : null,
+              visualDensity:
+                  services.settings.showWeekNumbers && widget.days > 1
+                      ? VisualDensity.compact
+                      : null,
               icon: const Icon(LucideIcons.chevronRight),
               onPressed: () => shift(-1),
             ),

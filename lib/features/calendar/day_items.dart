@@ -440,22 +440,22 @@ class DayItemTile extends StatelessWidget {
           // קודם המדבקה, ואחריה עמודת השעה (כמו בסמסונג)
           leading: _withTime(
               card
-              ? Icon(icon, size: 22)
-              // איור לכל אירוע (גם בלי נושא: סמל יומן) - בלי פס דק
-              : services.settings.showIllustrations
-                  ? Opacity(
-                      opacity: event.tentative ? 0.6 : 1,
-                      child: EventIllustration(
-                          sticker: illustrationSticker(event.sticker, th),
-                          color: color,
-                          height: 44,
-                          width: 44,
-                          radius: 12))
-                  : event.tentative
-                      ? DashedBar(color: color, width: 4, height: 36)
-                      : _Badge(
-                          color: color,
-                          child: const Icon(LucideIcons.calendarDays)),
+                  ? Icon(icon, size: 22)
+                  // איור לכל אירוע (גם בלי נושא: סמל יומן) - בלי פס דק
+                  : services.settings.showIllustrations
+                      ? Opacity(
+                          opacity: event.tentative ? 0.6 : 1,
+                          child: EventIllustration(
+                              sticker: illustrationSticker(event.sticker, th),
+                              color: color,
+                              height: 44,
+                              width: 44,
+                              radius: 12))
+                      : event.tentative
+                          ? DashedBar(color: color, width: 4, height: 36)
+                          : _Badge(
+                              color: color,
+                              child: const Icon(LucideIcons.calendarDays)),
               event.allDay
                   ? const ['כל היום']
                   : [
