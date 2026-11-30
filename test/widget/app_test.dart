@@ -30,6 +30,8 @@ Future<AppServices> pumpApp(
   services.settings.update((s) {
     s.navBarMode = mode;
     s.textScale = textScale;
+    // הבדיקות בודקות את הרשימה שמתחת לחודש
+    s.monthZoom = 1.0;
   });
   await tester.pumpWidget(CalioApp(services: services));
   await tester.pumpAndSettle();
