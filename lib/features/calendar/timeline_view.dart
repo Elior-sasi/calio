@@ -526,12 +526,7 @@ class _DayColumn extends StatelessWidget {
           blocks.add((item: i, top: top, bottom: bottom));
         case ShabbatItem(:final time):
           final top = _y(time.time.toLocal());
-          // גבוה מספיק לשתי שורות (שם ושעה), כמו אירוע קצר
-          blocks.add((
-            item: i,
-            top: top,
-            bottom: top + math.max(hourHeight / 2, minBlock)
-          ));
+          blocks.add((item: i, top: top, bottom: top + hourHeight / 2));
         default:
           break;
       }
@@ -717,10 +712,19 @@ class _Block extends StatelessWidget {
                     ],
                     Expanded(
                       child: full
-                          // כמו אירוע: השם, ומתחתיו השעה
-                          ? Text('${time.title}\n${hhmm(time.time)}',
+                          // שורה אחת: השם, והשעה קטנה וחלשה (כמו בחודש של סמסונג)
+                          ? Text.rich(
+                              TextSpan(text: '${time.title} ', children: [
+                                TextSpan(
+                                    text: hhmm(time.time),
+                                    style: style.copyWith(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w400,
+                                        color: CategoryColors.chipText
+                                            .withValues(alpha: 0.75))),
+                              ]),
                               overflow: TextOverflow.clip,
-                              maxLines: 2,
+                              maxLines: 1,
                               style: style)
                           : FittedBox(
                               fit: BoxFit.scaleDown,
