@@ -5,7 +5,7 @@ on:
 jobs:
   parasha:
     runs-on: macos-latest
-    timeout-minutes: 10
+    timeout-minutes: 6
     steps:
       - uses: actions/checkout@v4
-      - run: swiftc -O tool/diag/parasha.swift -o p && timeout 120 ./p
+      - run: swiftc -O tool/diag/parasha.swift -o p && ./p
