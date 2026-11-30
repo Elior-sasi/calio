@@ -205,6 +205,13 @@ class TaskImportService extends ChangeNotifier {
         for (final r in list)
           if (r['recurring'] == true) '$applePrefix:${r['id']}'
       ]);
+    // מזהה ישן (משתנה בסנכרון iCloud) -> יציב: משימה שנמחקה לא חוזרת
+    for (final r in list) {
+      final lid = r['lid'] as String?;
+      if (lid != null && lid != r['id']) {
+        repo.renameTaskId('$applePrefix:$lid', '$applePrefix:${r['id']}');
+      }
+    }
     final again = repo.replaceProviderTasks(applePrefix, [
       for (final r in list) appleTask(r.cast<String, dynamic>()),
     ]);

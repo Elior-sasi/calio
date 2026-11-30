@@ -86,6 +86,17 @@ void main() {
     expect(s.repo.tasks().map((t) => t.id), ['apple:2']);
   });
 
+  test('מזהה תזכורת שהשתנה (iCloud): משימה שנמחקה לא חוזרת', () {
+    final s = AppServices.inMemory(today: const CivilDate(2026, 11, 29));
+    CalTask task(String id) =>
+        CalTask(id: id, title: 'כביסה', updatedAt: DateTime.now().toUtc());
+    s.repo.replaceProviderTasks('apple', [task('apple:old')]);
+    s.repo.trashTask('apple:old');
+    s.repo.renameTaskId('apple:old', 'apple:x:ext');
+    s.repo.replaceProviderTasks('apple', [task('apple:x:ext')]);
+    expect(s.repo.tasks(), isEmpty);
+  });
+
   testWidgets('אימוג׳י בתחילת שם נצמד למילה הראשונה', (tester) async {
     const st = TextStyle(fontSize: 10);
     final lines =

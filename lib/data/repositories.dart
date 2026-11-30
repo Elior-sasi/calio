@@ -790,6 +790,15 @@ class CalioRepository extends ChangeNotifier {
     return n;
   }
 
+  /// מזהה משימה השתנה במקור (מזהה ישן -> יציב): שומרים על מצבה (כולל מחיקה).
+  void renameTaskId(String from, String to) {
+    if (from == to) return;
+    final exists =
+        _sql.select('SELECT 1 FROM tasks WHERE id = ?', [to]).isNotEmpty;
+    if (exists) return;
+    _sql.execute('UPDATE tasks SET id = ? WHERE id = ?', [to, from]);
+  }
+
   void trashTask(String id) {
     _sql.execute('UPDATE tasks SET deleted_at = ? WHERE id = ?',
         [DateTime.now().toUtc().millisecondsSinceEpoch, id]);

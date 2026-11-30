@@ -326,7 +326,10 @@ final class CalioDeviceCalendar: NSObject, EKEventViewDelegate {
           }
           _ = cal
           return [
-            "id": r.calendarItemIdentifier,
+            // מזהה יציב: המזהה המקומי של אפל משתנה אחרי סנכרון iCloud, ואז משימה
+            // שנמחקה ב-Calio "חזרה" כמשימה חדשה. lid - המזהה הישן, להמרה.
+            "id": self.stableId(r),
+            "lid": r.calendarItemIdentifier,
             "title": r.title ?? "",
             "notes": r.notes,
             "due": due,
@@ -343,7 +346,7 @@ final class CalioDeviceCalendar: NSObject, EKEventViewDelegate {
     case "reminderSave":
       // יצירה או עדכון של תזכורת באפליקציית התזכורות (סנכרון דו-כיווני)
       let r: EKReminder
-      if let id = args["id"] as? String, let old = store.calendarItem(withIdentifier: id) as? EKReminder {
+      if let id = args["id"] as? String, let old = findReminder(id) {
         r = old
       } else {
         r = EKReminder(eventStore: store)
@@ -364,14 +367,14 @@ final class CalioDeviceCalendar: NSObject, EKEventViewDelegate {
       r.priority = (args["priority"] as? Int ?? 0) > 0 ? 1 : 0
       do {
         try store.save(r, commit: true)
-        result(r.calendarItemIdentifier)
+        result(self.stableId(r))
       } catch {
         result(FlutterError(code: "save", message: error.localizedDescription, details: nil))
       }
 
     case "reminderDelete":
       guard let id = args["id"] as? String,
-            let r = store.calendarItem(withIdentifier: id) as? EKReminder else { result(true); return }
+            let r = findReminder(id) else { result(true); return }
       do {
         try store.remove(r, commit: true)
         result(true)
@@ -381,7 +384,7 @@ final class CalioDeviceCalendar: NSObject, EKEventViewDelegate {
 
     case "reminderSetDone":
       guard let id = args["id"] as? String, let done = args["done"] as? Bool,
-            let r = store.calendarItem(withIdentifier: id) as? EKReminder else {
+            let r = findReminder(id) else {
         result(FlutterError(code: "args", message: "reminder not found", details: nil)); return
       }
       r.isCompleted = done
@@ -395,6 +398,21 @@ final class CalioDeviceCalendar: NSObject, EKEventViewDelegate {
     default:
       result(FlutterMethodNotImplemented)
     }
+  }
+
+  /// מזהה תזכורת שלא משתנה בסנכרון (חיצוני), ואם אין - המקומי.
+  private func stableId(_ r: EKReminder) -> String {
+    if let x = r.calendarItemExternalIdentifier, !x.isEmpty { return "x:" + x }
+    return r.calendarItemIdentifier
+  }
+
+  /// תזכורת לפי מזהה יציב ("x:...") או מקומי (גרסאות קודמות).
+  private func findReminder(_ id: String) -> EKReminder? {
+    if id.hasPrefix("x:") {
+      return store.calendarItems(withExternalIdentifier: String(id.dropFirst(2)))
+        .compactMap { $0 as? EKReminder }.first
+    }
+    return store.calendarItem(withIdentifier: id) as? EKReminder
   }
 
   /// מופע מסוים של אירוע חוזר, לפי מזהה ושעת התחלה.
