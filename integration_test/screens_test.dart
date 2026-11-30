@@ -285,6 +285,11 @@ void main() {
     s.calendar.select(today);
     s.calendar.setView(CalendarViewKind.day);
     await shot(t, 'new_day_view');
+    // הקשה על שעה פנויה: מסמנת (הקשה שנייה יוצרת אירוע)
+    final dv = t.getRect(find.byType(Scaffold).first);
+    await t.tapAt(Offset(dv.left + dv.width * 0.4, dv.top + dv.height * 0.62));
+    await t.pumpAndSettle();
+    await shot(t, 'day_tap_mark');
     s.calendar.setView(CalendarViewKind.agenda);
     await shot(t, 'new_agenda');
     // גיליון החזרה (שורה קומפקטית כמו בסמסונג)
