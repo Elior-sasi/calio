@@ -797,6 +797,16 @@ List<String> wrapWordLines(
     }
   }
   if (lead != null) words.add(lead);
+  // אות סידורית ("א׳", "ה׳") לא נשארת לבד בשורה: נצמדת למילה שלפניה
+  // ("אדר א׳", "חנוכה ה׳") - אם שתיהן יחד נכנסות ברוחב
+  for (var k = words.length - 1; k > 0; k--) {
+    if (!RegExp('^[\u05D0-\u05EA]\u2060?[׳\']\$').hasMatch(words[k])) continue;
+    final joined = '${words[k - 1]}\u00A0${words[k]}';
+    if (!maxW.isFinite || width(joined, base) <= maxW) {
+      words[k - 1] = joined;
+      words.removeAt(k);
+    }
+  }
   // גודל אחיד תמיד (כמו בסמסונג): לא מכווצים ולא שוברים מילה לאותיות.
   // מילה שרחבה מהשורה מקבלת שורה משלה ונחתכת בקצה (סוף המילה).
   final st = base;
