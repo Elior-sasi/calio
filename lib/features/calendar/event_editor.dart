@@ -2482,7 +2482,8 @@ class _EventEditorPageState extends State<EventEditorPage> {
       final mine = e.myResponse;
       return Padding(
         padding: const EdgeInsets.only(bottom: 12),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        child:
+            Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text('מגיע/ה?', style: Theme.of(context).textTheme.labelLarge),
           if (mine != null && mine != 'needsAction')
             Padding(
@@ -2499,8 +2500,7 @@ class _EventEditorPageState extends State<EventEditorPage> {
             icon: const Icon(LucideIcons.mailCheck),
             label: const Text('לענות להזמנה'),
             onPressed: () async {
-              final ok =
-                  await CalioScope.of(context).device.showNative(e);
+              final ok = await CalioScope.of(context).device.showNative(e);
               if (!ok && context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
                     content: Text('לא נמצא האירוע ביומן של המכשיר')));
