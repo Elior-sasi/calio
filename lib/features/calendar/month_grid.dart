@@ -772,11 +772,51 @@ class _DayCell extends StatelessWidget {
 /// כותרת קצרה לתא החודש (הכותרת המלאה מוקראת ומוצגת בסדר היום).
 /// תווית חלופית קצרה כשהרגילה לא נכנסת בתא (במקום לחתוך באמצע מילה).
 String? chipShortLabel(DayItem item) {
+  final l = chipShortLabels(item);
+  return l.isEmpty ? null : l.last;
+}
+
+/// חלופות קצרות, מהארוכה לקצרה - נבחרת הראשונה שנכנסת בתא (במקום שם שנחתך
+/// באמצע: "עשרה" במקום "עשרה בטבת").
+List<String> chipShortLabels(DayItem item) {
   if (item case HolidayItem(:final title)) {
-    if (title.startsWith('ראש חודש ')) return 'ר״ח';
-    if (title.startsWith('ספירת העומר: יום ')) return title.substring(17);
+    if (title.startsWith('ראש חודש ')) return const ['ר״ח'];
+    if (title.startsWith('ספירת העומר: יום ')) return [title.substring(17)];
+    if (title.startsWith('ראש השנה ב')) return const ['ר״ה ב׳', 'ר״ה'];
+    if (title.startsWith('ראש השנה')) return const ['ראש השנה', 'ר״ה'];
+    // חול המועד: "סוכות ב׳ (חוה״מ)" -> "סוכות ב׳" -> "חוה״מ"
+    if (RegExp(r'^(סוכות|פסח) .+ \(חוה״מ\)$').firstMatch(title) case final m?) {
+      return [title.substring(0, title.indexOf(' (')), 'חוה״מ', m[1]!];
+    }
+    return switch (title) {
+      'עשרה בטבת' => const ['י׳ בטבת', 'צום'],
+      'צום גדליה' => const ['גדליה', 'צום'],
+      'צום י״ז בתמוז' => const ['י״ז בתמוז', 'י״ז תמוז', 'צום'],
+      'תענית אסתר' => const ['ת. אסתר', 'תענית'],
+      'תשעה באב' => const ['ט׳ באב', 'ט״ב'],
+      'ערב תשעה באב' => const ['ערב ט׳ באב', 'ערב ט״ב'],
+      'יום כיפור' => const ['כיפור', 'יוה״כ'],
+      'ערב יום כיפור' => const ['ערב כיפור', 'ערב יוה״כ'],
+      'ערב ראש השנה' => const ['ערב ר״ה'],
+      'ערב סוכות' => const ['ע. סוכות', 'ערב חג'],
+      'ערב שבועות' => const ['ע. שבועות', 'ערב חג'],
+      'ערב פסח' => const ['ע. פסח', 'ערב חג'],
+      'הושענא רבה' => const ['הושע״ר'],
+      'שמיני עצרת ושמחת תורה' => const ['שמחת תורה', 'שמח״ת'],
+      'שביעי של פסח' => const ['שביעי פסח', 'ש״פ'],
+      'שושן פורים' => const ['שושן'],
+      'יום הזיכרון' => const ['זיכרון'],
+      'יום העצמאות' => const ['עצמאות'],
+      'יום השואה' => const ['שואה'],
+      'יום ירושלים' => const ['י׳ ירושלים', 'ירושלים'],
+      'ל״ג בעומר' => const ['ל״ג'],
+      'חג הסיגד' => const ['סיגד'],
+      'ט״ו בשבט' => const ['ט״ו'],
+      'ט״ו באב' => const ['ט״ו'],
+      _ => const [],
+    };
   }
-  return null;
+  return const [];
 }
 
 String chipLabel(DayItem item) {
@@ -980,27 +1020,33 @@ class _Chip extends StatelessWidget {
   /// התווית המלאה אם נכנסת, אחרת החלופה הקצרה (אם יש).
   String _fit(BuildContext context, double width) {
     final full = chipLabel(item);
-    final short = chipShortLabel(item);
-    if (short == null) return full;
-    final tp = TextPainter(
-      // אותו סגנון כמו בתצוגה (כולל גופן ברירת המחדל), כדי שהמדידה תהיה מדויקת
-      text: TextSpan(
-          text: full,
-          style: DefaultTextStyle.of(context).style.merge(const TextStyle(
-              fontSize: 10,
-              height: 1.15,
-              fontWeight: FontWeight.w500,
-              fontFamily: chipFont,
-              letterSpacing: chipLetterSpacing,
-              fontVariations: chipFontVariations))),
-      textDirection: TextDirection.rtl,
-      textScaler: MediaQuery.textScalerOf(context),
-      maxLines: 1,
-    )..layout();
+    final shorts = chipShortLabels(item);
+    if (shorts.isEmpty) return full;
+    final style = DefaultTextStyle.of(context).style.merge(const TextStyle(
+        fontSize: 10,
+        height: 1.15,
+        fontWeight: FontWeight.w500,
+        fontFamily: chipFont,
+        letterSpacing: chipLetterSpacing,
+        fontVariations: chipFontVariations));
+    // אותו סגנון כמו בתצוגה (כולל גופן ברירת המחדל), כדי שהמדידה תהיה מדויקת.
     // בלי מרווח ביטחון: "ר״ח כסלו" מוצג כשבאמת נכנס (כמו "חג הסיגד")
-    final fits = tp.width <= (width - 1) * lines;
-    tp.dispose();
-    return fits ? full : short;
+    bool fits(String t) {
+      final tp = TextPainter(
+        text: TextSpan(text: t, style: style),
+        textDirection: TextDirection.rtl,
+        textScaler: MediaQuery.textScalerOf(context),
+        maxLines: 1,
+      )..layout();
+      final ok = tp.width <= (width - 1) * lines;
+      tp.dispose();
+      return ok;
+    }
+
+    for (final t in [full, ...shorts]) {
+      if (fits(t)) return t;
+    }
+    return shorts.last;
   }
 
   @override
