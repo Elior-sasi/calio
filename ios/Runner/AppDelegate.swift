@@ -774,6 +774,16 @@ final class CalioLocation: NSObject, CLLocationManagerDelegate {
         let list = (call.arguments as? [[String: Any]]) ?? []
         self.apply(list)
         result(true)
+      // כתובת -> קואורדינטות (Apple, בלי מפתח): {lat, lon} או nil
+      case "geocode":
+        let address = ((call.arguments as? [String: Any])?["address"] as? String) ?? ""
+        guard !address.isEmpty else { result(nil); return }
+        CLGeocoder().geocodeAddressString(address) { marks, _ in
+          DispatchQueue.main.async {
+            guard let c = marks?.first?.location?.coordinate else { result(nil); return }
+            result(["lat": c.latitude, "lon": c.longitude])
+          }
+        }
       // זמן נסיעה מהמיקום הנוכחי ליעד (Apple Maps, בלי מפתח): דקות, או nil
       case "eta":
         let a = (call.arguments as? [String: Any]) ?? [:]

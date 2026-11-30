@@ -58,6 +58,22 @@ class LocationService {
     }
   }
 
+  /// כתובת -> קואורדינטות: Apple באייפון, ואם אין - חיפוש OpenStreetMap.
+  static Future<(double, double)?> geocode(String address) async {
+    try {
+      final r = await _ch
+          .invokeMapMethod<String, dynamic>('geocode', {'address': address});
+      if (r != null) {
+        return ((r['lat'] as num).toDouble(), (r['lon'] as num).toDouble());
+      }
+    } catch (_) {}
+    try {
+      final p = await search(address);
+      if (p.isNotEmpty) return (p.first.lat, p.first.lon);
+    } catch (_) {}
+    return null;
+  }
+
   /// מעדכן את האזורים שהמערכת מנטרת (עד 20 באייפון).
   static Future<bool> syncRegions(List<Map<String, Object>> regions) async {
     try {
