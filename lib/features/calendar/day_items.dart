@@ -473,18 +473,16 @@ Widget _swipeActions(BuildContext context, CalEvent event,
     child: Dismissible(
       key: ValueKey('swipe-${event.id}-${event.occurrenceDate.iso}'),
       // RTL: startToEnd = החלקה שמאלה (מחיקה), endToStart = ימינה (למחר)
-      direction: canMove
-          ? DismissDirection.horizontal
-          : DismissDirection.startToEnd,
+      direction:
+          canMove ? DismissDirection.horizontal : DismissDirection.startToEnd,
       dismissThresholds: const {
         DismissDirection.startToEnd: 0.35,
         DismissDirection.endToStart: 0.35,
       },
       background: bg(dangerColor(context), LucideIcons.trash2, 'מחיקה',
           AlignmentDirectional.centerStart.resolve(TextDirection.rtl)),
-      secondaryBackground: bg(const Color(0xFF2F78C4),
-          LucideIcons.arrowLeft, 'למחר',
-          AlignmentDirectional.centerEnd.resolve(TextDirection.rtl)),
+      secondaryBackground: bg(const Color(0xFF2F78C4), LucideIcons.arrowLeft,
+          'למחר', AlignmentDirectional.centerEnd.resolve(TextDirection.rtl)),
       // הפעולה עצמה נשמרת דרך היומן; הרשימה מתעדכנת לבד
       confirmDismiss: (dir) async {
         if (dir == DismissDirection.startToEnd) {

@@ -1432,7 +1432,8 @@ class BackupTiles extends StatelessWidget {
               value: st.autoBackup,
               onChanged: (v) async {
                 st.update((x) => x.autoBackup = v);
-                if (v) await AutoBackup.run(CalioScope.of(context), force: true);
+                if (v)
+                  await AutoBackup.run(CalioScope.of(context), force: true);
               },
             );
           },

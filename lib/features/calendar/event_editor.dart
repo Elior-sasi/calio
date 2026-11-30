@@ -104,8 +104,7 @@ class _EventEditorPageState extends State<EventEditorPage> {
               Icon(LucideIcons.triangleAlert, size: 18, color: warn),
               const SizedBox(width: 8),
               Expanded(
-                  child: Text(text,
-                      style: TextStyle(color: scheme.onSurface))),
+                  child: Text(text, style: TextStyle(color: scheme.onSurface))),
             ]),
           ),
         ),

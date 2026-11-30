@@ -456,53 +456,56 @@ Future<void> showEventQuickActions(BuildContext context, CalEvent e) async {
               // שורות צפופות יותר - הכל נכנס בלי גלילה בטקסט רגיל ומוגדל
               visualDensity: const VisualDensity(vertical: -2),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: Text(
-              isBirthdayCalendar(cal) ? birthdayPreviewTitle(e.title) : e.title,
-              style: Theme.of(c).textTheme.titleMedium,
-              maxLines: 2),
-        ),
-        ListTile(
-          leading: const Icon(LucideIcons.clipboardCopy),
-          title: const Text('העתקת טקסט'),
-          onTap: () => Navigator.pop(c, 'text'),
-        ),
-        ListTile(
-          leading: const Icon(Icons.copy),
-          title: const Text('העתקה ליום אחר'),
-          onTap: () => Navigator.pop(c, 'copy'),
-        ),
-        if (canMove)
-          ListTile(
-            leading: const Icon(LucideIcons.arrowLeftRight),
-            title: const Text('העברה ליום אחר'),
-            onTap: () => Navigator.pop(c, 'move'),
-          ),
-        ListTile(
-          leading: const Icon(LucideIcons.calendarPlus),
-          title: const Text('העתקה למחר'),
-          onTap: () => Navigator.pop(c, 'tomorrow'),
-        ),
-        ListTile(
-          key: const ValueKey('copy-multi'),
-          leading: const Icon(LucideIcons.calendarRange),
-          title: const Text('העתקה לכמה ימים'),
-          onTap: () => Navigator.pop(c, 'multi'),
-        ),
-        // מחיקה - באדום ומופרדת; נמחק מיד עם "ביטול" בהודעה
-        if (cal?.writable ?? true) ...[
-          const Divider(height: 8),
-          ListTile(
-            key: const ValueKey('quick-delete'),
-            leading: Icon(LucideIcons.trash2, color: dangerColor(c)),
-            title: Text('מחיקה',
-                style: TextStyle(
-                    color: dangerColor(c), fontWeight: FontWeight.w600)),
-            onTap: () => Navigator.pop(c, 'delete'),
-          ),
-        ],
-      ]))),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Text(
+                      isBirthdayCalendar(cal)
+                          ? birthdayPreviewTitle(e.title)
+                          : e.title,
+                      style: Theme.of(c).textTheme.titleMedium,
+                      maxLines: 2),
+                ),
+                ListTile(
+                  leading: const Icon(LucideIcons.clipboardCopy),
+                  title: const Text('העתקת טקסט'),
+                  onTap: () => Navigator.pop(c, 'text'),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.copy),
+                  title: const Text('העתקה ליום אחר'),
+                  onTap: () => Navigator.pop(c, 'copy'),
+                ),
+                if (canMove)
+                  ListTile(
+                    leading: const Icon(LucideIcons.arrowLeftRight),
+                    title: const Text('העברה ליום אחר'),
+                    onTap: () => Navigator.pop(c, 'move'),
+                  ),
+                ListTile(
+                  leading: const Icon(LucideIcons.calendarPlus),
+                  title: const Text('העתקה למחר'),
+                  onTap: () => Navigator.pop(c, 'tomorrow'),
+                ),
+                ListTile(
+                  key: const ValueKey('copy-multi'),
+                  leading: const Icon(LucideIcons.calendarRange),
+                  title: const Text('העתקה לכמה ימים'),
+                  onTap: () => Navigator.pop(c, 'multi'),
+                ),
+                // מחיקה - באדום ומופרדת; נמחק מיד עם "ביטול" בהודעה
+                if (cal?.writable ?? true) ...[
+                  const Divider(height: 8),
+                  ListTile(
+                    key: const ValueKey('quick-delete'),
+                    leading: Icon(LucideIcons.trash2, color: dangerColor(c)),
+                    title: Text('מחיקה',
+                        style: TextStyle(
+                            color: dangerColor(c),
+                            fontWeight: FontWeight.w600)),
+                    onTap: () => Navigator.pop(c, 'delete'),
+                  ),
+                ],
+              ]))),
     ),
   );
   if (choice == null || !context.mounted) return;

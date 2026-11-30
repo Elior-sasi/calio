@@ -161,8 +161,8 @@ class HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         services.calendar.goToday();
       case 'search':
         selectTab(0);
-        Navigator.of(context).push(
-            MaterialPageRoute<void>(builder: (_) => const SearchPage()));
+        Navigator.of(context)
+            .push(MaterialPageRoute<void>(builder: (_) => const SearchPage()));
     }
   }
 

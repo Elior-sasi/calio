@@ -13,8 +13,9 @@ class AutoBackup {
   static Future<bool> run(AppServices s, {bool force = false}) async {
     final st = s.settings;
     if (!st.autoBackup) return false;
-    final last =
-        st.lastAutoBackup == null ? null : DateTime.tryParse(st.lastAutoBackup!);
+    final last = st.lastAutoBackup == null
+        ? null
+        : DateTime.tryParse(st.lastAutoBackup!);
     final now = DateTime.now();
     if (!force && last != null && now.difference(last).inDays < 7) {
       return false;

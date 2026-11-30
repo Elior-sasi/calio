@@ -277,8 +277,7 @@ class _SearchPageState extends State<SearchPage> {
                       child: ChoiceChip(
                         label: Text(label),
                         selected: _range == i,
-                        onSelected: (v) =>
-                            setState(() => _range = v ? i : 0),
+                        onSelected: (v) => setState(() => _range = v ? i : 0),
                       ),
                     ),
                 if (calIds.length > 1)
