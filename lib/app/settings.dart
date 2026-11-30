@@ -138,6 +138,12 @@ class AppSettings extends ChangeNotifier {
   /// יומן ברירת המחדל לאירועים חדשים (למשל יומן "Calio" ב-iCloud); null = היומן האישי
   String? defaultCalendarId;
 
+  /// חודש מכווץ לשבוע אחד (כמו מצב ONE_WEEK בסמסונג) - הרשימה תופסת את המסך
+  bool monthWeekMode = false;
+
+  /// הקשה על יום בחודש פותחת חלון צף עם אירועי היום (כמו בסמסונג)
+  bool dayPopup = false;
+
   /// גיבוי אוטומטי שבועי לתיקיית Calio באפליקציית הקבצים
   bool autoBackup = false;
 
@@ -338,6 +344,8 @@ class AppSettings extends ChangeNotifier {
     agendaCards = j['agendaCards'] as bool? ?? agendaCards;
     monthOneLine = j['monthOneLine'] as bool? ?? monthOneLine;
     autoBackup = j['autoBackup'] as bool? ?? autoBackup;
+    monthWeekMode = j['monthWeekMode'] as bool? ?? monthWeekMode;
+    dayPopup = j['dayPopup'] as bool? ?? dayPopup;
     defaultCalendarId = j['defaultCalendarId'] as String? ?? defaultCalendarId;
     lastAutoBackup = j['lastAutoBackup'] as String? ?? lastAutoBackup;
     eventTextSize = ((j['eventTextSize'] as num?)?.toDouble() ?? eventTextSize)
@@ -391,6 +399,8 @@ class AppSettings extends ChangeNotifier {
         'agendaCards': agendaCards,
         'monthOneLine': monthOneLine,
         'autoBackup': autoBackup,
+        'monthWeekMode': monthWeekMode,
+        'dayPopup': dayPopup,
         if (defaultCalendarId != null) 'defaultCalendarId': defaultCalendarId!,
         if (lastAutoBackup != null) 'lastAutoBackup': lastAutoBackup!,
         'colorIntensity': colorIntensity.name,

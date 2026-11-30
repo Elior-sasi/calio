@@ -148,7 +148,13 @@ class CalendarPage extends StatelessWidget {
   }
 
   Widget _viewFor(CalendarViewKind v) => switch (v) {
-        CalendarViewKind.month => MonthView(key: const ValueKey('view-month')),
+        // חודש מכווץ לשבוע אחד (גרירת הידית למעלה) - גרירה למטה מחזירה את החודש
+        CalendarViewKind.month => CalioScopeSettings.weekMode(context)
+            ? MonthView(
+                key: const ValueKey('view-month-week'),
+                weeks: 1,
+                collapsible: true)
+            : MonthView(key: const ValueKey('view-month')),
         CalendarViewKind.twoWeeks =>
           MonthView(key: const ValueKey('view-2w'), weeks: 2),
         CalendarViewKind.week =>
@@ -310,14 +316,24 @@ Future<void> openNewEvent(BuildContext context, CivilDate d) =>
     ));
 
 /// תצוגת חודש (או שבועיים): גריד + סדר יום של היום הנבחר מתחת, בלי לצאת מהחודש.
+/// קריאת מצב "שבוע אחד" של החודש מההגדרות.
+class CalioScopeSettings {
+  static bool weekMode(BuildContext context) =>
+      CalioScope.of(context).settings.monthWeekMode;
+}
+
 class MonthView extends StatefulWidget {
   final int? weeks; // null = חודש מלא
-  const MonthView({super.key, this.weeks});
+
+  /// חודש שכווץ לשבוע אחד: הידית נשארת, וגרירה למטה מחזירה את החודש
+  final bool collapsible;
+  const MonthView({super.key, this.weeks, this.collapsible = false});
   @override
   State<MonthView> createState() => _MonthViewState();
 }
 
-class _MonthViewState extends State<MonthView> {
+class _MonthViewState extends State<MonthView>
+    with SingleTickerProviderStateMixin {
   static const _base = 6000;
   late PageController _pages;
   late CivilDate _anchor; // החודש/שבוע של עמוד הבסיס
@@ -363,6 +379,7 @@ class _MonthViewState extends State<MonthView> {
 
   @override
   void dispose() {
+    _snapAnim.dispose();
     _pages.dispose();
     super.dispose();
   }
@@ -381,6 +398,83 @@ class _MonthViewState extends State<MonthView> {
     if (z == null) return;
     CalioScope.of(context).settings.update((s) => s.monthZoom = z);
     setState(() => _liveZoom = null);
+  }
+
+  late final AnimationController _snapAnim = AnimationController(
+      vsync: this, duration: const Duration(milliseconds: 220));
+
+  /// בעזיבת הידית: נצמד לאחד משלושה מצבים (כמו בסמסונג) - חודש מלא,
+  /// חודש ורשימה, או שבוע אחד ורשימה.
+  void _snap(double fullZoom) {
+    final services = CalioScope.of(context);
+    final st = services.settings;
+    final z = _liveZoom ?? st.monthZoom;
+    if (widget.collapsible) {
+      // שבוע אחד: גרירה למטה (מעבר לסף קטן) מחזירה את החודש
+      setState(() => _liveZoom = null);
+      if (z > 1.12) {
+        st.update((s) {
+          s.monthWeekMode = false;
+          s.monthZoom = 1.0;
+        });
+      }
+      return;
+    }
+    if (z < 0.8) {
+      setState(() => _liveZoom = null);
+      st.update((s) {
+        s.monthWeekMode = true;
+        s.monthZoom = 1.0;
+      });
+      return;
+    }
+    final target = z > (1 + fullZoom) / 2 ? fullZoom : 1.0;
+    if (reduceMotionOf(context)) {
+      _liveZoom = target;
+      _commitZoom();
+      return;
+    }
+    final tween = Tween(begin: z, end: target)
+        .chain(CurveTween(curve: Curves.easeOutCubic));
+    void tick() => setState(() => _liveZoom = tween.evaluate(_snapAnim));
+    _snapAnim
+      ..removeListener(tick)
+      ..addListener(tick)
+      ..forward(from: 0).whenComplete(() {
+        _snapAnim.removeListener(tick);
+        _liveZoom = target;
+        if (mounted) _commitZoom();
+      });
+  }
+
+  /// שם המצב (לקורא המסך)
+  String _stateLabel(double z, double fullZoom) => widget.collapsible
+      ? 'שבוע אחד'
+      : (z - fullZoom).abs() < 0.05
+          ? 'חודש מלא'
+          : 'חודש ורשימה';
+
+  /// VoiceOver: מעבר בין המצבים בהחלקה למעלה / למטה
+  void _step(int dir, double fullZoom) {
+    final st = CalioScope.of(context).settings;
+    if (widget.collapsible) {
+      if (dir > 0) {
+        st.update((s) {
+          s.monthWeekMode = false;
+          s.monthZoom = 1.0;
+        });
+      }
+      return;
+    }
+    final full = (st.monthZoom - fullZoom).abs() < 0.05;
+    if (dir > 0 && !full) st.update((s) => s.monthZoom = fullZoom);
+    if (dir < 0 && full) st.update((s) => s.monthZoom = 1.0);
+    if (dir < 0 && !full) {
+      st.update((s) {
+        s.monthWeekMode = true;
+        s.monthZoom = 1.0;
+      });
+    }
   }
 
   void _endPointer(PointerEvent e) {
@@ -418,8 +512,17 @@ class _MonthViewState extends State<MonthView> {
       final weeksShown =
           widget.weeks ?? weeksInMonth(cal.selected.year, cal.selected.month);
       // צביטה מגדילה את גובה השבועות (כמו בסמסונג); הלוח נגלל עם סדר היום
-      final zoom = _liveZoom ?? services.settings.monthZoom;
-      final gridH = (c.maxHeight * (widget.weeks == null ? 0.70 : 0.34) * zoom)
+      final zoom = widget.collapsible
+          ? 1.0
+          : (_liveZoom ?? services.settings.monthZoom);
+      final fraction = widget.weeks == null
+          ? 0.70
+          : widget.weeks == 1
+              ? 0.17
+              : 0.34;
+      // חודש מלא: הגריד תופס את כל הגובה (מעל הידית)
+      final fullZoom = (c.maxHeight - 22) / (c.maxHeight * 0.70);
+      final gridH = (c.maxHeight * fraction * zoom)
           .clamp(minRow * weeksShown * 0.6, 2400.0);
       final rowH = (gridH - weekdayHeaderHeight(context)) / weeksShown;
       final expand = rowH >= minRow;
@@ -482,8 +585,11 @@ class _MonthViewState extends State<MonthView> {
                   rowHeight: expand ? null : minRow,
                   onTapDay: (d) {
                     cal.select(d);
-                    if (services.settings.tapOpensDay)
+                    if (services.settings.tapOpensDay) {
                       cal.setView(CalendarViewKind.day);
+                    } else if (services.settings.dayPopup) {
+                      showDayPopup(context, d);
+                    }
                   },
                   onDoubleTapDay: (d) {
                     cal.select(d);
@@ -503,13 +609,15 @@ class _MonthViewState extends State<MonthView> {
           SliverToBoxAdapter(child: grid),
           // ידית בין החודש לרשימה (כמו בסמסונג): גרירה למטה מגדילה את החודש,
           // למעלה מקטינה ומשאירה יותר מקום לאירועי היום
-          if (widget.weeks == null)
+          if (widget.weeks == null || widget.collapsible)
             SliverToBoxAdapter(
               child: _MonthResizeHandle(
-                zoom: zoom,
+                zoom: _liveZoom ?? zoom,
                 pixelsPerZoom: c.maxHeight * 0.70,
+                stateLabel: _stateLabel(zoom, fullZoom),
                 onChanged: (z) => setState(() => _liveZoom = z),
-                onEnd: _commitZoom,
+                onEnd: () => _snap(fullZoom),
+                onStep: (dir) => _step(dir, fullZoom),
               ),
             )
           else
@@ -975,11 +1083,15 @@ class _MonthResizeHandle extends StatefulWidget {
   final double pixelsPerZoom;
   final ValueChanged<double> onChanged;
   final VoidCallback onEnd;
+  final String stateLabel;
+  final ValueChanged<int> onStep;
   const _MonthResizeHandle(
       {required this.zoom,
       required this.pixelsPerZoom,
       required this.onChanged,
-      required this.onEnd});
+      required this.onEnd,
+      required this.stateLabel,
+      required this.onStep});
 
   @override
   State<_MonthResizeHandle> createState() => _MonthResizeHandleState();
@@ -997,22 +1109,12 @@ class _MonthResizeHandleState extends State<_MonthResizeHandle> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final pct = (widget.zoom * 100).round();
     return Semantics(
       label: 'גובה החודש',
-      value: '$pct אחוז',
-      increasedValue:
-          '${((widget.zoom + 0.2).clamp(0.6, 2.2) * 100).round()} אחוז',
-      decreasedValue:
-          '${((widget.zoom - 0.2).clamp(0.6, 2.2) * 100).round()} אחוז',
-      onIncrease: () {
-        _set(widget.zoom + 0.2);
-        widget.onEnd();
-      },
-      onDecrease: () {
-        _set(widget.zoom - 0.2);
-        widget.onEnd();
-      },
+      value: widget.stateLabel,
+      hint: 'החלקה למעלה או למטה: חודש מלא, חודש ורשימה, שבוע אחד',
+      onIncrease: () => widget.onStep(1),
+      onDecrease: () => widget.onStep(-1),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onVerticalDragStart: (_) {
@@ -1049,4 +1151,95 @@ class _MonthResizeHandleState extends State<_MonthResizeHandle> {
       ),
     );
   }
+}
+
+
+/// חלון צף עם אירועי היום (כמו בסמסונג): החלקה ימינה/שמאלה עוברת יום,
+/// ובתחתית "אירוע חדש". חיצים גם לקורא המסך.
+Future<void> showDayPopup(BuildContext context, CivilDate day) {
+  const base = 1000;
+  final pages = PageController(initialPage: base);
+  return showDialog<void>(
+    context: context,
+    builder: (c) {
+      final services = CalioScope.of(c);
+      final scheme = Theme.of(c).colorScheme;
+      final h = MediaQuery.sizeOf(c).height;
+      return Dialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 40),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        child: SizedBox(
+          height: h * 0.6,
+          child: PageView.builder(
+            controller: pages,
+            // RTL: החלקה שמאלה = היום הבא
+            reverse: false,
+            onPageChanged: (p) =>
+                services.calendar.select(day.addDays(p - base)),
+            itemBuilder: (c2, p) {
+              final d = day.addDays(p - base);
+              final heb = HebrewDate.fromCivil(d);
+              void go(int dir) => pages.animateToPage(p + dir,
+                  duration: motion(c2, const Duration(milliseconds: 220)),
+                  curve: Curves.easeOutCubic);
+              return Column(children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+                  child: Row(children: [
+                    IconButton(
+                        tooltip: 'היום הקודם',
+                        icon: const Icon(LucideIcons.chevronRight),
+                        onPressed: () => go(-1)),
+                    Expanded(
+                      child: Semantics(
+                        header: true,
+                        child: Column(children: [
+                          Text(dayLongHe(d),
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                  fontWeight: FontWeight.w700, fontSize: 16)),
+                          if (services.settings.showHebrewDate)
+                            Text(heb.format(withYear: false),
+                                textAlign: TextAlign.center,
+                                style:
+                                    TextStyle(color: scheme.onSurfaceVariant)),
+                        ]),
+                      ),
+                    ),
+                    IconButton(
+                        tooltip: 'היום הבא',
+                        icon: const Icon(LucideIcons.chevronLeft),
+                        onPressed: () => go(1)),
+                  ]),
+                ),
+                const Divider(height: 8),
+                Expanded(
+                  child: ListView(children: [
+                    DayItemsList(
+                        date: d,
+                        items: itemsForDay(services, d),
+                        showDateHeader: false),
+                  ]),
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: TextButton.icon(
+                    icon: const Icon(LucideIcons.plus),
+                    label: const Text('אירוע חדש'),
+                    onPressed: () {
+                      Navigator.of(c).pop();
+                      Navigator.of(context).push(MaterialPageRoute<void>(
+                        builder: (_) => EventEditorPage(initialDate: d),
+                        fullscreenDialog: true,
+                      ));
+                    },
+                  ),
+                ),
+              ]);
+            },
+          ),
+        ),
+      );
+    },
+  ).whenComplete(pages.dispose);
 }
