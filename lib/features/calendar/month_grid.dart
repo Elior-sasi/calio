@@ -49,6 +49,10 @@ class WeeksGrid extends StatelessWidget {
   final void Function(CivilDate) onDoubleTapDay;
   final void Function(CivilDate) onLongPressDay;
 
+  /// מצבי רשימה: הקשה על היום המסומן כשהוא ריק פותחת אירוע חדש - נאמר
+  /// גם ל-VoiceOver
+  final bool tapSelectedEmptyAdds;
+
   /// null = שורות מתרחבות לגובה הזמין; אחרת גובה קבוע לשורה (טקסט מוגדל).
   final double? rowHeight;
 
@@ -60,6 +64,7 @@ class WeeksGrid extends StatelessWidget {
     required this.onTapDay,
     required this.onDoubleTapDay,
     required this.onLongPressDay,
+    this.tapSelectedEmptyAdds = false,
     this.rowHeight,
   });
 
@@ -192,6 +197,7 @@ class WeeksGrid extends StatelessWidget {
                     onTap: onTapDay,
                     onDoubleTap: onDoubleTapDay,
                     onLongPress: onLongPressDay,
+                    tapSelectedEmptyAdds: tapSelectedEmptyAdds,
                   ),
                 ),
             ],
@@ -315,6 +321,7 @@ class _DayCell extends StatelessWidget {
   final void Function(CivilDate) onTap;
   final void Function(CivilDate) onDoubleTap;
   final void Function(CivilDate) onLongPress;
+  final bool tapSelectedEmptyAdds;
 
   /// שורות עליונות שמוקצות לפסים של אירועים רב-יומיים (מצוירים מעל השבוע).
   final int reservedLanes;
@@ -331,6 +338,7 @@ class _DayCell extends StatelessWidget {
     required this.onTap,
     required this.onDoubleTap,
     required this.onLongPress,
+    this.tapSelectedEmptyAdds = false,
   });
 
   // הקשה מיידית בוחרת את היום (בלי השהיית double-tap); הקשה שנייה על אותו יום
@@ -425,6 +433,12 @@ class _DayCell extends StatelessWidget {
       label: label.toString(),
       selected: selected,
       button: true,
+      hint: tapSelectedEmptyAdds &&
+              selected &&
+              items.isEmpty &&
+              spanLabels.isEmpty
+          ? 'הקשה נוספת: אירוע חדש'
+          : null,
       excludeSemantics: true,
       onTap: () => onTap(date),
       onLongPress: () => onLongPress(date),

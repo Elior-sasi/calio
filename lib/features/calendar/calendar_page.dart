@@ -581,7 +581,12 @@ class _MonthViewState extends State<MonthView>
                   weeks: weeks,
                   monthOfInterest: widget.weeks == null ? start.month : null,
                   rowHeight: expand ? null : minRow,
+                  tapSelectedEmptyAdds: !services.settings.tapOpensDay &&
+                      !(widget.weeks == null &&
+                          !widget.collapsible &&
+                          (zoom - fullZoom).abs() < 0.05),
                   onTapDay: (d) {
+                    final wasSelected = cal.selected == d;
                     cal.select(d);
                     if (services.settings.tapOpensDay) {
                       cal.setView(CalendarViewKind.day);
@@ -596,6 +601,21 @@ class _MonthViewState extends State<MonthView>
                       _popupTimer =
                           Timer(const Duration(milliseconds: 360), () {
                         if (mounted) showDayPopup(context, d);
+                      });
+                    } else if (wasSelected &&
+                        cal.view == CalendarViewKind.month &&
+                        itemsForDay(services, d).isEmpty) {
+                      // חודש ורשימה / שבוע ורשימה: הקשה על היום המסומן כשאין בו
+                      // כלום - אירוע חדש (כמו בסמסונג). אחרי רגע קצר, כדי
+                      // שהקשה כפולה עדיין תפתח את ציר השעות
+                      _popupTimer?.cancel();
+                      _popupTimer =
+                          Timer(const Duration(milliseconds: 360), () {
+                        if (!mounted) return;
+                        Navigator.of(context).push(MaterialPageRoute<void>(
+                          builder: (_) => EventEditorPage(initialDate: d),
+                          fullscreenDialog: true,
+                        ));
                       });
                     }
                   },
