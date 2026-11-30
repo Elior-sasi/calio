@@ -204,7 +204,9 @@ class AppSettings extends ChangeNotifier {
 
   // תחבורה וניווט (סעיף 8)
   /// גובה שבועות בתצוגת חודש (צביטה או הגדרה): 1.0 רגיל עד 2.2.
-  double monthZoom = 1.0;
+  /// גובה החודש. 2.2 (המקסימום) = חודש מלא, ברירת המחדל כמו בסמסונג;
+  /// 1.0 = חודש ורשימה
+  double monthZoom = 2.2;
 
   bool transitEnabled = false; // לבחירת המשתמש
   NavApp navApp = NavApp.moovit;
@@ -345,6 +347,11 @@ class AppSettings extends ChangeNotifier {
     monthOneLine = j['monthOneLine'] as bool? ?? monthOneLine;
     autoBackup = j['autoBackup'] as bool? ?? autoBackup;
     monthWeekMode = j['monthWeekMode'] as bool? ?? monthWeekMode;
+    // פעם אחת: ברירת המחדל עברה לחודש מלא (כמו בסמסונג)
+    if (j['monthFullV1'] != true) {
+      monthZoom = 2.2;
+      monthWeekMode = false;
+    }
     dayPopup = j['dayPopup'] as bool? ?? dayPopup;
     defaultCalendarId = j['defaultCalendarId'] as String? ?? defaultCalendarId;
     lastAutoBackup = j['lastAutoBackup'] as String? ?? lastAutoBackup;
@@ -436,6 +443,7 @@ class AppSettings extends ChangeNotifier {
         'monthZoom': monthZoom,
         'transitEnabled': transitEnabled,
         'optInV1': true,
+        'monthFullV1': true,
         'navApp': navApp.name,
         'navAsk': navAsk,
         'defaultReminders': defaultReminders,

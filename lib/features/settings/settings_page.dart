@@ -233,19 +233,24 @@ class _SettingsPageState extends State<SettingsPage> {
         value: s.tapOpensDay,
         onChanged: (v) => s.update((x) => x.tapOpensDay = v),
       ),
-      // חלופה נגישה לצביטה בתצוגת חודש
-      _EnumChoice<double>(
-        title: 'גובה החודש (גם בצביטה ובגרירת הידית)',
-        values: const [0.6, 1.0, 1.5, 2.2],
-        current: [0.6, 1.0, 1.5, 2.2].reduce((a, b) =>
-            (a - s.monthZoom).abs() <= (b - s.monthZoom).abs() ? a : b),
+      // חלופה נגישה לצביטה ולגרירת הידית: שלושת המצבים של החודש
+      _EnumChoice<String>(
+        title: 'תצוגת החודש (גם בצביטה ובגרירת הידית)',
+        values: const ['full', 'list', 'week'],
+        current: s.monthWeekMode
+            ? 'week'
+            : s.monthZoom > 1.05
+                ? 'full'
+                : 'list',
         label: (v) => switch (v) {
-          0.6 => 'נמוך',
-          1.0 => 'רגיל',
-          1.5 => 'גבוה',
-          _ => 'גבוה מאוד',
+          'full' => 'חודש מלא',
+          'list' => 'חודש ורשימה',
+          _ => 'שבוע ורשימה',
         },
-        onChanged: (v) => s.update((x) => x.monthZoom = v),
+        onChanged: (v) => s.update((x) {
+          x.monthWeekMode = v == 'week';
+          x.monthZoom = v == 'full' ? 2.2 : 1.0;
+        }),
       ),
       SwitchListTile(
         secondary: const Icon(LucideIcons.arrowUpDown),

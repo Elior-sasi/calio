@@ -519,7 +519,7 @@ class _MonthViewState extends State<MonthView>
       final weeksShown =
           widget.weeks ?? weeksInMonth(cal.selected.year, cal.selected.month);
       // צביטה מגדילה את גובה השבועות (כמו בסמסונג); הלוח נגלל עם סדר היום
-      final zoom =
+      final rawZoom =
           widget.collapsible ? 1.0 : (_liveZoom ?? services.settings.monthZoom);
       final fraction = widget.weeks == null
           ? 0.70
@@ -529,6 +529,8 @@ class _MonthViewState extends State<MonthView>
       // חודש מלא: הגריד תופס את כל הגובה (מעל הידית)
       final fullZoom = (c.maxHeight - 22) / (c.maxHeight * 0.70);
       _fullZoom = fullZoom;
+      // מעבר לחודש מלא אין מה להגדיל - החודש ממלא את המסך
+      final zoom = math.min(rawZoom, fullZoom);
       // חודש מלא = אין רשימה מתחת (גם זום שנשמר גדול יותר)
       final isFull = !widget.collapsible && zoom >= fullZoom - 0.05;
       final gridH = (c.maxHeight * fraction * zoom)
@@ -548,7 +550,8 @@ class _MonthViewState extends State<MonthView>
             final dist = (pts[0] - pts[1]).distance;
             if (_pinchStart == null) {
               _pinchStart = dist;
-              _zoomStart = _liveZoom ?? services.settings.monthZoom;
+              _zoomStart = math.min(
+                  _liveZoom ?? services.settings.monthZoom, _fullZoom ?? 2.2);
               return;
             }
             final z = (_zoomStart * dist / _pinchStart!).clamp(0.6, 2.2);
