@@ -1253,13 +1253,17 @@ Future<void> showDayPopup(BuildContext context, CivilDate day) {
                 ),
                 const Divider(height: 8),
                 Expanded(
-                  child: ListView(children: [
-                    DayItemsList(
-                        date: d,
-                        items: itemsForDay(services, d),
-                        showDateHeader: false,
-                        timeBelow: true),
-                  ]),
+                  // מתעדכן אחרי עריכה / מחיקה / גרירה מתוך החלון (לא נשאר ישן)
+                  child: ListenableBuilder(
+                    listenable: services.repo,
+                    builder: (_, __) => ListView(children: [
+                      DayItemsList(
+                          date: d,
+                          items: itemsForDay(services, d),
+                          showDateHeader: false,
+                          timeBelow: true),
+                    ]),
+                  ),
                 ),
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
