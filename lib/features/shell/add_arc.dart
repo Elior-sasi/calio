@@ -20,8 +20,8 @@ Future<AddChoice?> showAddArc(BuildContext context, Rect fab) {
     barrierColor: Colors.black.withValues(alpha: 0.35),
     transitionDuration: motion(context, const Duration(milliseconds: 280)),
     pageBuilder: (context, _, __) => const SizedBox.shrink(),
-    transitionBuilder: (context, anim, _, __) =>
-        _AddArc(fab: fab, t: CurvedAnimation(parent: anim, curve: Curves.easeOutCubic)),
+    transitionBuilder: (context, anim, _, __) => _AddArc(
+        fab: fab, t: CurvedAnimation(parent: anim, curve: Curves.easeOutCubic)),
   );
 }
 
@@ -34,7 +34,8 @@ class _AddArc extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     // הקשת יוצאת מה-+ לכיוון מרכז המסך (ב-RTL ה-+ משמאל - הקשת ימינה ולמעלה)
-    final dir = fab.center.dx < MediaQuery.sizeOf(context).width / 2 ? 1.0 : -1.0;
+    final dir =
+        fab.center.dx < MediaQuery.sizeOf(context).width / 2 ? 1.0 : -1.0;
     Widget item(
             {required AddChoice choice,
             required String label,
@@ -51,9 +52,8 @@ class _AddArc extends StatelessWidget {
             return Positioned(
               // הנקודה = מרכז העיגול; התווית לצידו (לכיוון מרכז המסך)
               left: dir > 0 ? c.dx - 24 : null,
-              right: dir > 0
-                  ? null
-                  : MediaQuery.sizeOf(context).width - c.dx - 24,
+              right:
+                  dir > 0 ? null : MediaQuery.sizeOf(context).width - c.dx - 24,
               top: c.dy - 24,
               child: Opacity(
                 opacity: v.clamp(0.0, 1.0),
@@ -76,7 +76,8 @@ class _AddArc extends StatelessWidget {
                   Container(
                     width: 48,
                     height: 48,
-                    decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
+                    decoration:
+                        BoxDecoration(color: bg, shape: BoxShape.circle),
                     child: Icon(icon, color: fg, size: 22),
                   ),
                   const SizedBox(width: 8),
@@ -87,7 +88,8 @@ class _AddArc extends StatelessWidget {
                         color: scheme.surfaceContainerHigh,
                         borderRadius: BorderRadius.circular(8)),
                     child: Text(short,
-                        style: TextStyle(color: scheme.onSurface, fontSize: 15)),
+                        style:
+                            TextStyle(color: scheme.onSurface, fontSize: 15)),
                   ),
                 ],
               ),
