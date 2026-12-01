@@ -1,4 +1,5 @@
 import 'dart:io';
+import '../../widgets/time_wheel.dart';
 import '../../widgets/date_picker_scale.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -339,14 +340,7 @@ class _EventEditorPageState extends State<EventEditorPage> {
   Future<void> _pickTime({required bool start}) async {
     _manualTime = true;
     final current = start ? _start : _end;
-    final t = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay.fromDateTime(current),
-      helpText: start ? 'שעת התחלה' : 'שעת סיום',
-      builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
-          child: child!),
-    );
+    final t = await pickTime(context, initial: TimeOfDay.fromDateTime(current), title: start ? 'שעת התחלה' : 'שעת סיום');
     if (t == null) return;
     setState(() {
       if (start) {
@@ -888,14 +882,7 @@ class _EventEditorPageState extends State<EventEditorPage> {
                 leading: const Icon(LucideIcons.clock),
                 title: Text('בשעה ${_hm(time.hour * 60 + time.minute)}'),
                 onTap: () async {
-                  final t = await showTimePicker(
-                    context: c,
-                    initialTime: time,
-                    builder: (context, child) => MediaQuery(
-                        data: MediaQuery.of(context)
-                            .copyWith(alwaysUse24HourFormat: true),
-                        child: child!),
-                  );
+                  final t = await pickTime(c, initial: time);
                   if (t != null) set(() => time = t);
                 },
               ),
@@ -2385,28 +2372,35 @@ class _EventEditorPageState extends State<EventEditorPage> {
           }
 
           return SafeArea(
-            child: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              // כותרת ו"סיום" קבועים למעלה (לא נגללים עם המדבקות) - כמו
+              // "שמירה" בעורך; הבחירה נשמרת מיד
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: Row(children: [
+                  Expanded(
+                    child: Semantics(
+                      header: true,
+                      child: Text('צבע ומדבקה',
+                          style: Theme.of(context).textTheme.titleLarge),
+                    ),
+                  ),
+                  FilledButton(
+                    key: const ValueKey('color-sheet-close'),
+                    style: FilledButton.styleFrom(
+                        minimumSize: const Size(64, 44),
+                        shape: const StadiumBorder()),
+                    onPressed: () => Navigator.pop(context),
+                    child: const Text('סיום'),
+                  ),
+                ]),
+              ),
+              Flexible(
+                child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // כותרת וסגירה גלויה (לא רק משיכה למטה) - נגיש ל-VoiceOver
-                  Row(children: [
-                    Expanded(
-                      child: Semantics(
-                        header: true,
-                        child: Text('צבע ומדבקה',
-                            style: Theme.of(context).textTheme.titleLarge),
-                      ),
-                    ),
-                    IconButton(
-                      key: const ValueKey('color-sheet-close'),
-                      tooltip: 'סגירה',
-                      icon: const Icon(LucideIcons.x),
-                      onPressed: () => Navigator.pop(context),
-                    ),
-                  ]),
-                  const SizedBox(height: 8),
                   Text('צבע', style: Theme.of(context).textTheme.labelLarge),
                   const SizedBox(height: 8),
                   Wrap(
@@ -2446,17 +2440,11 @@ class _EventEditorPageState extends State<EventEditorPage> {
                     selected: [if (_sticker != null) _sticker!],
                     onTap: (e) => update(() => _sticker = e),
                   ),
-                  const SizedBox(height: 16),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton(
-                      onPressed: () => Navigator.pop(context),
-                      child: const Text('סיום'),
-                    ),
-                  ),
                 ],
               ),
             ),
+              ),
+            ]),
           );
         },
       ),
@@ -2786,15 +2774,7 @@ class _EventEditorPageState extends State<EventEditorPage> {
                 helpText: 'תאריך מוצע',
               );
               if (d == null || !context.mounted) return;
-              final t = await showTimePicker(
-                context: context,
-                initialTime: TimeOfDay.fromDateTime(_start),
-                helpText: 'שעה מוצעת',
-                builder: (context, child) => MediaQuery(
-                    data: MediaQuery.of(context)
-                        .copyWith(alwaysUse24HourFormat: true),
-                    child: child!),
-              );
+              final t = await pickTime(context, initial: TimeOfDay.fromDateTime(_start), title: 'שעה מוצעת');
               if (t == null) return;
               final at = DateTime(d.year, d.month, d.day, t.hour, t.minute);
               await answer('tentative',

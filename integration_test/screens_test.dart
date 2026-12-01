@@ -25,6 +25,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:calio/widgets/date_picker_scale.dart';
 import 'package:calio/widgets/event_map.dart';
+import 'package:calio/widgets/time_wheel.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 
 const today = CivilDate(2026, 11, 28);
@@ -383,13 +384,8 @@ void main() {
     await shot(t, 'qa_date_picker');
     t.state<NavigatorState>(find.byType(Navigator).first).pop();
     await t.pumpAndSettle();
-    showTimePicker(
-        context: fresh(),
-        initialTime: const TimeOfDay(hour: 20, minute: 45),
-        helpText: 'שעת התחלה',
-        builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
-            child: child!));
+    pickTime(fresh(),
+        initial: const TimeOfDay(hour: 20, minute: 45), title: 'שעת התחלה');
     await shot(t, 'qa_time_picker');
     t.state<NavigatorState>(find.byType(Navigator).first).pop();
     await t.pumpAndSettle();

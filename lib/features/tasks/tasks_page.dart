@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/time_wheel.dart';
 import '../../widgets/date_picker_scale.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -76,14 +77,9 @@ class TasksPageState extends State<TasksPage> {
   Future<void> _pickAlert(CalTask t) async {
     final services = CalioScope.of(context);
     final cur = taskAlertMinutes(services.repo, t.id) ?? 9 * 60;
-    final picked = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay(hour: cur ~/ 60, minute: cur % 60),
-      helpText: 'שעת תזכורת',
-      builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
-          child: child!),
-    );
+    final picked = await pickTime(context,
+        initial: TimeOfDay(hour: cur ~/ 60, minute: cur % 60),
+        title: 'שעת תזכורת');
     if (picked == null) return;
     services.repo.setSetting('taskalert:${t.id}',
         '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}');
