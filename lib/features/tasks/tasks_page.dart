@@ -135,7 +135,7 @@ class TasksPageState extends State<TasksPage> {
                 16, 0, 16, 16 + MediaQuery.viewInsetsOf(c).bottom),
             // טקסט גדול / הרבה תתי-משימות: נגלל ולא נחתך
             child: SingleChildScrollView(
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
               Text(t.title, style: Theme.of(c).textTheme.titleLarge),
               const SizedBox(height: 8),
               for (var i = 0; i < t.subtasks.length; i++)

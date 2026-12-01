@@ -105,7 +105,7 @@ Future<List<String>?> pickCategories(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           // טקסט גדול / הרבה קטגוריות: נגלל ולא נחתך
           child: SingleChildScrollView(
-            child: Column(
+              child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

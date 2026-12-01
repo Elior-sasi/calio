@@ -2924,7 +2924,7 @@ Future<void> sendInvite(BuildContext context, CalEvent e) async {
     builder: (c) => SafeArea(
       // טקסט גדול: נגלל ולא נחתך
       child: SingleChildScrollView(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
         ListTile(
           key: const ValueKey('invite-whatsapp'),
           leading: const Icon(LucideIcons.messageCircle),

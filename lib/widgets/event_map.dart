@@ -32,7 +32,7 @@ Future<void> showNavigationChooser(BuildContext context, String place) async {
       builder: (c, set) => SafeArea(
         // טקסט גדול: נגלל ולא נחתך ("לזכור את הבחירה" נחתך)
         child: SingleChildScrollView(
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Row(children: [
