@@ -111,11 +111,11 @@ class TaskRepeat {
     if (n == null) return null;
     if (skipHoly && isHoly != null) {
       var guard = 0;
-      while (isHoly(n!) && guard++ < 10) {
+      while (isHoly(n) && guard++ < 10) {
         n = n.addDays(1);
       }
     }
-    if (rule.until != null && n!.isAfter(rule.until!)) return null;
+    if (rule.until != null && n.isAfter(rule.until!)) return null;
     return n;
   }
 
