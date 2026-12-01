@@ -403,11 +403,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.getSize(find.widgetWithText(ChoiceChip, 'כהה')), chipBefore);
   });
-}
-
-class CalioScopeTestHelper {
-  static AppServices services(WidgetTester tester) =>
-      CalioScope.of(tester.element(find.byType(Scaffold).first));
 
   testWidgets('הפלוס ביומן נפתח לקשת: אירוע או משימה ליום הנבחר', (tester) async {
     final s = await pumpApp(tester);
@@ -422,4 +417,9 @@ class CalioScopeTestHelper {
     await tester.pumpAndSettle();
     expect(s.repo.tasks().any((t) => t.title == 'לקנות חלב'), isTrue);
   });
+}
+
+class CalioScopeTestHelper {
+  static AppServices services(WidgetTester tester) =>
+      CalioScope.of(tester.element(find.byType(Scaffold).first));
 }
