@@ -40,6 +40,22 @@ enum CalioOpenFile {
       } else if call.method == "pendingShare" {
         result(pendingShare)
         pendingShare = nil
+      } else if call.method == "clipboardEvent" {
+        // האם בלוח ההעתקה יש טקסט שנראה כמו אירוע. הזיהוי לא קורא את התוכן
+        // (בלי בקשת "הדבקה"); מחזיר את מספר השינוי של הלוח, כדי לא להציע פעמיים
+        let pb = UIPasteboard.general
+        guard pb.hasStrings else { result(nil); return }
+        if #available(iOS 15.0, *) {
+          pb.detectPatterns(for: [.calendarEvent]) { r in
+            let found = (try? r.get())?.contains(.calendarEvent) ?? false
+            DispatchQueue.main.async { result(found ? pb.changeCount : nil) }
+          }
+        } else {
+          result(nil)
+        }
+      } else if call.method == "clipboardText" {
+        // קריאת הטקסט - רק אחרי "יצירת אירוע" (iOS מבקש אישור הדבקה)
+        result(UIPasteboard.general.string)
       } else {
         result(FlutterMethodNotImplemented)
       }

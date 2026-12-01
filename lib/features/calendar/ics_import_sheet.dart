@@ -48,6 +48,42 @@ class OpenFileHandler {
   }
 
   static Object? _lastShare;
+  static int? _clipSeen;
+
+  /// בפתיחת Calio: אם בלוח ההעתקה יש טקסט שנראה כמו אירוע (הודעה עם תאריך
+  /// ושעה שהעתקת) - הצעה ליצור ממנו אירוע. כל העתקה מוצעת פעם אחת.
+  static Future<void> checkClipboard(BuildContext context) async {
+    int? n;
+    try {
+      n = await _channel.invokeMethod<int>('clipboardEvent');
+    } catch (_) {
+      return;
+    }
+    if (n == null || n == _clipSeen || !context.mounted) return;
+    _clipSeen = n;
+    final m = ScaffoldMessenger.of(context);
+    m.hideCurrentMaterialBanner();
+    m.showMaterialBanner(MaterialBanner(
+      leading: const Icon(Icons.content_paste),
+      content: const Text('נראה שהעתקת אירוע'),
+      actions: [
+        TextButton(
+          onPressed: m.hideCurrentMaterialBanner,
+          child: const Text('לא עכשיו'),
+        ),
+        FilledButton(
+          onPressed: () async {
+            m.hideCurrentMaterialBanner();
+            final t = await _channel.invokeMethod<String>('clipboardText');
+            if (t == null || t.trim().isEmpty || !context.mounted) return;
+            Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => ExtractPage(initialText: t)));
+          },
+          child: const Text('יצירת אירוע'),
+        ),
+      ],
+    ));
+  }
 
   /// שיתוף מאפליקציה אחרת (וואטסאפ, מייל, תמונות) -> מסך "זיהוי אירועים מקובץ".
   static void _shared(BuildContext context, Object? args) {

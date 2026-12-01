@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'event_actions.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -531,8 +532,11 @@ class _MonthViewState extends State<MonthView>
       // גרירה מהשורה האחרונה מעבירה חודש ולא מחליפה אפליקציה. כמו בסמסונג,
       // שמורידה את גובה פס הניווט מהחודש המלא.
       final bottomGesture = MediaQuery.viewPaddingOf(context).bottom;
+      // שורת "הוספה מהירה" בתחתית החודש המלא (כמו בסמסונג) - מעל הפס
+      final barH = quickBarHeight(context);
       final fullZoom =
-          (c.maxHeight - 22 - bottomGesture) / (c.maxHeight * 0.70);
+          (c.maxHeight - 22 - bottomGesture - (widget.collapsible || widget.weeks != null ? 0 : barH)) /
+              (c.maxHeight * 0.70);
       _fullZoom = fullZoom;
       // מעבר לחודש מלא אין מה להגדיל - החודש ממלא את המסך
       final zoom = math.min(rawZoom, fullZoom);
@@ -632,7 +636,7 @@ class _MonthViewState extends State<MonthView>
             ),
           ));
 
-      return CustomScrollView(
+      final scroll = CustomScrollView(
         slivers: [
           SliverToBoxAdapter(child: grid),
           // ידית בין החודש לרשימה (כמו בסמסונג): גרירה למטה מגדילה את החודש,
@@ -666,7 +670,92 @@ class _MonthViewState extends State<MonthView>
               child: SizedBox(height: contentBottomPadding(context))),
         ],
       );
+      if (!isFull || widget.weeks != null) return scroll;
+      return Stack(children: [
+        scroll,
+        Positioned(
+          left: 12,
+          right: 12,
+          bottom: bottomGesture + 6,
+          child: _QuickAddBar(date: cal.selected),
+        ),
+      ]);
     });
+  }
+}
+
+/// גובה שורת ההוספה המהירה (גדל עם הטקסט) כולל מרווח.
+double quickBarHeight(BuildContext context) =>
+    math.max(48.0, MediaQuery.textScalerOf(context).scale(16) * 1.5 + 22) + 12;
+
+/// "הוספה מהירה" בתחתית החודש המלא: "פגישה עם רוי מחר ב-5" + שליחה = אירוע.
+class _QuickAddBar extends StatefulWidget {
+  final CivilDate date;
+  const _QuickAddBar({required this.date});
+
+  @override
+  State<_QuickAddBar> createState() => _QuickAddBarState();
+}
+
+class _QuickAddBarState extends State<_QuickAddBar> {
+  final _ctl = TextEditingController();
+  final _focus = FocusNode();
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _ctl.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  Future<void> _send() async {
+    final t = _ctl.text.trim();
+    if (t.isEmpty || _busy) return;
+    setState(() => _busy = true);
+    final e = await EventActions.quickCreate(context, t, widget.date);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (e != null) {
+      _ctl.clear();
+      _focus.unfocus();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final label = 'הוספה ל-${widget.date.day} ב${gregorianMonthsHe[widget.date.month - 1]}';
+    return Row(children: [
+      Expanded(
+        child: TextField(
+          key: const ValueKey('quick-add-bar'),
+          controller: _ctl,
+          focusNode: _focus,
+          textInputAction: TextInputAction.send,
+          onSubmitted: (_) => _send(),
+          decoration: InputDecoration(
+            hintText: '$label...',
+            filled: true,
+            fillColor: scheme.surfaceContainerHighest,
+            isDense: true,
+            contentPadding:
+                const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(24),
+                borderSide: BorderSide.none),
+          ),
+        ),
+      ),
+      const SizedBox(width: 8),
+      IconButton.filled(
+        key: const ValueKey('quick-add-send'),
+        tooltip: 'הוספת האירוע',
+        constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+        onPressed: _busy ? null : _send,
+        icon: const Icon(LucideIcons.arrowUp),
+      ),
+    ]);
   }
 }
 

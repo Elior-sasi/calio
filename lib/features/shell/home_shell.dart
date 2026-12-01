@@ -55,6 +55,7 @@ class HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       OpenFileHandler.onAction = _runAction;
       if (mounted) OpenFileHandler.attach(() => context);
+      if (mounted) OpenFileHandler.checkClipboard(context);
       // יומנים שהוסתרו בעבר ב"ניקוי כפילויות" חוזרים (רק הכפילויות מוסתרות)
       if (!mounted) return;
       AutoBackup.run(CalioScope.of(context));
@@ -97,6 +98,13 @@ class HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     super.dispose();
   }
 
+  bool _fullMonth() {
+    final s = CalioScope.of(context);
+    return s.calendar.view == CalendarViewKind.month &&
+        !s.settings.monthWeekMode &&
+        s.settings.monthZoom > 1.05;
+  }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     // רענון יומני המכשיר בחזרה לאפליקציה (סעיף 5.2).
@@ -109,6 +117,8 @@ class HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       refreshAutoLocation(s.settings);
       // גיבוי שבועי (אם הופעל) - פעם בשבוע לכל היותר
       AutoBackup.run(s);
+      // הודעה עם תאריך שהועתקה (וואטסאפ וכו׳) - הצעה ליצור אירוע
+      OpenFileHandler.checkClipboard(context);
       // "הגיע הזמן לצאת" לפי המפה: זמני הנסיעה של היום ומחר מתעדכנים
       TravelRefresh.run(s);
     }
@@ -185,7 +195,7 @@ class HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final services = CalioScope.of(context);
     return ListenableBuilder(
-      listenable: services.settings,
+      listenable: Listenable.merge([services.settings, services.calendar]),
       builder: (context, _) {
         final mode = services.settings.navBarMode;
         final compact = mode == NavBarMode.compact;
@@ -232,7 +242,8 @@ class HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
             onNotification: _onScroll,
             child: IndexedStack(index: tab, children: pages),
           ),
-          floatingActionButton: tab == 2
+          // חודש מלא: במקום "+" צף יש שורת הוספה מהירה בתחתית
+          floatingActionButton: tab == 2 || (tab == 0 && _fullMonth())
               ? null
               : AnimatedScale(
                   scale: _fabVisible ? 1 : 0,

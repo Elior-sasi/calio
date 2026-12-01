@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../app/services.dart';
 import '../../domain/models.dart';
+import '../../domain/quick_add.dart';
+import '../../domain/hebrew_date.dart';
 import '../../integrations/device_calendar.dart';
 import '../../integrations/google_calendar.dart';
 import 'recurring_scope.dart';
@@ -60,6 +62,56 @@ class EventActions {
         categories: e.categories,
         isPrivate: e.isPrivate,
       );
+
+  /// הוספה מהירה מהשורה בתחתית החודש (כמו בסמסונג): "פגישה עם רוי מחר ב-5".
+  /// בלי תאריך - ביום המסומן; בלי שעה - אירוע של יום שלם. נשמר ביומן ברירת
+  /// המחדל, עם התזכורות הרגילות. מחזיר את האירוע (או null).
+  static Future<CalEvent?> quickCreate(
+      BuildContext context, String text, CivilDate fallback) async {
+    final s = CalioScope.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final q = QuickAdd.parse(text, s.calendar.today);
+    final title = q.title.trim().isEmpty ? text.trim() : q.title.trim();
+    if (title.isEmpty) return null;
+    final def = s.settings.defaultCalendarId;
+    final calId = def != null && (s.repo.calendar(def)?.writable ?? false)
+        ? def
+        : 'local-personal';
+    final d = q.date ?? fallback;
+    final CalEvent base;
+    if (q.hasTime) {
+      final start = DateTime(d.year, d.month, d.day, q.hour!, q.minute ?? 0);
+      base = CalEvent.timed(
+          calendarId: calId,
+          title: title,
+          start: start,
+          end: start.add(Duration(minutes: q.durationMinutes ?? 60)));
+    } else {
+      base = CalEvent.allDayEvent(calendarId: calId, title: title, start: d);
+    }
+    final e = base.copyWith(
+        reminders: q.hasTime
+            ? s.settings.defaultReminders
+            : s.settings.defaultAllDayReminders);
+    try {
+      if (calId.startsWith('${GoogleCalendarService.provider}:')) {
+        await s.google.saveToGoogle(e);
+      } else if (calId.startsWith('${DeviceCalendarService.provider}:')) {
+        await s.device.saveToDevice(e);
+      } else {
+        s.repo.saveEvent(e);
+      }
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(SnackBar(
+          persist: false,
+          duration: const Duration(seconds: 5),
+          content: Text('נוסף: "$title" ${_when(e)}')));
+      return e;
+    } catch (err) {
+      messenger.showSnackBar(SnackBar(content: Text('לא נוסף: $err')));
+      return null;
+    }
+  }
 
   /// עותק של האירוע בהפרש ימים (לאותו יומן אם אפשר לכתוב בו, אחרת לאישי).
   static Future<bool> copyShifted(
