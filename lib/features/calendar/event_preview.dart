@@ -98,289 +98,299 @@ class EventPreview extends StatelessWidget {
         builder: (context, scroll) => Column(children: [
           Expanded(
             child: ListView(
-          controller: scroll,
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-          children: [
-            // איור לפי שם האירוע (קישוטי)
-            // מדבקה במרכז ומדבקות קטנות ברקע: שנבחרה, או לפי הנושא שזוהה
-            if (s.settings.showIllustrations)
-              if (e.sticker ?? themeFor(e.title)?.emoji case final st?)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: EventIllustration(
-                      sticker: st,
-                      color: tunedColor(
-                          e.color ??
-                              (isBirthdayCalendar(cal)
-                                  ? birthdayColor
-                                  : null) ??
-                              cal?.color ??
-                              0xFF419CF5,
-                          s.settings.colorIntensity),
-                      height: 96,
-                      radius: 16),
-                ),
-            Container(
-                padding: const EdgeInsets.only(bottom: 12),
-                decoration: BoxDecoration(border: Border(bottom: divider)),
-                child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: LayoutBuilder(builder: (context, tc) {
-                          // יום הולדת: בשורה אחת "יום הולדת עברי 27 · שם";
-                          // אם לא נכנס - שתי שורות בלי נקודה תלויה בסוף השורה
-                          var title = isBirthdayCalendar(cal)
-                              ? birthdayPreviewTitle(e.title)
-                              : e.title;
-                          if (isBirthdayCalendar(cal) &&
-                              title.contains(' · ')) {
-                            final tp = TextPainter(
-                              text: TextSpan(
-                                  text: title,
-                                  style: theme.textTheme.headlineSmall),
-                              textDirection: TextDirection.rtl,
-                              textScaler: MediaQuery.textScalerOf(context),
-                              maxLines: 1,
-                            )..layout();
-                            if (tp.width > tc.maxWidth) {
-                              title = title.replaceFirst(' · ', '\n');
-                            }
-                            tp.dispose();
-                          }
-                          return Semantics(
-                            header: true,
-                            child: Text.rich(
-                                TextSpan(children: [
-                                  // בלי איור למעלה: המדבקה ליד השם
-                                  if (e.sticker != null &&
-                                      !s.settings.showIllustrations)
-                                    WidgetSpan(
-                                      alignment: PlaceholderAlignment.middle,
-                                      child: Padding(
-                                        padding:
-                                            const EdgeInsetsDirectional.only(
-                                                end: 8),
-                                        child:
-                                            StickerImage(e.sticker!, size: 36),
-                                      ),
-                                    ),
-                                  // יום הולדת מהאייפון: "נהוראי גניש 27 · עברי" במקום
-                                  // "יום הולדת 27 של נהוראי גניש בלוח השנה העברי"
-                                  TextSpan(text: title),
-                                ]),
-                                style: theme.textTheme.headlineSmall),
-                          );
-                        }),
-                      ),
-                    ])),
-            row(
-                LucideIcons.clock,
-                Text([
-                  // שתי שורות (כמו בסמסונג): תאריך ותאריך עברי, ומתחת השעה
-                  dayDetailHe(sd,
-                      today: s.calendar.today,
-                      hebrew: s.settings.showHebrewDate
-                          ? HebrewDate.fromCivil(sd).format(withYear: false)
-                          : null),
-                  if (ed != sd)
-                    'עד ${dayDetailHe(ed, today: s.calendar.today)}',
-                  [
-                    e.allDay
-                        ? 'כל היום'
-                        : '${hhmm(e.startUtc!.toLocal())}-${hhmm(e.endUtc!.toLocal())}',
-                    // ספירה לאחור (כמו בסמסונג): "עוד 12 ימים" / "מחר" / "היום"
-                    if (sd.fixed >= s.calendar.today.fixed &&
-                        sd.fixed - s.calendar.today.fixed <= 365)
-                      countdownText(sd, s.calendar.today),
-                  ].join(' · '),
-                  // בחו״ל: גם השעה בשעון הבית (כמו "אזור זמן" בסמסונג)
-                  if (!e.allDay)
-                    if (homeTimeLine(s.settings, e) case final h?) h,
-                  if (e.isRecurring)
-                    Recurrence.decode(e.rrule)!.describe(e.occurrenceDate),
-                ].join('\n'))),
-            if (cal != null)
-              row(
-                  LucideIcons.calendar,
-                  // צבע האירוע ליד שם היומן (השם כתוב - לא צבע בלבד)
-                  Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Container(
-                      width: 14,
-                      height: 14,
-                      margin: const EdgeInsetsDirectional.only(top: 6, end: 8),
-                      decoration: BoxDecoration(
-                          color: Color(e.color ??
-                              (isBirthdayCalendar(cal)
-                                  ? birthdayColor
-                                  : null) ??
-                              cal.color),
-                          shape: BoxShape.circle),
+              controller: scroll,
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+              children: [
+                // איור לפי שם האירוע (קישוטי)
+                // מדבקה במרכז ומדבקות קטנות ברקע: שנבחרה, או לפי הנושא שזוהה
+                if (s.settings.showIllustrations)
+                  if (e.sticker ?? themeFor(e.title)?.emoji case final st?)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: EventIllustration(
+                          sticker: st,
+                          color: tunedColor(
+                              e.color ??
+                                  (isBirthdayCalendar(cal)
+                                      ? birthdayColor
+                                      : null) ??
+                                  cal?.color ??
+                                  0xFF419CF5,
+                              s.settings.colorIntensity),
+                          height: 96,
+                          radius: 16),
                     ),
-                    Expanded(
-                      child: Text([
-                        calendarName(cal),
-                        if (!writable) 'לקריאה בלבד',
-                      ].join('\n')),
-                    ),
-                  ])),
-            if (e.tentative || cats.isNotEmpty)
-              row(
-                  LucideIcons.tag,
-                  Text([
-                    if (e.tentative) 'לא ודאי',
-                    ...cats.map((c) => c.name),
-                  ].join(' · '))),
-            if (e.location != null && e.location!.trim().isNotEmpty)
-              row(
-                  LucideIcons.mapPin,
-                  InkWell(
-                    onTap: () => showNavigationChooser(context, e.location!),
-                    onLongPress: () =>
-                        copyToClipboard(context, e.location!, 'המיקום הועתק'),
-                    child: Text(placeDisplay(s.settings, e.location!),
-                        semanticsLabel: 'מיקום: ${e.location!}. ניווט',
-                        style: TextStyle(
-                            color: scheme.primary,
-                            decoration: TextDecoration.underline)),
-                  )),
-            if (e.location != null && e.location!.trim().isNotEmpty)
-              EventMap(place: e.location!),
-            if (e.joinUrl != null)
-              row(
-                  LucideIcons.video,
-                  Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: FilledButton.tonal(
-                      onPressed: () => Links.open(e.joinUrl!),
-                      child:
-                          Text('הצטרפות ב-${meetingServiceName(e.joinUrl!)}'),
-                    ),
-                  )),
-            if (e.attendees.isNotEmpty)
-              row(
-                  LucideIcons.users,
-                  Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        for (final a in e.attendees)
+                Container(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    decoration: BoxDecoration(border: Border(bottom: divider)),
+                    child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: LayoutBuilder(builder: (context, tc) {
+                              // יום הולדת: בשורה אחת "יום הולדת עברי 27 · שם";
+                              // אם לא נכנס - שתי שורות בלי נקודה תלויה בסוף השורה
+                              var title = isBirthdayCalendar(cal)
+                                  ? birthdayPreviewTitle(e.title)
+                                  : e.title;
+                              if (isBirthdayCalendar(cal) &&
+                                  title.contains(' · ')) {
+                                final tp = TextPainter(
+                                  text: TextSpan(
+                                      text: title,
+                                      style: theme.textTheme.headlineSmall),
+                                  textDirection: TextDirection.rtl,
+                                  textScaler: MediaQuery.textScalerOf(context),
+                                  maxLines: 1,
+                                )..layout();
+                                if (tp.width > tc.maxWidth) {
+                                  title = title.replaceFirst(' · ', '\n');
+                                }
+                                tp.dispose();
+                              }
+                              return Semantics(
+                                header: true,
+                                child: Text.rich(
+                                    TextSpan(children: [
+                                      // בלי איור למעלה: המדבקה ליד השם
+                                      if (e.sticker != null &&
+                                          !s.settings.showIllustrations)
+                                        WidgetSpan(
+                                          alignment:
+                                              PlaceholderAlignment.middle,
+                                          child: Padding(
+                                            padding: const EdgeInsetsDirectional
+                                                .only(end: 8),
+                                            child: StickerImage(e.sticker!,
+                                                size: 36),
+                                          ),
+                                        ),
+                                      // יום הולדת מהאייפון: "נהוראי גניש 27 · עברי" במקום
+                                      // "יום הולדת 27 של נהוראי גניש בלוח השנה העברי"
+                                      TextSpan(text: title),
+                                    ]),
+                                    style: theme.textTheme.headlineSmall),
+                              );
+                            }),
+                          ),
+                        ])),
+                row(
+                    LucideIcons.clock,
+                    Text([
+                      // שתי שורות (כמו בסמסונג): תאריך ותאריך עברי, ומתחת השעה
+                      dayDetailHe(sd,
+                          today: s.calendar.today,
+                          hebrew: s.settings.showHebrewDate
+                              ? HebrewDate.fromCivil(sd).format(withYear: false)
+                              : null),
+                      if (ed != sd)
+                        'עד ${dayDetailHe(ed, today: s.calendar.today)}',
+                      [
+                        e.allDay
+                            ? 'כל היום'
+                            : '${hhmm(e.startUtc!.toLocal())}-${hhmm(e.endUtc!.toLocal())}',
+                        // ספירה לאחור (כמו בסמסונג): "עוד 12 ימים" / "מחר" / "היום"
+                        if (sd.fixed >= s.calendar.today.fixed &&
+                            sd.fixed - s.calendar.today.fixed <= 365)
+                          countdownText(sd, s.calendar.today),
+                      ].join(' · '),
+                      // בחו״ל: גם השעה בשעון הבית (כמו "אזור זמן" בסמסונג)
+                      if (!e.allDay)
+                        if (homeTimeLine(s.settings, e) case final h?) h,
+                      if (e.isRecurring)
+                        Recurrence.decode(e.rrule)!.describe(e.occurrenceDate),
+                    ].join('\n'))),
+                if (cal != null)
+                  row(
+                      LucideIcons.calendar,
+                      // צבע האירוע ליד שם היומן (השם כתוב - לא צבע בלבד)
+                      Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Container(
+                              width: 14,
+                              height: 14,
+                              margin: const EdgeInsetsDirectional.only(
+                                  top: 6, end: 8),
+                              decoration: BoxDecoration(
+                                  color: Color(e.color ??
+                                      (isBirthdayCalendar(cal)
+                                          ? birthdayColor
+                                          : null) ??
+                                      cal.color),
+                                  shape: BoxShape.circle),
+                            ),
+                            Expanded(
+                              child: Text([
+                                calendarName(cal),
+                                if (!writable) 'לקריאה בלבד',
+                              ].join('\n')),
+                            ),
+                          ])),
+                if (e.tentative || cats.isNotEmpty)
+                  row(
+                      LucideIcons.tag,
+                      Text([
+                        if (e.tentative) 'לא ודאי',
+                        ...cats.map((c) => c.name),
+                      ].join(' · '))),
+                if (e.location != null && e.location!.trim().isNotEmpty)
+                  row(
+                      LucideIcons.mapPin,
+                      InkWell(
+                        onTap: () =>
+                            showNavigationChooser(context, e.location!),
+                        onLongPress: () => copyToClipboard(
+                            context, e.location!, 'המיקום הועתק'),
+                        child: Text(placeDisplay(s.settings, e.location!),
+                            semanticsLabel: 'מיקום: ${e.location!}. ניווט',
+                            style: TextStyle(
+                                color: scheme.primary,
+                                decoration: TextDecoration.underline)),
+                      )),
+                if (e.location != null && e.location!.trim().isNotEmpty)
+                  EventMap(place: e.location!),
+                if (e.joinUrl != null)
+                  row(
+                      LucideIcons.video,
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: FilledButton.tonal(
+                          onPressed: () => Links.open(e.joinUrl!),
+                          child: Text(
+                              'הצטרפות ב-${meetingServiceName(e.joinUrl!)}'),
+                        ),
+                      )),
+                if (e.attendees.isNotEmpty)
+                  row(
+                      LucideIcons.users,
+                      Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            for (final a in e.attendees)
+                              Semantics(
+                                onLongPressHint: 'העתקת האימייל',
+                                child: InkWell(
+                                  onLongPress: () => copyToClipboard(
+                                      context, a.email, 'האימייל הועתק'),
+                                  child: Padding(
+                                    padding:
+                                        const EdgeInsets.symmetric(vertical: 2),
+                                    child:
+                                        Text('${a.display} · ${a.statusLabel}'),
+                                  ),
+                                ),
+                              ),
+                          ])),
+                if (e.reminders.isNotEmpty)
+                  row(
+                      LucideIcons.bell,
+                      Text((e.reminders.toList()..sort())
+                          .map((m) => reminderLabel(m, e.allDay,
+                              start: e.allDay ? null : e.startUtc!.toLocal()))
+                          .join('\n'))),
+                if (s.repo.linkedContact(CalioRepository.metaKey(e))
+                    case final lc?)
+                  row(
+                      LucideIcons.user,
+                      Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(lc.name),
+                            if (lc.phone != null)
+                              ActionButtons(actions: [
+                                TextAction(TextActionKind.phone, lc.phone!)
+                              ]),
+                          ])),
+                // תמונות וקבצים מצורפים (כמו בסמסונג): ממוזערות, לחיצה מגדילה
+                if (s.repo.attachments(CalioRepository.metaKey(e))
+                    case final atts when atts.isNotEmpty)
+                  row(
+                      LucideIcons.paperclip,
+                      Wrap(spacing: 8, runSpacing: 8, children: [
+                        for (final a in atts)
                           Semantics(
-                            onLongPressHint: 'העתקת האימייל',
+                            button: true,
+                            label: a.isImage
+                                ? 'תמונה ${a.name}'
+                                : 'קובץ ${a.name}',
+                            excludeSemantics: true,
                             child: InkWell(
-                              onLongPress: () => copyToClipboard(
-                                  context, a.email, 'האימייל הועתק'),
-                              child: Padding(
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 2),
-                                child: Text('${a.display} · ${a.statusLabel}'),
+                              borderRadius: BorderRadius.circular(8),
+                              onTap: () => openAttachment(context, a),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(8),
+                                child: a.isImage
+                                    ? Image.file(File(a.path),
+                                        width: 72,
+                                        height: 72,
+                                        fit: BoxFit.cover,
+                                        errorBuilder: (_, __, ___) =>
+                                            const SizedBox(
+                                                width: 72,
+                                                height: 72,
+                                                child: Icon(LucideIcons.image)))
+                                    : Container(
+                                        width: 72,
+                                        height: 72,
+                                        color: scheme.surfaceContainerHighest,
+                                        padding: const EdgeInsets.all(4),
+                                        child: Column(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.center,
+                                            children: [
+                                              const Icon(LucideIcons.fileText),
+                                              Text(a.name,
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: const TextStyle(
+                                                      fontSize: 10)),
+                                            ]),
+                                      ),
                               ),
                             ),
                           ),
                       ])),
-            if (e.reminders.isNotEmpty)
-              row(
-                  LucideIcons.bell,
-                  Text((e.reminders.toList()..sort())
-                      .map((m) => reminderLabel(m, e.allDay,
-                          start: e.allDay ? null : e.startUtc!.toLocal()))
-                      .join('\n'))),
-            if (s.repo.linkedContact(CalioRepository.metaKey(e)) case final lc?)
-              row(
-                  LucideIcons.user,
-                  Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(lc.name),
-                        if (lc.phone != null)
-                          ActionButtons(actions: [
-                            TextAction(TextActionKind.phone, lc.phone!)
-                          ]),
-                      ])),
-            // תמונות וקבצים מצורפים (כמו בסמסונג): ממוזערות, לחיצה מגדילה
-            if (s.repo.attachments(CalioRepository.metaKey(e)) case final atts
-                when atts.isNotEmpty)
-              row(
-                  LucideIcons.paperclip,
-                  Wrap(spacing: 8, runSpacing: 8, children: [
-                    for (final a in atts)
-                      Semantics(
-                        button: true,
-                        label: a.isImage ? 'תמונה ${a.name}' : 'קובץ ${a.name}',
-                        excludeSemantics: true,
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(8),
-                          onTap: () => openAttachment(context, a),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(8),
-                            child: a.isImage
-                                ? Image.file(File(a.path),
-                                    width: 72,
-                                    height: 72,
-                                    fit: BoxFit.cover,
-                                    errorBuilder: (_, __, ___) =>
-                                        const SizedBox(
-                                            width: 72,
-                                            height: 72,
-                                            child: Icon(LucideIcons.image)))
-                                : Container(
-                                    width: 72,
-                                    height: 72,
-                                    color: scheme.surfaceContainerHighest,
-                                    padding: const EdgeInsets.all(4),
-                                    child: Column(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.center,
-                                        children: [
-                                          const Icon(LucideIcons.fileText),
-                                          Text(a.name,
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: const TextStyle(
-                                                  fontSize: 10)),
-                                        ]),
-                                  ),
-                          ),
-                        ),
-                      ),
-                  ])),
-            if (e.description != null && e.description!.trim().isNotEmpty)
-              row(
-                  Icons.notes,
-                  Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        SelectableText(e.description!.trim()),
-                        ActionButtons(actions: TextActions.find(e.description)),
-                      ])),
-            // נוצר / שונה לאחרונה (כמו בסמסונג), רק לאירוע של Calio
-            if (s.repo.calendar(e.calendarId)?.provider == 'local')
-              Padding(
-                padding: const EdgeInsets.only(top: 10),
-                child: Text(
-                  [
-                    if (s.repo.createdAt('event', e.seriesId ?? e.id)
-                        case final c?)
-                      'נוצר: ${dayLongHe(CivilDate.fromDateTime(c.toLocal()))} ${hhmm(c.toLocal())}',
-                    'שונה לאחרונה: ${dayLongHe(CivilDate.fromDateTime(e.updatedAt.toLocal()))} ${hhmm(e.updatedAt.toLocal())}',
-                  ].join('\n'),
-                  style: Theme.of(context)
-                      .textTheme
-                      .bodySmall
-                      ?.copyWith(color: scheme.onSurfaceVariant),
-                ),
-              ),
-            // ספירה לאחור באפור (כמו בסמסונג: "5 ימים נותרו")
-            if (sd.isAfter(s.calendar.today))
-              Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: Text(
-                    sd.fixed - s.calendar.today.fixed == 1
-                        ? 'מחר'
-                        : 'עוד ${sd.fixed - s.calendar.today.fixed} ימים',
-                    style: TextStyle(color: scheme.onSurfaceVariant)),
-              ),
-            const SizedBox(height: 8),
-          ],
+                if (e.description != null && e.description!.trim().isNotEmpty)
+                  row(
+                      Icons.notes,
+                      Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            SelectableText(e.description!.trim()),
+                            ActionButtons(
+                                actions: TextActions.find(e.description)),
+                          ])),
+                // נוצר / שונה לאחרונה (כמו בסמסונג), רק לאירוע של Calio
+                if (s.repo.calendar(e.calendarId)?.provider == 'local')
+                  Padding(
+                    padding: const EdgeInsets.only(top: 10),
+                    child: Text(
+                      [
+                        if (s.repo.createdAt('event', e.seriesId ?? e.id)
+                            case final c?)
+                          'נוצר: ${dayLongHe(CivilDate.fromDateTime(c.toLocal()))} ${hhmm(c.toLocal())}',
+                        'שונה לאחרונה: ${dayLongHe(CivilDate.fromDateTime(e.updatedAt.toLocal()))} ${hhmm(e.updatedAt.toLocal())}',
+                      ].join('\n'),
+                      style: Theme.of(context)
+                          .textTheme
+                          .bodySmall
+                          ?.copyWith(color: scheme.onSurfaceVariant),
+                    ),
+                  ),
+                // ספירה לאחור באפור (כמו בסמסונג: "5 ימים נותרו")
+                if (sd.isAfter(s.calendar.today))
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: Text(
+                        sd.fixed - s.calendar.today.fixed == 1
+                            ? 'מחר'
+                            : 'עוד ${sd.fixed - s.calendar.today.fixed} ימים',
+                        style: TextStyle(color: scheme.onSurfaceVariant)),
+                  ),
+                const SizedBox(height: 8),
+              ],
             ),
           ),
           Container(
@@ -390,7 +400,7 @@ class EventPreview extends StatelessWidget {
                         color: scheme.outline.withValues(alpha: 0.2)))),
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
             child: // סרגל פעולות (כמו בסמסונג): שכפול, עריכה, שיתוף, מחיקה, עוד
-            Row(children: [
+                Row(children: [
               _ActionItem(
                   icon: LucideIcons.copy,
                   label: 'שכפול',

@@ -9,7 +9,8 @@ void main() {
       wrapWordLines(t, st, w, TextScaler.noScaling, 8);
   String plain(String l) => l.replaceAll('​', '').replaceAll('⁠', '');
 
-  test('word wider than the line breaks after a prefix letter (book style)', () {
+  test('word wider than the line breaks after a prefix letter (book style)',
+      () {
     final lines = wrap('יוצאים להרפתקה', 60).map(plain).toList();
     expect(lines.join(' '), contains('ל־'));
     expect(lines, contains('הרפתקה'));
