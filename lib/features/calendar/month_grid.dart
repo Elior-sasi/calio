@@ -1021,7 +1021,13 @@ List<String> wrapWordLines(
         (c >= 0x61 && c <= 0x7A) ||
         (c >= 0x30 && c <= 0x39);
     for (final w in pieces) {
-      if (w.endsWith('\u200B') || width(w, st) <= maxW) {
+      // רק מילה של אותיות: לא צירוף של סמל/אימוג׳י ומילה ("🎤 טארה") או
+      // מילה עם סימן פיסוק מוצמד - אלה נשארים כמו שהיו
+      if (w.endsWith('\u200B') ||
+          w.contains('\u00A0') ||
+          w.isEmpty ||
+          !isLetter(w.codeUnitAt(0)) ||
+          width(w, st) <= maxW) {
         broken.add(w);
         continue;
       }
