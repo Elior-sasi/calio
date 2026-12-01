@@ -109,14 +109,15 @@ class TaskRepeat {
       n = r.occurrences(due, from, from.addDays(400 * 20)).firstOrNull;
     }
     if (n == null) return null;
+    var d = n;
     if (skipHoly && isHoly != null) {
       var guard = 0;
-      while (isHoly(n) && guard++ < 10) {
-        n = n.addDays(1);
+      while (isHoly(d) && guard++ < 10) {
+        d = d.addDays(1);
       }
     }
-    if (rule.until != null && n.isAfter(rule.until!)) return null;
-    return n;
+    if (rule.until != null && d.isAfter(rule.until!)) return null;
+    return d;
   }
 
   /// הכלל של המשימה הבאה (ספירה פחות אחת).
