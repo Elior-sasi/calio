@@ -178,9 +178,9 @@ class _SettingsPageState extends State<SettingsPage> {
       ),
       _EnumChoice<bool>(
         title: 'אירועים בתצוגת חודש',
-        values: const [true, false],
+        values: const [false, true],
         current: s.monthOneLine,
-        label: (v) => v ? 'שורה אחת לכל אירוע' : 'שם מלא בכמה שורות',
+        label: (v) => v ? 'שורה אחת לכל אירוע' : 'שם מלא כשיש מקום',
         onChanged: (v) => s.update((x) => x.monthOneLine = v),
       ),
       _EnumChoice<bool>(

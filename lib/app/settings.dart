@@ -132,8 +132,9 @@ class AppSettings extends ChangeNotifier {
   /// סדר היום: כל אירוע כרטיס בצבע מלא עם סמל קטן (במקום ריבוע איור)
   bool agendaCards = false;
 
-  /// תצוגת חודש: כל אירוע בשורה אחת, נחתך בסוף (true, כמו בסמסונג) או השם המלא בכמה שורות
-  bool monthOneLine = true;
+  /// תצוגת חודש: כל אירוע בשורה אחת, נחתך בסוף (true, כמו בסמסונג) או השם המלא
+  /// בכמה שורות כשיש מקום בתא (false, ברירת המחדל)
+  bool monthOneLine = false;
 
   /// יומן ברירת המחדל לאירועים חדשים (למשל יומן "Calio" ב-iCloud); null = היומן האישי
   String? defaultCalendarId;
@@ -352,6 +353,8 @@ class AppSettings extends ChangeNotifier {
       monthZoom = 2.2;
       monthWeekMode = false;
     }
+    // פעם אחת: ברירת המחדל עברה לשם מלא כשיש מקום בתא
+    if (j['monthNamesV1'] != true) monthOneLine = false;
     dayPopup = j['dayPopup'] as bool? ?? dayPopup;
     defaultCalendarId = j['defaultCalendarId'] as String? ?? defaultCalendarId;
     lastAutoBackup = j['lastAutoBackup'] as String? ?? lastAutoBackup;
@@ -444,6 +447,7 @@ class AppSettings extends ChangeNotifier {
         'transitEnabled': transitEnabled,
         'optInV1': true,
         'monthFullV1': true,
+        'monthNamesV1': true,
         'navApp': navApp.name,
         'navAsk': navAsk,
         'defaultReminders': defaultReminders,
