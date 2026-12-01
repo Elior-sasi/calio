@@ -23,6 +23,9 @@ class WidgetDataService {
   /// [{'t': שם, 'c': צבע ARGB}]. נקבע ע״י AppServices (תלוי בתצוגה).
   List<Map<String, Object?>> Function(CivilDate d)? dayChips;
 
+  /// אירועים שלא מוצגים (ימי הולדת כפולים מיומן האייפון) - כמו בלוח.
+  bool Function(CalEvent e)? hide;
+
   WidgetDataService(this.repo, {required this.today}) {
     if (!supported) return;
     repo.addListener(_schedule);
@@ -68,6 +71,7 @@ class WidgetDataService {
         .eventsInRange(t, t.addDays(14))
         .where((e) =>
             _visible(e) &&
+            !(hide?.call(e) ?? false) &&
             (e.allDay
                 ? !e.endDateExclusive!.toLocalDateTime().isBefore(now)
                 : e.endUtc!.toLocal().isAfter(now)))

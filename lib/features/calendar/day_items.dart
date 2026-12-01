@@ -175,6 +175,14 @@ String shortBirthdayTitle(String title) {
       (heb ? '\u00A0·\u00A0עברי' : '');
 }
 
+/// יום הולדת מיומן ימי ההולדת של האייפון / Google כשימי ההולדת של Calio
+/// (מאנשי הקשר) פעילים - הם מחליפים אותו, אחרת כל יום הולדת מופיע פעמיים.
+/// אותו כלל בלוח, בחיפוש ובווידג׳טים.
+bool replacedBirthday(AppServices s, CalEvent e) =>
+    s.birthdays.enabled &&
+    e.calendarId != 'birthdays:contacts' &&
+    isBirthdayCalendar(s.repo.calendar(e.calendarId));
+
 bool isBirthdayCalendar(CalendarInfo? c) {
   if (c == null) return false;
   if (c.id == 'birthdays:contacts') return true;

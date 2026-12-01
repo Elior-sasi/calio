@@ -6,7 +6,7 @@ import '../../app/format.dart';
 import '../../app/services.dart';
 import '../../domain/hebrew_date.dart';
 import '../../domain/models.dart';
-import '../calendar/day_items.dart' show isBirthdayCalendar, dupKey;
+import '../calendar/day_items.dart' show isBirthdayCalendar, dupKey, replacedBirthday;
 import '../calendar/event_preview.dart';
 
 /// חיפוש בכל היומנים (כותרת, תיאור, מיקום), עם חיפושים אחרונים, הצעות
@@ -90,7 +90,8 @@ class _SearchPageState extends State<SearchPage> {
             .eventsInRange(today, today.addDays(366))
             .where((e) =>
                 visible(e) &&
-                isBirthdayCalendar(services.repo.calendar(e.calendarId)))
+                isBirthdayCalendar(services.repo.calendar(e.calendarId)) &&
+                !replacedBirthday(services, e))
             .take(30)
             .toList();
       case _Suggestion.week:
@@ -117,6 +118,9 @@ class _SearchPageState extends State<SearchPage> {
                 .searchEvents(q)
                 // אירוע פרטי לא נחשף בחיפוש כשהנעילה סגורה
                 .where((e) => !e.isPrivate || services.privacy.unlocked)
+                // כמו בלוח: ימי ההולדת של Calio (מאנשי הקשר) מחליפים את
+                // יומן ימי ההולדת של האייפון - אחרת כל יום הולדת מופיע פעמיים
+                .where((e) => !replacedBirthday(services, e))
                 .toList();
     CivilDate dayOf(CalEvent e) =>
         e.allDay ? e.startDate! : CivilDate.fromDateTime(e.startUtc!.toLocal());

@@ -46,7 +46,8 @@ class AppServices {
   /// נתונים לווידג׳טים של האייפון (תיקייה משותפת).
   late final WidgetDataService widgetData =
       WidgetDataService(repo, today: () => calendar.today)
-        ..dayChips = _widgetChips;
+        ..dayChips = _widgetChips
+        ..hide = ((e) => replacedBirthday(this, e));
 
   /// צ׳יפים של יום לווידג׳ט החודש - אותם פריטים ואותם צבעים כמו בלוח.
   List<Map<String, Object?>> _widgetChips(CivilDate d) => [
