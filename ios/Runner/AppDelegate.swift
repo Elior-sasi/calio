@@ -333,7 +333,12 @@ final class CalioDeviceCalendar: NSObject, EKEventViewDelegate {
           "rrule": CalioDeviceCalendar.calioRule(e),
           "modified": ms(e.lastModifiedDate),
           // התראות האירוע (דקות לפני ההתחלה) - Calio מתריע במקום היומן המקורי
-          "alarms": (e.alarms ?? []).map { max(0, Int(-$0.relativeOffset / 60)) },
+          // יום שלם: אצל אפל ההתראה יחסית לחצות ("יום לפני ב-9:00" = -15 שעות),
+          // ב-Calio היא דקות לפני 9:00 של היום - אחרת "יום לפני" הפך ל-18:00
+          "alarms": (e.alarms ?? []).map { a -> Int in
+            let off = Int(a.relativeOffset / 60)
+            return e.isAllDay ? max(0, 540 - off) : max(0, -off)
+          },
           // משתתפים (לקריאה בלבד - EventKit לא מאפשר להזמין)
           "attendees": (e.attendees ?? []).map { a -> [String: Any] in
             let status: String

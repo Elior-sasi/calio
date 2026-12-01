@@ -347,7 +347,9 @@ class MainActivity : FlutterFragmentActivity() {
                             "end" to c.getLong(7),
                             "tz" to c.getString(8),
                             "recurring" to (c.getString(9) != null),
-                            "alarms" to (alarms[c.getLong(0)] ?: emptyList<Int>())))
+                            // יום שלם: ההתראה כאן יחסית לחצות, ב-Calio לפני 9:00 של היום
+                            "alarms" to (alarms[c.getLong(0)] ?: emptyList<Int>())
+                                .map { if (c.getInt(5) == 1) it + 540 else it }))
                     }
                 }
                 result.success(out)
