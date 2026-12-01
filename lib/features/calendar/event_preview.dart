@@ -399,8 +399,37 @@ class EventPreview extends StatelessWidget {
                     top: BorderSide(
                         color: scheme.outline.withValues(alpha: 0.2)))),
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
-            child: // סרגל פעולות (כמו בסמסונג): שכפול, עריכה, שיתוף, מחיקה, עוד
-                Row(children: [
+            // כל השמות באותו גודל: אם הרחב שבהם לא נכנס ברוחב הכפתור, כולם
+            // מוקטנים באותו יחס (לא כל אחד בגודל אחר)
+            child: LayoutBuilder(builder: (context, c) {
+              final mq = MediaQuery.of(context);
+              final labels = [
+                'שכפול',
+                writable ? 'עריכה' : 'פרטים',
+                'שיתוף',
+                if (writable) 'מחיקה',
+                'עוד'
+              ];
+              final itemW = c.maxWidth / labels.length - 6;
+              var widest = 0.0;
+              for (final l in labels) {
+                final tp = TextPainter(
+                    text: TextSpan(
+                        text: l, style: DefaultTextStyle.of(context).style),
+                    textDirection: TextDirection.rtl,
+                    textScaler: mq.textScaler)
+                  ..layout();
+                if (tp.width > widest) widest = tp.width;
+                tp.dispose();
+              }
+              final f = widest <= itemW ? 1.0 : itemW / widest;
+              return MediaQuery(
+                data: mq.copyWith(
+                    textScaler: f >= 1
+                        ? mq.textScaler
+                        : TextScaler.linear(mq.textScaler.scale(1) * f)),
+                // סרגל פעולות (כמו בסמסונג): שכפול, עריכה, שיתוף, מחיקה, עוד
+                child: Row(children: [
               _ActionItem(
                   icon: LucideIcons.copy,
                   label: 'שכפול',
@@ -429,6 +458,8 @@ class EventPreview extends StatelessWidget {
                     showEventQuickActions(hostContext, e);
                   }),
             ]),
+              );
+            }),
           ),
         ]),
       ),
@@ -467,7 +498,10 @@ class _ActionItem extends StatelessWidget {
                   Icon(icon,
                       size: 22, color: danger ? dangerColor(context) : null),
                   const SizedBox(height: 4),
-                  FittedBox(
+                  // רווח בין השמות - לא נצמדים זה לזה ("שכפולעריכה")
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 3),
+                    child: FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Text(label,
                           maxLines: 1,
@@ -475,6 +509,7 @@ class _ActionItem extends StatelessWidget {
                           style: danger
                               ? TextStyle(color: dangerColor(context))
                               : null)),
+                  ),
                 ],
               ),
             ),
