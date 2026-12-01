@@ -14,4 +14,12 @@ void main() {
     expect(themeFor('תשלום מאסיף')?.emoji, '💳');
     expect(themeFor('שילמתי ארנונה')?.emoji, '💳');
   });
+  test('new smart words', () {
+    expect(themeFor('לעשות כביסה')?.emoji, '🧺');
+    expect(themeFor('תור לרופא')?.emoji, '🩺');
+    expect(themeFor('משחק כדורגל')?.emoji, '⚽');
+    expect(themeFor('לקחת כדור')?.emoji, '🏥');
+    expect(themeFor('בר מצווה של יוסי')?.emoji, '🎉');
+    expect(themeFor('הכל בסדר'), isNull);
+  });
 }
