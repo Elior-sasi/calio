@@ -46,8 +46,10 @@ enum CalioOpenFile {
         let pb = UIPasteboard.general
         guard pb.hasStrings else { result(nil); return }
         if #available(iOS 15.0, *) {
-          pb.detectPatterns(for: [.calendarEvent]) { r in
-            let found = (try? r.get())?.contains(.calendarEvent) ?? false
+          let pattern = UIPasteboard.DetectionPattern.calendarEvent
+          let patterns: Set<UIPasteboard.DetectionPattern> = [pattern]
+          pb.detectPatterns(for: patterns) { (r: Result<Set<UIPasteboard.DetectionPattern>, Error>) in
+            let found = (try? r.get())?.contains(pattern) ?? false
             DispatchQueue.main.async { result(found ? pb.changeCount : nil) }
           }
         } else {
