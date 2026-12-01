@@ -73,8 +73,8 @@ class WeeksGrid extends StatelessWidget {
     // הנתונים בכל פעם (רק כשמשהו השתנה)
     final cacheKey =
         '${firstDay.iso}|$weeks|${services.repo.changeCount}|${identityHashCode(services.repo)}';
-    final events = _eventsCache[cacheKey] ??= services.repo
-        .eventsInRange(firstDay, firstDay.addDays(weeks * 7));
+    final events = _eventsCache[cacheKey] ??=
+        services.repo.eventsInRange(firstDay, firstDay.addDays(weeks * 7));
     if (_eventsCache.length > 8) {
       _eventsCache.remove(_eventsCache.keys.first);
     }
@@ -580,20 +580,22 @@ class _DayCell extends StatelessWidget {
                                           // Align בגודל התוכן: בתוך שורת טקסט, alignment
                                           // של Container מותח את העיגול לכל רוחב התא
                                           child: Align(
-                                           widthFactor: 1,
-                                           heightFactor: 1,
-                                           child: Transform.translate(
-                                            offset: const Offset(0.5, 0.5),
-                                            child: Text('${date.day}',
-                                                style: TextStyle(
-                                                    fontSize: 12,
-                                                    height: 1.0,
-                                                    leadingDistribution:
-                                                        TextLeadingDistribution
-                                                            .even,
-                                                    fontWeight: FontWeight.w800,
-                                                    color: scheme.onPrimary)),
-                                          )),
+                                              widthFactor: 1,
+                                              heightFactor: 1,
+                                              child: Transform.translate(
+                                                offset: const Offset(0.5, 0.5),
+                                                child: Text('${date.day}',
+                                                    style: TextStyle(
+                                                        fontSize: 12,
+                                                        height: 1.0,
+                                                        leadingDistribution:
+                                                            TextLeadingDistribution
+                                                                .even,
+                                                        fontWeight:
+                                                            FontWeight.w800,
+                                                        color:
+                                                            scheme.onPrimary)),
+                                              )),
                                         ),
                                       )
                                     else
