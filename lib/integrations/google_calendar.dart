@@ -326,7 +326,9 @@ class GoogleCalendarService extends ChangeNotifier {
         : [
             for (final o in (rem['overrides'] as List? ?? const [])
                 .cast<Map<String, dynamic>>())
-              (o['minutes'] as num?)?.toInt() ?? 10
+              // יום שלם: אצל Google לפני חצות, ב-Calio לפני 9:00 של היום
+              ((o['minutes'] as num?)?.toInt() ?? 10) +
+                  ((e['start'] as Map?)?['date'] != null ? 540 : 0)
           ];
     if (e['status'] == 'cancelled') return null;
     final id = e['id'] as String?;
