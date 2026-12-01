@@ -335,8 +335,8 @@ class TasksPageState extends State<TasksPage> {
                 keyboardType: TextInputType.text,
                 onSubmitted: (_) => _add(),
                 decoration: InputDecoration(
-                  hintText: 'משימה חדשה להיום',
-                  hintMaxLines: 2,
+                  hintText: 'משימה חדשה',
+                  hintMaxLines: 1,
                   prefixIcon: const Icon(LucideIcons.plus),
                   suffixIcon: IconButton(
                       tooltip: 'הוספה',
