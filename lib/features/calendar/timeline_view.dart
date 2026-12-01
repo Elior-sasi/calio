@@ -520,22 +520,22 @@ class _TopChip extends StatelessWidget {
             ],
             Expanded(
                 child: Text(
-            item is TaskItem ? itemTitle(item) : chipLabel(item),
-            // שורה אחת - בלי שבירת מילה לשתי שורות בעמודה צרה. softWrap כבוי:
-            // אחרת השורה נשברת אחרי המילה הראשונה ושאר השם נעלם
-            // ellipsis: תחילת השם תמיד נראית (חיתוך בלבד הראה את סופו - "נ חלה")
-            maxLines: 1,
-            softWrap: false,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-                fontSize: 11,
-                color: fg,
-                fontWeight: FontWeight.w600,
-                decoration: item is TaskItem && (item as TaskItem).task.done
-                    ? TextDecoration.lineThrough
-                    : null,
-                height: 1.15),
-          )),
+              item is TaskItem ? itemTitle(item) : chipLabel(item),
+              // שורה אחת - בלי שבירת מילה לשתי שורות בעמודה צרה. softWrap כבוי:
+              // אחרת השורה נשברת אחרי המילה הראשונה ושאר השם נעלם
+              // ellipsis: תחילת השם תמיד נראית (חיתוך בלבד הראה את סופו - "נ חלה")
+              maxLines: 1,
+              softWrap: false,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                  fontSize: 11,
+                  color: fg,
+                  fontWeight: FontWeight.w600,
+                  decoration: item is TaskItem && (item as TaskItem).task.done
+                      ? TextDecoration.lineThrough
+                      : null,
+                  height: 1.15),
+            )),
           ]),
         ),
       ),

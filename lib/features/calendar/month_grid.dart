@@ -1234,9 +1234,7 @@ class _Chip extends StatelessWidget {
       TaskItem(:final task) => Padding(
           padding: EdgeInsets.only(top: iconSize * 0.12),
           child: TaskCircle(
-              size: iconSize * 0.95,
-              done: task.done,
-              color: scheme.primary)),
+              size: iconSize * 0.95, done: task.done, color: scheme.primary)),
       _ => null,
     };
     return Container(
