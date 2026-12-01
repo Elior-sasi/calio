@@ -404,7 +404,8 @@ void main() {
     expect(tester.getSize(find.widgetWithText(ChoiceChip, 'כהה')), chipBefore);
   });
 
-  testWidgets('הפלוס ביומן נפתח לקשת: אירוע או משימה ליום הנבחר', (tester) async {
+  testWidgets('הפלוס ביומן נפתח לקשת: אירוע או משימה ליום הנבחר',
+      (tester) async {
     final s = await pumpApp(tester);
     await tester.tap(find.byKey(const ValueKey('fab-plus')));
     await tester.pumpAndSettle();
@@ -412,7 +413,8 @@ void main() {
     expect(find.byKey(const ValueKey('arc-task')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('arc-task')));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(const ValueKey('new-task-field')), 'לקנות חלב');
+    await tester.enterText(
+        find.byKey(const ValueKey('new-task-field')), 'לקנות חלב');
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
     expect(s.repo.tasks().any((t) => t.title == 'לקנות חלב'), isTrue);
