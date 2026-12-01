@@ -57,7 +57,6 @@ class HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       OpenFileHandler.onAction = _runAction;
       if (mounted) OpenFileHandler.attach(() => context);
-      if (mounted) OpenFileHandler.checkClipboard(context);
       // אירועים שאחרים הוסיפו ליומני Google משותפים - פס בראש המסך
       if (mounted) {
         _google = CalioScope.of(context).google..addListener(_sharedAdded);
@@ -126,8 +125,6 @@ class HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       refreshAutoLocation(s.settings);
       // גיבוי שבועי (אם הופעל) - פעם בשבוע לכל היותר
       AutoBackup.run(s);
-      // הודעה עם תאריך שהועתקה (וואטסאפ וכו׳) - הצעה ליצור אירוע
-      OpenFileHandler.checkClipboard(context);
       // "הגיע הזמן לצאת" לפי המפה: זמני הנסיעה של היום ומחר מתעדכנים
       TravelRefresh.run(s);
     }

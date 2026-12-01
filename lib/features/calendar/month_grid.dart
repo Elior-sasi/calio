@@ -393,7 +393,8 @@ class _DayCell extends StatelessWidget {
       maxLines: 1,
     )..layout();
     // היום: המספר בתוך מלבן (3 מכל צד)
-    final fits = tp.width + (today ? 6 : 0) <= width;
+    // היום: עיגול רחב מהספרות (עד ~6 מכל צד)
+    final fits = tp.width + (today ? 10 : 0) <= width;
     tp.dispose();
     return fits;
   }
@@ -555,50 +556,10 @@ class _DayCell extends StatelessWidget {
                                     if (isToday)
                                       WidgetSpan(
                                         alignment: PlaceholderAlignment.middle,
-                                        child: Container(
-                                          // עיגול מלא לספרה אחת, גלולה לשתיים
-                                          // (לא מלבן מעוגל - נראה כמו טיפה)
-                                          padding: EdgeInsets.symmetric(
-                                              horizontal:
-                                                  date.day > 9 ? 2.5 : 0),
-                                          // לא גבוה משורת המספר - לא בולט מעל המסגרת
-                                          constraints: BoxConstraints(
-                                              minHeight:
-                                                  MediaQuery.textScalerOf(
-                                                          context)
-                                                      .scale(12),
-                                              maxHeight:
-                                                  MediaQuery.textScalerOf(
-                                                          context)
-                                                      .scale(12),
-                                              minWidth: MediaQuery.textScalerOf(
-                                                      context)
-                                                  .scale(12)),
-                                          decoration: ShapeDecoration(
-                                              color: scheme.primary,
-                                              shape: const StadiumBorder()),
-                                          // בגובה השורה בדיוק - לא נוגע בקו השבוע
-                                          // מרכוז אופטי: הספרות יושבות מעט גבוה ושמאלה בגופן
-                                          // Align בגודל התוכן: בתוך שורת טקסט, alignment
-                                          // של Container מותח את העיגול לכל רוחב התא
-                                          child: Align(
-                                              widthFactor: 1,
-                                              heightFactor: 1,
-                                              child: Transform.translate(
-                                                offset: const Offset(0.5, 0.5),
-                                                child: Text('${date.day}',
-                                                    style: TextStyle(
-                                                        fontSize: 12,
-                                                        height: 1.0,
-                                                        leadingDistribution:
-                                                            TextLeadingDistribution
-                                                                .even,
-                                                        fontWeight:
-                                                            FontWeight.w800,
-                                                        color:
-                                                            scheme.onPrimary)),
-                                              )),
-                                        ),
+                                        child: _TodayCircle(
+                                            day: date.day,
+                                            color: scheme.primary,
+                                            textColor: scheme.onPrimary),
                                       )
                                     else
                                       TextSpan(
@@ -1200,8 +1161,14 @@ class _Chip extends StatelessWidget {
       constraints: BoxConstraints(minHeight: minHeight),
       margin: const EdgeInsets.only(bottom: 1),
       padding: const EdgeInsets.symmetric(horizontal: 1),
+      // משימה: מסגרת דקה בלי מילוי (בלי ריבוע סימון שתופס מקום מהשם) -
+      // ברור שזו משימה ולא אירוע; "בוצע" מסמנים ברשימת היום
       decoration: BoxDecoration(
-          color: stripe ? null : bg, borderRadius: BorderRadius.circular(2)),
+          color: stripe || item is TaskItem ? null : bg,
+          border: item is TaskItem
+              ? Border.all(color: scheme.outline, width: 1)
+              : null,
+          borderRadius: BorderRadius.circular(2)),
       clipBehavior: Clip.hardEdge,
       child: LayoutBuilder(
           // פס הצבע והסמלים בגובה השורה הראשונה, לא באמצע צ׳יפ של כמה שורות
@@ -1228,23 +1195,6 @@ class _Chip extends StatelessWidget {
                       padding: const EdgeInsetsDirectional.only(end: 2),
                       child:
                           DashedBar(color: fg, width: 2, height: minHeight - 2),
-                    ),
-                  // משימה (כמו בסמסונג): תיבת סימון - הקשה מסמנת "בוצע"
-                  if (item case TaskItem(:final task))
-                    GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () => CalioScope.of(context)
-                          .tasks
-                          .setDone(task, !task.done),
-                      child: Padding(
-                        padding: const EdgeInsetsDirectional.only(end: 2),
-                        child: Icon(
-                            task.done
-                                ? LucideIcons.squareCheck
-                                : LucideIcons.square,
-                            size: iconSize,
-                            color: fg),
-                      ),
                     ),
                   // סמל רק כשיש מקום גם לשעה/לשם
                   if (icon != null && c.maxWidth >= scaler.scale(10) * 4.6) ...[
@@ -1387,6 +1337,64 @@ class _Chip extends StatelessWidget {
                     ),
                 ],
               )),
+    );
+  }
+}
+
+/// מספר היום בעיגול גאומטרי מושלם (רוחב = גובה) - גם בתאריך דו-ספרתי, בכל
+/// גודל טקסט ובכל גודל תצוגה. העיגול חורג מעט מעל ומתחת לשורת המספר (לתוך
+/// הרווחים של התא) בלי לשנות את גובה השורה - שום דבר בתא לא זז.
+class _TodayCircle extends StatelessWidget {
+  final int day;
+  final Color color;
+  final Color textColor;
+  const _TodayCircle(
+      {required this.day, required this.color, required this.textColor});
+
+  @override
+  Widget build(BuildContext context) {
+    final scaler = MediaQuery.textScalerOf(context);
+    // גובה שורת המספר (strut של 12) - השורה לא גדלה
+    final lineH = scaler.scale(12);
+    const fontSize = 10.0;
+    final style = TextStyle(
+        fontSize: fontSize,
+        height: 1.0,
+        leadingDistribution: TextLeadingDistribution.even,
+        fontWeight: FontWeight.w800,
+        fontFeatures: const [FontFeature.tabularFigures()],
+        color: textColor);
+    // הקוטר: לפחות גובה השורה + 3, ותמיד מספיק לשתי ספרות עם שוליים
+    final tp = TextPainter(
+        text: TextSpan(text: '$day', style: style),
+        textDirection: TextDirection.ltr,
+        textScaler: scaler)
+      ..layout();
+    final d = math.max(lineH + 3, math.max(tp.width, tp.height) / 0.72);
+    final textH = tp.height;
+    tp.dispose();
+    return SizedBox(
+      width: d,
+      height: lineH,
+      child: OverflowBox(
+        minWidth: d,
+        maxWidth: d,
+        minHeight: d,
+        maxHeight: d,
+        child: DecoratedBox(
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          child: Center(
+            // מרכוז אופטי: לספרות אין חלק תחתון, הן נראות גבוהות - מורידים מעט
+            child: Transform.translate(
+              offset: Offset(0, textH * 0.04),
+              child: Text('$day',
+                  textAlign: TextAlign.center,
+                  textScaler: scaler,
+                  style: style),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
