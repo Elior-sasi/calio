@@ -20,8 +20,13 @@ Future<AddChoice?> showAddArc(BuildContext context, Rect fab) {
     barrierColor: Colors.black.withValues(alpha: 0.35),
     transitionDuration: motion(context, const Duration(milliseconds: 280)),
     pageBuilder: (context, _, __) => const SizedBox.shrink(),
-    transitionBuilder: (context, anim, _, __) => _AddArc(
-        fab: fab, t: CurvedAnimation(parent: anim, curve: Curves.easeOutCubic)),
+    // Material - בלעדיו הטקסט יוצא בגופן ברירת המחדל עם קו תחתון צהוב כפול
+    transitionBuilder: (context, anim, _, __) => Material(
+      type: MaterialType.transparency,
+      child: _AddArc(
+          fab: fab,
+          t: CurvedAnimation(parent: anim, curve: Curves.easeOutCubic)),
+    ),
   );
 }
 
