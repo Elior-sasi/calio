@@ -485,7 +485,13 @@ class _TopChip extends StatelessWidget {
     };
     return Semantics(
       button: item is EventItem || item is TaskItem || item is HolidayItem,
-      label: itemTitle(item),
+      // משימה: בלי הסימן החזותי - המצב נאמר במילים
+      label: item is TaskItem
+          ? 'משימה: ${itemTitle(item)}${(item as TaskItem).task.done ? ', בוצעה' : ''}'
+          : itemTitle(item),
+      hint: item is TaskItem
+          ? ((item as TaskItem).task.done ? 'הקשה: ביטול הסימון' : 'הקשה: סימון כבוצעה')
+          : null,
       excludeSemantics: true,
       child: GestureDetector(
         onTap: switch (item) {
@@ -498,19 +504,27 @@ class _TopChip extends StatelessWidget {
         child: Container(
           margin: const EdgeInsets.only(bottom: 2),
           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-          decoration:
-              BoxDecoration(color: bg, borderRadius: BorderRadius.circular(4)),
+          // משימה: מסגרת דקה בלי סימן (כמו בחודש) - כל הרוחב לשם
+          decoration: BoxDecoration(
+              color: item is TaskItem ? null : bg,
+              border: item is TaskItem
+                  ? Border.all(color: scheme.outline, width: 1)
+                  : null,
+              borderRadius: BorderRadius.circular(4)),
           child: Text(
-            item is TaskItem
-                ? '${(item as TaskItem).task.done ? '✓' : '○'} ${itemTitle(item)}'
-                : chipLabel(item),
-            // שורה אחת - בלי שבירת מילה לשתי שורות בעמודה צרה
+            item is TaskItem ? itemTitle(item) : chipLabel(item),
+            // שורה אחת - בלי שבירת מילה לשתי שורות בעמודה צרה. softWrap כבוי:
+            // אחרת השורה נשברת אחרי המילה הראשונה ושאר השם נעלם
             maxLines: 1,
+            softWrap: false,
             overflow: TextOverflow.clip,
             style: TextStyle(
                 fontSize: 11,
                 color: fg,
                 fontWeight: FontWeight.w600,
+                decoration: item is TaskItem && (item as TaskItem).task.done
+                    ? TextDecoration.lineThrough
+                    : null,
                 height: 1.15),
           ),
         ),
