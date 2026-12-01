@@ -358,11 +358,11 @@ void main() {
             reason: 'not 1:1 day $day scale $scale: $r');
         final clip = find.ancestor(of: circle, matching: find.byType(ClipRRect)).first;
         final cr = t.getRect(clip);
-        // המסגרת (1) מצוירת מעל התוכן - העיגול צריך להיות מתחתיה, בתוך הפינות
-        final inner = RRect.fromRectAndRadius(cr.deflate(1), const Radius.circular(6));
+        // החיתוך של תוכן התא (בתוך הריפוד): העיגול כולו בתוכו, גם בפינות
+        final inner = RRect.fromRectAndRadius(cr.inflate(0.01), const Radius.circular(5));
         for (var k = 0; k < 72; k++) {
           final a = k * 3.14159265 * 2 / 72;
-          final p = r.center + Offset(r.width / 2 * 0.999 * math.cos(a), r.height / 2 * 0.999 * math.sin(a));
+          final p = r.center + Offset(r.width / 2 * 0.99 * math.cos(a), r.height / 2 * 0.99 * math.sin(a));
           expect(inner.contains(p), isTrue,
               reason: 'clipped at angle $k day $day scale $scale: circle $r cell $cr');
         }

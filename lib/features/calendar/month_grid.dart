@@ -537,8 +537,10 @@ class _DayCell extends StatelessWidget {
                   borderRadius: BorderRadius.circular(8),
                 ),
                 // התוכן נחתך בפינות המעוגלות של התא (לא בפינה ישרה מעבר למסגרת)
+                // רדיוס קונצנטרי למסגרת: 8 פחות הריפוד (3) = 5. רדיוס 7 בתוך הריפוד
+                // חתך את עיגול היום (רדיוס 6) בפינה - "קו שטוח" למעלה
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(7),
+                  borderRadius: BorderRadius.circular(5),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
