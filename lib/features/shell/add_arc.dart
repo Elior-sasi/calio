@@ -71,29 +71,31 @@ class _AddArc extends StatelessWidget {
               key: ValueKey('arc-${choice.name}'),
               behavior: HitTestBehavior.opaque,
               onTap: () => Navigator.of(context).pop(choice),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                textDirection: dir > 0 ? TextDirection.ltr : TextDirection.rtl,
-                children: [
-                  Container(
-                    width: 48,
-                    height: 48,
-                    decoration:
-                        BoxDecoration(color: bg, shape: BoxShape.circle),
-                    child: Icon(icon, color: fg, size: 22),
-                  ),
-                  const SizedBox(width: 8),
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                    decoration: BoxDecoration(
-                        color: scheme.surfaceContainerHigh,
-                        borderRadius: BorderRadius.circular(8)),
-                    child: Text(short,
-                        style:
-                            TextStyle(color: scheme.onSurface, fontSize: 15)),
-                  ),
-                ],
+              // גלולה אחת בצבע הפעולה: הסמל והמילה הם כפתור אחד
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 48),
+                decoration: BoxDecoration(
+                    color: bg, borderRadius: BorderRadius.circular(24)),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  textDirection:
+                      dir > 0 ? TextDirection.ltr : TextDirection.rtl,
+                  children: [
+                    SizedBox(
+                        width: 48,
+                        height: 48,
+                        child: Icon(icon, color: fg, size: 22)),
+                    Padding(
+                      padding: EdgeInsets.only(
+                          left: dir > 0 ? 0 : 18, right: dir > 0 ? 18 : 0),
+                      child: Text(short,
+                          style: TextStyle(
+                              color: fg,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600)),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
