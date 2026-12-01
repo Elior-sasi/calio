@@ -1385,8 +1385,8 @@ class _TodayCircle extends StatelessWidget {
         child: Padding(
           // שוליים פנימיים: הספרות לא נוגעות בקצה העיגול. לרוחב מעט פחות -
           // "28" כמעט בגודל של שאר המספרים (לא מתכווץ הרבה)
-          padding: EdgeInsets.symmetric(
-              horizontal: d * 0.1, vertical: d * 0.17),
+          padding:
+              EdgeInsets.symmetric(horizontal: d * 0.1, vertical: d * 0.17),
           child: FittedBox(
             fit: BoxFit.scaleDown,
             child: Transform.translate(

@@ -381,17 +381,17 @@ class _TimelineViewState extends State<TimelineView> {
                             borderRadius: BorderRadius.circular(6)),
                         // לא נחתך ("12:4"): מוקטן מעט אם הגופן רחב מהעמודה
                         child: FittedBox(
-                         fit: BoxFit.scaleDown,
-                         child: Text(
-                          hhmm(now),
-                          maxLines: 1,
-                          textScaler: labelScaler,
-                          style: const TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              fontFeatures: [FontFeature.tabularFigures()],
-                              color: CategoryColors.chipText),
-                        )),
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              hhmm(now),
+                              maxLines: 1,
+                              textScaler: labelScaler,
+                              style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  fontFeatures: [FontFeature.tabularFigures()],
+                                  color: CategoryColors.chipText),
+                            )),
                       ),
                     ),
                   ),
@@ -490,7 +490,9 @@ class _TopChip extends StatelessWidget {
           ? 'משימה: ${itemTitle(item)}${(item as TaskItem).task.done ? ', בוצעה' : ''}'
           : itemTitle(item),
       hint: item is TaskItem
-          ? ((item as TaskItem).task.done ? 'הקשה: ביטול הסימון' : 'הקשה: סימון כבוצעה')
+          ? ((item as TaskItem).task.done
+              ? 'הקשה: ביטול הסימון'
+              : 'הקשה: סימון כבוצעה')
           : null,
       excludeSemantics: true,
       child: GestureDetector(
