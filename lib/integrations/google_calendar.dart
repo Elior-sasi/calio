@@ -257,6 +257,10 @@ class GoogleCalendarService extends ChangeNotifier {
       }
       final (from, to) = window;
       final events = <CalEvent>[];
+      // אירועים שמישהו אחר הוסיף ליומן משותף מאז הסנכרון הקודם
+      final prevSync = int.tryParse(repo.setting('google.lastSync') ?? '');
+      final me = account?.toLowerCase();
+      final fresh = <String, Map<String, String>>{};
       for (final c in calendars) {
         final gid = c.id.substring(provider.length + 1);
         String? page;
@@ -275,11 +279,25 @@ class GoogleCalendarService extends ChangeNotifier {
               .cast<Map<String, dynamic>>()) {
             final ev = eventFromGoogle(e, c.id, defaults: _defaults[c.id]);
             if (ev != null) events.add(ev);
+            final by = addedByOther(e, me, prevSync, writable: c.writable);
+            if (ev != null && by != null) {
+              fresh.putIfAbsent(
+                  (e['recurringEventId'] ?? e['id']) as String,
+                  () => {'id': ev.id, 'by': by});
+            }
           }
           page = r['nextPageToken'] as String?;
         } while (page != null);
       }
       repo.replaceProviderWindow(provider, calendars, events, from, to);
+      if (fresh.isNotEmpty) {
+        final all = [...fromOthers];
+        for (final f in fresh.values) {
+          if (!all.any((x) => x['id'] == f['id'])) all.add(f);
+        }
+        repo.setSetting('google.fromOthers',
+            jsonEncode(all.length > 30 ? all.sublist(all.length - 30) : all));
+      }
       repo.setSetting(
           'google.lastSync', DateTime.now().millisecondsSinceEpoch.toString());
       _hideDuplicateDeviceCalendars();
@@ -292,6 +310,42 @@ class GoogleCalendarService extends ChangeNotifier {
       syncing = false;
       notifyListeners();
     }
+  }
+
+  /// אירוע שאדם אחר יצר ביומן שאפשר לכתוב בו (יומן משותף), אחרי הסנכרון
+  /// הקודם. לא הזמנות (שם גוגל כבר שולחת הודעה), לא בסנכרון הראשון.
+  /// מחזיר את שם היוצר, או null.
+  static String? addedByOther(Map<String, dynamic> e, String? me, int? since,
+      {required bool writable}) {
+    if (since == null || me == null || !writable) return null;
+    final creator = e['creator'] as Map<String, dynamic>?;
+    final email = (creator?['email'] as String?)?.toLowerCase();
+    if (email == null || email == me) return null;
+    final created = DateTime.tryParse(e['created'] as String? ?? '');
+    if (created == null || created.millisecondsSinceEpoch <= since) return null;
+    final invited = (e['attendees'] as List? ?? const [])
+        .any((a) => a is Map && a['self'] == true);
+    if (invited) return null;
+    final name = (creator?['displayName'] as String?)?.trim();
+    return name == null || name.isEmpty ? email.split('@').first : name;
+  }
+
+  /// הרשימה שממתינה להצגה: [{id, by}].
+  List<Map<String, String>> get fromOthers {
+    try {
+      final l = jsonDecode(repo.setting('google.fromOthers') ?? '[]') as List;
+      return [
+        for (final m in l.cast<Map<String, dynamic>>())
+          {'id': m['id'] as String, 'by': m['by'] as String? ?? ''}
+      ];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  void clearFromOthers() {
+    repo.setSetting('google.fromOthers', '[]');
+    notifyListeners();
   }
 
   /// מניעת כפילות (סעיף 5.4): אותו חשבון Google גם דרך יומן המכשיר וגם ישירות.

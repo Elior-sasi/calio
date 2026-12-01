@@ -21,6 +21,8 @@ import '../../integrations/auto_backup.dart';
 import '../../integrations/travel_refresh.dart';
 import '../search/search_page.dart';
 import 'side_menu.dart';
+import '../../integrations/google_calendar.dart' show GoogleCalendarService;
+import 'shared_added_banner.dart';
 
 /// ריווח תחתון לתוכן גליל: safe area (כולל גובה הסרגל, כש-Scaffold.extendBody פעיל)
 /// ועוד מקום לכפתור הפלוס הצף כדי שהפריט האחרון לא יוסתר.
@@ -56,6 +58,11 @@ class HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       OpenFileHandler.onAction = _runAction;
       if (mounted) OpenFileHandler.attach(() => context);
       if (mounted) OpenFileHandler.checkClipboard(context);
+      // אירועים שאחרים הוסיפו ליומני Google משותפים - פס בראש המסך
+      if (mounted) {
+        _google = CalioScope.of(context).google..addListener(_sharedAdded);
+        _sharedAdded();
+      }
       // יומנים שהוסתרו בעבר ב"ניקוי כפילויות" חוזרים (רק הכפילויות מוסתרות)
       if (!mounted) return;
       AutoBackup.run(CalioScope.of(context));
@@ -95,7 +102,16 @@ class HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _cal?.removeListener(_onCalendarChange);
+    _google?.removeListener(_sharedAdded);
     super.dispose();
+  }
+
+  GoogleCalendarService? _google;
+
+  void _sharedAdded() {
+    if (!mounted) return;
+    final s = CalioScope.of(context);
+    if (!s.google.syncing) SharedAddedBanner.check(context, s);
   }
 
   bool _fullMonth() {
