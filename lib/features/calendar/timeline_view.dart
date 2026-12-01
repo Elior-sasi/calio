@@ -379,7 +379,10 @@ class _TimelineViewState extends State<TimelineView> {
                         decoration: BoxDecoration(
                             color: nowLineColor(context),
                             borderRadius: BorderRadius.circular(6)),
-                        child: Text(
+                        // לא נחתך ("12:4"): מוקטן מעט אם הגופן רחב מהעמודה
+                        child: FittedBox(
+                         fit: BoxFit.scaleDown,
+                         child: Text(
                           hhmm(now),
                           maxLines: 1,
                           textScaler: labelScaler,
@@ -388,7 +391,7 @@ class _TimelineViewState extends State<TimelineView> {
                               fontWeight: FontWeight.w700,
                               fontFeatures: [FontFeature.tabularFigures()],
                               color: CategoryColors.chipText),
-                        ),
+                        )),
                       ),
                     ),
                   ),
