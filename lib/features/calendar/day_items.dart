@@ -377,51 +377,51 @@ Widget dayDateHeader(BuildContext context, CivilDate date) {
   final scheme = Theme.of(context).colorScheme;
   final heb = HebrewDate.fromCivil(date);
   return Semantics(
-            header: true,
-            label: [
-              dayLongHe(date),
-              if (services.settings.showHebrewDate) heb.format(),
-              if (services.weather.on(date) case final w?) w.spoken,
-            ].join(', '),
-            excludeSemantics: true,
-            // שורה אחת קומפקטית (יותר מקום ללוח): "יום ראשון, 29 בנובמבר · י״ט כסלו".
-            // מוקטנת במקום להישבר; המלא (עם השנים) מוקרא בקורא המסך.
-            // היום: רקע מעוגל מודגש (כמו בסמסונג)
-            child: Container(
-              margin: date == services.calendar.today
-                  ? const EdgeInsets.fromLTRB(10, 4, 10, 0)
-                  : EdgeInsets.zero,
-              decoration: date == services.calendar.today
-                  ? BoxDecoration(
-                      color: scheme.primary.withValues(alpha: 0.16),
-                      borderRadius: BorderRadius.circular(4))
-                  : null,
-              padding: date == services.calendar.today
-                  ? const EdgeInsets.fromLTRB(6, 4, 6, 4)
-                  : const EdgeInsets.fromLTRB(16, 6, 16, 2),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: AlignmentDirectional.centerStart,
-                child: Text.rich(
-                  TextSpan(children: [
-                    TextSpan(
-                        text:
-                            'יום ${weekdayNamesHe[date.weekday]}, ${date.day} ב${gregorianMonthsHe[date.month - 1]}',
-                        style: const TextStyle(fontWeight: FontWeight.w700)),
-                    if (services.settings.showHebrewDate)
-                      TextSpan(
-                          text: ' · ${heb.format(withYear: false)}',
-                          style: TextStyle(color: scheme.onSurfaceVariant)),
-                    if (services.weather.on(date) case final w?)
-                      TextSpan(
-                          text: '  ${w.short}',
-                          style: TextStyle(color: scheme.onSurfaceVariant)),
-                  ]),
-                  maxLines: 1,
-                ),
-              ),
-            ),
-          );
+    header: true,
+    label: [
+      dayLongHe(date),
+      if (services.settings.showHebrewDate) heb.format(),
+      if (services.weather.on(date) case final w?) w.spoken,
+    ].join(', '),
+    excludeSemantics: true,
+    // שורה אחת קומפקטית (יותר מקום ללוח): "יום ראשון, 29 בנובמבר · י״ט כסלו".
+    // מוקטנת במקום להישבר; המלא (עם השנים) מוקרא בקורא המסך.
+    // היום: רקע מעוגל מודגש (כמו בסמסונג)
+    child: Container(
+      margin: date == services.calendar.today
+          ? const EdgeInsets.fromLTRB(10, 4, 10, 0)
+          : EdgeInsets.zero,
+      decoration: date == services.calendar.today
+          ? BoxDecoration(
+              color: scheme.primary.withValues(alpha: 0.16),
+              borderRadius: BorderRadius.circular(4))
+          : null,
+      padding: date == services.calendar.today
+          ? const EdgeInsets.fromLTRB(6, 4, 6, 4)
+          : const EdgeInsets.fromLTRB(16, 6, 16, 2),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: AlignmentDirectional.centerStart,
+        child: Text.rich(
+          TextSpan(children: [
+            TextSpan(
+                text:
+                    'יום ${weekdayNamesHe[date.weekday]}, ${date.day} ב${gregorianMonthsHe[date.month - 1]}',
+                style: const TextStyle(fontWeight: FontWeight.w700)),
+            if (services.settings.showHebrewDate)
+              TextSpan(
+                  text: ' · ${heb.format(withYear: false)}',
+                  style: TextStyle(color: scheme.onSurfaceVariant)),
+            if (services.weather.on(date) case final w?)
+              TextSpan(
+                  text: '  ${w.short}',
+                  style: TextStyle(color: scheme.onSurfaceVariant)),
+          ]),
+          maxLines: 1,
+        ),
+      ),
+    ),
+  );
 }
 
 class DayItemsList extends StatelessWidget {
