@@ -659,16 +659,22 @@ class _MonthViewState extends State<MonthView>
             )
           else
             const SliverToBoxAdapter(child: Divider(height: 1)),
+          // חודש מלא = אין רשימה: רק אזור המחווה של המערכת מתחת לידית, כך
+          // ששורת התאריך לא מציצה חתוכה בתחתית (והמסך לא נגלל)
           SliverToBoxAdapter(
-            child: DayItemsList(
-                date: cal.selected,
-                items: itemsForDay(services, cal.selected),
-                showDateHeader:
-                    isFull || !(widget.weeks == null || widget.collapsible),
-                addButtonWhenEmpty: true),
+            child: isFull && widget.weeks == null && !widget.collapsible
+                ? SizedBox(height: bottomGesture)
+                : DayItemsList(
+                    date: cal.selected,
+                    items: itemsForDay(services, cal.selected),
+                    showDateHeader: !(widget.weeks == null || widget.collapsible),
+                    addButtonWhenEmpty: true),
           ),
           SliverToBoxAdapter(
-              child: SizedBox(height: contentBottomPadding(context))),
+              child: SizedBox(
+                  height: isFull && widget.weeks == null && !widget.collapsible
+                      ? 0
+                      : contentBottomPadding(context))),
         ],
       );
       return scroll;
