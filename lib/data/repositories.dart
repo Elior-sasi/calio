@@ -6,6 +6,7 @@ import 'package:sqlite3/sqlite3.dart';
 import '../domain/hebrew_date.dart';
 import '../domain/models.dart';
 import '../domain/recurrence.dart';
+import '../domain/task_repeat.dart';
 import 'database.dart';
 
 int? _ms(DateTime? d) => d?.toUtc().millisecondsSinceEpoch;
@@ -847,6 +848,43 @@ class CalioRepository extends ChangeNotifier {
         _sql.select('SELECT 1 FROM tasks WHERE id = ?', [to]).isNotEmpty;
     if (exists) return;
     _sql.execute('UPDATE tasks SET id = ? WHERE id = ?', [to, from]);
+    moveTaskMeta(from, to);
+  }
+
+  // ---------- שעה וחזרה למשימה (בהגדרות, לפי מזהה - שורדות סנכרון מהמקור) ----------
+  static const _taskMetaKeys = ['taskalert:', 'taskrepeat:', 'tasknext:'];
+
+  TaskRepeat? taskRepeat(String id) =>
+      TaskRepeat.decode(setting('taskrepeat:$id'));
+
+  void setTaskRepeat(String id, TaskRepeat? r) {
+    if (r == null) {
+      removeSetting('taskrepeat:$id');
+    } else {
+      setSetting('taskrepeat:$id', r.encode());
+    }
+    notifyListeners();
+  }
+
+  /// שעת המשימה ("HH:MM"), או null - מחיקה.
+  void setTaskTime(String id, int? minutes) {
+    if (minutes == null) {
+      removeSetting('taskalert:$id');
+    } else {
+      setSetting('taskalert:$id',
+          '${(minutes ~/ 60).toString().padLeft(2, '0')}:${(minutes % 60).toString().padLeft(2, '0')}');
+    }
+  }
+
+  /// המשימה קיבלה מזהה חדש (מהמקור): השעה והחזרה עוברות איתה.
+  void moveTaskMeta(String from, String to) {
+    if (from == to) return;
+    for (final k in _taskMetaKeys) {
+      final v = setting('$k$from');
+      if (v == null) continue;
+      setSetting('$k$to', v);
+      removeSetting('$k$from');
+    }
   }
 
   void trashTask(String id) {
@@ -939,6 +977,9 @@ class CalioRepository extends ChangeNotifier {
     setSetting(key, value);
     notifyListeners();
   }
+
+  void removeSetting(String key) =>
+      _sql.execute('DELETE FROM settings WHERE key = ?', [key]);
 
   void setSetting(String key, String value) {
     _sql.execute(

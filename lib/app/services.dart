@@ -96,7 +96,7 @@ class AppServices {
             today: () => cal.today, settings: settings, dayInfo: jewishDayInfo)
           ..schedule())
         : null;
-    final tasks = TaskImportService(repo, google);
+    final tasks = TaskImportService(repo, google)..today = () => cal.today;
     if (tasks.appleEnabled || tasks.googleEnabled)
       Future<void>.delayed(const Duration(seconds: 2), tasks.sync);
     final out = AppServices._(

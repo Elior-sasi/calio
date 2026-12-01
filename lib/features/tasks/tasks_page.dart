@@ -9,10 +9,13 @@ import '../../app/format.dart';
 import '../../app/services.dart';
 import '../../domain/hebrew_date.dart';
 import '../../domain/models.dart';
+import '../../domain/quick_add.dart';
+import '../../domain/task_repeat.dart';
 import '../../integrations/reminders.dart' show taskAlertMinutes;
 import '../../widgets/page_header.dart';
 import '../calendar/event_editor.dart';
 import '../shell/home_shell.dart';
+import 'task_repeat_sheet.dart';
 
 class TasksPage extends StatefulWidget {
   const TasksPage({super.key});
@@ -89,6 +92,19 @@ class TasksPageState extends State<TasksPage> {
     services.reminders?.schedule();
   }
 
+  /// חזרה למשימה (כמו ב-Google Tasks): כשמסמנים "בוצע" נוצרת הבאה.
+  Future<void> _pickRepeat(CalTask t) async {
+    final services = CalioScope.of(context);
+    final due = t.dueDate ?? services.calendar.today;
+    final r = await showTaskRepeatSheet(context,
+        current: services.repo.taskRepeat(t.id), due: due);
+    if (r == null) return;
+    services.repo.setTaskRepeat(t.id, r.repeat);
+    if (t.dueDate == null && r.repeat != null) {
+      services.tasks.save(t.copyWith(dueDate: due));
+    }
+  }
+
   void focusQuickAdd() => _focus.requestFocus();
 
   @override
@@ -102,7 +118,17 @@ class TasksPageState extends State<TasksPage> {
     final services = CalioScope.of(context);
     final t = _quick.text.trim();
     if (t.isEmpty) return;
-    services.tasks.create(CalTask.create(t, due: services.calendar.today));
+    // אותו משפט כמו ביומן: "לקנות חלב מחר ב-10", "זבל כל יום שני"
+    final q = QuickAdd.parse(t, services.calendar.today);
+    final task = CalTask.create(q.title.trim().isEmpty ? t : q.title.trim(),
+        due: q.date ?? services.calendar.today);
+    if (q.hasTime) {
+      services.repo.setTaskTime(task.id, q.hour! * 60 + (q.minute ?? 0));
+    }
+    if (q.repeat case final r?) {
+      services.repo.setTaskRepeat(task.id, TaskRepeat(r));
+    }
+    services.tasks.create(task).then((_) => services.reminders?.schedule());
     _quick.clear();
     _focus.requestFocus();
   }
@@ -342,6 +368,7 @@ class TasksPageState extends State<TasksPage> {
                                     ? 'מחר'
                                     : '${dayShortHe(t.dueDate!)}${services.settings.showHebrewDate ? ' · ${HebrewDate.fromCivil(t.dueDate!).format(withYear: false)}' : ''}';
                         final recurring = services.tasks.isRecurring(t);
+                        final calioRepeat = services.repo.taskRepeat(t.id);
                         final alert = taskAlertMinutes(services.repo, t.id);
                         if (_selecting) {
                           // מצב בחירה: הקשה מסמנת / מבטלת סימון
@@ -400,7 +427,11 @@ class TasksPageState extends State<TasksPage> {
                                         overdue ? '$dueText · באיחור' : dueText,
                                         if (alert != null)
                                           'תזכורת ${(alert ~/ 60).toString().padLeft(2, '0')}:${(alert % 60).toString().padLeft(2, '0')}',
-                                        if (recurring) 'חוזרת',
+                                        if (calioRepeat != null)
+                                          calioRepeat.describe(
+                                              t.dueDate ?? today)
+                                        else if (recurring)
+                                          'חוזרת',
                                         if (t.subtasks.isNotEmpty)
                                           '${t.subtasks.where((x) => x.done).length}/${t.subtasks.length} צעדים',
                                       ].join(' · '),
@@ -427,6 +458,8 @@ class TasksPageState extends State<TasksPage> {
                                           _toEvent(t);
                                         case 'steps':
                                           _steps(t);
+                                        case 'repeat':
+                                          _pickRepeat(t);
                                       }
                                     },
                                     itemBuilder: (_) => const [
@@ -442,6 +475,9 @@ class TasksPageState extends State<TasksPage> {
                                       PopupMenuItem(
                                           value: 'alert',
                                           child: Text('שעת תזכורת')),
+                                      PopupMenuItem(
+                                          value: 'repeat',
+                                          child: Text('חזרה')),
                                       PopupMenuItem(
                                           value: 'event',
                                           child: Text('המרה לאירוע')),

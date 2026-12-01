@@ -90,6 +90,7 @@ class EventActions {
       base = CalEvent.allDayEvent(calendarId: calId, title: title, start: d);
     }
     final e = base.copyWith(
+        rrule: q.repeat?.encode(),
         reminders: q.hasTime
             ? s.settings.defaultReminders
             : s.settings.defaultAllDayReminders);

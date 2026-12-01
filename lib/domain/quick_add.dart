@@ -1,4 +1,5 @@
 import 'hebrew_date.dart';
+import 'recurrence.dart';
 
 /// תוצאת "הוספה מהירה": הכותרת בלי מילות הזמן, ותאריך/שעה אם זוהו.
 class QuickAddResult {
@@ -7,10 +8,21 @@ class QuickAddResult {
   final int? hour;
   final int? minute;
   final int? durationMinutes;
+
+  /// חזרה שזוהתה ("כל יום שני", "כל יומיים", "כל חודש").
+  final Recurrence? repeat;
+
+  /// איפה במשפט (אחרי trim) נמצאו מילות הזמן - לסימון בשדה.
+  final List<(int, int)> spans;
   const QuickAddResult(this.title,
-      {this.date, this.hour, this.minute, this.durationMinutes});
+      {this.date,
+      this.hour,
+      this.minute,
+      this.durationMinutes,
+      this.repeat,
+      this.spans = const []});
   bool get hasTime => hour != null;
-  bool get found => date != null || hour != null;
+  bool get found => date != null || hour != null || repeat != null;
 }
 
 /// פענוח משפט בעברית: "פגישה עם דנה מחר ב-5", "רופא ביום שלישי בשעה 10:30",
@@ -30,12 +42,59 @@ class QuickAdd {
     var text = ' ${input.trim()} ';
     CivilDate? date;
     int? hour, minute, duration;
+    Recurrence? repeat;
+    final spans = <(int, int)>[];
+
+    // המילים שזוהו מוחלפות ברווחים באותו אורך - כך המיקומים לא זזים
+    void blank(int start, int end) {
+      var a = start, b = end;
+      while (a < b && text[a] == ' ') {
+        a++;
+      }
+      while (b > a && text[b - 1] == ' ') {
+        b--;
+      }
+      if (b > a) spans.add((a - 1, b - 1));
+      text = text.replaceRange(start, end, ' ' * (end - start));
+    }
 
     String cut(RegExp re) {
       final m = re.firstMatch(text);
       if (m == null) return '';
-      text = text.replaceRange(m.start, m.end, ' ');
+      blank(m.start, m.end);
       return m.group(0)!;
+    }
+
+    // חזרה: "כל יום", "כל יום שני", "כל יום חול", "כל שבת", "כל 3 ימים",
+    // "כל יומיים/שבועיים/חודשיים/שנתיים", "כל שבוע/חודש/שנה"
+    final wdNames = _weekdays.keys.join('|');
+    final weekdayEvery =
+        RegExp('\\sכל\\s+(?:יום\\s+)?($wdNames)(?=\\s)').firstMatch(text);
+    final workdays = RegExp(r'\sכל\s+יום\s+חול(?=\s)').firstMatch(text);
+    final every = RegExp(
+            r'\sכל\s+(?:(\d+)\s+)?(יום|ימים|יומיים|שבוע|שבועות|שבועיים|חודש|חודשים|חודשיים|שנה|שנים|שנתיים)(?=\s)')
+        .firstMatch(text);
+    if (workdays != null) {
+      repeat = const Recurrence(RepeatFreq.weekly, byDays: {0, 1, 2, 3, 4});
+      blank(workdays.start, workdays.end);
+    } else if (weekdayEvery != null) {
+      final wd = _weekdays[weekdayEvery.group(1)]!;
+      repeat = Recurrence(RepeatFreq.weekly, byDays: {wd});
+      date = today.addDays((wd - today.weekday) % 7);
+      blank(weekdayEvery.start, weekdayEvery.end);
+    } else if (every != null) {
+      final w = every.group(2)!;
+      var n = int.tryParse(every.group(1) ?? '') ?? 1;
+      if (w.endsWith('יים') || w == 'שנתיים') n = 2;
+      final f = w.startsWith('יו') || w == 'ימים'
+          ? RepeatFreq.daily
+          : w.startsWith('שבוע')
+              ? RepeatFreq.weekly
+              : w.startsWith('חודש')
+                  ? RepeatFreq.monthly
+                  : RepeatFreq.yearly;
+      repeat = Recurrence(f, interval: n < 1 ? 1 : n);
+      blank(every.start, every.end);
     }
 
     // טווח שעות: 9-11 / 9:30-11
@@ -58,7 +117,7 @@ class QuickAdd {
         hour = start ~/ 60;
         minute = start % 60;
         duration = end - start;
-        text = text.replaceRange(rm.start, rm.end, ' ');
+        blank(rm.start, rm.end);
       }
     }
 
@@ -72,7 +131,7 @@ class QuickAdd {
           // 1-7 בלי ציון = אחר הצהריים (כמו "ב-5" = 17:00)
           hour = h >= 1 && h <= 7 ? h + 12 : h;
           minute = int.tryParse(tm.group(2) ?? '') ?? 0;
-          text = text.replaceRange(tm.start, tm.end, ' ');
+          blank(tm.start, tm.end);
         }
       }
     }
@@ -91,7 +150,7 @@ class QuickAdd {
           c = CivilDate(year + 1, mon, day);
         }
         date = c;
-        text = text.replaceRange(dm.start, dm.end, ' ');
+        blank(dm.start, dm.end);
       }
     }
 
@@ -107,7 +166,7 @@ class QuickAdd {
         final inDays = RegExp(r'\sבעוד\s+(\d+)\s+ימים(?=\s)').firstMatch(text);
         if (inDays != null) {
           date = today.addDays(int.parse(inDays.group(1)!));
-          text = text.replaceRange(inDays.start, inDays.end, ' ');
+          blank(inDays.start, inDays.end);
         } else if (cut(RegExp(r'\sבשבוע הבא(?=\s)')).isNotEmpty) {
           date = today.addDays(7);
         } else {
@@ -119,14 +178,27 @@ class QuickAdd {
             var diff = (target - today.weekday) % 7;
             if (diff == 0) diff = 7;
             date = today.addDays(diff);
-            text = text.replaceRange(wd.start, wd.end, ' ');
+            blank(wd.start, wd.end);
           }
         }
       }
     }
     if (hour != null && date == null) date = today;
+    if (repeat != null &&
+        repeat.freq == RepeatFreq.weekly &&
+        repeat.byDays.isEmpty &&
+        date != null) {
+      repeat = Recurrence(RepeatFreq.weekly,
+          interval: repeat.interval, byDays: {date.weekday});
+    }
     final title = text.replaceAll(RegExp(r'\s+'), ' ').trim();
+    spans.sort((a, b) => a.$1.compareTo(b.$1));
     return QuickAddResult(title.isEmpty ? input.trim() : title,
-        date: date, hour: hour, minute: minute, durationMinutes: duration);
+        date: date,
+        hour: hour,
+        minute: minute,
+        durationMinutes: duration,
+        repeat: repeat,
+        spans: title.isEmpty ? const [] : spans);
   }
 }

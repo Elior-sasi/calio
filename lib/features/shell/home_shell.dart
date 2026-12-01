@@ -24,6 +24,7 @@ import 'side_menu.dart';
 import '../../integrations/google_calendar.dart' show GoogleCalendarService;
 import 'shared_added_banner.dart';
 import 'add_arc.dart';
+import '../tasks/task_quick_add.dart' show showNewTaskSheet;
 
 /// ריווח תחתון לתוכן גליל: safe area (כולל גובה הסרגל, כש-Scaffold.extendBody פעיל)
 /// ועוד מקום לכפתור הפלוס הצף כדי שהפריט האחרון לא יוסתר.

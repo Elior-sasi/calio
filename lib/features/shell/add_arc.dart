@@ -2,9 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/app.dart';
-import '../../app/services.dart';
-import '../../domain/hebrew_date.dart';
-import '../../domain/models.dart';
 
 /// מה נבחר בקשת של ה-+.
 enum AddChoice { event, task }
@@ -149,81 +146,5 @@ class _AddArc extends StatelessWidget {
         ),
       ),
     ]);
-  }
-}
-
-/// משימה חדשה מהיומן: שורה אחת, ליום הנבחר.
-Future<void> showNewTaskSheet(BuildContext context, CivilDate due) async {
-  final services = CalioScope.of(context);
-  final messenger = ScaffoldMessenger.of(context);
-  final t = await showModalBottomSheet<String>(
-    context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
-    builder: (_) => const _NewTaskSheet(),
-  );
-  if (t == null || t.isEmpty) return;
-  services.tasks.create(CalTask.create(t, due: due));
-  messenger.showSnackBar(SnackBar(content: Text('נוספה משימה: $t')));
-}
-
-class _NewTaskSheet extends StatefulWidget {
-  const _NewTaskSheet();
-  @override
-  State<_NewTaskSheet> createState() => _NewTaskSheetState();
-}
-
-class _NewTaskSheetState extends State<_NewTaskSheet> {
-  // ה-controller חי כל עוד הגיליון חי - גם בזמן אנימציית הסגירה.
-  final _ctrl = TextEditingController();
-
-  @override
-  void dispose() {
-    _ctrl.dispose();
-    super.dispose();
-  }
-
-  void _save() {
-    final t = _ctrl.text.trim();
-    if (t.isEmpty) return;
-    Navigator.of(context).pop(t);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-          16, 0, 16, MediaQuery.viewInsetsOf(context).bottom + 16),
-      child: SingleChildScrollView(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Semantics(
-            header: true,
-            child: Text('משימה חדשה',
-                style: Theme.of(context).textTheme.titleLarge),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            key: const ValueKey('new-task-field'),
-            controller: _ctrl,
-            autofocus: true,
-            minLines: 1,
-            maxLines: 3,
-            keyboardType: TextInputType.text,
-            textInputAction: TextInputAction.done,
-            onSubmitted: (_) => _save(),
-            decoration: const InputDecoration(
-                hintText: 'מה צריך לעשות?', border: OutlineInputBorder()),
-          ),
-          const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton(
-                style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
-                onPressed: _save,
-                child: const Text('הוספה')),
-          ),
-        ]),
-      ),
-    );
   }
 }

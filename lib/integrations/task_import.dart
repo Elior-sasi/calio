@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../data/repositories.dart';
 import '../domain/hebrew_date.dart';
+import '../domain/holidays.dart';
 import '../domain/models.dart';
 import 'google_calendar.dart';
 
@@ -315,23 +316,26 @@ class TaskImportService extends ChangeNotifier {
   }
 
   /// משימה חדשה - ביעד שנבחר (סנכרון דו-כיווני, כמו ב-Calendars).
-  Future<void> create(CalTask t) async {
+  Future<String> create(CalTask t) async {
     final target = newTasksTarget;
     if (target == 'calio') {
       repo.saveTask(t);
-      return;
+      return t.id;
     }
     repo.saveTask(t); // מיד, כדי שתופיע; מוחלפת במזהה מהמקור
     try {
       final remoteId = target == 'apple'
           ? await _saveApple(t, null)
           : await _saveGoogle(t, null, null);
-      if (remoteId == null) return;
+      if (remoteId == null) return t.id;
       repo.purgeTask(t.id);
       repo.saveTask(t.copyWith(id: remoteId));
+      repo.moveTaskMeta(t.id, remoteId);
+      return remoteId;
     } catch (e) {
       lastError = 'השמירה במקור נכשלה: $e';
       notifyListeners();
+      return t.id;
     }
   }
 
@@ -415,6 +419,11 @@ class TaskImportService extends ChangeNotifier {
   /// סימון בוצע/לא בוצע: מקומית מיד, ובמקור (תזכורות / Google) ברקע.
   Future<void> setDone(CalTask t, bool done) async {
     repo.setTaskDone(t, done);
+    if (done) {
+      await _spawnNext(t);
+    } else {
+      _unspawn(t);
+    }
     try {
       if (t.id.startsWith('$applePrefix:')) {
         await _channel.invokeMethod('reminderSetDone',
@@ -432,6 +441,56 @@ class TaskImportService extends ChangeNotifier {
     } catch (e) {
       lastError = 'העדכון במקור נכשל: $e';
       notifyListeners();
+    }
+  }
+
+  static final _holidays = HolidayCalendar();
+
+  /// היום (מהיומן - כך גם בבדיקות עם תאריך קבוע).
+  CivilDate Function() today = () => CivilDate.fromDateTime(DateTime.now());
+
+  /// חוזרת (בקליאו, או תזכורת חוזרת של האייפון).
+  bool isRepeating(CalTask t) =>
+      isRecurring(t) || repo.taskRepeat(t.id) != null;
+
+  /// משימה חוזרת סומנה "בוצע": נוצרת הבאה, והחזרה עוברת אליה.
+  /// תזכורת חוזרת של האייפון - האייפון יוצר בעצמו את הבאה.
+  Future<void> _spawnNext(CalTask t) async {
+    final rep = repo.taskRepeat(t.id);
+    if (rep == null || isRecurring(t)) return;
+    final day = today();
+    final nextDue = rep.next(t.dueDate ?? day, day,
+        isHoly: _holidays.isHolyDay);
+    if (nextDue == null) return;
+    final n = CalTask(
+      id: newId(),
+      title: t.title,
+      notes: t.notes,
+      dueDate: nextDue,
+      priority: t.priority,
+      updatedAt: DateTime.now().toUtc(),
+      subtasks: [for (final x in t.subtasks) Subtask(x.title)],
+    );
+    final time = repo.setting('taskalert:${t.id}');
+    repo.setTaskRepeat(n.id, rep.forNext());
+    if (time != null) repo.setSetting('taskalert:${n.id}', time);
+    final id = await create(n);
+    repo.setSetting('tasknext:${t.id}', id);
+  }
+
+  /// ביטול "בוצע": המשימה הבאה שנוצרה (אם עוד לא נגעו בה) נמחקת.
+  void _unspawn(CalTask t) {
+    final nextId = repo.setting('tasknext:${t.id}');
+    if (nextId == null) return;
+    repo.removeSetting('tasknext:${t.id}');
+    final n = repo.tasks().where((x) => x.id == nextId).firstOrNull;
+    if (n == null || n.done) return;
+    repo.removeSetting('taskrepeat:$nextId');
+    repo.removeSetting('taskalert:$nextId');
+    if (n.id.contains(':')) {
+      trash(n);
+    } else {
+      repo.purgeTask(n.id);
     }
   }
 }

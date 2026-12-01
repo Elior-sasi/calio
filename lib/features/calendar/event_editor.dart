@@ -195,6 +195,7 @@ class _EventEditorPageState extends State<EventEditorPage> {
   String _devSpan = 'one';
   CivilDate? _until;
   int _interval = 1;
+  bool _repeatFromTitle = false;
   int? _count;
   Set<int> _byDays = {};
   MonthlyMode _monthMode = MonthlyMode.day;
@@ -302,8 +303,22 @@ class _EventEditorPageState extends State<EventEditorPage> {
     final q = QuickAdd.parse(v, CivilDate.fromDateTime(DateTime.now()));
     setState(() {
       _quick = q.found ? q : null;
+      // החזרה נכנסה מהכותרת ונמחקה ממנה - יוצאת גם מהאירוע
+      if (_repeatFromTitle && q.repeat == null) {
+        _repeat = null;
+        _repeatFromTitle = false;
+      }
       if (!q.found) return;
-      final d = q.date!;
+      // "כל יום שני" וכו' - החזרה נכנסת לאירוע
+      if (q.repeat case final r?) {
+        _repeatFromTitle = true;
+        _repeat = r.freq;
+        _interval = r.interval;
+        _byDays = {...r.byDays};
+        _monthMode = MonthlyMode.day;
+        _months = {};
+      }
+      final d = q.date ?? CivilDate.fromDateTime(_start);
       if (q.hasTime) {
         _allDay = false;
         _start = DateTime(d.year, d.month, d.day, q.hour!, q.minute ?? 0);
