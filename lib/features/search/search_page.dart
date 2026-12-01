@@ -173,14 +173,32 @@ class _SearchPageState extends State<SearchPage> {
     final tasks = q.length < 2 || _suggestion != null
         ? const <CalTask>[]
         : services.repo.tasks().where((t) => t.title.contains(q)).toList();
-    // חגים קרובים (מהלוח העברי, לא אירועים שמורים)
+    // חגים (מהלוח העברי, לא אירועים שמורים): ההצעה "החגים הקרובים",
+    // וגם בחיפוש מילה ("פורים") - המועד הקרוב בשנה הקרובה
+    String norm(String x) => x
+        .replaceAll(RegExp('[״"]'), '"')
+        .replaceAll(RegExp("[׳']"), "'");
+    final nq = norm(q);
+    bool holidayInRange(CivilDate d) => switch (_range) {
+          1 => d.isBefore(weekStart.addDays(7)),
+          2 => d.year == today.year && d.month == today.month,
+          3 => d.year == today.year,
+          _ => true,
+        };
     final holidays = _suggestion == _Suggestion.holidays
         ? [
             for (var i = 0; i < 120; i++)
               for (final h in services.dayInfo(today.addDays(i)).holidays)
                 (today.addDays(i), h.title)
           ].take(25).toList()
-        : const <(CivilDate, String)>[];
+        : q.length >= 2 && _suggestion == null
+            ? [
+                for (var i = 0; i < 385; i++)
+                  if (holidayInRange(today.addDays(i)))
+                    for (final h in services.dayInfo(today.addDays(i)).holidays)
+                      if (norm(h.title).contains(nq)) (today.addDays(i), h.title)
+              ].take(10).toList()
+            : const <(CivilDate, String)>[];
     final empty = q.length < 2 && _suggestion == null;
     return Scaffold(
       appBar: AppBar(

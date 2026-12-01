@@ -457,6 +457,16 @@ void main() {
         .setDone(s.repo.tasks().firstWhere((x) => x.id == t.id), false);
     expect(s.repo.tasks().where((x) => x.title == 'להוציא זבל').length, 1);
   });
+
+  testWidgets('חיפוש "פורים" מוצא את החג מהלוח העברי', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.byTooltip('חיפוש').first);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'פורים');
+    await tester.pumpAndSettle();
+    expect(find.text('לא נמצאו תוצאות'), findsNothing);
+    expect(find.text('פורים'), findsWidgets);
+  });
 }
 
 class CalioScopeTestHelper {
