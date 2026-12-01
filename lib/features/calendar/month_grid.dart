@@ -1442,7 +1442,7 @@ class TodayCircle extends StatelessWidget {
         decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         child: Padding(
           // לרוחב: הספרות לא נוגעות בהיקף; לגובה: תיבת הטקסט (גובה 1.0) = הקוטר
-          padding: EdgeInsets.symmetric(horizontal: d * 0.05),
+          padding: EdgeInsets.symmetric(horizontal: d * 0.12),
           child: Center(
             child: FittedBox(
               fit: BoxFit.scaleDown,
