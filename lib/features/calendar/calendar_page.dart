@@ -652,7 +652,9 @@ class _MonthViewState extends State<MonthView>
                 onChanged: (z) => setState(() => _liveZoom = z),
                 onEnd: () => _snap(fullZoom),
                 onStep: (dir) => _step(dir, fullZoom),
-                below: dayDateHeader(context, cal.selected),
+                // בחודש מלא שורת התאריך שייכת לרשימה (מתחת לקצה המסך) - אחרת
+                // היא בולטת חתוכה בתחתית החודש המלא
+                below: isFull ? null : dayDateHeader(context, cal.selected),
               ),
             )
           else
@@ -661,7 +663,8 @@ class _MonthViewState extends State<MonthView>
             child: DayItemsList(
                 date: cal.selected,
                 items: itemsForDay(services, cal.selected),
-                showDateHeader: !(widget.weeks == null || widget.collapsible),
+                showDateHeader:
+                    isFull || !(widget.weeks == null || widget.collapsible),
                 addButtonWhenEmpty: true),
           ),
           SliverToBoxAdapter(
