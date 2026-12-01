@@ -414,7 +414,12 @@ void main() {
         if (text.trim().isEmpty) continue;
         if (p.didExceedMaxLines) out.add('cut:$text');
         if (RegExp(r'^\d+$').hasMatch(text.trim()) &&
-            p.computeLineMetrics().length > 1) out.add('wrap:$text');
+            {
+              for (final b in p.getBoxesForSelection(
+                  TextSelection(baseOffset: 0, extentOffset: text.length)))
+                b.top.round()
+            }.length >
+                1) out.add('wrap:$text');
       }
       return out;
     }
