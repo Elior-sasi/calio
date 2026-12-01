@@ -1230,19 +1230,23 @@ class _Chip extends StatelessWidget {
       _ when isBirthday => Icon(LucideIcons.cake, size: iconSize, color: fg),
       _ when recurring =>
         Icon(LucideIcons.repeat, size: iconSize * 0.9, color: fg),
+      // משימה: עיגול סימון (כמו באייפון ובסמסונג) - צורה, לא רק צבע
+      TaskItem(:final task) => Padding(
+          padding: EdgeInsets.only(top: iconSize * 0.12),
+          child: TaskCircle(
+              size: iconSize * 0.95,
+              done: task.done,
+              color: scheme.primary)),
       _ => null,
     };
     return Container(
       constraints: BoxConstraints(minHeight: minHeight),
       margin: const EdgeInsets.only(bottom: 1),
       padding: const EdgeInsets.symmetric(horizontal: 1),
-      // משימה: מסגרת דקה בלי מילוי (בלי ריבוע סימון שתופס מקום מהשם) -
-      // ברור שזו משימה ולא אירוע; "בוצע" מסמנים ברשימת היום
+      // משימה: בלי מילוי, עם עיגול סימון קטן לפני השם; "בוצע" מסמנים
+      // ברשימת היום (העיגול קטן מדי ללחיצה מדויקת)
       decoration: BoxDecoration(
           color: stripe || item is TaskItem ? null : bg,
-          border: item is TaskItem
-              ? Border.all(color: scheme.outline, width: 1)
-              : null,
           borderRadius: BorderRadius.circular(2)),
       clipBehavior: Clip.hardEdge,
       child: LayoutBuilder(
@@ -1271,8 +1275,10 @@ class _Chip extends StatelessWidget {
                       child:
                           DashedBar(color: fg, width: 2, height: minHeight - 2),
                     ),
-                  // סמל רק כשיש מקום גם לשעה/לשם
-                  if (icon != null && c.maxWidth >= scaler.scale(10) * 4.6) ...[
+                  // סמל רק כשיש מקום גם לשעה/לשם (עיגול המשימה - תמיד)
+                  if (icon != null &&
+                      (item is TaskItem ||
+                          c.maxWidth >= scaler.scale(10) * 4.6)) ...[
                     icon,
                     const SizedBox(width: 1)
                   ],
@@ -1468,4 +1474,32 @@ class TodayCircle extends StatelessWidget {
       ),
     );
   }
+}
+
+/// עיגול הסימון של משימה (כמו באייפון ובסמסונג): ריק - פתוחה, מלא עם ✓ - בוצעה.
+class TaskCircle extends StatelessWidget {
+  final double size;
+  final bool done;
+  final Color color;
+  const TaskCircle(
+      {super.key, required this.size, required this.done, required this.color});
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: done ? color : null,
+          border: Border.all(color: color, width: size < 12 ? 1.2 : 1.5),
+        ),
+        child: done
+            ? Icon(LucideIcons.check,
+                size: size * 0.72,
+                color: ThemeData.estimateBrightnessForColor(color) ==
+                        Brightness.dark
+                    ? Colors.white
+                    : Colors.black)
+            : null,
+      );
 }

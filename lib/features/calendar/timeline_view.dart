@@ -506,14 +506,20 @@ class _TopChip extends StatelessWidget {
         child: Container(
           margin: const EdgeInsets.only(bottom: 2),
           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-          // משימה: מסגרת דקה בלי סימן (כמו בחודש) - כל הרוחב לשם
+          // משימה: עיגול סימון לפני השם (כמו בחודש)
           decoration: BoxDecoration(
               color: item is TaskItem ? null : bg,
-              border: item is TaskItem
-                  ? Border.all(color: scheme.outline, width: 1)
-                  : null,
               borderRadius: BorderRadius.circular(4)),
-          child: Text(
+          child: Row(children: [
+            if (item case TaskItem(:final task)) ...[
+              TaskCircle(
+                  size: MediaQuery.textScalerOf(context).scale(10),
+                  done: task.done,
+                  color: scheme.primary),
+              const SizedBox(width: 3),
+            ],
+            Expanded(
+                child: Text(
             item is TaskItem ? itemTitle(item) : chipLabel(item),
             // שורה אחת - בלי שבירת מילה לשתי שורות בעמודה צרה. softWrap כבוי:
             // אחרת השורה נשברת אחרי המילה הראשונה ושאר השם נעלם
@@ -529,7 +535,8 @@ class _TopChip extends StatelessWidget {
                     ? TextDecoration.lineThrough
                     : null,
                 height: 1.15),
-          ),
+          )),
+          ]),
         ),
       ),
     );
