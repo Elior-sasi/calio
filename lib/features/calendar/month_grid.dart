@@ -256,7 +256,9 @@ class WeeksGrid extends StatelessWidget {
                           PositionedDirectional(
                             start: lead + s.$2 * cellW + 1.5,
                             width: (s.$3 - s.$2 + 1) * cellW - 3,
-                            top: 1 + numH + 1 + s.$4 * chipH,
+                            // כמו בתא: ריפוד עליון 3, המספר, רווח 2 - הפס באותו
+                            // גובה כמו השורה ששמורה לו בתא (בלי רווח מתחתיו)
+                            top: 3 + numH + 2 + s.$4 * chipH,
                             height: chipH,
                             child: _Chip(item: s.$1, minHeight: chipH),
                           ),
