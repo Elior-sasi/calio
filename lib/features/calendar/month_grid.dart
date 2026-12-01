@@ -394,7 +394,7 @@ class _DayCell extends StatelessWidget {
     )..layout();
     // היום: המספר בתוך מלבן (3 מכל צד)
     // היום: עיגול רחב מהספרות (עד ~6 מכל צד)
-    final fits = tp.width + (today ? 10 : 0) <= width;
+    final fits = tp.width + (today ? 11 : 0) <= width;
     tp.dispose();
     return fits;
   }
@@ -550,16 +550,22 @@ class _DayCell extends StatelessWidget {
                         // נחתך התאריך העברי (משמאל), המספר תמיד שלם.
                         // הבדיקה אם יש מקום - לפי הרוחב האמיתי של התא
                         child: LayoutBuilder(
-                            builder: (context, hc) => Text.rich(
+                            builder: (context, hc) => Stack(
+                                clipBehavior: Clip.none,
+                                children: [
+                                  Text.rich(
                                   TextSpan(children: [
                                     // היום: המספר בתוך מלבן מעוגל (כמו בסמסונג), לא מסגרת סביב התא
                                     if (isToday)
                                       WidgetSpan(
                                         alignment: PlaceholderAlignment.middle,
-                                        child: _TodayCircle(
-                                            day: date.day,
-                                            color: scheme.primary,
-                                            textColor: scheme.onPrimary),
+                                        // מקום שמור; העיגול מצויר מעל השורה (Stack)
+                                        // - בתוך הטקסט הוא נחתך לגובה השורה
+                                        child: SizedBox(
+                                            width: todayCircleSize(context),
+                                            height: MediaQuery.textScalerOf(
+                                                    context)
+                                                .scale(12)),
                                       )
                                     else
                                       TextSpan(
@@ -592,7 +598,20 @@ class _DayCell extends StatelessWidget {
                                       true, // שורה ראשונה בלבד - תחילת הטקסט תמיד נראית (RTL)
                                   overflow: TextOverflow.clip,
                                   textDirection: TextDirection.rtl,
-                                )),
+                                ),
+                                  if (isToday)
+                                    PositionedDirectional(
+                                      start: 0,
+                                      top: (MediaQuery.textScalerOf(context)
+                                                  .scale(12) -
+                                              todayCircleSize(context)) /
+                                          2,
+                                      child: _TodayCircle(
+                                          day: date.day,
+                                          color: scheme.primary,
+                                          textColor: scheme.onPrimary),
+                                    ),
+                                ])),
                       ),
                       // רווח שווה מעל ומתחת לכדור המספר של היום (לא צמוד לאירוע הראשון)
                       const SizedBox(height: 2),
@@ -1341,9 +1360,13 @@ class _Chip extends StatelessWidget {
   }
 }
 
-/// מספר היום בעיגול גאומטרי מושלם (רוחב = גובה) - גם בתאריך דו-ספרתי, בכל
-/// גודל טקסט ובכל גודל תצוגה. העיגול חורג מעט מעל ומתחת לשורת המספר (לתוך
-/// הרווחים של התא) בלי לשנות את גובה השורה - שום דבר בתא לא זז.
+/// קוטר עיגול היום: גובה שורת המספר + 4 (2 מעל ו-2 מתחת, בתוך הריפוד של
+/// התא) - זהה בספרה אחת ובשתיים, ובכל גודל טקסט.
+double todayCircleSize(BuildContext context) =>
+    MediaQuery.textScalerOf(context).scale(12) + 4;
+
+/// מספר היום בעיגול גאומטרי מושלם (רוחב = גובה). מצויר מעל שורת המספר ולא
+/// בתוכה, אז לא נחתך; שתי ספרות מוקטנות מעט כדי להיכנס, העיגול לא משתנה.
 class _TodayCircle extends StatelessWidget {
   final int day;
   final Color color;
@@ -1353,44 +1376,29 @@ class _TodayCircle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scaler = MediaQuery.textScalerOf(context);
-    // גובה שורת המספר (strut של 12) - השורה לא גדלה
-    final lineH = scaler.scale(12);
-    const fontSize = 10.0;
-    final style = TextStyle(
-        fontSize: fontSize,
-        height: 1.0,
-        leadingDistribution: TextLeadingDistribution.even,
-        fontWeight: FontWeight.w800,
-        fontFeatures: const [FontFeature.tabularFigures()],
-        color: textColor);
-    // הקוטר: לפחות גובה השורה + 3, ותמיד מספיק לשתי ספרות עם שוליים
-    final tp = TextPainter(
-        text: TextSpan(text: '$day', style: style),
-        textDirection: TextDirection.ltr,
-        textScaler: scaler)
-      ..layout();
-    final d = math.max(lineH + 3, math.max(tp.width, tp.height) / 0.72);
-    final textH = tp.height;
-    tp.dispose();
+    final d = todayCircleSize(context);
     return SizedBox(
       width: d,
-      height: lineH,
-      child: OverflowBox(
-        minWidth: d,
-        maxWidth: d,
-        minHeight: d,
-        maxHeight: d,
-        child: DecoratedBox(
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-          child: Center(
-            // מרכוז אופטי: לספרות אין חלק תחתון, הן נראות גבוהות - מורידים מעט
+      height: d,
+      child: DecoratedBox(
+        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        child: Padding(
+          // שוליים פנימיים: הספרות לא נוגעות בקצה העיגול
+          padding: EdgeInsets.all(d * 0.17),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
             child: Transform.translate(
-              offset: Offset(0, textH * 0.04),
+              // מרכוז אופטי: לספרות אין חלק תחתון - נראות גבוהות; מורידים מעט
+              offset: const Offset(0, 0.4),
               child: Text('$day',
                   textAlign: TextAlign.center,
-                  textScaler: scaler,
-                  style: style),
+                  style: TextStyle(
+                      fontSize: 12,
+                      height: 1.0,
+                      leadingDistribution: TextLeadingDistribution.even,
+                      fontWeight: FontWeight.w800,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                      color: textColor)),
             ),
           ),
         ),
