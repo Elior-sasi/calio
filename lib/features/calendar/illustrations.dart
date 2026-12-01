@@ -120,7 +120,23 @@ const eventThemes = <EventTheme>[
   EventTheme(LucideIcons.music, ['הופעה', 'קונצרט', 'מוזיקה', 'concert'], '🎵'),
   EventTheme(LucideIcons.heart, ['חתונה', 'אירוסין', 'wedding'], '💍'),
   EventTheme(
-      LucideIcons.creditCard, ['תשלום', 'חשבון', 'משכורת', 'payment'], '💳'),
+      LucideIcons.creditCard,
+      [
+        'תשלום',
+        // גם הפועל: "לשלם שכר דירה", "שילמתי"
+        'לשלם',
+        'שילם',
+        'שכר דירה',
+        'שכירות',
+        'ארנונה',
+        'משכנתא',
+        'חשבון',
+        'חשבונית',
+        'משכורת',
+        'payment',
+        'pay'
+      ],
+      '💳'),
   EventTheme(LucideIcons.waves, ['ים', 'חוף', 'בריכה', 'beach'], '🏖️'),
   EventTheme(LucideIcons.landmark,
       ['תערוכה', 'מוזיאון', 'גלריה', 'museum', 'exhibition'], '🖼️'),

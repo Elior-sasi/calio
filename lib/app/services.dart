@@ -14,6 +14,9 @@ import '../integrations/birthdays.dart';
 import '../integrations/task_import.dart';
 import '../integrations/weather.dart';
 import '../integrations/widget_data.dart';
+import '../features/calendar/day_items.dart';
+import '../features/calendar/month_grid.dart' show chipLabel;
+import 'category_colors.dart';
 import 'settings.dart';
 
 /// מכלול השירותים של האפליקציה. נבנה פעם אחת ב-main או בבדיקה.
@@ -42,7 +45,22 @@ class AppServices {
 
   /// נתונים לווידג׳טים של האייפון (תיקייה משותפת).
   late final WidgetDataService widgetData =
-      WidgetDataService(repo, today: () => calendar.today);
+      WidgetDataService(repo, today: () => calendar.today)
+        ..dayChips = _widgetChips;
+
+  /// צ׳יפים של יום לווידג׳ט החודש - אותם פריטים ואותם צבעים כמו בלוח.
+  List<Map<String, Object?>> _widgetChips(CivilDate d) => [
+        for (final i in itemsForDay(this, d, includeTasks: false))
+          {
+            't': chipLabel(i),
+            'c': switch (i) {
+              EventItem e => e.color,
+              HolidayItem h => CategoryColors.holiday(h.category).toARGB32(),
+              ShabbatItem s => CategoryColors.shabbat(s.time.kind).toARGB32(),
+              TaskItem _ => null,
+            },
+          },
+      ];
 
   /// ימי הולדת מאנשי הקשר (לבחירה).
   late final BirthdayService birthdays =

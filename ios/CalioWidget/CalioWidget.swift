@@ -51,6 +51,35 @@ struct WidgetSnapshot: Decodable {
   let events: [SnapEvent]
   let countdowns: [SnapEvent]
   var tasksToday: Int? = nil
+  /// החודש הנוכחי והבא לווידג׳ט החודש (צ׳יפים כמו בלוח של Calio)
+  var months: [SnapMonth]? = nil
+}
+
+struct SnapChip: Decodable {
+  let t: String
+  let c: Int?
+  var color: Color? {
+    guard let c = c else { return nil }
+    let v = UInt32(truncatingIfNeeded: c)
+    return Color(red: Double((v >> 16) & 0xFF) / 255, green: Double((v >> 8) & 0xFF) / 255,
+                 blue: Double(v & 0xFF) / 255)
+  }
+}
+
+struct SnapDay: Decodable {
+  let d: Int
+  let h: String
+  let `in`: Bool
+  let ev: [SnapChip]
+  let n: Int
+}
+
+struct SnapMonth: Decodable {
+  let y: Int
+  let m: Int
+  let title: String
+  let heb: String
+  let days: [SnapDay]
 }
 
 func loadSnapshot() -> WidgetSnapshot? {
@@ -1036,6 +1065,7 @@ struct CalioWidgets: WidgetBundle {
   var body: some Widget {
     TodayWidget()
     HebrewDateWidget()
+    MonthWidget()
     // "זמני שבת" הוסר - "תאריך עברי ושבת" כבר מציג את הזמנים
     NextEventsWidget()
     CountdownWidget()
@@ -1103,5 +1133,126 @@ struct NextEventLiveActivity: Widget {
         Image(systemName: "calendar")
       }
     }
+  }
+}
+
+
+// MARK: - חודש (כמו "חודש והיום" בסמסונג / "חודש" ב-Google): לוח מלא עם
+// שמות האירועים, החגים וזמני השבת כמו בלוח של Calio, ותאריך עברי לכל יום.
+
+struct MonthEntry: TimelineEntry {
+  let date: Date
+  let month: SnapMonth?
+}
+
+struct MonthProvider: TimelineProvider {
+  func placeholder(in context: Context) -> MonthEntry { MonthEntry(date: Date(), month: nil) }
+  func getSnapshot(in context: Context, completion: @escaping (MonthEntry) -> Void) { completion(load()) }
+  func getTimeline(in context: Context, completion: @escaping (Timeline<MonthEntry>) -> Void) {
+    // מתעדכן בחצות (היום המסומן) ובכל פעם שהאפליקציה כותבת נתונים חדשים
+    let next = Calendar.current.startOfDay(for: Date()).addingTimeInterval(86400 + 60)
+    completion(Timeline(entries: [load()], policy: .after(next)))
+  }
+  func load() -> MonthEntry {
+    let now = Date()
+    let c = Calendar(identifier: .gregorian).dateComponents([.year, .month], from: now)
+    let m = loadSnapshot()?.months?.first { $0.y == c.year && $0.m == c.month }
+    return MonthEntry(date: now, month: m)
+  }
+}
+
+struct MonthWidgetView: View {
+  let entry: MonthEntry
+  var body: some View {
+    let cal = Calendar(identifier: .gregorian)
+    let today = cal.component(.day, from: entry.date)
+    let fmt: DateFormatter = {
+      let f = DateFormatter(); f.locale = Locale(identifier: "he"); f.dateFormat = "LLLL yyyy"; return f
+    }()
+    VStack(spacing: 3) {
+      HStack {
+        Text(entry.month?.title ?? fmt.string(from: entry.date)).font(.headline)
+        Spacer()
+        if let h = entry.month?.heb { Text(h).font(.caption).foregroundStyle(.secondary) }
+      }
+      .accessibilityElement(children: .combine)
+      LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 2), count: 7), spacing: 0) {
+        ForEach(["א׳", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "ש׳"], id: \.self) {
+          Text($0).font(.system(size: 10)).foregroundStyle(.secondary)
+        }
+      }
+      .accessibilityHidden(true)
+      if let m = entry.month {
+        // 5 או 6 שבועות - בלי שורה ריקה בסוף
+        let weeks = m.days.count / 7
+        let used = (0..<weeks).filter { w in m.days[(w * 7)..<(w * 7 + 7)].contains { $0.in } }
+        VStack(spacing: 2) {
+          ForEach(used, id: \.self) { w in
+            HStack(spacing: 2) {
+              ForEach(0..<7, id: \.self) { i in
+                dayCell(m.days[w * 7 + i], today: today)
+              }
+            }
+            .frame(maxHeight: .infinity)
+          }
+        }
+      } else {
+        Spacer()
+        Text("פתח את Calio כדי להציג את החודש").font(.caption).foregroundStyle(.secondary)
+        Spacer()
+      }
+    }
+    .environment(\.layoutDirection, .rightToLeft)
+  }
+
+  @ViewBuilder
+  func dayCell(_ d: SnapDay, today: Int) -> some View {
+    let isToday = d.in && d.d == today
+    VStack(alignment: .leading, spacing: 1) {
+      HStack(spacing: 2) {
+        Text("\(d.d)")
+          .font(.system(size: 11, weight: isToday ? .bold : .semibold))
+          .foregroundStyle(isToday ? chipText : (d.in ? Color.primary : Color.secondary))
+          .padding(.horizontal, isToday ? 3 : 0)
+          .background(Capsule().fill(isToday ? periwinkle : .clear))
+        Text(d.h).font(.system(size: 8)).foregroundStyle(.secondary).lineLimit(1)
+      }
+      if d.in {
+        ForEach(Array(d.ev.prefix(2).enumerated()), id: \.offset) { _, c in
+          Text(widgetSticker(c.t).1)
+            .font(.system(size: 8.5, weight: .semibold))
+            .lineLimit(1)
+            .foregroundStyle(chipText)
+            .padding(.horizontal, 2)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 3).fill(c.color ?? periwinkle))
+        }
+        if d.n > 2 {
+          Text("+\(d.n - 2)").font(.system(size: 8)).foregroundStyle(.secondary)
+        }
+      }
+      Spacer(minLength: 0)
+    }
+    .padding(2)
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    .overlay(RoundedRectangle(cornerRadius: 6).stroke(isToday ? periwinkle : .clear, lineWidth: 1.5))
+    .opacity(d.in ? 1 : 0.35)
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(d.in
+      ? "\(isToday ? "היום, " : "")\(d.d), \(d.h)" + (d.n == 0 ? "" : ", " + d.ev.map { widgetSticker($0.t).1 }.joined(separator: ", "))
+      : "")
+    .accessibilityHidden(!d.in)
+  }
+}
+
+struct MonthWidget: Widget {
+  var body: some WidgetConfiguration {
+    StaticConfiguration(kind: "CalioMonth.v1", provider: MonthProvider()) { entry in
+      MonthWidgetView(entry: entry)
+        .containerBackground(for: .widget) { WidgetBg() }
+    }
+    .configurationDisplayName("חודש")
+    .description("החודש כמו בלוח של Calio: אירועים, חגים ושבת, ותאריך עברי.")
+    .supportedFamilies([.systemLarge])
   }
 }

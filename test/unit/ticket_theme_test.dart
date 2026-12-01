@@ -9,4 +9,9 @@ void main() {
     expect(themeFor('פגישה בזום עם מעיין')?.icon, LucideIcons.video);
     expect(themeFor('מתחם אנימה')?.icon, LucideIcons.ticket);
   });
+  test('payment verbs get the card sticker', () {
+    expect(themeFor('לשלם שכר דירה')?.emoji, '💳');
+    expect(themeFor('תשלום מאסיף')?.emoji, '💳');
+    expect(themeFor('שילמתי ארנונה')?.emoji, '💳');
+  });
 }

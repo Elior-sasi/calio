@@ -527,7 +527,12 @@ class _MonthViewState extends State<MonthView>
               ? 0.17
               : 0.34;
       // חודש מלא: הגריד תופס את כל הגובה (מעל הידית)
-      final fullZoom = (c.maxHeight - 22) / (c.maxHeight * 0.70);
+      // חודש מלא נגמר מעל הפס הלבן של האייפון (אזור המחווה של המערכת) -
+      // גרירה מהשורה האחרונה מעבירה חודש ולא מחליפה אפליקציה. כמו בסמסונג,
+      // שמורידה את גובה פס הניווט מהחודש המלא.
+      final bottomGesture = MediaQuery.viewPaddingOf(context).bottom;
+      final fullZoom =
+          (c.maxHeight - 22 - bottomGesture) / (c.maxHeight * 0.70);
       _fullZoom = fullZoom;
       // מעבר לחודש מלא אין מה להגדיל - החודש ממלא את המסך
       final zoom = math.min(rawZoom, fullZoom);

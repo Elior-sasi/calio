@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../data/repositories.dart';
+import '../app/format.dart';
 import '../domain/hebrew_date.dart';
 import '../domain/models.dart';
 
@@ -17,6 +18,10 @@ class WidgetDataService {
   final CivilDate Function() today;
   Timer? _debounce;
   final _seen = <String>{};
+
+  /// צ׳יפים של יום לווידג׳ט החודש (כמו בלוח: אירועים, חגים, שבת) -
+  /// [{'t': שם, 'c': צבע ARGB}]. נקבע ע״י AppServices (תלוי בתצוגה).
+  List<Map<String, Object?>> Function(CivilDate d)? dayChips;
 
   WidgetDataService(this.repo, {required this.today}) {
     if (!supported) return;
@@ -79,8 +84,45 @@ class WidgetDataService {
         .map(_json)
         .toList();
     final tasksToday = repo.tasksDueOn(t).where((x) => !x.done).length;
-    return jsonEncode(
-        {'events': events, 'countdowns': countdowns, 'tasksToday': tasksToday});
+    return jsonEncode({
+      'events': events,
+      'countdowns': countdowns,
+      'tasksToday': tasksToday,
+      if (dayChips != null)
+        'months': [_month(t.year, t.month), _month(t.year, t.month + 1)],
+    });
+  }
+
+  /// חודש לווידג׳ט החודש: 6 שבועות מיום ראשון, לכל יום תאריך עברי
+  /// ועד 3 צ׳יפים.
+  Map<String, Object?> _month(int year, int month) {
+    if (month > 12) {
+      year++;
+      month = 1;
+    }
+    final first = CivilDate(year, month, 1);
+    final start = first.addDays(-first.weekday);
+    return {
+      'y': year,
+      'm': month,
+      'title': '${gregorianMonthsHe[month - 1]} $year',
+      'heb': hebrewMonthRange(year, month),
+      'start': start.iso,
+      'days': [
+        for (var i = 0; i < 42; i++)
+          () {
+            final d = start.addDays(i);
+            final chips = d.month == month ? dayChips!(d) : const [];
+            return {
+              'd': d.day,
+              'h': gematria(HebrewDate.fromCivil(d).day),
+              'in': d.month == month,
+              'ev': chips.take(3).toList(),
+              'n': chips.length,
+            };
+          }(),
+      ],
+    };
   }
 
   Future<bool> write() async {
