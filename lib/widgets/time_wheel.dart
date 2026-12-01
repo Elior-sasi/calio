@@ -86,7 +86,8 @@ class _TimeWheelSheetState extends State<_TimeWheelSheet> {
   @override
   Widget build(BuildContext context) {
     // הגלגל גדל עם הטקסט, עד פי 2 (שורה אחת לכל מספר, בלי חפיפה)
-    final scale = math.min(MediaQuery.textScalerOf(context).scale(1), 2.0)
+    final scale = math
+        .min(MediaQuery.textScalerOf(context).scale(1), 2.0)
         .clamp(1.0, 2.0);
     final scheme = Theme.of(context).colorScheme;
     final big = Theme.of(context).textTheme.headlineMedium?.copyWith(
