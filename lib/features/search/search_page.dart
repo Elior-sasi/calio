@@ -175,9 +175,8 @@ class _SearchPageState extends State<SearchPage> {
         : services.repo.tasks().where((t) => t.title.contains(q)).toList();
     // חגים (מהלוח העברי, לא אירועים שמורים): ההצעה "החגים הקרובים",
     // וגם בחיפוש מילה ("פורים") - המועד הקרוב בשנה הקרובה
-    String norm(String x) => x
-        .replaceAll(RegExp('[״"]'), '"')
-        .replaceAll(RegExp("[׳']"), "'");
+    String norm(String x) =>
+        x.replaceAll(RegExp('[״"]'), '"').replaceAll(RegExp("[׳']"), "'");
     final nq = norm(q);
     bool holidayInRange(CivilDate d) => switch (_range) {
           1 => d.isBefore(weekStart.addDays(7)),
@@ -196,7 +195,8 @@ class _SearchPageState extends State<SearchPage> {
                 for (var i = 0; i < 385; i++)
                   if (holidayInRange(today.addDays(i)))
                     for (final h in services.dayInfo(today.addDays(i)).holidays)
-                      if (norm(h.title).contains(nq)) (today.addDays(i), h.title)
+                      if (norm(h.title).contains(nq))
+                        (today.addDays(i), h.title)
               ].take(10).toList()
             : const <(CivilDate, String)>[];
     final empty = q.length < 2 && _suggestion == null;
