@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'recurring_scope.dart';
 import '../../widgets/time_wheel.dart';
 import '../../widgets/date_picker_scale.dart';
 import 'package:flutter/foundation.dart';
@@ -190,7 +191,8 @@ class _EventEditorPageState extends State<EventEditorPage> {
   String? _devRuleOrig;
 
   /// שמירה באירוע חוזר מיומן האייפון: גם במופעים הבאים
-  bool _devFuture = false;
+  /// יומן האייפון, אירוע חוזר: 'one' / 'next' / 'all'
+  String _devSpan = 'one';
   CivilDate? _until;
   int _interval = 1;
   int? _count;
@@ -470,9 +472,11 @@ class _EventEditorPageState extends State<EventEditorPage> {
       }
       // אירוע חוזר מהאייפון בלי שינוי בחזרה: רק המופע הזה או גם הבאים
       if (_devRuleOrig != null && _devRule() == _devRuleOrig) {
-        _askDeviceSpan(save: true).then((span) {
+        askRecurringScope(context,
+                save: true, subtitle: _scopeSubtitle(base))
+            .then((span) {
           if (span == null || !mounted) return;
-          _devFuture = span == 'next';
+          _devSpan = span;
           _persist(withExtras, base, startD);
         });
         return;
@@ -493,48 +497,39 @@ class _EventEditorPageState extends State<EventEditorPage> {
               months: _months)
           .encode();
 
-  /// אירוע חוזר מיומן האייפון: "רק הזה" / "הזה וכל הבאים" (EventKit: thisEvent / futureEvents)
-  Future<String?> _askDeviceSpan({required bool save}) => showDialog<String>(
-        context: context,
-        builder: (c) => SimpleDialog(
-          title: Text(save ? 'שמירה באירוע חוזר' : 'מחיקת אירוע חוזר'),
-          children: [
-            SimpleDialogOption(
-                onPressed: () => Navigator.pop(c, 'one'),
-                child: Text(save ? 'רק באירוע הזה' : 'רק המופע הזה')),
-            SimpleDialogOption(
-                onPressed: () => Navigator.pop(c, 'next'),
-                child: Text(
-                    save ? 'באירוע הזה ובכל הבאים' : 'המופע הזה וכל הבאים')),
-          ],
-        ),
-      );
+  /// שורת המשנה בחלון "אירוע חוזר": הכותרת והתאריך של המופע.
+  String _scopeSubtitle(CalEvent? e) {
+    final d = e?.occurrenceDate ?? CivilDate.fromDateTime(_start);
+    return '${_title.text.trim()} · ${dayLongHe(d)}';
+  }
 
   /// עריכת מופע של אירוע חוזר: רק המופע הזה או כל הסדרה.
   Future<void> _saveOccurrence(
       CalEvent edited, CalEvent occ, CivilDate startD) async {
     final services = CalioScope.of(context);
     final navigator = Navigator.of(context);
-    final scope = await showDialog<String>(
-      context: context,
-      builder: (c) => SimpleDialog(
-        title: const Text('אירוע חוזר'),
-        children: [
-          SimpleDialogOption(
-              onPressed: () => Navigator.pop(c, 'one'),
-              child: const Text('רק המופע הזה')),
-          SimpleDialogOption(
-              onPressed: () => Navigator.pop(c, 'all'),
-              child: const Text('כל הסדרה')),
-        ],
-      ),
-    );
+    final scope = await askRecurringScope(context,
+        save: true, subtitle: _scopeSubtitle(occ));
     if (scope == null) return;
     final series = services.repo.event(occ.seriesId!);
     if (series == null) return;
     if (scope == 'one') {
       services.repo.skipOccurrence(series.id, occ.occurrenceDate);
       services.repo.saveEvent(_detached(edited.copyWith(clearRrule: true)));
+    } else if (scope == 'next') {
+      // הסדרה הישנה נגמרת יום לפני; סדרה חדשה מתחילה מהמופע הזה עם השינויים.
+      // חזרה עם מספר פעמים: רק מה שנשאר
+      final d = occ.occurrenceDate;
+      var rrule = edited.rrule;
+      final rec = Recurrence.decode(rrule);
+      if (rec?.count != null && edited.rrule == series.rrule) {
+        final done = rec!
+            .occurrences(series.occurrenceDate, series.occurrenceDate, d)
+            .length;
+        rrule = rec.withEnd(count: (rec.count! - done).clamp(1, 9999)).encode();
+      }
+      services.repo.endSeriesBefore(series.id, d);
+      services.repo.saveEvent(_detached(edited.copyWith(rrule: rrule)));
     } else {
       // הזזה יחסית: אותו הפרש בין המופע המקורי לערוך מוחל על הסדרה
       final CalEvent updated;
@@ -1618,7 +1613,7 @@ class _EventEditorPageState extends State<EventEditorPage> {
     final place = _pickedPlace;
     return s.device.saveToDevice(e,
         rrule: ruleChanged ? rule : null,
-        future: _devFuture,
+        span: _devSpan,
         lat: place != null && e.location == place.label ? place.lat : null,
         lon: place != null && e.location == place.label ? place.lon : null);
   }
@@ -1734,23 +1729,8 @@ class _EventEditorPageState extends State<EventEditorPage> {
     final e = widget.existing!;
     if (e.seriesId != null || e.isRecurring) {
       final navigator = Navigator.of(context);
-      final scope = await showDialog<String>(
-        context: context,
-        builder: (c) => SimpleDialog(
-          title: const Text('מחיקת אירוע חוזר'),
-          children: [
-            SimpleDialogOption(
-                onPressed: () => Navigator.pop(c, 'one'),
-                child: const Text('רק המופע הזה')),
-            SimpleDialogOption(
-                onPressed: () => Navigator.pop(c, 'next'),
-                child: const Text('המופע הזה והבאים')),
-            SimpleDialogOption(
-                onPressed: () => Navigator.pop(c, 'all'),
-                child: const Text('כל הסדרה')),
-          ],
-        ),
-      );
+      final scope = await askRecurringScope(context,
+          save: false, subtitle: _scopeSubtitle(e));
       if (scope == null) return;
       final sid = e.seriesId ?? e.id;
       final d = e.occurrenceDate;
@@ -1769,18 +1749,19 @@ class _EventEditorPageState extends State<EventEditorPage> {
       final navigator = Navigator.of(context);
       final messenger = ScaffoldMessenger.of(context);
       // אירוע חוזר מיומן האייפון: רק המופע הזה או גם הבאים
-      var future = false;
+      var span = 'one';
       if (_remote(e.calendarId) == DeviceCalendarService.provider &&
           DeviceCalendarService.ruleOf(services.repo, e) != null) {
-        final span = await _askDeviceSpan(save: false);
-        if (span == null) return;
-        future = span == 'next';
+        final picked = await askRecurringScope(context,
+            save: false, subtitle: _scopeSubtitle(e));
+        if (picked == null) return;
+        span = picked;
       }
       try {
         // עותק בסל המחזור לפני המחיקה מהמקור - אפשר לשחזר 30 יום
         services.repo.trashRemoteCopy(e);
-        await (future
-            ? services.device.deleteFromDevice(e, future: true)
+        await (span != 'one'
+            ? services.device.deleteFromDevice(e, span: span)
             : _deleteRemote(e));
         navigator.pop();
         messenger.showSnackBar(

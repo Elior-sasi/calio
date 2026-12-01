@@ -366,6 +366,16 @@ final class CalioDeviceCalendar: NSObject, EKEventViewDelegate {
         } else {
           event = EKEvent(eventStore: store)
         }
+        // כל הסדרה: עוברים למופע הראשון (event(withIdentifier:) מחזיר אותו) ושומרים
+        // ממנו והלאה; שינוי שעה חל באותו הפרש שבין המופע הערוך למקור שלו
+        let all = (args["span"] as? String) == "all"
+        var shift: TimeInterval = 0
+        if all, let id = args["id"] as? String, let first = store.event(withIdentifier: id) {
+          if let s = args["start"] as? Int {
+            shift = Double(s) / 1000 - event.startDate.timeIntervalSince1970
+          }
+          event = first
+        }
         if let calId = args["calendarId"] as? String, let cal = store.calendar(withIdentifier: calId) {
           event.calendar = cal
         } else if event.calendar == nil {
@@ -375,8 +385,16 @@ final class CalioDeviceCalendar: NSObject, EKEventViewDelegate {
         event.notes = args["notes"] as? String
         event.location = args["location"] as? String
         event.isAllDay = args["allDay"] as? Bool ?? false
-        if let s = args["start"] as? Int { event.startDate = Date(timeIntervalSince1970: Double(s) / 1000) }
-        if let e = args["end"] as? Int { event.endDate = Date(timeIntervalSince1970: Double(e) / 1000) }
+        if all {
+          if let s = args["start"] as? Int, let e = args["end"] as? Int {
+            let dur = Double(e - s) / 1000
+            event.startDate = event.startDate.addingTimeInterval(shift)
+            event.endDate = event.startDate.addingTimeInterval(dur)
+          }
+        } else {
+          if let s = args["start"] as? Int { event.startDate = Date(timeIntervalSince1970: Double(s) / 1000) }
+          if let e = args["end"] as? Int { event.endDate = Date(timeIntervalSince1970: Double(e) / 1000) }
+        }
         // מיקום עם קואורדינטות: מפה וזמן יציאה ביומן של אפל
         if let lat = args["lat"] as? Double, let lon = args["lon"] as? Double {
           let loc = EKStructuredLocation(title: (args["location"] as? String) ?? "")
@@ -384,7 +402,7 @@ final class CalioDeviceCalendar: NSObject, EKEventViewDelegate {
           event.structuredLocation = loc
         }
         // חזרה: "" = בלי חזרה; מחרוזת = חוק חדש (שינוי חוק חל על הסדרה מכאן והלאה)
-        var future = (args["span"] as? String) == "future"
+        var future = all || (args["span"] as? String) == "future"
         if let rr = args["rrule"] as? String {
           if rr.isEmpty {
             event.recurrenceRules = nil
@@ -442,9 +460,12 @@ final class CalioDeviceCalendar: NSObject, EKEventViewDelegate {
       guard let id = args["id"] as? String else { result(false); return }
       let ev: EKEvent?
       if let start = args["occurrenceStart"] as? Int { ev = findOccurrence(id: id, startMs: start) } else { ev = store.event(withIdentifier: id) }
-      guard let e = ev else { result(false); return }
+      guard var e = ev else { result(false); return }
       do {
-        let span: EKSpan = (args["span"] as? String) == "future" ? .futureEvents : .thisEvent
+        let spanArg = args["span"] as? String
+        // כל הסדרה: מחיקה מהמופע הראשון והלאה
+        if spanArg == "all", let first = store.event(withIdentifier: id) { e = first }
+        let span: EKSpan = spanArg == "future" || spanArg == "all" ? .futureEvents : .thisEvent
         try store.remove(e, span: span, commit: true)
         result(true)
       } catch {

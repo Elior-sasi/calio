@@ -242,10 +242,10 @@ class DeviceCalendarService extends ChangeNotifier {
   }
 
   /// [rrule]: null = בלי שינוי בחזרה; '' = הסרת החזרה; אחרת חוק חדש.
-  /// [future]: שמירה גם במופעים הבאים של אירוע חוזר.
+  /// [span]: אירוע חוזר - 'one' רק המופע, 'next' גם הבאים, 'all' כל הסדרה.
   /// [lat]/[lon]: מיקום עם קואורדינטות (מפה וזמן יציאה ביומן של אפל).
   Future<void> saveToDevice(CalEvent e,
-      {String? rrule, bool future = false, double? lat, double? lon}) async {
+      {String? rrule, String span = 'one', double? lat, double? lon}) async {
     final nativeCal = e.calendarId.substring(provider.length + 1);
     final occ = e.etag != null && e.etag!.startsWith('occ:')
         ? int.tryParse(e.etag!.substring(4))
@@ -282,7 +282,9 @@ class DeviceCalendarService extends ChangeNotifier {
       'start': start,
       'end': end,
       if (rrule != null) 'rrule': rrule,
-      if (future) 'span': 'future',
+      if (span == 'next') 'span': 'future',
+      // כל הסדרה: הצד של iOS מחיל את השינוי (באותו הפרש) על המופע הראשון
+      if (span == 'all') 'span': 'all',
       if (lat != null && lon != null) ...{'lat': lat, 'lon': lon},
     });
     if (rrule != null && e.providerEventId != null) {
@@ -303,14 +305,16 @@ class DeviceCalendarService extends ChangeNotifier {
         false;
   }
 
-  Future<void> deleteFromDevice(CalEvent e, {bool future = false}) async {
+  /// [span]: 'one' רק המופע, 'next' המופע והבאים, 'all' כל הסדרה.
+  Future<void> deleteFromDevice(CalEvent e, {String span = 'one'}) async {
     final occ = e.etag != null && e.etag!.startsWith('occ:')
         ? int.tryParse(e.etag!.substring(4))
         : null;
     await _channel.invokeMethod<bool>('deleteEvent', {
       'id': e.providerEventId,
       if (occ != null) 'occurrenceStart': occ,
-      if (future) 'span': 'future',
+      if (span == 'next') 'span': 'future',
+      if (span == 'all') 'span': 'all',
     });
     await sync();
   }
