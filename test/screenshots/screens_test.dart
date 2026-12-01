@@ -376,4 +376,25 @@ void main() {
       }
     }
   });
+
+  testWidgets('26 קשת ההוספה', (t) async {
+    await _app(t);
+    await t.tap(find.byKey(const ValueKey('fab-plus')));
+    await t.pumpAndSettle();
+    await _shot(t, '26_arc');
+  });
+  testWidgets('26 קשת ההוספה בהיר טקסט ענק', (t) async {
+    await _app(t, theme: ThemeChoice.light, scale: 2.0);
+    await t.tap(find.byKey(const ValueKey('fab-plus')));
+    await t.pumpAndSettle();
+    await _shot(t, '26_arc_light_xl');
+  });
+  testWidgets('26 משימה חדשה מהיומן', (t) async {
+    await _app(t);
+    await t.tap(find.byKey(const ValueKey('fab-plus')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const ValueKey('arc-task')));
+    await t.pumpAndSettle();
+    await _shot(t, '26_new_task');
+  });
 }
