@@ -430,34 +430,34 @@ class EventPreview extends StatelessWidget {
                         : TextScaler.linear(mq.textScaler.scale(1) * f)),
                 // סרגל פעולות (כמו בסמסונג): שכפול, עריכה, שיתוף, מחיקה, עוד
                 child: Row(children: [
-              _ActionItem(
-                  icon: LucideIcons.copy,
-                  label: 'שכפול',
-                  onTap: () => act('dup')),
-              _ActionItem(
-                  key: const ValueKey('preview-edit'),
-                  icon: writable ? LucideIcons.pencil : Icons.copy,
-                  label: writable ? 'עריכה' : 'פרטים',
-                  onTap: edit),
-              _ActionItem(
-                  icon: LucideIcons.share2,
-                  label: 'שיתוף',
-                  // וואטסאפ לאיש קשר, קובץ הזמנה או טקסט
-                  onTap: () => sendInvite(context, e)),
-              if (writable)
-                _ActionItem(
-                    icon: LucideIcons.trash2,
-                    label: 'מחיקה',
-                    danger: true,
-                    onTap: () => act('delete')),
-              _ActionItem(
-                  icon: LucideIcons.ellipsisVertical,
-                  label: 'עוד',
-                  onTap: () {
-                    Navigator.pop(context);
-                    showEventQuickActions(hostContext, e);
-                  }),
-            ]),
+                  _ActionItem(
+                      icon: LucideIcons.copy,
+                      label: 'שכפול',
+                      onTap: () => act('dup')),
+                  _ActionItem(
+                      key: const ValueKey('preview-edit'),
+                      icon: writable ? LucideIcons.pencil : Icons.copy,
+                      label: writable ? 'עריכה' : 'פרטים',
+                      onTap: edit),
+                  _ActionItem(
+                      icon: LucideIcons.share2,
+                      label: 'שיתוף',
+                      // וואטסאפ לאיש קשר, קובץ הזמנה או טקסט
+                      onTap: () => sendInvite(context, e)),
+                  if (writable)
+                    _ActionItem(
+                        icon: LucideIcons.trash2,
+                        label: 'מחיקה',
+                        danger: true,
+                        onTap: () => act('delete')),
+                  _ActionItem(
+                      icon: LucideIcons.ellipsisVertical,
+                      label: 'עוד',
+                      onTap: () {
+                        Navigator.pop(context);
+                        showEventQuickActions(hostContext, e);
+                      }),
+                ]),
               );
             }),
           ),
@@ -502,13 +502,13 @@ class _ActionItem extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 3),
                     child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(label,
-                          maxLines: 1,
-                          // אדום בלבד, באותו משקל כמו השאר - שורה אחידה
-                          style: danger
-                              ? TextStyle(color: dangerColor(context))
-                              : null)),
+                        fit: BoxFit.scaleDown,
+                        child: Text(label,
+                            maxLines: 1,
+                            // אדום בלבד, באותו משקל כמו השאר - שורה אחידה
+                            style: danger
+                                ? TextStyle(color: dangerColor(context))
+                                : null)),
                   ),
                 ],
               ),
