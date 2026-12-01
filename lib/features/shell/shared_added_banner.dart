@@ -41,7 +41,10 @@ class SharedAddedBanner {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(n == 1 ? 'נוסף אירוע ביומן משותף' : 'נוספו $n אירועים ביומנים משותפים',
+          Text(
+              n == 1
+                  ? 'נוסף אירוע ביומן משותף'
+                  : 'נוספו $n אירועים ביומנים משותפים',
               style: const TextStyle(fontWeight: FontWeight.w600)),
           for (final (e, by) in pending.take(3))
             Text('• ${e.title} - ${when(e)}${by.isEmpty ? '' : ' ($by)'}'),
@@ -92,8 +95,8 @@ class SharedAddedBanner {
               ListTile(
                 minVerticalPadding: 12,
                 title: Text(e.title),
-                subtitle: Text([when(e), if (by.isNotEmpty) 'הוסיף/ה: $by']
-                    .join(' · ')),
+                subtitle: Text(
+                    [when(e), if (by.isNotEmpty) 'הוסיף/ה: $by'].join(' · ')),
                 onTap: () {
                   Navigator.pop(ctx);
                   openEvent(context, e);

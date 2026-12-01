@@ -281,8 +281,7 @@ class GoogleCalendarService extends ChangeNotifier {
             if (ev != null) events.add(ev);
             final by = addedByOther(e, me, prevSync, writable: c.writable);
             if (ev != null && by != null) {
-              fresh.putIfAbsent(
-                  (e['recurringEventId'] ?? e['id']) as String,
+              fresh.putIfAbsent((e['recurringEventId'] ?? e['id']) as String,
                   () => {'id': ev.id, 'by': by});
             }
           }
