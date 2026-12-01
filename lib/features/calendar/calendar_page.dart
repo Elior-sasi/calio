@@ -667,7 +667,8 @@ class _MonthViewState extends State<MonthView>
                 : DayItemsList(
                     date: cal.selected,
                     items: itemsForDay(services, cal.selected),
-                    showDateHeader: !(widget.weeks == null || widget.collapsible),
+                    showDateHeader:
+                        !(widget.weeks == null || widget.collapsible),
                     addButtonWhenEmpty: true),
           ),
           SliverToBoxAdapter(
