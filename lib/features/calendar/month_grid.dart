@@ -1048,7 +1048,7 @@ List<String> wrapWordLines(
                 !isLetter(rest.codeUnitAt(k))) {
               continue;
             }
-            if (width('${rest.substring(0, k)}־', st) <= maxW) {
+            if (width('${rest.substring(0, k)}-', st) <= maxW) {
               head = rest.substring(0, k);
               break;
             }
@@ -1056,7 +1056,9 @@ List<String> wrapWordLines(
         }
         first = false;
         if (head == null) break; // אין נקודת שבירה סבירה - נשאר כמו שהוא
-        broken.add('$head־\u200B');
+        // עברית: מקף עברי (־); אנגלית ומספרים: מקף רגיל
+        final latin = !RegExp('[\u05D0-\u05EA]').hasMatch(head);
+        broken.add('$head${latin ? '-' : '־'}\u200B');
         rest = rest.substring(head.length);
       }
       broken.add(rest);
