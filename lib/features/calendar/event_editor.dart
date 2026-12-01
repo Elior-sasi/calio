@@ -472,8 +472,7 @@ class _EventEditorPageState extends State<EventEditorPage> {
       }
       // אירוע חוזר מהאייפון בלי שינוי בחזרה: רק המופע הזה או גם הבאים
       if (_devRuleOrig != null && _devRule() == _devRuleOrig) {
-        askRecurringScope(context,
-                save: true, subtitle: _scopeSubtitle(base))
+        askRecurringScope(context, save: true, subtitle: _scopeSubtitle(base))
             .then((span) {
           if (span == null || !mounted) return;
           _devSpan = span;
