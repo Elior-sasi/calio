@@ -990,8 +990,8 @@ List<String> wrapWordLines(
       words.removeAt(k);
     }
   }
-  // גודל אחיד תמיד (כמו בסמסונג): לא מכווצים ולא שוברים מילה לאותיות.
-  // מילה שרחבה מהשורה מקבלת שורה משלה ונחתכת בקצה (סוף המילה).
+  // גודל אחיד תמיד (כמו בסמסונג): לא מכווצים. מילה שרחבה מהשורה נשברת
+  // כמו בספר (למטה), לא נחתכת.
   final st = base;
   // מילה עם מקף שלא נכנסת בשורה ("שנה!-מדובב"): נשברת אחרי המקף, כמו
   // בשורת מילים רגילה. אם היא נכנסת - נשארת שלמה.
@@ -1009,6 +1009,55 @@ List<String> wrapWordLines(
       last = m.end;
     }
     if (last < w.length) pieces.add(w.substring(last));
+  }
+  // מילה שרחבה מהשורה כולה: נשברת כמו בספר - בלי הקטנה ובלי חיתוך.
+  // קודם אחרי אות שימוש ("ל־" / "הרפתקה") אם השאר נכנס בשורה; אחרת במקום
+  // הרחוק ביותר שנכנס, עם מקף ("התכת־" / "בויות"). לפחות 2 אותיות בכל צד.
+  if (maxW.isFinite) {
+    final broken = <String>[];
+    bool isLetter(int c) =>
+        (c >= 0x05D0 && c <= 0x05EA) ||
+        (c >= 0x41 && c <= 0x5A) ||
+        (c >= 0x61 && c <= 0x7A) ||
+        (c >= 0x30 && c <= 0x39);
+    for (final w in pieces) {
+      if (w.endsWith('\u200B') || width(w, st) <= maxW) {
+        broken.add(w);
+        continue;
+      }
+      var rest = w;
+      var first = true;
+      while (width(rest, st) > maxW) {
+        String? head;
+        if (first &&
+            rest.length > 3 &&
+            'לבהומשכ'.contains(rest[0]) &&
+            isLetter(rest.codeUnitAt(1)) &&
+            width(rest.substring(1), st) <= maxW) {
+          head = rest.substring(0, 1);
+        } else {
+          for (var k = rest.length - 2; k >= 2; k--) {
+            // רק בין שתי אותיות (לא לפני גרש/גרשיים, לא באמצע אימוג׳י)
+            if (!isLetter(rest.codeUnitAt(k - 1)) ||
+                !isLetter(rest.codeUnitAt(k))) {
+              continue;
+            }
+            if (width('${rest.substring(0, k)}־', st) <= maxW) {
+              head = rest.substring(0, k);
+              break;
+            }
+          }
+        }
+        first = false;
+        if (head == null) break; // אין נקודת שבירה סבירה - נשאר כמו שהוא
+        broken.add('$head־\u200B');
+        rest = rest.substring(head.length);
+      }
+      broken.add(rest);
+    }
+    pieces
+      ..clear()
+      ..addAll(broken);
   }
   var truncated = false;
   final lines = <String>[];

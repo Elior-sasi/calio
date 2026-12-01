@@ -93,9 +93,13 @@ class EventPreview extends StatelessWidget {
         initialChildSize: 0.55,
         minChildSize: 0.3,
         maxChildSize: 0.92,
-        builder: (context, scroll) => ListView(
+        // שורת הפעולות קבועה בתחתית החלון ותמיד גלויה (גם בטקסט גדול, כשהפרטים
+        // ארוכים מהמסך) - הפרטים נגללים מעליה
+        builder: (context, scroll) => Column(children: [
+          Expanded(
+            child: ListView(
           controller: scroll,
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
           children: [
             // איור לפי שם האירוע (קישוטי)
             // מדבקה במרכז ומדבקות קטנות ברקע: שנבחרה, או לפי הנושא שזוהה
@@ -375,8 +379,17 @@ class EventPreview extends StatelessWidget {
                         : 'עוד ${sd.fixed - s.calendar.today.fixed} ימים',
                     style: TextStyle(color: scheme.onSurfaceVariant)),
               ),
-            const SizedBox(height: 16),
-            // סרגל פעולות (כמו בסמסונג): שכפול, עריכה, שיתוף, מחיקה, עוד
+            const SizedBox(height: 8),
+          ],
+            ),
+          ),
+          Container(
+            decoration: BoxDecoration(
+                border: Border(
+                    top: BorderSide(
+                        color: scheme.outline.withValues(alpha: 0.2)))),
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
+            child: // סרגל פעולות (כמו בסמסונג): שכפול, עריכה, שיתוף, מחיקה, עוד
             Row(children: [
               _ActionItem(
                   icon: LucideIcons.copy,
@@ -406,8 +419,8 @@ class EventPreview extends StatelessWidget {
                     showEventQuickActions(hostContext, e);
                   }),
             ]),
-          ],
-        ),
+          ),
+        ]),
       ),
     );
   }
