@@ -2637,6 +2637,8 @@ class _EventEditorPageState extends State<EventEditorPage> {
             helperText: remote == GoogleCalendarService.provider
                 ? 'Google ישלח הזמנה במייל בשמירה'
                 : 'אחרי השמירה אפשר לשלוח הזמנה כקובץ יומן',
+            // טקסט גדול: ההסבר יורד שורה ולא נחתך
+            helperMaxLines: 4,
             suffixIcon: IconButton(
                 tooltip: 'הוספה',
                 icon: const Icon(LucideIcons.userPlus),

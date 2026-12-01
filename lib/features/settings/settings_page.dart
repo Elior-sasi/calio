@@ -663,8 +663,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   'נתונים': 'גיבוי, ייצוא, ניקוי כפילויות, סל מחזור',
                 }[sec.title] ??
                 '',
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
+            // בלי הגבלת שורות: בטקסט גדול התיאור יורד שורה ולא נחתך
           ),
           trailing: const Icon(LucideIcons.chevronLeft),
           onTap: () {

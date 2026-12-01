@@ -302,9 +302,15 @@ class TasksPageState extends State<TasksPage> {
                 controller: _quick,
                 focusNode: _focus,
                 textInputAction: TextInputAction.done,
+                // טקסט גדול: הרמז והמשימה הנכתבת יורדים שורה ולא נחתכים.
+                // Enter עדיין מוסיף (done), לא שורה חדשה
+                minLines: 1,
+                maxLines: 3,
+                keyboardType: TextInputType.text,
                 onSubmitted: (_) => _add(),
                 decoration: InputDecoration(
                   hintText: 'משימה חדשה להיום',
+                  hintMaxLines: 2,
                   prefixIcon: const Icon(LucideIcons.plus),
                   suffixIcon: IconButton(
                       tooltip: 'הוספה',
