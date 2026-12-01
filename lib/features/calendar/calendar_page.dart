@@ -534,9 +534,11 @@ class _MonthViewState extends State<MonthView>
       final bottomGesture = MediaQuery.viewPaddingOf(context).bottom;
       // שורת "הוספה מהירה" בתחתית החודש המלא (כמו בסמסונג) - מעל הפס
       final barH = quickBarHeight(context);
-      final fullZoom =
-          (c.maxHeight - 22 - bottomGesture - (widget.collapsible || widget.weeks != null ? 0 : barH)) /
-              (c.maxHeight * 0.70);
+      final fullZoom = (c.maxHeight -
+              22 -
+              bottomGesture -
+              (widget.collapsible || widget.weeks != null ? 0 : barH)) /
+          (c.maxHeight * 0.70);
       _fullZoom = fullZoom;
       // מעבר לחודש מלא אין מה להגדיל - החודש ממלא את המסך
       final zoom = math.min(rawZoom, fullZoom);
@@ -725,7 +727,8 @@ class _QuickAddBarState extends State<_QuickAddBar> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final label = 'הוספה ל-${widget.date.day} ב${gregorianMonthsHe[widget.date.month - 1]}';
+    final label =
+        'הוספה ל-${widget.date.day} ב${gregorianMonthsHe[widget.date.month - 1]}';
     return Row(children: [
       Expanded(
         child: TextField(
