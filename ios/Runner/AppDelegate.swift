@@ -778,7 +778,13 @@ final class CalioLocation: NSObject, CLLocationManagerDelegate {
       case "geocode":
         let address = ((call.arguments as? [String: Any])?["address"] as? String) ?? ""
         guard !address.isEmpty else { result(nil); return }
-        CLGeocoder().geocodeAddressString(address) { marks, _ in
+        CLGeocoder().geocodeAddressString(
+          // עדיפות לישראל: "האוזר" לבד לא יימצא בחו״ל
+          address,
+          in: CLCircularRegion(
+            center: CLLocationCoordinate2D(latitude: 31.6, longitude: 34.9),
+            radius: 250_000, identifier: "il"),
+          preferredLocale: Locale(identifier: "he_IL")) { marks, _ in
           DispatchQueue.main.async {
             guard let c = marks?.first?.location?.coordinate else { result(nil); return }
             result(["lat": c.latitude, "lon": c.longitude])
@@ -808,7 +814,13 @@ final class CalioLocation: NSObject, CLLocationManagerDelegate {
         if let lat = a["lat"] as? Double, let lon = a["lon"] as? Double {
           go(MKMapItem(placemark: MKPlacemark(coordinate: CLLocationCoordinate2D(latitude: lat, longitude: lon))))
         } else if let address = a["address"] as? String, !address.isEmpty {
-          CLGeocoder().geocodeAddressString(address) { marks, _ in
+          CLGeocoder().geocodeAddressString(
+          // עדיפות לישראל: "האוזר" לבד לא יימצא בחו״ל
+          address,
+          in: CLCircularRegion(
+            center: CLLocationCoordinate2D(latitude: 31.6, longitude: 34.9),
+            radius: 250_000, identifier: "il"),
+          preferredLocale: Locale(identifier: "he_IL")) { marks, _ in
             guard let m = marks?.first else { DispatchQueue.main.async { result(nil) }; return }
             go(MKMapItem(placemark: MKPlacemark(placemark: m)))
           }

@@ -14,6 +14,17 @@ class EventActions {
     return '${s.day}.${s.month} ${s.hour.toString().padLeft(2, '0')}:${s.minute.toString().padLeft(2, '0')}';
   }
 
+  /// הוספת זמן לפי השעון שעל הקיר: ימים שלמים שומרים על אותה שעה גם
+  /// כשעוברים מעבר שעון קיץ/חורף (הוספה של 24 שעות הזיזה את האירוע בשעה)
+  static DateTime addWall(DateTime utc, Duration d) {
+    final l = utc.toLocal();
+    final days = d.inDays;
+    final rest = d - Duration(days: days);
+    return DateTime(l.year, l.month, l.day + days, l.hour, l.minute, l.second)
+        .add(rest)
+        .toUtc();
+  }
+
   static bool canMove(CalEvent e, CalendarInfo? cal) =>
       !e.allDay && e.seriesId == null && (cal?.writable ?? true);
 
@@ -40,8 +51,8 @@ class EventActions {
         : CalEvent.timed(
             calendarId: calId,
             title: e.title,
-            start: e.startUtc!.toLocal().add(days),
-            end: e.endUtc!.toLocal().add(days),
+            start: addWall(e.startUtc!, days).toLocal(),
+            end: addWall(e.endUtc!, days).toLocal(),
             location: e.location,
             description: e.description);
     final full = copy.copyWith(
@@ -84,8 +95,8 @@ class EventActions {
           startDate: e.startDate!.addDays(start.inDays),
           endDateExclusive: e.endDateExclusive!.addDays(end.inDays));
     } else {
-      final ns = e.startUtc!.add(start);
-      var ne = e.endUtc!.add(end);
+      final ns = addWall(e.startUtc!, start);
+      var ne = addWall(e.endUtc!, end);
       if (ne.difference(ns).inMinutes < 15) {
         ne = ns.add(const Duration(minutes: 15));
       }
