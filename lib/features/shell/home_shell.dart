@@ -114,13 +114,6 @@ class HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     if (!s.google.syncing) SharedAddedBanner.check(context, s);
   }
 
-  bool _fullMonth() {
-    final s = CalioScope.of(context);
-    return s.calendar.view == CalendarViewKind.month &&
-        !s.settings.monthWeekMode &&
-        s.settings.monthZoom > 1.05;
-  }
-
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     // רענון יומני המכשיר בחזרה לאפליקציה (סעיף 5.2).
@@ -258,8 +251,7 @@ class HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
             onNotification: _onScroll,
             child: IndexedStack(index: tab, children: pages),
           ),
-          // חודש מלא: במקום "+" צף יש שורת הוספה מהירה בתחתית
-          floatingActionButton: tab == 2 || (tab == 0 && _fullMonth())
+          floatingActionButton: tab == 2
               ? null
               : AnimatedScale(
                   scale: _fabVisible ? 1 : 0,

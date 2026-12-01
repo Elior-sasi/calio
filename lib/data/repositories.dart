@@ -16,6 +16,15 @@ CivilDate? _cd(Object? v) => v == null ? null : CivilDate.parse(v as String);
 
 /// שכבת נתונים מקומית. כל שינוי נרשם ב-change_log ומודיע למאזינים.
 class CalioRepository extends ChangeNotifier {
+  /// מונה שינויים - מטמונים (כמו אירועי החודש) יודעים מתי להתרענן.
+  int changeCount = 0;
+
+  @override
+  void notifyListeners() {
+    changeCount++;
+    super.notifyListeners();
+  }
+
   final CalioDatabase _db;
   CalioRepository(this._db);
 

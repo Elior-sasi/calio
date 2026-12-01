@@ -41,6 +41,8 @@ int weeksInMonth(int year, int month) {
 }
 
 /// גריד שבועות. ראשון מימין ושבת משמאל - נובע מ-Directionality RTL של Row.
+final Map<String, List<CalEvent>> _eventsCache = {};
+
 class WeeksGrid extends StatelessWidget {
   final CivilDate firstDay; // תמיד יום ראשון
   final int weeks;
@@ -67,8 +69,15 @@ class WeeksGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     final services = CalioScope.of(context);
     final scheme = Theme.of(context).colorScheme;
-    final events =
-        services.repo.eventsInRange(firstDay, firstDay.addDays(weeks * 7));
+    // מטמון: בגרירת גובה החודש הלוח נבנה מחדש בכל פיקסל - בלי שאילתה למסד
+    // הנתונים בכל פעם (רק כשמשהו השתנה)
+    final cacheKey =
+        '${firstDay.iso}|$weeks|${services.repo.changeCount}|${identityHashCode(services.repo)}';
+    final events = _eventsCache[cacheKey] ??= services.repo
+        .eventsInRange(firstDay, firstDay.addDays(weeks * 7));
+    if (_eventsCache.length > 8) {
+      _eventsCache.remove(_eventsCache.keys.first);
+    }
     final header = Row(
       key: const ValueKey('weekday-header'),
       children: [
@@ -140,7 +149,6 @@ class WeeksGrid extends StatelessWidget {
         spans.add((spanItems[k]!, from, to, lane));
       }
       final spanKeys = {for (final s in spans) key(s.$1.event)};
-      final lanes = laneEnds.length;
       final cellsRow = DecoratedBox(
           decoration: BoxDecoration(
               border: Border(
@@ -179,7 +187,11 @@ class WeeksGrid extends StatelessWidget {
                             spanKeys.contains(key(it.event))))
                           it
                     ],
-                    reservedLanes: lanes,
+                    // רק השורות של פסים שעוברים ביום הזה - יום בלי פס מציג את
+                    // האירועים שלו מיד מתחת למספר (לא ממתין לפס של יום אחר)
+                    reservedLanes: spans
+                        .where((sp) => i >= sp.$2 && i <= sp.$3)
+                        .fold(0, (m, sp) => math.max(m, sp.$4 + 1)),
                     spanLanes: {
                       for (final s in spans)
                         if (i >= s.$2 && i <= s.$3) s.$4: s.$1
@@ -547,7 +559,6 @@ class _DayCell extends StatelessWidget {
                                           padding: EdgeInsets.symmetric(
                                               horizontal:
                                                   date.day > 9 ? 2.5 : 0),
-                                          alignment: Alignment.center,
                                           // לא גבוה משורת המספר - לא בולט מעל המסגרת
                                           constraints: BoxConstraints(
                                               minHeight:
@@ -566,7 +577,12 @@ class _DayCell extends StatelessWidget {
                                               shape: const StadiumBorder()),
                                           // בגובה השורה בדיוק - לא נוגע בקו השבוע
                                           // מרכוז אופטי: הספרות יושבות מעט גבוה ושמאלה בגופן
-                                          child: Transform.translate(
+                                          // Align בגודל התוכן: בתוך שורת טקסט, alignment
+                                          // של Container מותח את העיגול לכל רוחב התא
+                                          child: Align(
+                                           widthFactor: 1,
+                                           heightFactor: 1,
+                                           child: Transform.translate(
                                             offset: const Offset(0.5, 0.5),
                                             child: Text('${date.day}',
                                                 style: TextStyle(
@@ -577,7 +593,7 @@ class _DayCell extends StatelessWidget {
                                                             .even,
                                                     fontWeight: FontWeight.w800,
                                                     color: scheme.onPrimary)),
-                                          ),
+                                          )),
                                         ),
                                       )
                                     else
