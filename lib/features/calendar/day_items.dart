@@ -685,25 +685,25 @@ class DayItemTile extends StatelessWidget {
           subtitle: MediaQuery.withClampedTextScaling(
               maxScaleFactor: 1.4,
               child: Text.rich(
-              TextSpan(children: [
-                // כותרת ואז שעה (כמו בגוגל): השעה בשורה משלה מתחת לשם, בכל
-                // גודל טקסט - השם מקבל את כל הרוחב ולא נשבר מילה-מילה
-                TextSpan(
-                    text: event.allDay
-                        ? 'כל היום'
-                        : '\u2066${hhmm(event.startUtc!.toLocal())}-${hhmm(event.endUtc!.toLocal())}\u2069',
-                    style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                        color: card
-                            ? CategoryColors.chipText
-                            : Theme.of(context).colorScheme.onSurface)),
-                if (details.isNotEmpty) TextSpan(text: '\n$details'),
-              ]),
-              style: card
-                  ? TextStyle(
-                      color: CategoryColors.chipText.withValues(alpha: 0.8))
-                  : null)),
+                  TextSpan(children: [
+                    // כותרת ואז שעה (כמו בגוגל): השעה בשורה משלה מתחת לשם, בכל
+                    // גודל טקסט - השם מקבל את כל הרוחב ולא נשבר מילה-מילה
+                    TextSpan(
+                        text: event.allDay
+                            ? 'כל היום'
+                            : '\u2066${hhmm(event.startUtc!.toLocal())}-${hhmm(event.endUtc!.toLocal())}\u2069',
+                        style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                            color: card
+                                ? CategoryColors.chipText
+                                : Theme.of(context).colorScheme.onSurface)),
+                    if (details.isNotEmpty) TextSpan(text: '\n$details'),
+                  ]),
+                  style: card
+                      ? TextStyle(
+                          color: CategoryColors.chipText.withValues(alpha: 0.8))
+                      : null)),
           // פעולה מהירה: הצטרפות לפגישה, או ניווט למיקום
           trailing: _quickAction(context, event),
           onTap: () => openEvent(context, event),
