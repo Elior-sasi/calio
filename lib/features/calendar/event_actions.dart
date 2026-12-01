@@ -4,6 +4,7 @@ import '../../app/services.dart';
 import '../../domain/models.dart';
 import '../../integrations/device_calendar.dart';
 import '../../integrations/google_calendar.dart';
+import 'recurring_scope.dart';
 
 /// הזזה ושינוי משך של אירוע (גרירה בציר השעות, או פעולות נגישות).
 /// נשמר ליעד הנכון: מקומי, יומן המכשיר או Google.
@@ -25,12 +26,40 @@ class EventActions {
         .toUtc();
   }
 
+  /// אירוע חוזר זז גם הוא - בשחרור נשאלים "רק האירוע הזה / הזה והבאים /
+  /// כל האירועים" (כמו ב-Google וסמסונג).
   static bool canMove(CalEvent e, CalendarInfo? cal) =>
-      !e.allDay && e.seriesId == null && (cal?.writable ?? true);
+      !e.allDay && (cal?.writable ?? true);
 
   /// בתצוגת חודש אפשר להזיז גם אירוע של יום שלם (בימים שלמים).
   static bool canMoveDays(CalEvent e, CalendarInfo? cal) =>
-      e.seriesId == null && (cal?.writable ?? true);
+      cal?.writable ?? true;
+
+  /// עותק עצמאי (מזהה חדש, לא חלק מסדרה) של מופע.
+  static CalEvent detached(CalEvent e, {String? rrule}) => CalEvent(
+        id: newId(),
+        calendarId: e.calendarId,
+        title: e.title,
+        description: e.description,
+        location: e.location,
+        allDay: e.allDay,
+        startUtc: e.startUtc,
+        endUtc: e.endUtc,
+        startDate: e.startDate,
+        endDateExclusive: e.endDateExclusive,
+        timezone: e.timezone,
+        color: e.color,
+        updatedAt: DateTime.now().toUtc(),
+        rrule: rrule,
+        reminders: e.reminders,
+        sticker: e.sticker,
+        countdown: e.countdown,
+        meetingUrl: e.meetingUrl,
+        travelMinutes: e.travelMinutes,
+        tentative: e.tentative,
+        categories: e.categories,
+        isPrivate: e.isPrivate,
+      );
 
   /// עותק של האירוע בהפרש ימים (לאותו יומן אם אפשר לכתוב בו, אחרת לאישי).
   static Future<bool> copyShifted(
@@ -89,6 +118,18 @@ class EventActions {
       bool offerUndo = true}) async {
     final services = CalioScope.of(context);
     final messenger = ScaffoldMessenger.of(context);
+    // אירוע חוזר: איזה חלק מהסדרה זז
+    var span = 'one';
+    final series = e.seriesId == null ? null : services.repo.event(e.seriesId!);
+    final deviceRule = e.calendarId
+            .startsWith('${DeviceCalendarService.provider}:') &&
+        DeviceCalendarService.ruleOf(services.repo, e) != null;
+    if (offerUndo && (series != null || deviceRule)) {
+      final picked = await askRecurringScope(context,
+          save: true, subtitle: e.title);
+      if (picked == null) return false;
+      span = picked;
+    }
     final CalEvent moved;
     if (e.allDay) {
       moved = e.copyWith(
@@ -103,15 +144,42 @@ class EventActions {
       moved = e.copyWith(startUtc: ns, endUtc: ne);
     }
     try {
+      if (series != null) {
+        // סדרה של Calio
+        final d = e.occurrenceDate;
+        switch (span) {
+          case 'one':
+            services.repo.skipOccurrence(series.id, d);
+            services.repo.saveEvent(detached(moved));
+          case 'next':
+            services.repo.endSeriesBefore(series.id, d);
+            services.repo.saveEvent(detached(moved, rrule: series.rrule));
+          default:
+            // כל האירועים: כל הסדרה זזה באותו הפרש
+            services.repo.saveEvent(series.allDay
+                ? series.copyWith(
+                    startDate: series.startDate!.addDays(start.inDays),
+                    endDateExclusive:
+                        series.endDateExclusive!.addDays(end.inDays))
+                : series.copyWith(
+                    startUtc: addWall(series.startUtc!, start),
+                    endUtc: addWall(series.endUtc!, end)));
+        }
+        messenger.hideCurrentSnackBar();
+        messenger.showSnackBar(SnackBar(
+            content: Text('"${e.title}" הוזז ל-${_when(moved)}')));
+        return true;
+      }
       if (e.calendarId.startsWith('${GoogleCalendarService.provider}:')) {
         await services.google.saveToGoogle(moved);
       } else if (e.calendarId
           .startsWith('${DeviceCalendarService.provider}:')) {
-        await services.device.saveToDevice(moved);
+        await services.device.saveToDevice(moved, span: span);
       } else {
         services.repo.saveEvent(moved);
       }
-      if (offerUndo && context.mounted) {
+      // ביטול של הזזת סדרה (הבאים / כולם) - לא דרך "ביטול"; יש עריכה
+      if (offerUndo && span == 'one' && context.mounted) {
         messenger.hideCurrentSnackBar();
         messenger.showSnackBar(SnackBar(
           // נעלם לבד (עם "ביטול" Flutter משאיר אותו עד לחיצה)

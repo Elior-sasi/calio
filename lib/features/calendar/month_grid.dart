@@ -387,9 +387,29 @@ class _DayCell extends StatelessWidget {
   /// אירוע שאפשר להזיז נגרר בלחיצה ארוכה; אחרים מוצגים כרגיל.
   Widget _draggable(BuildContext context, DayItem i, Widget chip,
       {Widget? feedback}) {
+    // פריט שאי אפשר להזיז: לחיצה ארוכה מסבירה למה (במקום תפריט היום,
+    // שנראה כמו תקלה)
+    Widget fixed(String why) => GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onLongPress: () {
+            final m = ScaffoldMessenger.of(context);
+            m.hideCurrentSnackBar();
+            m.showSnackBar(SnackBar(
+                content: Text(why), duration: const Duration(seconds: 3)));
+          },
+          child: chip,
+        );
+    if (i is HolidayItem || i is ShabbatItem) {
+      return fixed('מועד - התאריך קבוע, אי אפשר להזיז');
+    }
     if (i is! EventItem) return chip;
     final cal = CalioScope.of(context).repo.calendar(i.event.calendarId);
-    if (!EventActions.canMoveDays(i.event, cal)) return chip;
+    if (isBirthdayCalendar(cal)) {
+      return fixed('יום הולדת - התאריך נקבע לפי איש הקשר');
+    }
+    if (!EventActions.canMoveDays(i.event, cal)) {
+      return fixed('היומן "${cal?.displayName ?? ''}" לקריאה בלבד - אי אפשר להזיז');
+    }
     return LongPressDraggable<(EventItem, CivilDate)>(
       data: (i, date),
       hapticFeedbackOnStart: true,
