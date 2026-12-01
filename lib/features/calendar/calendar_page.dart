@@ -467,7 +467,8 @@ class _MonthViewState extends State<MonthView>
       }
       return;
     }
-    final full = st.monthZoom >= fullZoom - 0.05;
+    // חודש מלא שמור = כל זום מעל "חודש ורשימה" (כמו בתצוגה)
+    final full = st.monthZoom > 1.05;
     if (dir > 0 && !full) st.update((s) => s.monthZoom = fullZoom);
     if (dir < 0 && full) st.update((s) => s.monthZoom = 1.0);
     if (dir < 0 && !full) {
@@ -534,10 +535,16 @@ class _MonthViewState extends State<MonthView>
       final fullZoom = (c.maxHeight - zoomHandleHeight - bottomGesture) /
           (c.maxHeight * 0.70);
       _fullZoom = fullZoom;
+      // הגובה של "חודש מלא" תלוי במסך ובפריסה (הוא השתנה כשהוסר פס ההוספה
+      // המהירה) - לכן חודש מלא שנשמר מזוהה לפי המצב ולא לפי מספר מדויק:
+      // כל זום שמור מעל "חודש ורשימה" (1.0) הוא חודש מלא, וממלא את המסך כולו.
+      // רק בזמן גרירה / צביטה הגובה הוא בדיוק לפי האצבע.
+      final savedFull = _liveZoom == null && rawZoom > 1.05;
       // מעבר לחודש מלא אין מה להגדיל - החודש ממלא את המסך
-      final zoom = math.min(rawZoom, fullZoom);
-      // חודש מלא = אין רשימה מתחת (גם זום שנשמר גדול יותר)
-      final isFull = !widget.collapsible && zoom >= fullZoom - 0.05;
+      final zoom = savedFull ? fullZoom : math.min(rawZoom, fullZoom);
+      // חודש מלא = אין רשימה מתחת, והקשה על יום פותחת את החלון הצף
+      final isFull =
+          !widget.collapsible && (savedFull || zoom >= fullZoom - 0.05);
       final gridH = (c.maxHeight * fraction * zoom)
           .clamp(minRow * weeksShown * 0.6, 2400.0);
       final rowH = (gridH - weekdayHeaderHeight(context)) / weeksShown;
@@ -555,8 +562,11 @@ class _MonthViewState extends State<MonthView>
             final dist = (pts[0] - pts[1]).distance;
             if (_pinchStart == null) {
               _pinchStart = dist;
-              _zoomStart = math.min(
-                  _liveZoom ?? services.settings.monthZoom, _fullZoom ?? 2.2);
+              final saved = services.settings.monthZoom;
+              _zoomStart = _liveZoom ??
+                  (saved > 1.05
+                      ? (_fullZoom ?? 2.2)
+                      : math.min(saved, _fullZoom ?? 2.2));
               return;
             }
             final z = (_zoomStart * dist / _pinchStart!).clamp(0.6, 2.2);
