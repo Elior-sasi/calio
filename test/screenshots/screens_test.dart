@@ -136,6 +136,8 @@ void main() {
     await _app(t);
     await t.tap(find.byKey(const ValueKey('fab-plus')));
     await t.pumpAndSettle();
+    await t.tap(find.byKey(const ValueKey('arc-event')));
+    await t.pumpAndSettle();
     await _shot(t, '08_editor');
   });
   testWidgets('09 תפריט צד', (t) async {
@@ -172,6 +174,8 @@ void main() {
   testWidgets('14 עורך - תחתית', (t) async {
     await _app(t);
     await t.tap(find.byKey(const ValueKey('fab-plus')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const ValueKey('arc-event')));
     await t.pumpAndSettle();
     await t.drag(find.byType(ListView).last, const Offset(0, -900));
     await t.pumpAndSettle();

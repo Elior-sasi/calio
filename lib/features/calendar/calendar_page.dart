@@ -679,7 +679,7 @@ class _MonthViewState extends State<MonthView>
                     items: itemsForDay(services, cal.selected),
                     showDateHeader:
                         !(widget.weeks == null || widget.collapsible),
-                    addButtonWhenEmpty: true),
+                    addButtonWhenEmpty: false),
           ),
           SliverToBoxAdapter(
               child: SizedBox(
@@ -959,7 +959,7 @@ class QuarterView extends StatelessWidget {
         DayItemsList(
             date: sel,
             items: itemsForDay(services, sel),
-            addButtonWhenEmpty: true),
+            addButtonWhenEmpty: false),
       ],
     );
   }

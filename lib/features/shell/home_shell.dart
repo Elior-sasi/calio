@@ -23,6 +23,7 @@ import '../search/search_page.dart';
 import 'side_menu.dart';
 import '../../integrations/google_calendar.dart' show GoogleCalendarService;
 import 'shared_added_banner.dart';
+import 'add_arc.dart';
 
 /// ריווח תחתון לתוכן גליל: safe area (כולל גובה הסרגל, כש-Scaffold.extendBody פעיל)
 /// ועוד מקום לכפתור הפלוס הצף כדי שהפריט האחרון לא יוסתר.
@@ -185,12 +186,26 @@ class HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     }
   }
 
+  final _fabKey = GlobalKey();
+
   Future<void> _onPlus() async {
     final services = CalioScope.of(context);
     if (tab == 1) {
       _tasksKey.currentState?.focusQuickAdd();
       return;
     }
+    // ביומן: ה-+ נפתח לקשת - אירוע או משימה
+    final box = _fabKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box != null && box.hasSize) {
+      final rect = box.localToGlobal(Offset.zero) & box.size;
+      final choice = await showAddArc(context, rect);
+      if (!mounted || choice == null) return;
+      if (choice == AddChoice.task) {
+        await showNewTaskSheet(context, services.calendar.selected);
+        return;
+      }
+    }
+    if (!mounted) return;
     await Navigator.of(context).push(MaterialPageRoute<void>(
       builder: (_) => EventEditorPage(initialDate: services.calendar.selected),
       fullscreenDialog: true,
@@ -251,6 +266,7 @@ class HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           floatingActionButton: tab == 2
               ? null
               : AnimatedScale(
+                  key: _fabKey,
                   scale: _fabVisible ? 1 : 0,
                   duration: motion(context, const Duration(milliseconds: 180)),
                   // זכוכית עדינה (כמו ב-One UI): 80% אטום, טשטוש ובוהק דק למעלה
@@ -259,7 +275,7 @@ class HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                     final accent = Theme.of(context).colorScheme.primary;
                     final fab = FloatingActionButton(
                       key: const ValueKey('fab-plus'),
-                      tooltip: tab == 1 ? 'משימה חדשה' : 'אירוע חדש',
+                      tooltip: tab == 1 ? 'משימה חדשה' : 'הוספה',
                       onPressed: _onPlus,
                       elevation: glass ? 0 : null,
                       backgroundColor:

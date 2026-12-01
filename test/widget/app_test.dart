@@ -135,6 +135,8 @@ void main() {
     final s = await pumpApp(tester);
     await tester.tap(find.byKey(const ValueKey('fab-plus')));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('arc-event')));
+    await tester.pumpAndSettle();
     await tester.enterText(
         find.byKey(const ValueKey('event-title')), 'ארוחת שישי');
     await tester.tap(find.byKey(const ValueKey('save-event')));
@@ -338,6 +340,8 @@ void main() {
     final s = await pumpApp(tester);
     await tester.tap(find.byKey(const ValueKey('fab-plus')));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('arc-event')));
+    await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const ValueKey('event-title')), 'חוג');
     await tester.scrollUntilVisible(
         find.byKey(const ValueKey('more-options')), 200,
@@ -404,4 +408,18 @@ void main() {
 class CalioScopeTestHelper {
   static AppServices services(WidgetTester tester) =>
       CalioScope.of(tester.element(find.byType(Scaffold).first));
+
+  testWidgets('הפלוס ביומן נפתח לקשת: אירוע או משימה ליום הנבחר', (tester) async {
+    final s = await pumpApp(tester);
+    await tester.tap(find.byKey(const ValueKey('fab-plus')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('arc-event')), findsOneWidget);
+    expect(find.byKey(const ValueKey('arc-task')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('arc-task')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('new-task-field')), 'לקנות חלב');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(s.repo.tasks().any((t) => t.title == 'לקנות חלב'), isTrue);
+  });
 }
