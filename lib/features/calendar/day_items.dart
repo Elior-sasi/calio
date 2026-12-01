@@ -370,35 +370,13 @@ String itemTitle(DayItem i) => switch (i) {
     };
 
 /// רשימת פריטים ליום (סדר יום).
-class DayItemsList extends StatelessWidget {
-  final CivilDate date;
-  final List<DayItem> items;
-  final bool showDateHeader;
-
-  /// חלון צר (החלון הצף של היום): השם בשורה מלאה, והשעה בתחילת השורה
-  /// השנייה - מודגשת ובספרות ברוחב קבוע, כך שהשעות מיושרות זו מתחת לזו
-  final bool timeBelow;
-
-  /// רשימה מתחת לחודש / לרבעון: ביום ריק גם כפתור "אירוע חדש" גלוי
-  final bool addButtonWhenEmpty;
-  const DayItemsList(
-      {super.key,
-      required this.date,
-      required this.items,
-      this.showDateHeader = true,
-      this.timeBelow = false,
-      this.addButtonWhenEmpty = false});
-
-  @override
-  Widget build(BuildContext context) {
-    final services = CalioScope.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    final heb = HebrewDate.fromCivil(date);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (showDateHeader)
-          Semantics(
+/// שורת התאריך מעל רשימת היום ("יום שלישי, 1 בדצמבר · כ״א כסלו").
+/// מתחת לחודש היא חלק מאזור הגרירה של הידית.
+Widget dayDateHeader(BuildContext context, CivilDate date) {
+  final services = CalioScope.of(context);
+  final scheme = Theme.of(context).colorScheme;
+  final heb = HebrewDate.fromCivil(date);
+  return Semantics(
             header: true,
             label: [
               dayLongHe(date),
@@ -443,7 +421,36 @@ class DayItemsList extends StatelessWidget {
                 ),
               ),
             ),
-          ),
+          );
+}
+
+class DayItemsList extends StatelessWidget {
+  final CivilDate date;
+  final List<DayItem> items;
+  final bool showDateHeader;
+
+  /// חלון צר (החלון הצף של היום): השם בשורה מלאה, והשעה בתחילת השורה
+  /// השנייה - מודגשת ובספרות ברוחב קבוע, כך שהשעות מיושרות זו מתחת לזו
+  final bool timeBelow;
+
+  /// רשימה מתחת לחודש / לרבעון: ביום ריק גם כפתור "אירוע חדש" גלוי
+  final bool addButtonWhenEmpty;
+  const DayItemsList(
+      {super.key,
+      required this.date,
+      required this.items,
+      this.showDateHeader = true,
+      this.timeBelow = false,
+      this.addButtonWhenEmpty = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final services = CalioScope.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (showDateHeader) dayDateHeader(context, date),
         // יום ריק: "אין אירועים" (כמו בסמסונג) - ההוספה בפלוס / בכפתור החלון
         if (items.isEmpty)
           ListTile(

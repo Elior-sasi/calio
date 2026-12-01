@@ -653,6 +653,7 @@ class _MonthViewState extends State<MonthView>
                 onChanged: (z) => setState(() => _liveZoom = z),
                 onEnd: () => _snap(fullZoom),
                 onStep: (dir) => _step(dir, fullZoom),
+                below: dayDateHeader(context, cal.selected),
               ),
             )
           else
@@ -661,6 +662,7 @@ class _MonthViewState extends State<MonthView>
             child: DayItemsList(
                 date: cal.selected,
                 items: itemsForDay(services, cal.selected),
+                showDateHeader: !(widget.weeks == null || widget.collapsible),
                 addButtonWhenEmpty: true),
           ),
           SliverToBoxAdapter(
@@ -1128,8 +1130,13 @@ class _MonthResizeHandle extends StatefulWidget {
   final String increasedLabel;
   final String decreasedLabel;
   final ValueChanged<int> onStep;
+
+  /// שורת התאריך שמתחת לידית - גם היא נגררת: הפס דק (22), אבל האצבע
+  /// תופסת גם את שורת התאריך (יחד יותר מ-44)
+  final Widget? below;
   const _MonthResizeHandle(
-      {required this.zoom,
+      {this.below,
+      required this.zoom,
       required this.pixelsPerZoom,
       required this.onChanged,
       required this.onEnd,
@@ -1154,7 +1161,7 @@ class _MonthResizeHandleState extends State<_MonthResizeHandle> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Semantics(
+    final bar = Semantics(
       label: 'גובה החודש',
       value: widget.stateLabel,
       increasedValue: widget.increasedLabel,
@@ -1162,40 +1169,43 @@ class _MonthResizeHandleState extends State<_MonthResizeHandle> {
       hint: 'החלקה למעלה או למטה: חודש מלא, חודש ורשימה, שבוע אחד',
       onIncrease: () => widget.onStep(1),
       onDecrease: () => widget.onStep(-1),
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onVerticalDragStart: (_) {
-          _start = widget.zoom;
-          _dy = 0;
-        },
-        onVerticalDragUpdate: (d) {
-          _dy += d.delta.dy;
-          if (_start != null && widget.pixelsPerZoom > 0) {
-            _set(_start! + _dy / widget.pixelsPerZoom);
-          }
-        },
-        onVerticalDragEnd: (_) {
-          _start = null;
-          widget.onEnd();
-        },
-        onVerticalDragCancel: () {
-          _start = null;
-          widget.onEnd();
-        },
-        // אזור מגע של 44 (קל לתפוס ולא לברוח ממנו); הפס עצמו נשאר דק
-        child: SizedBox(
-          height: zoomHandleHeight,
-          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Container(
-              width: 36,
-              height: 4,
-              decoration: BoxDecoration(
-                color: scheme.onSurfaceVariant.withValues(alpha: 0.5),
-                borderRadius: BorderRadius.circular(2),
-              ),
+      child: SizedBox(
+        height: zoomHandleHeight,
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Container(
+            width: 36,
+            height: 4,
+            decoration: BoxDecoration(
+              color: scheme.onSurfaceVariant.withValues(alpha: 0.5),
+              borderRadius: BorderRadius.circular(2),
             ),
-          ]),
-        ),
+          ),
+        ]),
+      ),
+    );
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onVerticalDragStart: (_) {
+        _start = widget.zoom;
+        _dy = 0;
+      },
+      onVerticalDragUpdate: (d) {
+        _dy += d.delta.dy;
+        if (_start != null && widget.pixelsPerZoom > 0) {
+          _set(_start! + _dy / widget.pixelsPerZoom);
+        }
+      },
+      onVerticalDragEnd: (_) {
+        _start = null;
+        widget.onEnd();
+      },
+      onVerticalDragCancel: () {
+        _start = null;
+        widget.onEnd();
+      },
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [bar, if (widget.below case final w?) w],
       ),
     );
   }
@@ -1297,4 +1307,4 @@ Future<void> showDayPopup(BuildContext context, CivilDate day) {
 }
 
 /// גובה הידית בין החודש לרשימה (אזור המגע).
-const double zoomHandleHeight = 44;
+const double zoomHandleHeight = 22;
