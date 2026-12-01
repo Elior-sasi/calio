@@ -258,9 +258,14 @@ class DeviceCalendarService extends ChangeNotifier {
               ? e.startDate!.toUtcMidnight()
               : e.startDate!.toLocalDateTime())
           .millisecondsSinceEpoch;
+      // iOS: סוף של אירוע יום שלם הוא הרגע האחרון של היום האחרון
+      // (23:59:59). חצות של היום שאחרי נחשב אצל EventKit עוד יום - כל
+      // שמירה/גרירה הוסיפה יום (28 הפך ל-28-29, גם אחרי תיקון בעורך)
       end = (android
               ? e.endDateExclusive!.toUtcMidnight()
-              : e.endDateExclusive!.toLocalDateTime())
+              : e.endDateExclusive!
+                  .toLocalDateTime()
+                  .subtract(const Duration(seconds: 1)))
           .millisecondsSinceEpoch;
     } else {
       start = e.startUtc!.millisecondsSinceEpoch;
