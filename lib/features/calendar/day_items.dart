@@ -589,24 +589,21 @@ class DayItemTile extends StatelessWidget {
             RegExp(r':\d{4}$').hasMatch(event.id);
         final titleText = gregBirthday ? '$noAge\u00A0·\u00A0לועזי' : noAge;
         final details = [
-                  // אירוע של כמה ימים (כמו בגוגל): "יום 2 מתוך 4"
-                  if (multiDayPosition(event, date) case (final i, final n))
-                    'יום $i מתוך $n',
-                  if (event.tentative) 'לא ודאי',
-                  if (event.myResponse == 'declined') 'סירבת',
-                  if (event.attendees.isNotEmpty)
-                    '${event.attendees.length} משתתפים',
-                  if (cats.isNotEmpty) cats.map((c) => c.name).join(', '),
-                  if (event.isRecurring)
-                    Recurrence.decode(event.rrule)!
-                        .describe(event.occurrenceDate),
-                  if (event.countdown)
-                    countdownText(
-                        event.occurrenceDate, services.calendar.today),
-                  if (calendar != null) calendar.displayName,
-                  if (event.location != null && event.location!.isNotEmpty)
-                    placeDisplay(services.settings, event.location!)
-                ].join(' · ');
+          // אירוע של כמה ימים (כמו בגוגל): "יום 2 מתוך 4"
+          if (multiDayPosition(event, date) case (final i, final n))
+            'יום $i מתוך $n',
+          if (event.tentative) 'לא ודאי',
+          if (event.myResponse == 'declined') 'סירבת',
+          if (event.attendees.isNotEmpty) '${event.attendees.length} משתתפים',
+          if (cats.isNotEmpty) cats.map((c) => c.name).join(', '),
+          if (event.isRecurring)
+            Recurrence.decode(event.rrule)!.describe(event.occurrenceDate),
+          if (event.countdown)
+            countdownText(event.occurrenceDate, services.calendar.today),
+          if (calendar != null) calendar.displayName,
+          if (event.location != null && event.location!.isNotEmpty)
+            placeDisplay(services.settings, event.location!)
+        ].join(' · ');
         final tile = ListTile(
           tileColor: card ? color : null,
           textColor: card ? CategoryColors.chipText : null,
@@ -689,15 +686,15 @@ class DayItemTile extends StatelessWidget {
                 // כותרת ואז שעה (כמו בגוגל): השעה בשורה משלה מתחת לשם, בכל
                 // גודל טקסט - השם מקבל את כל הרוחב ולא נשבר מילה-מילה
                 TextSpan(
-                      text: event.allDay
-                          ? 'כל היום'
-                          : '\u2066${hhmm(event.startUtc!.toLocal())}-${hhmm(event.endUtc!.toLocal())}\u2069',
-                      style: TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                          color: card
-                              ? CategoryColors.chipText
-                              : Theme.of(context).colorScheme.onSurface)),
+                    text: event.allDay
+                        ? 'כל היום'
+                        : '\u2066${hhmm(event.startUtc!.toLocal())}-${hhmm(event.endUtc!.toLocal())}\u2069',
+                    style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                        color: card
+                            ? CategoryColors.chipText
+                            : Theme.of(context).colorScheme.onSurface)),
                 if (details.isNotEmpty) TextSpan(text: '\n$details'),
               ]),
               style: card
