@@ -52,7 +52,10 @@ class _RepeatSheetState extends State<_RepeatSheet> {
       ('none', null),
       ('daily', const Recurrence(RepeatFreq.daily)),
       ('weekly', Recurrence(RepeatFreq.weekly, byDays: {d.weekday})),
-      ('weekdays', const Recurrence(RepeatFreq.weekly, byDays: {0, 1, 2, 3, 4})),
+      (
+        'weekdays',
+        const Recurrence(RepeatFreq.weekly, byDays: {0, 1, 2, 3, 4})
+      ),
       ('monthly', const Recurrence(RepeatFreq.monthly)),
       ('yearly', const Recurrence(RepeatFreq.yearly)),
       ('hebrew-yearly', const Recurrence(RepeatFreq.hebrewYearly)),
@@ -108,7 +111,9 @@ class _RepeatSheetState extends State<_RepeatSheet> {
   String _unit(RepeatFreq f, int n) => switch (f) {
         RepeatFreq.daily => n == 1 ? 'יום' : 'ימים',
         RepeatFreq.weekly => n == 1 ? 'שבוע' : 'שבועות',
-        RepeatFreq.monthly || RepeatFreq.hebrewMonthly => n == 1 ? 'חודש' : 'חודשים',
+        RepeatFreq.monthly ||
+        RepeatFreq.hebrewMonthly =>
+          n == 1 ? 'חודש' : 'חודשים',
         RepeatFreq.yearly => n == 1 ? 'שנה' : 'שנים',
         RepeatFreq.hebrewYearly => n == 1 ? 'שנה עברית' : 'שנים עבריות',
       };
@@ -162,8 +167,7 @@ class _RepeatSheetState extends State<_RepeatSheet> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Semantics(
-                  header: true,
-                  child: Text('חזרה', style: text.titleLarge)),
+                  header: true, child: Text('חזרה', style: text.titleLarge)),
               const SizedBox(height: 4),
               for (final (id, r) in _presets)
                 ListTile(
@@ -172,8 +176,8 @@ class _RepeatSheetState extends State<_RepeatSheet> {
                   title: Text(r == null ? 'לא חוזר' : r.describe(widget.due)),
                   selected: selected == id,
                   trailing: check(selected == id),
-                  onTap: () => Navigator.pop(context,
-                      RepeatChoice(r == null ? null : TaskRepeat(r))),
+                  onTap: () => Navigator.pop(
+                      context, RepeatChoice(r == null ? null : TaskRepeat(r))),
                 ),
               const Divider(),
               ListTile(
@@ -289,7 +293,8 @@ class _RepeatSheetState extends State<_RepeatSheet> {
           RadioListTile(
             contentPadding: EdgeInsets.zero,
             value: _End.count,
-            title: Text(_end == _End.count ? 'אחרי $_count פעמים' : 'אחרי מספר פעמים'),
+            title: Text(
+                _end == _End.count ? 'אחרי $_count פעמים' : 'אחרי מספר פעמים'),
           ),
           if (_end == _End.count)
             Align(
@@ -313,7 +318,8 @@ class _RepeatSheetState extends State<_RepeatSheet> {
             contentPadding: EdgeInsets.zero,
             value: false,
             title: const Text('לפי לוח קבוע'),
-            subtitle: const Text('הבאה במועד הבא בלוח, גם אם סיימתי מוקדם או באיחור'),
+            subtitle:
+                const Text('הבאה במועד הבא בלוח, גם אם סיימתי מוקדם או באיחור'),
           ),
           RadioListTile(
             key: const ValueKey('trep-fromdone'),

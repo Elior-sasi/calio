@@ -428,8 +428,8 @@ class TasksPageState extends State<TasksPage> {
                                         if (alert != null)
                                           'תזכורת ${(alert ~/ 60).toString().padLeft(2, '0')}:${(alert % 60).toString().padLeft(2, '0')}',
                                         if (calioRepeat != null)
-                                          calioRepeat.describe(
-                                              t.dueDate ?? today)
+                                          calioRepeat
+                                              .describe(t.dueDate ?? today)
                                         else if (recurring)
                                           'חוזרת',
                                         if (t.subtasks.isNotEmpty)
@@ -476,8 +476,7 @@ class TasksPageState extends State<TasksPage> {
                                           value: 'alert',
                                           child: Text('שעת תזכורת')),
                                       PopupMenuItem(
-                                          value: 'repeat',
-                                          child: Text('חזרה')),
+                                          value: 'repeat', child: Text('חזרה')),
                                       PopupMenuItem(
                                           value: 'event',
                                           child: Text('המרה לאירוע')),

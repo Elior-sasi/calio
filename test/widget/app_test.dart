@@ -427,8 +427,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('arc-task')));
     await tester.pumpAndSettle();
-    await tester.enterText(
-        find.byKey(const ValueKey('new-task-field')), 'להוציא זבל כל יום שני ב-20');
+    await tester.enterText(find.byKey(const ValueKey('new-task-field')),
+        'להוציא זבל כל יום שני ב-20');
     await tester.pump();
     expect(find.text('20:00'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('new-task-save')));
@@ -438,19 +438,23 @@ void main() {
     expect(s.repo.taskRepeat(t.id)?.rule.byDays, {1});
     expect(s.repo.setting('taskalert:${t.id}'), '20:00');
     // השורה נשארת פתוחה וריקה למשימה הבאה
-    final field = tester.widget<TextField>(find.byKey(const ValueKey('new-task-field')));
+    final field =
+        tester.widget<TextField>(find.byKey(const ValueKey('new-task-field')));
     expect(field.controller!.text, isEmpty);
     expect(find.textContaining('נוספה: להוציא זבל'), findsOneWidget);
     // בוצע -> נוצרת המשימה של השבוע הבא, עם החזרה והשעה
     await s.tasks.setDone(t, true);
-    final open = s.repo.tasks(includeCompleted: false)
-        .where((x) => x.title == 'להוציא זבל').toList();
+    final open = s.repo
+        .tasks(includeCompleted: false)
+        .where((x) => x.title == 'להוציא זבל')
+        .toList();
     expect(open.length, 1);
     expect(open.first.dueDate, t.dueDate!.addDays(7));
     expect(s.repo.taskRepeat(open.first.id), isNotNull);
     expect(s.repo.setting('taskalert:${open.first.id}'), '20:00');
     // ביטול "בוצע" -> הבאה נמחקת
-    await s.tasks.setDone(s.repo.tasks().firstWhere((x) => x.id == t.id), false);
+    await s.tasks
+        .setDone(s.repo.tasks().firstWhere((x) => x.id == t.id), false);
     expect(s.repo.tasks().where((x) => x.title == 'להוציא זבל').length, 1);
   });
 }

@@ -115,7 +115,8 @@ class _QuickTaskRowState extends State<QuickTaskRow> {
     final raw = _ctrl.text.trim();
     if (raw.isEmpty) return;
     final services = CalioScope.of(context);
-    final title = (_q?.title.trim().isNotEmpty ?? false) ? _q!.title.trim() : raw;
+    final title =
+        (_q?.title.trim().isNotEmpty ?? false) ? _q!.title.trim() : raw;
     final task = CalTask.create(title, due: _effDate);
     // השעה והחזרה נשמרות לפני היצירה - כך הן עוברות גם למזהה מהמקור
     services.repo.setTaskTime(task.id, _effTime);
@@ -165,8 +166,8 @@ class _QuickTaskRowState extends State<QuickTaskRow> {
   }
 
   Future<void> _pickRepeat() async {
-    final r = await showTaskRepeatSheet(context,
-        current: _effRepeat, due: _effDate);
+    final r =
+        await showTaskRepeatSheet(context, current: _effRepeat, due: _effDate);
     if (r != null) setState(() => _repeat = r);
   }
 
@@ -279,7 +280,8 @@ class _QuickTaskRowState extends State<QuickTaskRow> {
                   onTap: _pickRepeat,
                   onClear: rep == null
                       ? null
-                      : () => setState(() => _repeat = const RepeatChoice(null)),
+                      : () =>
+                          setState(() => _repeat = const RepeatChoice(null)),
                 ),
               ]),
               if (_added != null)

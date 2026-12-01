@@ -459,8 +459,8 @@ class TaskImportService extends ChangeNotifier {
     final rep = repo.taskRepeat(t.id);
     if (rep == null || isRecurring(t)) return;
     final day = today();
-    final nextDue = rep.next(t.dueDate ?? day, day,
-        isHoly: _holidays.isHolyDay);
+    final nextDue =
+        rep.next(t.dueDate ?? day, day, isHoly: _holidays.isHolyDay);
     if (nextDue == null) return;
     final n = CalTask(
       id: newId(),

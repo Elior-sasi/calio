@@ -50,7 +50,9 @@ void main() {
     test('שבועי בב׳ וד׳ - לפי לוח קבוע', () {
       const rep = TaskRepeat(Recurrence(RepeatFreq.weekly, byDays: {1, 3}));
       // ב׳ 30.11 בוצעה בזמן -> ד׳ 2.12
-      expect(rep.next(const CivilDate(2026, 11, 30), const CivilDate(2026, 11, 30)),
+      expect(
+          rep.next(
+              const CivilDate(2026, 11, 30), const CivilDate(2026, 11, 30)),
           const CivilDate(2026, 12, 2));
     });
     test('בוצעה באיחור - הבאה לא בעבר', () {
@@ -64,8 +66,7 @@ void main() {
           const CivilDate(2026, 12, 13));
     });
     test('דילוג על שבת', () {
-      const rep =
-          TaskRepeat(Recurrence(RepeatFreq.daily), skipHoly: true);
+      const rep = TaskRepeat(Recurrence(RepeatFreq.daily), skipHoly: true);
       final cal = HolidayCalendar();
       // ו׳ 4.12 -> הבא שבת 5.12 -> עובר לראשון 6.12
       expect(
@@ -78,13 +79,14 @@ void main() {
       final n = two.forNext();
       expect(n.rule.count, 1);
       expect(n.next(today, today), isNull);
-      final until = TaskRepeat(
-          Recurrence(RepeatFreq.daily, until: today.addDays(1)));
+      final until =
+          TaskRepeat(Recurrence(RepeatFreq.daily, until: today.addDays(1)));
       expect(until.next(today.addDays(1), today.addDays(1)), isNull);
     });
     test('שנתי עברי', () {
       const rep = TaskRepeat(Recurrence(RepeatFreq.hebrewYearly));
-      final d = const CivilDate(2026, 12, 7); // כ״ז כסלו? כל שנה באותו תאריך עברי
+      final d =
+          const CivilDate(2026, 12, 7); // כ״ז כסלו? כל שנה באותו תאריך עברי
       final n = rep.next(d, d)!;
       expect(HebrewDate.fromCivil(n).day, HebrewDate.fromCivil(d).day);
       expect(HebrewDate.fromCivil(n).month, HebrewDate.fromCivil(d).month);
