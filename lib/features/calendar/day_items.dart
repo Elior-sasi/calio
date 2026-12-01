@@ -681,7 +681,10 @@ class DayItemTile extends StatelessWidget {
                   colors: [for (final c in cats) Color(c.color)], size: 8),
             ],
           ]),
-          subtitle: Text.rich(
+          // השעה והפרטים גדלים עד פי 1.4 (כמו השעה בסמסונג); השם גדל כרגיל
+          subtitle: MediaQuery.withClampedTextScaling(
+              maxScaleFactor: 1.4,
+              child: Text.rich(
               TextSpan(children: [
                 // כותרת ואז שעה (כמו בגוגל): השעה בשורה משלה מתחת לשם, בכל
                 // גודל טקסט - השם מקבל את כל הרוחב ולא נשבר מילה-מילה
@@ -700,7 +703,7 @@ class DayItemTile extends StatelessWidget {
               style: card
                   ? TextStyle(
                       color: CategoryColors.chipText.withValues(alpha: 0.8))
-                  : null),
+                  : null)),
           // פעולה מהירה: הצטרפות לפגישה, או ניווט למיקום
           trailing: _quickAction(context, event),
           onTap: () => openEvent(context, event),
