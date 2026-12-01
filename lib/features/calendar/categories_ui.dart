@@ -52,6 +52,8 @@ Future<EventCategory?> editCategory(BuildContext context,
     context: context,
     builder: (c) => StatefulBuilder(
       builder: (c, set) => AlertDialog(
+        // טקסט גדול / מקלדת: התוכן נגלל ולא נחתך
+        scrollable: true,
         title: Text(existing == null ? 'קטגוריה חדשה' : 'עריכת קטגוריה'),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           TextField(
@@ -101,7 +103,9 @@ Future<List<String>?> pickCategories(
       return SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-          child: Column(
+          // טקסט גדול / הרבה קטגוריות: נגלל ולא נחתך
+          child: SingleChildScrollView(
+            child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -137,7 +141,7 @@ Future<List<String>?> pickCategories(
                 child: const Text('סיום'),
               ),
             ],
-          ),
+          )),
         ),
       );
     }),

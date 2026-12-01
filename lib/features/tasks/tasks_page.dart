@@ -133,7 +133,9 @@ class TasksPageState extends State<TasksPage> {
           child: Padding(
             padding: EdgeInsets.fromLTRB(
                 16, 0, 16, 16 + MediaQuery.viewInsetsOf(c).bottom),
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
+            // טקסט גדול / הרבה תתי-משימות: נגלל ולא נחתך
+            child: SingleChildScrollView(
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
               Text(t.title, style: Theme.of(c).textTheme.titleLarge),
               const SizedBox(height: 8),
               for (var i = 0; i < t.subtasks.length; i++)
@@ -177,7 +179,7 @@ class TasksPageState extends State<TasksPage> {
                   child: const Text('סיום'),
                 ),
               ),
-            ]),
+            ])),
           ),
         ),
       ),

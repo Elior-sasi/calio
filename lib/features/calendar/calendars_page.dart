@@ -79,6 +79,8 @@ class CalendarsPage extends StatelessWidget {
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setState) => AlertDialog(
+          // טקסט גדול / מקלדת: התוכן נגלל ולא נחתך
+          scrollable: true,
           title: Text(c == null ? 'יומן חדש' : 'עריכת יומן'),
           content: Column(mainAxisSize: MainAxisSize.min, children: [
             TextField(

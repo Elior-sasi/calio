@@ -368,12 +368,13 @@ void main() {
     await t.pumpAndSettle();
 
     // חלונות: החלון הצף של היום, לוח תאריך ושעון (בטקסט גדול נחתכו מספרים)
-    showDayPopup(ctx, today);
+    BuildContext fresh() => t.element(find.byType(Scaffold).first);
+    showDayPopup(fresh(), today);
     await shot(t, 'qa_day_popup');
     t.state<NavigatorState>(find.byType(Navigator).first).pop();
     await t.pumpAndSettle();
     showDatePicker(
-        context: ctx,
+        context: fresh(),
         builder: datePickerScale,
         initialDate: DateTime(2027, 1, 29),
         firstDate: DateTime(2020),
@@ -383,7 +384,7 @@ void main() {
     t.state<NavigatorState>(find.byType(Navigator).first).pop();
     await t.pumpAndSettle();
     showTimePicker(
-        context: ctx,
+        context: fresh(),
         initialTime: const TimeOfDay(hour: 20, minute: 45),
         helpText: 'שעת התחלה',
         builder: (context, child) => MediaQuery(
@@ -393,7 +394,7 @@ void main() {
     t.state<NavigatorState>(find.byType(Navigator).first).pop();
     await t.pumpAndSettle();
     s.settings.update((x) => x.navAsk = true);
-    showNavigationChooser(ctx, 'סינמטק ירושלים, דרך חברון 11');
+    showNavigationChooser(fresh(), 'סינמטק ירושלים, דרך חברון 11');
     await shot(t, 'qa_nav_chooser');
     t.state<NavigatorState>(find.byType(Navigator).first).pop();
     await t.pumpAndSettle();

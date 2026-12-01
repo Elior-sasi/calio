@@ -830,6 +830,8 @@ class _EventEditorPageState extends State<EventEditorPage> {
       context: context,
       builder: (c) => StatefulBuilder(
         builder: (c, set) => AlertDialog(
+          // טקסט גדול / מקלדת: התוכן נגלל ולא נחתך
+          scrollable: true,
           title: const Text('תזכורת מותאמת'),
           content: Column(mainAxisSize: MainAxisSize.min, children: [
             if (!_allDay)
@@ -2918,8 +2920,11 @@ Future<void> sendInvite(BuildContext context, CalEvent e) async {
   final how = await showModalBottomSheet<String>(
     context: context,
     showDragHandle: true,
+    isScrollControlled: true,
     builder: (c) => SafeArea(
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
+      // טקסט גדול: נגלל ולא נחתך
+      child: SingleChildScrollView(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
         ListTile(
           key: const ValueKey('invite-whatsapp'),
           leading: const Icon(LucideIcons.messageCircle),
@@ -2941,7 +2946,7 @@ Future<void> sendInvite(BuildContext context, CalEvent e) async {
           onTap: () => Navigator.pop(c, 'text'),
         ),
         const SizedBox(height: 8),
-      ]),
+      ])),
     ),
   );
   if (how == 'text') {

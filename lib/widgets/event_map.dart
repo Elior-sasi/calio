@@ -27,9 +27,12 @@ Future<void> showNavigationChooser(BuildContext context, String place) async {
   final app = await showModalBottomSheet<NavApp>(
     context: context,
     showDragHandle: true,
+    isScrollControlled: true,
     builder: (c) => StatefulBuilder(
       builder: (c, set) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
+        // טקסט גדול: נגלל ולא נחתך ("לזכור את הבחירה" נחתך)
+        child: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Row(children: [
@@ -59,7 +62,7 @@ Future<void> showNavigationChooser(BuildContext context, String place) async {
             subtitle: const Text('אפשר לשנות בהגדרות'),
             onChanged: (v) => set(() => remember = v ?? false),
           ),
-        ]),
+        ])),
       ),
     ),
   );
