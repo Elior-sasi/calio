@@ -121,12 +121,12 @@ class EventActions {
     // אירוע חוזר: איזה חלק מהסדרה זז
     var span = 'one';
     final series = e.seriesId == null ? null : services.repo.event(e.seriesId!);
-    final deviceRule = e.calendarId
-            .startsWith('${DeviceCalendarService.provider}:') &&
-        DeviceCalendarService.ruleOf(services.repo, e) != null;
+    final deviceRule =
+        e.calendarId.startsWith('${DeviceCalendarService.provider}:') &&
+            DeviceCalendarService.ruleOf(services.repo, e) != null;
     if (offerUndo && (series != null || deviceRule)) {
-      final picked = await askRecurringScope(context,
-          save: true, subtitle: e.title);
+      final picked =
+          await askRecurringScope(context, save: true, subtitle: e.title);
       if (picked == null) return false;
       span = picked;
     }
@@ -166,8 +166,8 @@ class EventActions {
                     endUtc: addWall(series.endUtc!, end)));
         }
         messenger.hideCurrentSnackBar();
-        messenger.showSnackBar(SnackBar(
-            content: Text('"${e.title}" הוזז ל-${_when(moved)}')));
+        messenger.showSnackBar(
+            SnackBar(content: Text('"${e.title}" הוזז ל-${_when(moved)}')));
         return true;
       }
       if (e.calendarId.startsWith('${GoogleCalendarService.provider}:')) {

@@ -408,7 +408,8 @@ class _DayCell extends StatelessWidget {
       return fixed('יום הולדת - התאריך נקבע לפי איש הקשר');
     }
     if (!EventActions.canMoveDays(i.event, cal)) {
-      return fixed('היומן "${cal?.displayName ?? ''}" לקריאה בלבד - אי אפשר להזיז');
+      return fixed(
+          'היומן "${cal?.displayName ?? ''}" לקריאה בלבד - אי אפשר להזיז');
     }
     return LongPressDraggable<(EventItem, CivilDate)>(
       data: (i, date),
