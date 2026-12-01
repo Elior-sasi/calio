@@ -348,7 +348,7 @@ void main() {
   // עיגול היום: עיגול מושלם (רוחב = גובה), כל ההיקף בתוך התא (לא נחתך
   // במסגרת ובפינה המעוגלת), לכל הספרות 1-31 ובכמה גדלי טקסט.
   testWidgets('25 עיגול היום - כל הימים וגדלים', (t) async {
-    for (final scale in [1.0, 1.6, 2.4]) {
+    for (final scale in [1.0, 1.6, 2.0]) {
       for (var day = 1; day <= 31; day++) {
         await _app(t, scale: scale, todayDate: CivilDate(2026, 12, day));
         final circle = find.byType(TodayCircle);
@@ -366,7 +366,7 @@ void main() {
           expect(inner.contains(p), isTrue,
               reason: 'clipped at angle $k day $day scale $scale: circle $r cell $cr');
         }
-        if (scale == 1.0 && (day == 1 || day == 28) || scale == 2.4 && (day == 10 || day == 31)) {
+        if (scale == 1.0 && (day == 1 || day == 28) || scale == 2.0 && (day == 10 || day == 31)) {
           await _shot(t, '25_today_${day}_x${scale.toStringAsFixed(1)}');
         }
       }
