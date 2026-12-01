@@ -3,6 +3,7 @@ import 'package:flutter/rendering.dart';
 // רץ ב-CI: flutter test --update-goldens test/screenshots ; התמונות עולות כ-artifact.
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:calio/app/app.dart';
 import 'package:calio/app/services.dart';
@@ -10,6 +11,7 @@ import 'package:calio/app/settings.dart';
 import 'package:calio/domain/hebrew_date.dart';
 import 'package:calio/domain/models.dart';
 import 'package:calio/domain/recurrence.dart';
+import 'package:calio/features/calendar/month_grid.dart' show TodayCircle;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -27,13 +29,13 @@ Future<void> _loadFont(String family, List<String> paths) async {
 }
 
 Future<AppServices> _app(WidgetTester tester, {ThemeChoice theme = ThemeChoice.dark, double scale = 1.0,
-    NavBarMode nav = NavBarMode.fixed}) async {
+    NavBarMode nav = NavBarMode.fixed, CivilDate todayDate = today}) async {
   tester.view.physicalSize = const Size(390 * 3, 844 * 3);
   tester.view.devicePixelRatio = 3;
   tester.view.padding = const FakeViewPadding(top: 47 * 3, bottom: 34 * 3);
   tester.view.viewPadding = const FakeViewPadding(top: 47 * 3, bottom: 34 * 3);
   addTearDown(tester.view.reset);
-  final s = AppServices.inMemory(today: today);
+  final s = AppServices.inMemory(today: todayDate);
   s.repo.setSetting('onboarded', '1');
   s.settings.update((x) {
     x.theme = theme;
@@ -341,5 +343,33 @@ void main() {
     await t.pumpWidget(RepaintBoundary(key: const ValueKey('shot'), child: CalioApp(services: s)));
     await t.pumpAndSettle();
     await _shot(t, 'L_welcome');
+  });
+
+  // עיגול היום: עיגול מושלם (רוחב = גובה), כל ההיקף בתוך התא (לא נחתך
+  // במסגרת ובפינה המעוגלת), לכל הספרות 1-31 ובכמה גדלי טקסט.
+  testWidgets('25 עיגול היום - כל הימים וגדלים', (t) async {
+    for (final scale in [1.0, 1.6, 2.4]) {
+      for (var day = 1; day <= 31; day++) {
+        await _app(t, scale: scale, todayDate: CivilDate(2026, 12, day));
+        final circle = find.byType(TodayCircle);
+        expect(circle, findsOneWidget, reason: 'day $day scale $scale');
+        final r = t.getRect(circle);
+        expect((r.width - r.height).abs() < 0.01, isTrue,
+            reason: 'not 1:1 day $day scale $scale: $r');
+        final clip = find.ancestor(of: circle, matching: find.byType(ClipRRect)).first;
+        final cr = t.getRect(clip);
+        // המסגרת (1) מצוירת מעל התוכן - העיגול צריך להיות מתחתיה, בתוך הפינות
+        final inner = RRect.fromRectAndRadius(cr.deflate(1), const Radius.circular(6));
+        for (var k = 0; k < 72; k++) {
+          final a = k * 3.14159265 * 2 / 72;
+          final p = r.center + Offset(r.width / 2 * 0.999 * math.cos(a), r.height / 2 * 0.999 * math.sin(a));
+          expect(inner.contains(p), isTrue,
+              reason: 'clipped at angle $k day $day scale $scale: circle $r cell $cr');
+        }
+        if (scale == 1.0 && (day == 1 || day == 28) || scale == 2.4 && (day == 10 || day == 31)) {
+          await _shot(t, '25_today_${day}_x${scale.toStringAsFixed(1)}');
+        }
+      }
+    }
   });
 }

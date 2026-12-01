@@ -393,8 +393,8 @@ class _DayCell extends StatelessWidget {
       maxLines: 1,
     )..layout();
     // היום: המספר בתוך מלבן (3 מכל צד)
-    // היום: עיגול רחב מהספרות (עד ~6 מכל צד)
-    final fits = tp.width + (today ? 11 : 0) <= width;
+    // היום: המספר בעיגול (3 מכל צד)
+    final fits = tp.width + (today ? 6 : 0) <= width;
     tp.dispose();
     return fits;
   }
@@ -602,11 +602,8 @@ class _DayCell extends StatelessWidget {
                                   if (isToday)
                                     PositionedDirectional(
                                       start: 0,
-                                      top: (MediaQuery.textScalerOf(context)
-                                                  .scale(12) -
-                                              todayCircleSize(context)) /
-                                          2,
-                                      child: _TodayCircle(
+                                      top: 0,
+                                      child: TodayCircle(
                                           day: date.day,
                                           color: scheme.primary,
                                           textColor: scheme.onPrimary),
@@ -1360,47 +1357,52 @@ class _Chip extends StatelessWidget {
   }
 }
 
-/// קוטר עיגול היום: גובה שורת המספר + 4 (2 מעל ו-2 מתחת, בתוך הריפוד של
-/// התא) - זהה בספרה אחת ובשתיים, ובכל גודל טקסט.
+/// קוטר עיגול היום = גובה שורת המספר בדיוק (strut של 12, כולל הגדלת הטקסט).
+/// כך העיגול לא חורג מהשורה: כל ההיקף בתוך ריפוד התא (3) - לא נחתך במסגרת
+/// הבחירה ולא בפינה המעוגלת, ומרווח שווה (2) מהמסגרת ומהאירועים שמתחתיו.
 double todayCircleSize(BuildContext context) =>
-    MediaQuery.textScalerOf(context).scale(12) + 4;
+    MediaQuery.textScalerOf(context).scale(12);
 
-/// מספר היום בעיגול גאומטרי מושלם (רוחב = גובה). מצויר מעל שורת המספר ולא
-/// בתוכה, אז לא נחתך; שתי ספרות מוקטנות מעט כדי להיכנס, העיגול לא משתנה.
-class _TodayCircle extends StatelessWidget {
+/// מספר היום בעיגול גאומטרי מושלם (רוחב = גובה). מצויר מעל שורת המספר (Stack)
+/// ולא בתוך הטקסט - פסקה חותכת את מה שחורג ממנה. הספרות ממורכזות גאומטרית
+/// (FittedBox + Center) ואופטית (הספרות יושבות מעל קו הבסיס - מורידים מעט).
+class TodayCircle extends StatelessWidget {
   final int day;
   final Color color;
   final Color textColor;
-  const _TodayCircle(
-      {required this.day, required this.color, required this.textColor});
+  const TodayCircle(
+      {super.key,
+      required this.day,
+      required this.color,
+      required this.textColor});
 
   @override
   Widget build(BuildContext context) {
     final d = todayCircleSize(context);
-    return SizedBox(
-      width: d,
-      height: d,
+    return SizedBox.square(
+      dimension: d,
       child: DecoratedBox(
         decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         child: Padding(
-          // שוליים פנימיים: הספרות לא נוגעות בקצה העיגול. לרוחב מעט פחות -
-          // "28" כמעט בגודל של שאר המספרים (לא מתכווץ הרבה)
-          padding:
-              EdgeInsets.symmetric(horizontal: d * 0.1, vertical: d * 0.17),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Transform.translate(
-              // מרכוז אופטי: לספרות אין חלק תחתון - נראות גבוהות; מורידים מעט
-              offset: const Offset(0, 0.4),
-              child: Text('$day',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                      fontSize: 12,
-                      height: 1.0,
-                      leadingDistribution: TextLeadingDistribution.even,
-                      fontWeight: FontWeight.w800,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                      color: textColor)),
+          // לרוחב: הספרות לא נוגעות בהיקף; לגובה: תיבת הטקסט (גובה 1.0) = הקוטר
+          padding: EdgeInsets.symmetric(horizontal: d * 0.05),
+          child: Center(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Transform.translate(
+                // מרכוז אופטי: מרכז הספרות כ-6% מעל מרכז תיבת הטקסט
+                offset: Offset(0, d * 0.06),
+                child: Text('$day',
+                    textAlign: TextAlign.center,
+                    strutStyle: dayNumberStrut,
+                    style: TextStyle(
+                        fontSize: 12,
+                        height: 1.0,
+                        leadingDistribution: TextLeadingDistribution.even,
+                        fontWeight: FontWeight.w800,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                        color: textColor)),
+              ),
             ),
           ),
         ),
