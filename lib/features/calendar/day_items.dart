@@ -576,8 +576,6 @@ class DayItemTile extends StatelessWidget {
         final rawTitle = event.sticker != null || leadSticker != null
             ? plainTitle
             : itemTitle(item);
-        // טקסט גדול מאוד: השעה בשורה שמתחת לשם, כדי שהשם לא יישבר בכל מילה
-        final timeCol = !timeBelow && _timeColumnFits(context);
         final age = isBirthdayCalendar(calendar)
             ? RegExp(r'\s*\((\d+)\)\s*$').firstMatch(rawTitle)
             : null;
@@ -590,6 +588,25 @@ class DayItemTile extends StatelessWidget {
             services.birthdays.hebrew &&
             RegExp(r':\d{4}$').hasMatch(event.id);
         final titleText = gregBirthday ? '$noAge\u00A0·\u00A0לועזי' : noAge;
+        final details = [
+                  // אירוע של כמה ימים (כמו בגוגל): "יום 2 מתוך 4"
+                  if (multiDayPosition(event, date) case (final i, final n))
+                    'יום $i מתוך $n',
+                  if (event.tentative) 'לא ודאי',
+                  if (event.myResponse == 'declined') 'סירבת',
+                  if (event.attendees.isNotEmpty)
+                    '${event.attendees.length} משתתפים',
+                  if (cats.isNotEmpty) cats.map((c) => c.name).join(', '),
+                  if (event.isRecurring)
+                    Recurrence.decode(event.rrule)!
+                        .describe(event.occurrenceDate),
+                  if (event.countdown)
+                    countdownText(
+                        event.occurrenceDate, services.calendar.today),
+                  if (calendar != null) calendar.displayName,
+                  if (event.location != null && event.location!.isNotEmpty)
+                    placeDisplay(services.settings, event.location!)
+                ].join(' · ');
         final tile = ListTile(
           tileColor: card ? color : null,
           textColor: card ? CategoryColors.chipText : null,
@@ -597,7 +614,7 @@ class DayItemTile extends StatelessWidget {
           shape: card
               ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))
               : null,
-          // קודם המדבקה, ואחריה עמודת השעה (כמו בסמסונג)
+          // המדבקה; השעה בשורה שמתחת לשם
           leading: _withTime(
               card
                   ? Icon(icon, size: 22)
@@ -617,14 +634,7 @@ class DayItemTile extends StatelessWidget {
                           : _Badge(
                               color: color,
                               child: const Icon(LucideIcons.calendarDays)),
-              !timeCol
-                  ? const []
-                  : event.allDay
-                      ? const ['כל היום']
-                      : [
-                          hhmm(event.startUtc!.toLocal()),
-                          hhmm(event.endUtc!.toLocal())
-                        ],
+              const [],
               dim: card),
           title: Row(children: [
             Flexible(
@@ -676,9 +686,9 @@ class DayItemTile extends StatelessWidget {
           ]),
           subtitle: Text.rich(
               TextSpan(children: [
-                // השעה בתחילת השורה, מודגשת ובספרות ברוחב קבוע (מיושרת בטור)
-                if (!timeCol)
-                  TextSpan(
+                // כותרת ואז שעה (כמו בגוגל): השעה בשורה משלה מתחת לשם, בכל
+                // גודל טקסט - השם מקבל את כל הרוחב ולא נשבר מילה-מילה
+                TextSpan(
                       text: event.allDay
                           ? 'כל היום'
                           : '\u2066${hhmm(event.startUtc!.toLocal())}-${hhmm(event.endUtc!.toLocal())}\u2069',
@@ -688,27 +698,7 @@ class DayItemTile extends StatelessWidget {
                           color: card
                               ? CategoryColors.chipText
                               : Theme.of(context).colorScheme.onSurface)),
-                TextSpan(
-                    text: [
-                  if (!timeCol) '',
-                  // אירוע של כמה ימים (כמו בגוגל): "יום 2 מתוך 4"
-                  if (multiDayPosition(event, date) case (final i, final n))
-                    'יום $i מתוך $n',
-                  if (event.tentative) 'לא ודאי',
-                  if (event.myResponse == 'declined') 'סירבת',
-                  if (event.attendees.isNotEmpty)
-                    '${event.attendees.length} משתתפים',
-                  if (cats.isNotEmpty) cats.map((c) => c.name).join(', '),
-                  if (event.isRecurring)
-                    Recurrence.decode(event.rrule)!
-                        .describe(event.occurrenceDate),
-                  if (event.countdown)
-                    countdownText(
-                        event.occurrenceDate, services.calendar.today),
-                  if (calendar != null) calendar.displayName,
-                  if (event.location != null && event.location!.isNotEmpty)
-                    placeDisplay(services.settings, event.location!)
-                ].join(' · ')),
+                if (details.isNotEmpty) TextSpan(text: '\n$details'),
               ]),
               style: card
                   ? TextStyle(
