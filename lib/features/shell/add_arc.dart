@@ -20,8 +20,8 @@ Future<AddChoice?> showAddArc(BuildContext context, Rect fab) {
     barrierColor: Colors.black.withValues(alpha: 0.35),
     transitionDuration: motion(context, const Duration(milliseconds: 280)),
     pageBuilder: (context, _, __) => const SizedBox.shrink(),
-    transitionBuilder: (context, anim, _, __) => _AddArc(
-        fab: fab, t: CurvedAnimation(parent: anim, curve: Curves.easeOutCubic)),
+    transitionBuilder: (context, anim, _, __) =>
+        _AddArc(fab: fab, t: CurvedAnimation(parent: anim, curve: Curves.easeOutCubic)),
   );
 }
 
@@ -34,8 +34,7 @@ class _AddArc extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     // הקשת יוצאת מה-+ לכיוון מרכז המסך (ב-RTL ה-+ משמאל - הקשת ימינה ולמעלה)
-    final dir =
-        fab.center.dx < MediaQuery.sizeOf(context).width / 2 ? 1.0 : -1.0;
+    final dir = fab.center.dx < MediaQuery.sizeOf(context).width / 2 ? 1.0 : -1.0;
     Widget item(
             {required AddChoice choice,
             required String label,
@@ -52,8 +51,9 @@ class _AddArc extends StatelessWidget {
             return Positioned(
               // הנקודה = מרכז העיגול; התווית לצידו (לכיוון מרכז המסך)
               left: dir > 0 ? c.dx - 24 : null,
-              right:
-                  dir > 0 ? null : MediaQuery.sizeOf(context).width - c.dx - 24,
+              right: dir > 0
+                  ? null
+                  : MediaQuery.sizeOf(context).width - c.dx - 24,
               top: c.dy - 24,
               child: Opacity(
                 opacity: v.clamp(0.0, 1.0),
@@ -76,8 +76,7 @@ class _AddArc extends StatelessWidget {
                   Container(
                     width: 48,
                     height: 48,
-                    decoration:
-                        BoxDecoration(color: bg, shape: BoxShape.circle),
+                    decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
                     child: Icon(icon, color: fg, size: 22),
                   ),
                   const SizedBox(width: 8),
@@ -88,8 +87,7 @@ class _AddArc extends StatelessWidget {
                         color: scheme.surfaceContainerHigh,
                         borderRadius: BorderRadius.circular(8)),
                     child: Text(short,
-                        style:
-                            TextStyle(color: scheme.onSurface, fontSize: 15)),
+                        style: TextStyle(color: scheme.onSurface, fontSize: 15)),
                   ),
                 ],
               ),
@@ -150,51 +148,75 @@ class _AddArc extends StatelessWidget {
 /// משימה חדשה מהיומן: שורה אחת, ליום הנבחר.
 Future<void> showNewTaskSheet(BuildContext context, CivilDate due) async {
   final services = CalioScope.of(context);
-  final ctrl = TextEditingController();
-  void save(BuildContext ctx) {
-    final t = ctrl.text.trim();
-    if (t.isEmpty) return;
-    services.tasks.create(CalTask.create(t, due: due));
-    Navigator.of(ctx).pop();
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text('נוספה משימה: $t')));
-  }
-
-  await showModalBottomSheet<void>(
+  final messenger = ScaffoldMessenger.of(context);
+  final t = await showModalBottomSheet<String>(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
-    builder: (ctx) => Padding(
-      padding: EdgeInsets.fromLTRB(
-          16, 0, 16, MediaQuery.viewInsetsOf(ctx).bottom + 16),
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Semantics(
-          header: true,
-          child: Text('משימה חדשה', style: Theme.of(ctx).textTheme.titleLarge),
-        ),
-        const SizedBox(height: 12),
-        TextField(
-          key: const ValueKey('new-task-field'),
-          controller: ctrl,
-          autofocus: true,
-          minLines: 1,
-          maxLines: 3,
-          keyboardType: TextInputType.text,
-          textInputAction: TextInputAction.done,
-          onSubmitted: (_) => save(ctx),
-          decoration: const InputDecoration(
-              hintText: 'מה צריך לעשות?', border: OutlineInputBorder()),
-        ),
-        const SizedBox(height: 12),
-        SizedBox(
-          width: double.infinity,
-          child: FilledButton(
-              style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
-              onPressed: () => save(ctx),
-              child: const Text('הוספה')),
-        ),
-      ]),
-    ),
+    builder: (_) => const _NewTaskSheet(),
   );
-  ctrl.dispose();
+  if (t == null || t.isEmpty) return;
+  services.tasks.create(CalTask.create(t, due: due));
+  messenger.showSnackBar(SnackBar(content: Text('נוספה משימה: $t')));
+}
+
+class _NewTaskSheet extends StatefulWidget {
+  const _NewTaskSheet();
+  @override
+  State<_NewTaskSheet> createState() => _NewTaskSheetState();
+}
+
+class _NewTaskSheetState extends State<_NewTaskSheet> {
+  // ה-controller חי כל עוד הגיליון חי - גם בזמן אנימציית הסגירה.
+  final _ctrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    final t = _ctrl.text.trim();
+    if (t.isEmpty) return;
+    Navigator.of(context).pop(t);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+          16, 0, 16, MediaQuery.viewInsetsOf(context).bottom + 16),
+      child: SingleChildScrollView(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Semantics(
+            header: true,
+            child: Text('משימה חדשה',
+                style: Theme.of(context).textTheme.titleLarge),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            key: const ValueKey('new-task-field'),
+            controller: _ctrl,
+            autofocus: true,
+            minLines: 1,
+            maxLines: 3,
+            keyboardType: TextInputType.text,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _save(),
+            decoration: const InputDecoration(
+                hintText: 'מה צריך לעשות?', border: OutlineInputBorder()),
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+                style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
+                onPressed: _save,
+                child: const Text('הוספה')),
+          ),
+        ]),
+      ),
+    );
+  }
 }
