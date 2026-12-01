@@ -7,7 +7,10 @@ void main() {
   const st = TextStyle(fontSize: 10);
   List<String> wrap(String t, double w) =>
       wrapWordLines(t, st, w, TextScaler.noScaling, 8);
-  String plain(String l) => l.replaceAll('​', '').replaceAll('⁠', '');
+  String plain(String l) => l
+      .replaceAll('\u200B', '')
+      .replaceAll('\u2060', '')
+      .replaceAll('\u00A0', ' ');
 
   test('word wider than the line breaks after a prefix letter (book style)',
       () {
