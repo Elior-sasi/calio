@@ -340,7 +340,9 @@ class _EventEditorPageState extends State<EventEditorPage> {
   Future<void> _pickTime({required bool start}) async {
     _manualTime = true;
     final current = start ? _start : _end;
-    final t = await pickTime(context, initial: TimeOfDay.fromDateTime(current), title: start ? 'שעת התחלה' : 'שעת סיום');
+    final t = await pickTime(context,
+        initial: TimeOfDay.fromDateTime(current),
+        title: start ? 'שעת התחלה' : 'שעת סיום');
     if (t == null) return;
     setState(() {
       if (start) {
@@ -2397,52 +2399,56 @@ class _EventEditorPageState extends State<EventEditorPage> {
               ),
               Flexible(
                 child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('צבע', style: Theme.of(context).textTheme.labelLarge),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      ChoiceChip(
-                        label: const Text('לפי היומן'),
-                        selected: _color == null,
-                        selectedColor: scheme.primary.withValues(alpha: 0.14),
-                        onSelected: (_) => update(() => _color = null),
+                      Text('צבע',
+                          style: Theme.of(context).textTheme.labelLarge),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          ChoiceChip(
+                            label: const Text('לפי היומן'),
+                            selected: _color == null,
+                            selectedColor:
+                                scheme.primary.withValues(alpha: 0.14),
+                            onSelected: (_) => update(() => _color = null),
+                          ),
+                          for (final c in eventPalette)
+                            ChoiceChip(
+                              avatar: CircleAvatar(
+                                  backgroundColor: Color(c.value), radius: 8),
+                              label: Text(c.name),
+                              selected: _color == c.value,
+                              selectedColor:
+                                  scheme.primary.withValues(alpha: 0.14),
+                              onSelected: (_) => update(() => _color = c.value),
+                            ),
+                        ],
                       ),
-                      for (final c in eventPalette)
-                        ChoiceChip(
-                          avatar: CircleAvatar(
-                              backgroundColor: Color(c.value), radius: 8),
-                          label: Text(c.name),
-                          selected: _color == c.value,
-                          selectedColor: scheme.primary.withValues(alpha: 0.14),
-                          onSelected: (_) => update(() => _color = c.value),
+                      const SizedBox(height: 16),
+                      Text('מדבקה',
+                          style: Theme.of(context).textTheme.labelLarge),
+                      const SizedBox(height: 8),
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: ChoiceChip(
+                          label: const Text('ללא'),
+                          selected: _sticker == null,
+                          onSelected: (_) => update(() => _sticker = null),
                         ),
+                      ),
+                      const SizedBox(height: 8),
+                      StickerPicker(
+                        selected: [if (_sticker != null) _sticker!],
+                        onTap: (e) => update(() => _sticker = e),
+                      ),
                     ],
                   ),
-                  const SizedBox(height: 16),
-                  Text('מדבקה', style: Theme.of(context).textTheme.labelLarge),
-                  const SizedBox(height: 8),
-                  Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: ChoiceChip(
-                      label: const Text('ללא'),
-                      selected: _sticker == null,
-                      onSelected: (_) => update(() => _sticker = null),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  StickerPicker(
-                    selected: [if (_sticker != null) _sticker!],
-                    onTap: (e) => update(() => _sticker = e),
-                  ),
-                ],
-              ),
-            ),
+                ),
               ),
             ]),
           );
@@ -2774,7 +2780,8 @@ class _EventEditorPageState extends State<EventEditorPage> {
                 helpText: 'תאריך מוצע',
               );
               if (d == null || !context.mounted) return;
-              final t = await pickTime(context, initial: TimeOfDay.fromDateTime(_start), title: 'שעה מוצעת');
+              final t = await pickTime(context,
+                  initial: TimeOfDay.fromDateTime(_start), title: 'שעה מוצעת');
               if (t == null) return;
               final at = DateTime(d.year, d.month, d.day, t.hour, t.minute);
               await answer('tentative',

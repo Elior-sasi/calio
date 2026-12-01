@@ -68,8 +68,8 @@ Future<TimeOfDay?> pickTime(BuildContext context,
                       use24hFormat: true,
                       minuteInterval: step,
                       itemExtent: 34 * scale,
-                      initialDateTime: DateTime(
-                          2000, 1, 1, initial.hour, initial.minute),
+                      initialDateTime:
+                          DateTime(2000, 1, 1, initial.hour, initial.minute),
                       onDateTimeChanged: (d) =>
                           value = TimeOfDay(hour: d.hour, minute: d.minute),
                     ),
