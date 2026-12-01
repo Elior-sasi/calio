@@ -79,7 +79,8 @@ class EventExtractor {
         contextDate = r.date;
         continue;
       }
-      if (r.found && title.length >= 2) {
+      // רק עם תאריך או שעה ("כל יום" לבד הוא לא אירוע)
+      if ((r.date != null || r.hasTime) && title.length >= 2) {
         out.add(ExtractedItem(
           title: title,
           date: r.date == null ||

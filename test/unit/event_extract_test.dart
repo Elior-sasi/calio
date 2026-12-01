@@ -37,4 +37,8 @@ void main() {
     expect(r.single.durationMinutes, 480);
     expect(r.single.date, const CivilDate(2026, 12, 2));
   });
+  test('"כל יום" בלי תאריך או שעה הוא לא אירוע', () {
+    final r = EventExtractor.extract('אני מתקשר לסבתא כל יום', today);
+    expect(r.where((x) => !x.isTask && x.date == null), isEmpty);
+  });
 }

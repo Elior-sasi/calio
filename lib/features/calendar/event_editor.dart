@@ -704,6 +704,7 @@ class _EventEditorPageState extends State<EventEditorPage> {
   bool _customOpen = false;
 
   Future<void> _openRepeatSheet() {
+    _repeatFromTitle = false; // נבחרה ידנית - הכותרת כבר לא קובעת אותה
     final d0 = CivilDate.fromDateTime(_start);
     _customOpen = _repeat != null && _matchingPreset(d0) == null;
     return _sheet('חזרה', (context) {
@@ -2121,7 +2122,7 @@ class _EventEditorPageState extends State<EventEditorPage> {
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      '"${_quick!.title}" · ${dayLongHe(CivilDate.fromDateTime(_start))}${_quick!.hasTime ? ' · ${hhmm(_start)}' : ''}',
+                      '"${_quick!.title}" · ${dayLongHe(CivilDate.fromDateTime(_start))}${_quick!.hasTime ? ' · ${hhmm(_start)}' : ''}${_quick!.repeat != null ? ' · ${_quick!.repeat!.describe(CivilDate.fromDateTime(_start))}' : ''}',
                       style: TextStyle(color: scheme.onSurfaceVariant),
                     ),
                   ),
@@ -2132,6 +2133,11 @@ class _EventEditorPageState extends State<EventEditorPage> {
                     onPressed: () => setState(() {
                       _quick = null;
                       _manualTime = true;
+                      // החזרה שנכנסה מהכותרת יוצאת גם היא
+                      if (_repeatFromTitle) {
+                        _repeat = null;
+                        _repeatFromTitle = false;
+                      }
                     }),
                   ),
                 ]),
