@@ -12,6 +12,7 @@ import 'package:calio/domain/hebrew_date.dart';
 import 'package:calio/domain/models.dart';
 import 'package:calio/domain/recurrence.dart';
 import 'package:calio/features/calendar/month_grid.dart' show TodayCircle;
+import 'package:calio/widgets/date_picker_scale.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -396,5 +397,58 @@ void main() {
     await t.tap(find.byKey(const ValueKey('arc-task')));
     await t.pumpAndSettle();
     await _shot(t, '26_new_task');
+  });
+
+  // לוח בחירת התאריך בטקסט ענק: שום מספר יום לא נשבר לשתי שורות ("2" במקום 28)
+  // והכותרת לא נקטעת. מדפיס לכל תקרה אם היא נכנסת, ובודק את התקרה בקוד.
+  testWidgets('27 לוח תאריך בטקסט ענק', (t) async {
+    await _app(t, scale: 2.0);
+    final ctx = t.element(find.byType(Navigator).first);
+    List<String> problems() {
+      final out = <String>[];
+      for (final e in find
+          .descendant(of: find.byType(Dialog), matching: find.byType(RichText))
+          .evaluate()) {
+        final p = e.renderObject! as RenderParagraph;
+        final text = p.text.toPlainText();
+        if (text.trim().isEmpty) continue;
+        if (p.didExceedMaxLines) out.add('cut:$text');
+        if (RegExp(r'^\d+$').hasMatch(text.trim()) &&
+            p.computeLineMetrics().length > 1) out.add('wrap:$text');
+      }
+      return out;
+    }
+
+    Future<List<String>> open(TransitionBuilder b) async {
+      showDatePicker(
+          context: ctx,
+          initialDate: DateTime(2027, 1, 28),
+          firstDate: DateTime(1900),
+          lastDate: DateTime(2200),
+          helpText: 'תאריך סיום',
+          builder: b);
+      await t.pumpAndSettle();
+      final r = problems();
+      Navigator.of(ctx).pop();
+      await t.pumpAndSettle();
+      return r;
+    }
+
+    for (final k in [2.0, 1.8, 1.7, 1.6, 1.5, 1.4, 1.3]) {
+      final r = await open((c, child) =>
+          MediaQuery.withClampedTextScaling(maxScaleFactor: k, child: child!));
+      // ignore: avoid_print
+      print('DATEPICKER k=$k ${r.isEmpty ? 'OK' : r.take(6).join(' | ')}');
+    }
+    showDatePicker(
+        context: ctx,
+        initialDate: DateTime(2027, 1, 28),
+        firstDate: DateTime(1900),
+        lastDate: DateTime(2200),
+        helpText: 'תאריך סיום',
+        builder: datePickerScale);
+    await t.pumpAndSettle();
+    await _shot(t, '27_date_picker_xl');
+    expect(problems(), isEmpty);
   });
 }
