@@ -30,8 +30,7 @@ Widget datePickerScale(BuildContext context, Widget? child) {
   double dialogWidth(double k) => math.min(360 * k, mq.size.width - 32);
 
   // מספר יום: הדו-ספרתי הרחב ביותר, עם מרווח ביטחון
-  final dayStyle =
-      theme.datePickerTheme.dayStyle ?? theme.textTheme.bodyLarge!;
+  final dayStyle = theme.datePickerTheme.dayStyle ?? theme.textTheme.bodyLarge!;
   final digits = [
     for (final s in ['28', '20', '30', '08', '00'])
       widthOf(s, dayStyle.copyWith(fontWeight: FontWeight.w700))
@@ -51,7 +50,11 @@ Widget datePickerScale(BuildContext context, Widget? child) {
   final headSize = head.fontSize ?? 32;
   final headAvail = dialogWidth(k) - 24 - 12 - 48 - 8;
   final sample = [
-    for (final s in ['יום ה׳, 28 בספט׳', 'יום ש׳, 30 בנוב׳', 'יום ד׳, 28 בדצמ׳'])
+    for (final s in [
+      'יום ה׳, 28 בספט׳',
+      'יום ש׳, 30 בנוב׳',
+      'יום ד׳, 28 בדצמ׳'
+    ])
       widthOf(s, head.copyWith(fontSize: 1))
   ].reduce(math.max);
   // הכותרת מוגדלת אצל Flutter עד פי 1.4 (יש בה כפתור עריכה)
@@ -62,8 +65,8 @@ Widget datePickerScale(BuildContext context, Widget? child) {
     data: mq.copyWith(textScaler: TextScaler.linear(k)),
     child: Theme(
       data: theme.copyWith(
-        datePickerTheme: theme.datePickerTheme.copyWith(
-            headerHeadlineStyle: head.copyWith(fontSize: fitted)),
+        datePickerTheme: theme.datePickerTheme
+            .copyWith(headerHeadlineStyle: head.copyWith(fontSize: fitted)),
       ),
       child: child ?? const SizedBox.shrink(),
     ),
