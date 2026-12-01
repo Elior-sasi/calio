@@ -6,7 +6,8 @@ import '../../app/format.dart';
 import '../../app/services.dart';
 import '../../domain/hebrew_date.dart';
 import '../../domain/models.dart';
-import '../calendar/day_items.dart' show isBirthdayCalendar, dupKey, replacedBirthday, shortBirthdayTitle;
+import '../calendar/day_items.dart'
+    show isBirthdayCalendar, dupKey, replacedBirthday, shortBirthdayTitle;
 import '../calendar/event_preview.dart';
 
 /// חיפוש בכל היומנים (כותרת, תיאור, מיקום), עם חיפושים אחרונים, הצעות
@@ -365,9 +366,12 @@ class _SearchPageState extends State<SearchPage> {
                     color: Color(colorOf(e)), shape: BoxShape.circle),
               ),
               // יום הולדת: אותו ניסוח מקוצר כמו ברשימת היום ("שם · עברי")
-              title: Text(isBirthdayCalendar(services.repo.calendar(e.calendarId))
-                  ? shortBirthdayTitle(e.title)
-                  : (e.sticker == null ? e.title : '${e.sticker} ${e.title}')),
+              title: Text(
+                  isBirthdayCalendar(services.repo.calendar(e.calendarId))
+                      ? shortBirthdayTitle(e.title)
+                      : (e.sticker == null
+                          ? e.title
+                          : '${e.sticker} ${e.title}')),
               subtitle: Text(e.allDay
                   ? dayLongHe(e.startDate!)
                   : '${dayLongHe(CivilDate.fromDateTime(e.startUtc!.toLocal()))} · ${hhmm(e.startUtc!.toLocal())}'),
