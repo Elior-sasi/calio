@@ -24,8 +24,23 @@ const eventThemes = <EventTheme>[
       LucideIcons.cake,
       ['יום הולדת', 'יומולדת', 'מסיבה', 'חגיגה', 'birthday', 'party', '🎂'],
       '🎂'),
-  EventTheme(LucideIcons.plane,
-      ['טיסה', 'נמל תעופה', 'נתב״ג', 'נתב"ג', 'חופשה', 'חו״ל', 'שדה תעופה', 'המראה', 'נחיתה', 'מלון', 'צ׳ק אין', 'flight'], '✈️'),
+  EventTheme(
+      LucideIcons.plane,
+      [
+        'טיסה',
+        'נמל תעופה',
+        'נתב״ג',
+        'נתב"ג',
+        'חופשה',
+        'חו״ל',
+        'שדה תעופה',
+        'המראה',
+        'נחיתה',
+        'מלון',
+        'צ׳ק אין',
+        'flight'
+      ],
+      '✈️'),
   EventTheme(
       LucideIcons.stethoscope,
       [
@@ -89,7 +104,18 @@ const eventThemes = <EventTheme>[
   EventTheme(LucideIcons.coffee, ['קפה', 'בית קפה', 'coffee'], '☕'),
   // שיחת וידאו לפני פגישה: "פגישה בזום" היא שיחת וידאו, לא פגישה פנים אל פנים
   EventTheme(
-      LucideIcons.video, ['זום', 'zoom', 'שיחת וידאו', 'וובינר', 'webex', 'גוגל מיט', 'teams', 'meet'], '💻'),
+      LucideIcons.video,
+      [
+        'זום',
+        'zoom',
+        'שיחת וידאו',
+        'וובינר',
+        'webex',
+        'גוגל מיט',
+        'teams',
+        'meet'
+      ],
+      '💻'),
   EventTheme(LucideIcons.users, ['פגישה', 'ישיבה', 'ראיון', 'meeting'], '👥'),
   EventTheme(
       LucideIcons.graduationCap,
@@ -130,9 +156,35 @@ const eventThemes = <EventTheme>[
         'deadline'
       ],
       '💼'),
-  EventTheme(LucideIcons.shoppingBag,
-      ['קניות', 'סופר', 'סופרמרקט', 'שוק', 'איקאה', 'להזמין', 'קנייה', 'מתנה', 'shopping'], '🛍️'),
-  EventTheme(LucideIcons.car, ['נסיעה', 'טסט', 'מוסך', 'רכב', 'טיפול לרכב', 'רישוי', 'דלק', 'צמיגים', 'חניה', 'טיול'], '🚗'),
+  EventTheme(
+      LucideIcons.shoppingBag,
+      [
+        'קניות',
+        'סופר',
+        'סופרמרקט',
+        'שוק',
+        'איקאה',
+        'להזמין',
+        'קנייה',
+        'מתנה',
+        'shopping'
+      ],
+      '🛍️'),
+  EventTheme(
+      LucideIcons.car,
+      [
+        'נסיעה',
+        'טסט',
+        'מוסך',
+        'רכב',
+        'טיפול לרכב',
+        'רישוי',
+        'דלק',
+        'צמיגים',
+        'חניה',
+        'טיול'
+      ],
+      '🚗'),
   EventTheme(LucideIcons.clapperboard,
       ['סרט', 'קולנוע', 'הצגה', 'תיאטרון', 'נטפליקס', 'צפייה', 'movie'], '🎬'),
   EventTheme(LucideIcons.music, ['הופעה', 'קונצרט', 'מוזיקה', 'concert'], '🎵'),
@@ -162,18 +214,52 @@ const eventThemes = <EventTheme>[
       ['אנימה', 'כנס', 'קומיקון', 'מתחם', 'פסטיבל', 'anime', 'con'], '🎟️'),
   EventTheme(LucideIcons.trophy,
       ['משחק', 'כדורגל', 'כדורסל', 'ספורט', 'טורניר', 'game', 'match'], '⚽'),
-  EventTheme(LucideIcons.baby, ['גן', 'ילדים', 'בייביסיטר', 'הורים', 'איסוף', 'הסעה', 'צהרון', 'חוג', 'אסיפת הורים'], '🧸'),
-  EventTheme(LucideIcons.flame,
-      ['חג', 'ערב חג', 'שבת', 'ליל הסדר', 'מניין', 'בית כנסת', 'תפילה', 'סעודה', 'קידוש', 'הדלקה'], '🕯️'),
+  EventTheme(
+      LucideIcons.baby,
+      [
+        'גן',
+        'ילדים',
+        'בייביסיטר',
+        'הורים',
+        'איסוף',
+        'הסעה',
+        'צהרון',
+        'חוג',
+        'אסיפת הורים'
+      ],
+      '🧸'),
+  EventTheme(
+      LucideIcons.flame,
+      [
+        'חג',
+        'ערב חג',
+        'שבת',
+        'ליל הסדר',
+        'מניין',
+        'בית כנסת',
+        'תפילה',
+        'סעודה',
+        'קידוש',
+        'הדלקה'
+      ],
+      '🕯️'),
   EventTheme(LucideIcons.bookOpen, ['ספר', 'קריאה', 'ספרייה', 'book'], '📚'),
   EventTheme(
       LucideIcons.scissors,
-      ['מספרה', 'תספורת', 'ציפורניים', 'מניקור', 'קוסמטיקאית',
+      [
+        'מספרה',
+        'תספורת',
+        'ציפורניים',
+        'מניקור',
+        'קוסמטיקאית',
         'גבות',
         'שעווה',
-        'לייזר', 'haircut'],
+        'לייזר',
+        'haircut'
+      ],
       '💇'),
-  EventTheme(LucideIcons.phone, ['שיחה', 'להתקשר', 'לחזור ל', 'טלפון', 'call'], '📞'),
+  EventTheme(
+      LucideIcons.phone, ['שיחה', 'להתקשר', 'לחזור ל', 'טלפון', 'call'], '📞'),
   // נושאים חדשים - בסוף, כדי שמילים ותיקות יקבעו קודם (כדורגל לפני כדור).
   // רק מדבקות שקיימות במבחר של Calio.
   EventTheme(LucideIcons.washingMachine, ['כביסה', 'לכבס'], '🧺'),
