@@ -550,55 +550,55 @@ class _DayCell extends StatelessWidget {
                         // נחתך התאריך העברי (משמאל), המספר תמיד שלם.
                         // הבדיקה אם יש מקום - לפי הרוחב האמיתי של התא
                         child: LayoutBuilder(
-                            builder: (context, hc) => Stack(
-                                clipBehavior: Clip.none,
-                                children: [
+                            builder: (context, hc) =>
+                                Stack(clipBehavior: Clip.none, children: [
                                   Text.rich(
-                                  TextSpan(children: [
-                                    // היום: המספר בתוך מלבן מעוגל (כמו בסמסונג), לא מסגרת סביב התא
-                                    if (isToday)
-                                      WidgetSpan(
-                                        alignment: PlaceholderAlignment.middle,
-                                        // מקום שמור; העיגול מצויר מעל השורה (Stack)
-                                        // - בתוך הטקסט הוא נחתך לגובה השורה
-                                        child: SizedBox(
-                                            width: todayCircleSize(context),
-                                            height: MediaQuery.textScalerOf(
-                                                    context)
-                                                .scale(12)),
-                                      )
-                                    else
-                                      TextSpan(
-                                        text: '${date.day}',
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w800,
-                                          color: fg,
+                                    TextSpan(children: [
+                                      // היום: המספר בתוך מלבן מעוגל (כמו בסמסונג), לא מסגרת סביב התא
+                                      if (isToday)
+                                        WidgetSpan(
+                                          alignment:
+                                              PlaceholderAlignment.middle,
+                                          // מקום שמור; העיגול מצויר מעל השורה (Stack)
+                                          // - בתוך הטקסט הוא נחתך לגובה השורה
+                                          child: SizedBox(
+                                              width: todayCircleSize(context),
+                                              height: MediaQuery.textScalerOf(
+                                                      context)
+                                                  .scale(12)),
+                                        )
+                                      else
+                                        TextSpan(
+                                          text: '${date.day}',
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w800,
+                                            color: fg,
+                                          ),
                                         ),
-                                      ),
-                                    if (showHeb &&
-                                        _hebFits(
-                                            context,
-                                            hc.maxWidth,
-                                            '${date.day}',
-                                            gematria(heb.day),
-                                            isToday))
-                                      TextSpan(
-                                        text: ' ${gematria(heb.day)}',
-                                        style: TextStyle(
-                                            fontSize: 9,
-                                            color: isToday
-                                                ? scheme.primary
-                                                : scheme.onSurfaceVariant),
-                                      ),
-                                  ]),
-                                  maxLines: 1,
-                                  strutStyle: dayNumberStrut,
-                                  softWrap:
-                                      true, // שורה ראשונה בלבד - תחילת הטקסט תמיד נראית (RTL)
-                                  overflow: TextOverflow.clip,
-                                  textDirection: TextDirection.rtl,
-                                ),
+                                      if (showHeb &&
+                                          _hebFits(
+                                              context,
+                                              hc.maxWidth,
+                                              '${date.day}',
+                                              gematria(heb.day),
+                                              isToday))
+                                        TextSpan(
+                                          text: ' ${gematria(heb.day)}',
+                                          style: TextStyle(
+                                              fontSize: 9,
+                                              color: isToday
+                                                  ? scheme.primary
+                                                  : scheme.onSurfaceVariant),
+                                        ),
+                                    ]),
+                                    maxLines: 1,
+                                    strutStyle: dayNumberStrut,
+                                    softWrap:
+                                        true, // שורה ראשונה בלבד - תחילת הטקסט תמיד נראית (RTL)
+                                    overflow: TextOverflow.clip,
+                                    textDirection: TextDirection.rtl,
+                                  ),
                                   if (isToday)
                                     PositionedDirectional(
                                       start: 0,
