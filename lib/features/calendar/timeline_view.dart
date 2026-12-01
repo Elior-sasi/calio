@@ -517,9 +517,10 @@ class _TopChip extends StatelessWidget {
             item is TaskItem ? itemTitle(item) : chipLabel(item),
             // שורה אחת - בלי שבירת מילה לשתי שורות בעמודה צרה. softWrap כבוי:
             // אחרת השורה נשברת אחרי המילה הראשונה ושאר השם נעלם
+            // ellipsis: תחילת השם תמיד נראית (חיתוך בלבד הראה את סופו - "נ חלה")
             maxLines: 1,
             softWrap: false,
-            overflow: TextOverflow.clip,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(
                 fontSize: 11,
                 color: fg,
