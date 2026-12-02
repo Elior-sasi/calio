@@ -300,6 +300,7 @@ class WeeksGrid extends StatelessWidget {
         ),
       );
     }
+
     return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 1),
         child: Column(
