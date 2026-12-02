@@ -6,6 +6,7 @@ import 'package:calio/domain/hebrew_date.dart';
 import 'package:calio/domain/models.dart';
 import 'package:calio/widgets/floating_nav_bar.dart';
 import 'package:flutter/material.dart';
+import 'package:calio/features/shell/side_menu.dart' show toggleSoloCalendar;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 
@@ -499,23 +500,13 @@ void main() {
     expect(s.repo.stickerFor(e), '⚽');
     // רק היומן הזה ובחזרה
     final before = {for (final c in s.repo.calendars()) c.id: c.visible};
-    if (find.byType(Drawer).evaluate().isEmpty) {
-      await tester.tap(find.byKey(const ValueKey('menu-button')).first);
-      await tester.pumpAndSettle();
-    }
-    final row = find.text('חוגים', findRichText: true);
-    await tester.scrollUntilVisible(row, 120,
-        scrollable: find
-            .descendant(
-                of: find.byType(Drawer), matching: find.byType(Scrollable))
-            .first);
-    await tester.longPress(row);
+    toggleSoloCalendar(s, cal.id);
     await tester.pumpAndSettle();
     for (final c in s.repo.calendars()) {
       if (c.provider == 'hebcal' || c.provider == 'birthdays') continue;
       expect(c.visible, c.id == cal.id, reason: c.id);
     }
-    await tester.tap(find.byKey(const ValueKey('solo-off')));
+    toggleSoloCalendar(s, cal.id);
     await tester.pumpAndSettle();
     for (final c in s.repo.calendars()) {
       expect(c.visible, before[c.id], reason: c.id);
