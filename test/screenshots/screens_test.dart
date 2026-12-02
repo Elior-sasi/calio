@@ -481,4 +481,47 @@ void main() {
     await _shot(t, '27_date_picker_xl');
     expect(problems(), isEmpty);
   });
+
+  // עיגול היום מוגדל פי 5 - לראות את הספרה מול העיגול (1-31)
+  testWidgets('25b עיגול היום מוגדל', (t) async {
+    await t.binding.setSurfaceSize(const Size(420, 520));
+    late BuildContext c;
+    await t.pumpWidget(MaterialApp(
+      theme: ThemeData(useMaterial3: true, fontFamily: 'Roboto'),
+      home: MediaQuery(
+        data: const MediaQueryData(textScaler: TextScaler.linear(64 / 12)),
+        child: Directionality(
+          textDirection: TextDirection.rtl,
+          child: RepaintBoundary(
+            key: const ValueKey('shot'),
+            child: ColoredBox(
+              color: const Color(0xFF151827),
+              child: Builder(builder: (ctx) {
+                c = ctx;
+                return Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: Wrap(spacing: 6, runSpacing: 6, children: [
+                    for (var d = 1; d <= 31; d++)
+                      const SizedBox.shrink(),
+                    for (var d = 1; d <= 31; d++)
+                      TodayCircle(
+                          day: d,
+                          color: const Color(0xFF8E87F0),
+                          textColor: const Color(0xFF151827)),
+                  ]),
+                );
+              }),
+            ),
+          ),
+        ),
+      ),
+    ));
+    final style = TodayCircle.numberStyle(
+        t.element(find.byType(TodayCircle).first), const Color(0xFF151827));
+    await t.runAsync(() => DigitInk.measure(style, force: true));
+    await t.pump();
+    expect(c.mounted, isTrue);
+    await _shot(t, '25b_today_circles');
+    await t.binding.setSurfaceSize(null);
+  });
 }
