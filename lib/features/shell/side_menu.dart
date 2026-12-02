@@ -8,7 +8,7 @@ import '../../domain/holidays.dart';
 import '../../domain/models.dart';
 import '../../widgets/brand.dart';
 import '../calendar/calendar_edit_sheet.dart';
-import '../calendar/calendars_page.dart';
+import '../calendar/move_events_page.dart';
 import '../calendar/stickers.dart';
 import '../calendar/interesting_calendars_page.dart';
 import '../calendar/day_items.dart'
@@ -190,16 +190,40 @@ class SideMenu extends StatelessWidget {
                                 ?.copyWith(color: scheme.onSurfaceVariant),
                           ),
                         ),
-                        for (final c in g.value)
+                        // לחיצה ארוכה וגרירה משנה את הסדר (בתוך החשבון)
+                        Builder(builder: (context) {
                           // יומן ימי ההולדת של האייפון מוסתר כשימי ההולדת של Calio פעילים
-                          if (!_hiddenBirthdays(services, c))
-                            _CalendarRow(
-                              c: c,
-                              name: _rowName(c),
-                              kind: _kindLabel(services, c),
-                              duplicate:
-                                  c.visible && dupNames.contains(_norm(c)),
-                            ),
+                          final rows = [
+                            for (final c in g.value)
+                              if (!_hiddenBirthdays(services, c)) c
+                          ];
+                          return ReorderableListView(
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            buildDefaultDragHandles: false,
+                            proxyDecorator: (child, _, anim) => Material(
+                                elevation: 6 * anim.value,
+                                color: scheme.surfaceContainerHigh,
+                                borderRadius: BorderRadius.circular(12),
+                                child: child),
+                            onReorder: (from, to) =>
+                                _reorder(services, rows, from, to),
+                            children: [
+                              for (final (i, c) in rows.indexed)
+                                ReorderableDelayedDragStartListener(
+                                  key: ValueKey('calrow-${c.id}'),
+                                  index: i,
+                                  child: _CalendarRow(
+                                    c: c,
+                                    name: _rowName(c),
+                                    kind: _kindLabel(services, c),
+                                    duplicate: c.visible &&
+                                        dupNames.contains(_norm(c)),
+                                  ),
+                                ),
+                            ],
+                          );
+                        }),
                       ],
                     ListTile(
                       key: const ValueKey('menu-new-calendar'),
@@ -337,11 +361,11 @@ class SideMenu extends StatelessWidget {
                     ListTile(
                       leading: Icon(LucideIcons.slidersHorizontal,
                           color: scheme.onSurfaceVariant),
-                      title: const Text('סידור יומנים והעברת אירועים'),
+                      title: const Text('העברת אירועים בין יומנים'),
                       onTap: () {
                         Navigator.of(context).pop();
                         Navigator.of(context).push(MaterialPageRoute<void>(
-                            builder: (_) => const CalendarsPage()));
+                            builder: (_) => const MoveEventsPage()));
                       },
                     ),
                   ],
@@ -377,6 +401,24 @@ class SideMenu extends StatelessWidget {
   /// יומן שנקרא בשם כתובת המייל (הראשי של Google) - "ראשי"; המייל בכותרת הקבוצה
   static String _rowName(CalendarInfo c) =>
       _isEmail(c.displayName) ? 'ראשי' : calendarName(c);
+
+  /// סדר חדש לקבוצה אחת; שאר היומנים נשארים במקומם.
+  static void _reorder(
+      AppServices s, List<CalendarInfo> rows, int from, int to) {
+    final moved = [...rows];
+    final item = moved.removeAt(from);
+    moved.insert(to > from ? to - 1 : to, item);
+    final ids = {for (final c in rows) c.id};
+    final all = s.repo.calendars()
+      ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
+    var k = 0;
+    final order = [
+      for (final c in all) ids.contains(c.id) ? moved[k++] : c
+    ];
+    for (final (i, c) in order.indexed) {
+      if (c.sortOrder != i) s.repo.saveCalendar(c.copyWith(sortOrder: i));
+    }
+  }
 
   static Map<String, List<CalendarInfo>> _groups(List<CalendarInfo> all) {
     final out = <String, List<CalendarInfo>>{};
@@ -575,40 +617,6 @@ class _WeekRowsPainter extends CustomPainter {
   bool shouldRepaint(_WeekRowsPainter o) => o.rows != rows || o.color != color;
 }
 
-/// "רק היומן הזה": לחיצה ארוכה מציגה רק את היומן ומכבה זמנית את השאר;
-/// לחיצה ארוכה נוספת (או "הצגת הכול") מחזירה את המצב הקודם.
-String? soloCalendarId(AppServices s) => s.repo.setting('solo.id');
-
-void toggleSoloCalendar(AppServices s, String id) {
-  final repo = s.repo;
-  final cur = repo.setting('solo.id');
-  if (cur != null) {
-    // שחזור
-    final prev = repo.setting('solo.prev') ?? '';
-    final on = prev.split(',').where((x) => x.isNotEmpty).toSet();
-    for (final c in repo.calendars()) {
-      if (c.provider == 'hebcal' || c.provider == 'birthdays') continue;
-      repo.saveCalendar(c.copyWith(visible: on.contains(c.id)));
-    }
-    repo.removeSetting('solo.id');
-    repo.removeSetting('solo.prev');
-    if (cur == id) return;
-  }
-  final cals = repo
-      .calendars()
-      .where((c) => c.provider != 'hebcal' && c.provider != 'birthdays');
-  repo.setSetting(
-      'solo.prev',
-      [
-        for (final c in cals)
-          if (c.visible) c.id
-      ].join(','));
-  repo.setSetting('solo.id', id);
-  for (final c in cals) {
-    repo.saveCalendar(c.copyWith(visible: c.id == id));
-  }
-}
-
 /// שורת יומן בתפריט: צבע, מדבקה, שם (★ ליומן ברירת המחדל), ✎ ומתג.
 class _CalendarRow extends StatelessWidget {
   final CalendarInfo c;
@@ -650,7 +658,6 @@ class _CalendarRow extends StatelessWidget {
       },
       child: InkWell(
         onTap: toggle,
-        onLongPress: () => toggleSoloCalendar(services, c.id),
         child: Padding(
           padding: const EdgeInsetsDirectional.only(start: 20, end: 4),
           child: Row(children: [

@@ -421,6 +421,20 @@ class _CalendarEditSheetState extends State<_CalendarEditSheet> {
                 title: const Text('יומן ברירת המחדל'),
                 subtitle: const Text('לאירועים חדשים'),
               ),
+              if (c != null)
+                OutlinedButton.icon(
+                  key: const ValueKey('cal-solo'),
+                  style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(0, 48)),
+                  onPressed: () {
+                    toggleSoloCalendar(s, c.id);
+                    Navigator.of(context).pop();
+                  },
+                  icon: const Icon(LucideIcons.eye),
+                  label: Text(soloCalendarId(s) == c.id
+                      ? 'הצגת כל היומנים'
+                      : 'הצגת רק היומן הזה'),
+                ),
               const SizedBox(height: 12),
               FilledButton(
                 key: const ValueKey('cal-save'),
@@ -445,5 +459,39 @@ class _CalendarEditSheetState extends State<_CalendarEditSheet> {
         ),
       ),
     );
+  }
+}
+
+/// "רק היומן הזה": מציג רק את היומן ומכבה זמנית את השאר; שוב (או "הצגת הכול")
+/// מחזיר את המצב הקודם.
+String? soloCalendarId(AppServices s) => s.repo.setting('solo.id');
+
+void toggleSoloCalendar(AppServices s, String id) {
+  final repo = s.repo;
+  final cur = repo.setting('solo.id');
+  if (cur != null) {
+    // שחזור
+    final prev = repo.setting('solo.prev') ?? '';
+    final on = prev.split(',').where((x) => x.isNotEmpty).toSet();
+    for (final c in repo.calendars()) {
+      if (c.provider == 'hebcal' || c.provider == 'birthdays') continue;
+      repo.saveCalendar(c.copyWith(visible: on.contains(c.id)));
+    }
+    repo.removeSetting('solo.id');
+    repo.removeSetting('solo.prev');
+    if (cur == id) return;
+  }
+  final cals = repo
+      .calendars()
+      .where((c) => c.provider != 'hebcal' && c.provider != 'birthdays');
+  repo.setSetting(
+      'solo.prev',
+      [
+        for (final c in cals)
+          if (c.visible) c.id
+      ].join(','));
+  repo.setSetting('solo.id', id);
+  for (final c in cals) {
+    repo.saveCalendar(c.copyWith(visible: c.id == id));
   }
 }
