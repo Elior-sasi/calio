@@ -480,6 +480,11 @@ class _DayCell extends StatelessWidget {
       valueListenable: DigitInk.ready, builder: (c, _, __) => _build(c));
 
   Widget _build(BuildContext context) {
+    // גובה שורת המספר (בהגדלה המוגבלת שלה, 1.15) - ל"+N" שעולה אליה
+    final numRowH = DayNumberMetrics.of(context,
+            scaler: MediaQuery.textScalerOf(context)
+                .clamp(maxScaleFactor: 1.15))
+        .rowH;
     final services = CalioScope.of(context);
     final cal = services.calendar;
     final scheme = Theme.of(context).colorScheme;
@@ -796,17 +801,7 @@ class _DayCell extends StatelessWidget {
                                   }
 
                                   // גובה שורת מספר היום (לאן ש"+N" עולה)
-                                  final numH = (TextPainter(
-                                    text: const TextSpan(
-                                        text: '28',
-                                        style: TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.w800)),
-                                    strutStyle: dayNumberStrut,
-                                    textDirection: TextDirection.rtl,
-                                    textScaler: scaler,
-                                  )..layout())
-                                      .height;
+                                  final numH = numRowH;
                                   return Stack(
                                     clipBehavior: Clip.none,
                                     children: [
@@ -1496,11 +1491,11 @@ class DayNumberMetrics {
 
   static final _cache = <String, DayNumberMetrics>{};
 
-  static DayNumberMetrics of(BuildContext context) {
+  static DayNumberMetrics of(BuildContext context, {TextScaler? scaler}) {
     final st = style(context);
     DigitInk.measure(st);
     final ink = DigitInk.all(st);
-    final fontPx = MediaQuery.textScalerOf(context).scale(12);
+    final fontPx = (scaler ?? MediaQuery.textScalerOf(context)).scale(12);
     final key = '${st.fontFamily}|${st.fontWeight}|$fontPx|${ink != null}';
     final hit = _cache[key];
     if (hit != null) return hit;
