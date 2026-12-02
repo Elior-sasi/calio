@@ -225,8 +225,8 @@ void main() {
     await _app(t);
     await t.tap(find.byKey(const ValueKey('menu-button')).first);
     await t.pumpAndSettle();
-    await t.scrollUntilVisible(find.text('העברת אירועים בין יומנים'), 200, scrollable: find.descendant(of: find.byType(Drawer), matching: find.byType(Scrollable)));
-    await t.tap(find.text('העברת אירועים בין יומנים'));
+    await t.scrollUntilVisible(find.byKey(const ValueKey('cal-edit-local-personal')), 200, scrollable: find.descendant(of: find.byType(Drawer), matching: find.byType(Scrollable)).first);
+    await t.tap(find.byKey(const ValueKey('cal-edit-local-personal')));
     await t.pumpAndSettle();
     await _shot(t, '21_calendars');
   });
@@ -335,8 +335,8 @@ void main() {
     await big(t);
     await t.tap(find.byKey(const ValueKey('menu-button')).first);
     await t.pumpAndSettle();
-    await t.scrollUntilVisible(find.text('העברת אירועים בין יומנים'), 200, scrollable: find.descendant(of: find.byType(Drawer), matching: find.byType(Scrollable)));
-    await t.tap(find.text('העברת אירועים בין יומנים'));
+    await t.scrollUntilVisible(find.byKey(const ValueKey('cal-edit-local-personal')), 200, scrollable: find.descendant(of: find.byType(Drawer), matching: find.byType(Scrollable)).first);
+    await t.tap(find.byKey(const ValueKey('cal-edit-local-personal')));
     await t.pumpAndSettle();
     await _shot(t, 'L_calendars');
   });
