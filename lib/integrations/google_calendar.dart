@@ -531,6 +531,7 @@ class GoogleCalendarService extends ChangeNotifier {
         '/calendars/$gid/events/${Uri.encodeComponent(e.providerEventId!)}');
     await sync();
   }
+
   // ---------- ניהול יומנים ב-Google ----------
   String _gid(String calId) => calId.substring(provider.length + 1);
   static String _hex(int argb) =>
