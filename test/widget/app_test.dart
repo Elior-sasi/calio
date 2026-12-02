@@ -466,7 +466,7 @@ void main() {
 
   testWidgets('משימה חוזרת: מועדים עתידיים ביומן, וסימון מראש', (tester) async {
     final s = await pumpApp(tester);
-    final today = s.cal.today;
+    final today = s.calendar.today;
     final t = CalTask.create('חשבון חשמל', due: today);
     final id = await s.tasks.create(t);
     s.repo.setTaskRepeat(id, TaskRepeat(Recurrence(RepeatFreq.weekly)));
