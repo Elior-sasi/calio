@@ -1492,8 +1492,8 @@ class TodayCircle extends StatelessWidget {
           child: DecoratedBox(
             decoration: BoxDecoration(color: color, shape: BoxShape.circle),
             child: CustomPaint(
-              painter: DigitInkPainter('$day', style,
-                  DigitInk.fontSizeFor(d, all), all?[day]),
+              painter: DigitInkPainter(
+                  '$day', style, DigitInk.fontSizeFor(d, all), all?[day]),
             ),
           ),
         );

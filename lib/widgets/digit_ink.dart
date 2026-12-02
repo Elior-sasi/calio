@@ -70,7 +70,8 @@ class DigitInk {
       }
     }
     if (maxX < 0) return null;
-    return Rect.fromLTRB(minX - pad, minY - pad, maxX + 1 - pad, maxY + 1 - pad);
+    return Rect.fromLTRB(
+        minX - pad, minY - pad, maxX + 1 - pad, maxY + 1 - pad);
   }
 
   /// גודל גופן אחיד לכל 1-31 בעיגול בקוטר [d]: גובה הספרות 70% מהקוטר,
@@ -86,8 +87,9 @@ class DigitInk {
     final maxH = ink.values.map((r) => r.height).reduce(math.max) / _probe;
     var f = 0.70 * d / maxH;
     for (final r in ink.values) {
-      final half = math.sqrt(math.pow(r.width / 2, 2) + math.pow(r.height / 2, 2)) /
-          _probe;
+      final half =
+          math.sqrt(math.pow(r.width / 2, 2) + math.pow(r.height / 2, 2)) /
+              _probe;
       f = math.min(f, 0.96 * (d / 2) / half);
     }
     return f;
@@ -113,7 +115,8 @@ class DigitInkPainter extends CustomPainter {
     // בלי מדידה: הספרות יושבות על ה-baseline, גובהן ~0.72 מהגופן
     final center = ink != null
         ? ink!.center * k
-        : Offset(tp.width / 2,
+        : Offset(
+            tp.width / 2,
             tp.computeDistanceToActualBaseline(TextBaseline.alphabetic) -
                 fontSize * 0.36);
     tp.paint(canvas, size.center(Offset.zero) - center);
