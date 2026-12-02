@@ -54,6 +54,13 @@ class WeeksGrid extends StatelessWidget {
   /// null = שורות מתרחבות לגובה הזמין; אחרת גובה קבוע לשורה (טקסט מוגדל).
   final double? rowHeight;
 
+  /// בזמן גרירת גובה החודש: התוכן של כל שורה נבנה ונפרס פעם אחת לפי הגובה
+  /// שבתחילת הגרירה - רק גובה השורה זז (חלק, בלי קפיצות של צ׳יפים בכל פיקסל).
+  /// כשמשחררים, התוכן נפרס מחדש לגובה הסופי.
+  final double? frozenRowHeight;
+
+  static final _frozenRows = <String, Widget>{};
+
   const WeeksGrid({
     super.key,
     required this.firstDay,
@@ -63,6 +70,7 @@ class WeeksGrid extends StatelessWidget {
     required this.onDoubleTapDay,
     required this.onLongPressDay,
     this.rowHeight,
+    this.frozenRowHeight,
   });
 
   @override
@@ -108,6 +116,7 @@ class WeeksGrid extends StatelessWidget {
     );
 
     final weekNums = services.settings.showWeekNumbers;
+
     // רשת כמו בסמסונג: רק קו אופקי דק בין שבועות, בלי מסגרת סביב כל תא
     Widget row(int w) {
       final ws = firstDay.addDays(w * 7);
@@ -274,6 +283,23 @@ class WeeksGrid extends StatelessWidget {
     }
 
     // שוליים דקים בצדדים - מסגרת היום הנבחר לא נחתכת בקצה המסך
+    // שורה קפואה: אותו אובייקט בכל פריים (לא נבנית ולא נפרסת מחדש)
+    Widget frozen(int w) {
+      final k = '$cacheKey|$w|${frozenRowHeight!.toStringAsFixed(1)}|'
+          '${services.calendar.selected.iso}|${services.calendar.today.iso}|'
+          '${MediaQuery.textScalerOf(context).scale(100)}';
+      if (!_frozenRows.containsKey(k) && _frozenRows.length > 24) {
+        _frozenRows.clear();
+      }
+      return _frozenRows[k] ??= ClipRect(
+        child: OverflowBox(
+          alignment: Alignment.topCenter,
+          minHeight: frozenRowHeight,
+          maxHeight: frozenRowHeight,
+          child: row(w),
+        ),
+      );
+    }
     return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 1),
         child: Column(
@@ -295,7 +321,9 @@ class WeeksGrid extends StatelessWidget {
                         ])
                       : header),
             for (var w = 0; w < weeks; w++)
-              if (rowHeight == null)
+              if (rowHeight == null && frozenRowHeight != null)
+                Expanded(child: frozen(w))
+              else if (rowHeight == null)
                 Expanded(child: row(w))
               else
                 SizedBox(height: rowHeight, child: row(w)),

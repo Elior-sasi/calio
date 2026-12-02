@@ -391,6 +391,7 @@ class _MonthViewState extends State<MonthView>
   /// גובה החודש בזמן גרירה/צביטה: מתעדכן בכל תזוזה (משיכה חלקה) ונשמר
   /// בהגדרות רק בסוף - בלי שמירה ורענון של כל האפליקציה בכל פיקסל.
   double? _liveZoom;
+  double? _frozenRowH, _lastRowH;
 
   double? _fullZoom;
 
@@ -549,6 +550,13 @@ class _MonthViewState extends State<MonthView>
           .clamp(minRow * weeksShown * 0.6, 2400.0);
       final rowH = (gridH - weekdayHeaderHeight(context)) / weeksShown;
       final expand = rowH >= minRow;
+      // גרירה/צביטה: התוכן קפוא לפי גובה השורה שלפני הגרירה
+      if (_liveZoom == null) {
+        _frozenRowH = null;
+        _lastRowH = expand ? rowH : null;
+      } else {
+        _frozenRowH ??= _lastRowH;
+      }
       final gridHeight =
           expand ? gridH : minRow * weeksShown + weekdayHeaderHeight(context);
 
@@ -610,6 +618,7 @@ class _MonthViewState extends State<MonthView>
                   weeks: weeks,
                   monthOfInterest: widget.weeks == null ? start.month : null,
                   rowHeight: expand ? null : minRow,
+                  frozenRowHeight: expand ? _frozenRowH : null,
                   onTapDay: (d) {
                     cal.select(d);
                     if (services.settings.tapOpensDay) {
