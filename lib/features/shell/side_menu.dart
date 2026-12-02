@@ -371,7 +371,8 @@ class SideMenu extends StatelessWidget {
         _ => c.provider == 'google' ? 'Google' : null,
       };
 
-  static bool _isEmail(String n) => RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(n.trim());
+  static bool _isEmail(String n) =>
+      RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(n.trim());
 
   /// יומן שנקרא בשם כתובת המייל (הראשי של Google) - "ראשי"; המייל בכותרת הקבוצה
   static String _rowName(CalendarInfo c) =>
@@ -597,7 +598,11 @@ void toggleSoloCalendar(AppServices s, String id) {
       .calendars()
       .where((c) => c.provider != 'hebcal' && c.provider != 'birthdays');
   repo.setSetting(
-      'solo.prev', [for (final c in cals) if (c.visible) c.id].join(','));
+      'solo.prev',
+      [
+        for (final c in cals)
+          if (c.visible) c.id
+      ].join(','));
   repo.setSetting('solo.id', id);
   for (final c in cals) {
     repo.saveCalendar(c.copyWith(visible: c.id == id));
@@ -640,8 +645,7 @@ class _CalendarRow extends StatelessWidget {
       customSemanticsActions: {
         CustomSemanticsAction(label: 'עריכת $name'): () =>
             showCalendarEditSheet(context, c),
-        CustomSemanticsAction(
-                label: solo ? 'הצגת כל היומנים' : 'רק היומן הזה'):
+        CustomSemanticsAction(label: solo ? 'הצגת כל היומנים' : 'רק היומן הזה'):
             () => toggleSoloCalendar(services, c.id),
       },
       child: InkWell(

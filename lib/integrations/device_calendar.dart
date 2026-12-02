@@ -93,7 +93,9 @@ class DeviceCalendarService extends ChangeNotifier {
         final prev = existing[id];
         // שם וצבע מהמקור (שינוי באייפון מגיע לקליאו), אלא אם "רק בקליאו"
         if (m['immutable'] == true) repo.setSetting('calimm:$id', '1');
-        final (name, color) = repo.syncedLook(id, prev,
+        final (name, color) = repo.syncedLook(
+            id,
+            prev,
             m['title'] as String? ?? '',
             snapToPalette(m['color'] as int? ?? 0xFF419CF5));
         calendars.add(CalendarInfo(

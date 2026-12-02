@@ -10,7 +10,8 @@ import 'stickers.dart';
 enum CalendarHome { calio, iphone, google }
 
 /// האם אפשר לשנות את שם/צבע היומן במקור (אייפון / Google), לא רק בקליאו.
-bool canEditCalendarSource(AppServices s, CalendarInfo c) => switch (c.provider) {
+bool canEditCalendarSource(AppServices s, CalendarInfo c) =>
+    switch (c.provider) {
       'device' => s.device.canEditSource(c.id),
       'google' => s.google.connected,
       _ => false,
@@ -211,8 +212,8 @@ class _CalendarEditSheetState extends State<_CalendarEditSheet> {
     if (!mounted || choice == null) return;
     if (choice == 'move') {
       Navigator.of(context).pop();
-      Navigator.of(context).push(MaterialPageRoute<void>(
-          builder: (_) => MoveEventsPage(from: c.id)));
+      Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => MoveEventsPage(from: c.id)));
       return;
     }
     final messenger = ScaffoldMessenger.of(context);
@@ -251,8 +252,7 @@ class _CalendarEditSheetState extends State<_CalendarEditSheet> {
         child: Text(t, style: text.labelLarge));
     final sourceName = c?.provider == 'google' ? 'Google' : 'האייפון';
     return Padding(
-      padding:
-          EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: SafeArea(
         top: false,
         child: SingleChildScrollView(
@@ -297,8 +297,7 @@ class _CalendarEditSheetState extends State<_CalendarEditSheet> {
                         ),
                         // הבחירה מסומנת גם בסימן, לא רק במסגרת
                         child: _color == p.value
-                            ? const Icon(LucideIcons.check,
-                                color: Colors.black)
+                            ? const Icon(LucideIcons.check, color: Colors.black)
                             : null,
                       ),
                     ),
@@ -387,8 +386,7 @@ class _CalendarEditSheetState extends State<_CalendarEditSheet> {
                 key: const ValueKey('cal-notify'),
                 initialValue: _notify,
                 isExpanded: true,
-                decoration:
-                    const InputDecoration(border: OutlineInputBorder()),
+                decoration: const InputDecoration(border: OutlineInputBorder()),
                 items: const [
                   DropdownMenuItem(
                       value: null, child: Text('לפי ההגדרה הכללית')),
@@ -406,8 +404,7 @@ class _CalendarEditSheetState extends State<_CalendarEditSheet> {
                 key: const ValueKey('cal-alert'),
                 initialValue: _alert,
                 isExpanded: true,
-                decoration:
-                    const InputDecoration(border: OutlineInputBorder()),
+                decoration: const InputDecoration(border: OutlineInputBorder()),
                 items: [
                   for (final (m, t) in _alertChoices)
                     DropdownMenuItem(value: m, child: Text(t)),
@@ -427,8 +424,7 @@ class _CalendarEditSheetState extends State<_CalendarEditSheet> {
               const SizedBox(height: 12),
               FilledButton(
                 key: const ValueKey('cal-save'),
-                style: FilledButton.styleFrom(
-                    minimumSize: const Size(0, 48)),
+                style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
                 onPressed: _busy ? null : _save,
                 child: Text(c == null ? 'יצירה' : 'שמירה'),
               ),

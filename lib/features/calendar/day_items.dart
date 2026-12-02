@@ -630,7 +630,8 @@ class DayItemTile extends StatelessWidget {
                           opacity: event.tentative ? 0.6 : 1,
                           child: EventIllustration(
                               sticker: illustrationSticker(
-                                  event.sticker ?? leadSticker ?? calSticker, th),
+                                  event.sticker ?? leadSticker ?? calSticker,
+                                  th),
                               color: color,
                               height: 44,
                               width: 44,
@@ -651,8 +652,9 @@ class DayItemTile extends StatelessWidget {
                   alignment: PlaceholderAlignment.middle,
                   child: Padding(
                     padding: const EdgeInsetsDirectional.only(end: 6),
-                    child:
-                        StickerImage((event.sticker ?? leadSticker ?? calSticker)!, size: 28),
+                    child: StickerImage(
+                        (event.sticker ?? leadSticker ?? calSticker)!,
+                        size: 28),
                   ),
                 ),
               TextSpan(

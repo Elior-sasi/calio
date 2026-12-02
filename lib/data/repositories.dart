@@ -859,8 +859,8 @@ class CalioRepository extends ChangeNotifier {
   }
 
   int calendarEventCount(String id) => _sql.select(
-          "SELECT COUNT(*) AS n FROM events WHERE calendar_id = ? AND id NOT LIKE 'rtrash:%'",
-          [id]).first['n'] as int;
+      "SELECT COUNT(*) AS n FROM events WHERE calendar_id = ? AND id NOT LIKE 'rtrash:%'",
+      [id]).first['n'] as int;
 
   // ---------- שם, צבע, מדבקה והתראות של יומן ----------
   /// השם והצבע ביומן שמגיע מסנכרון: מהמקור (אייפון / Google), אלא אם נקבעו
@@ -880,20 +880,22 @@ class CalioRepository extends ChangeNotifier {
   }
 
   bool calendarCustomLook(String id) => setting('calcustom:$id') == '1';
-  void setCalendarCustomLook(String id, bool on) => on
-      ? setSetting('calcustom:$id', '1')
-      : removeSetting('calcustom:$id');
+  void setCalendarCustomLook(String id, bool on) =>
+      on ? setSetting('calcustom:$id', '1') : removeSetting('calcustom:$id');
 
   /// מדבקת היומן - לאירועים בלי מדבקה משלהם.
   // במטמון: נקרא לכל צ׳יפ בחודש
   final _calStickers = <String, String?>{};
   String? calendarSticker(String id) =>
       _calStickers.putIfAbsent(id, () => setting('calsticker:$id'));
+
   /// מדבקת האירוע, או של היומן שלו.
   String? stickerFor(CalEvent e) => e.sticker ?? calendarSticker(e.calendarId);
 
   void setCalendarSticker(String id, String? s) {
-    s == null ? removeSetting('calsticker:$id') : setSetting('calsticker:$id', s);
+    s == null
+        ? removeSetting('calsticker:$id')
+        : setSetting('calsticker:$id', s);
     _calStickers.remove(id);
     notifyListeners();
   }

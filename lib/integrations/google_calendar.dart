@@ -567,9 +567,11 @@ class GoogleApiException implements Exception {
   /// שם (summaryOverride - רק אצלך) וצבע של יומן ב-Google.
   Future<void> updateCalendarLook(String calId,
       {required String name, required int color}) async {
-    await _call('PATCH',
-        '/users/me/calendarList/${Uri.encodeComponent(_gid(calId))}',
-        query: {'colorRgbFormat': 'true'},
+    await _call(
+        'PATCH', '/users/me/calendarList/${Uri.encodeComponent(_gid(calId))}',
+        query: {
+          'colorRgbFormat': 'true'
+        },
         body: {
           'summaryOverride': name,
           'backgroundColor': _hex(color),

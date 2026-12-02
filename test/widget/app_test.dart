@@ -476,8 +476,10 @@ void main() {
     await tester.pumpAndSettle();
     final edit = find.byKey(ValueKey('cal-edit-${cal.id}'));
     await tester.scrollUntilVisible(edit, 120,
-        scrollable: find.descendant(
-            of: find.byType(Drawer), matching: find.byType(Scrollable)).first);
+        scrollable: find
+            .descendant(
+                of: find.byType(Drawer), matching: find.byType(Scrollable))
+            .first);
     await tester.tap(edit);
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const ValueKey('cal-name')), 'חוגים');
@@ -491,7 +493,9 @@ void main() {
     // מדבקת יומן חלה על אירוע בלי מדבקה
     s.repo.setCalendarSticker(cal.id, '⚽');
     final e = CalEvent.allDayEvent(
-        calendarId: cal.id, title: 'אימון', start: const CivilDate(2026, 12, 3));
+        calendarId: cal.id,
+        title: 'אימון',
+        start: const CivilDate(2026, 12, 3));
     expect(s.repo.stickerFor(e), '⚽');
     // רק היומן הזה ובחזרה
     final before = {for (final c in s.repo.calendars()) c.id: c.visible};
