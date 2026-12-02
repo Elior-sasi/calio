@@ -192,10 +192,16 @@ final List<(String, String)> stickers = [
 (String?, String) splitLeadingSticker(String title) {
   final m =
       RegExp(r'^\s*([^\p{L}\p{N}\s]+)\s+', unicode: true).firstMatch(title);
-  if (m == null || m.end >= title.length) return (null, title);
-  final e = m[1]!;
-  if (!_byEmoji.containsKey(_norm(e))) return (null, title);
-  return (e, title.substring(m.end));
+  if (m != null && m.end < title.length && _byEmoji.containsKey(_norm(m[1]!))) {
+    return (m[1]!, title.substring(m.end));
+  }
+  // גם בסוף השם ("גצל טבק - זמן איכות ❤️") - כך הוא מגיע מאפליקציות אחרות
+  final t =
+      RegExp(r'\s+([^\p{L}\p{N}\s]+)\s*$', unicode: true).firstMatch(title);
+  if (t != null && t.start > 0 && _byEmoji.containsKey(_norm(t[1]!))) {
+    return (t[1]!, title.substring(0, t.start));
+  }
+  return (null, title);
 }
 
 /// שם נגיש של מדבקה (או האימוג׳י עצמו).

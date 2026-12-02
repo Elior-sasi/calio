@@ -59,6 +59,10 @@ class EventPreview extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final cal = s.repo.calendar(e.calendarId);
+    // מדבקה: של האירוע, או אימוג׳י בתחילת/סוף השם (מאפליקציה אחרת), או של היומן
+    final (titleSticker, plainTitle) = splitLeadingSticker(e.title);
+    final sticker =
+        e.sticker ?? titleSticker ?? s.repo.calendarSticker(e.calendarId);
     final writable = cal?.writable ?? true;
     final sd =
         e.allDay ? e.startDate! : CivilDate.fromDateTime(e.startUtc!.toLocal());
@@ -104,7 +108,7 @@ class EventPreview extends StatelessWidget {
                 // איור לפי שם האירוע (קישוטי)
                 // מדבקה במרכז ומדבקות קטנות ברקע: שנבחרה, או לפי הנושא שזוהה
                 if (s.settings.showIllustrations)
-                  if (e.sticker ?? themeFor(e.title)?.emoji case final st?)
+                  if (sticker ?? themeFor(e.title)?.emoji case final st?)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 12),
                       child: EventIllustration(
@@ -132,7 +136,7 @@ class EventPreview extends StatelessWidget {
                               // אם לא נכנס - שתי שורות בלי נקודה תלויה בסוף השורה
                               var title = isBirthdayCalendar(cal)
                                   ? birthdayPreviewTitle(e.title)
-                                  : e.title;
+                                  : plainTitle;
                               if (isBirthdayCalendar(cal) &&
                                   title.contains(' · ')) {
                                 final tp = TextPainter(
@@ -153,7 +157,7 @@ class EventPreview extends StatelessWidget {
                                 child: Text.rich(
                                     TextSpan(children: [
                                       // בלי איור למעלה: המדבקה ליד השם
-                                      if (e.sticker != null &&
+                                      if (sticker != null &&
                                           !s.settings.showIllustrations)
                                         WidgetSpan(
                                           alignment:
@@ -161,7 +165,7 @@ class EventPreview extends StatelessWidget {
                                           child: Padding(
                                             padding: const EdgeInsetsDirectional
                                                 .only(end: 8),
-                                            child: StickerImage(e.sticker!,
+                                            child: StickerImage(sticker,
                                                 size: 36),
                                           ),
                                         ),

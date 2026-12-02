@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../calendar/stickers.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/format.dart';
@@ -9,6 +8,7 @@ import '../../domain/models.dart';
 import '../calendar/day_items.dart'
     show isBirthdayCalendar, dupKey, replacedBirthday, shortBirthdayTitle;
 import '../calendar/event_preview.dart';
+import '../calendar/stickers.dart';
 
 /// חיפוש בכל היומנים (כותרת, תיאור, מיקום), עם חיפושים אחרונים, הצעות
 /// מוכנות וסינון לפי צבע / מדבקה (כמו בסמסונג).
@@ -384,12 +384,27 @@ class _SearchPageState extends State<SearchPage> {
                     color: Color(colorOf(e)), shape: BoxShape.circle),
               ),
               // יום הולדת: אותו ניסוח מקוצר כמו ברשימת היום ("שם · עברי")
-              title: Text(
-                  isBirthdayCalendar(services.repo.calendar(e.calendarId))
-                      ? shortBirthdayTitle(e.title)
-                      : (e.sticker == null
-                          ? e.title
-                          : '${e.sticker} ${e.title}')),
+              // מדבקה כתמונה ליד השם (לא אימוג׳י בטקסט)
+              title: isBirthdayCalendar(services.repo.calendar(e.calendarId))
+                  ? Text(shortBirthdayTitle(e.title))
+                  : Builder(builder: (_) {
+                      final (lead, plain) = splitLeadingSticker(e.title);
+                      final st = e.sticker ??
+                          lead ??
+                          services.repo.calendarSticker(e.calendarId);
+                      return Text.rich(TextSpan(children: [
+                        if (st != null)
+                          WidgetSpan(
+                            alignment: PlaceholderAlignment.middle,
+                            child: Padding(
+                              padding:
+                                  const EdgeInsetsDirectional.only(end: 6),
+                              child: StickerImage(st, size: 24),
+                            ),
+                          ),
+                        TextSpan(text: plain),
+                      ]));
+                    }),
               subtitle: Text(e.allDay
                   ? dayLongHe(e.startDate!)
                   : '${dayLongHe(CivilDate.fromDateTime(e.startUtc!.toLocal()))} · ${hhmm(e.startUtc!.toLocal())}'),
