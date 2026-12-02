@@ -2101,9 +2101,10 @@ class _EventEditorPageState extends State<EventEditorPage> {
                         width: 48,
                         height: 48,
                         child: Center(
+                          // המדבקה כתמונה (כמו בשאר האפליקציה), לא אימוג׳י
                           child: _sticker != null
-                              ? Text(_sticker!,
-                                  style: const TextStyle(fontSize: 22))
+                              ? StickerImage(_sticker!,
+                                  size: 30, semantic: false)
                               : Container(
                                   width: 22,
                                   height: 22,
