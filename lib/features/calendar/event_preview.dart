@@ -91,7 +91,10 @@ class EventPreview extends StatelessWidget {
       _editor(hostContext, e);
     }
 
+    // התחתית: רק חצי מהשוליים של פס הבית - בלי רווח ריק גדול מתחת לסרגל
+    final homeBar = MediaQuery.viewPaddingOf(context).bottom;
     return SafeArea(
+      bottom: false,
       child: DraggableScrollableSheet(
         expand: false,
         initialChildSize: 0.55,
@@ -402,7 +405,8 @@ class EventPreview extends StatelessWidget {
                 border: Border(
                     top: BorderSide(
                         color: scheme.outline.withValues(alpha: 0.2)))),
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
+            padding: EdgeInsets.fromLTRB(
+                20, 8, 20, homeBar > 22 ? homeBar - 14 : 8),
             // כל השמות באותו גודל: אם הרחב שבהם לא נכנס ברוחב הכפתור, כולם
             // מוקטנים באותו יחס (לא כל אחד בגודל אחר)
             child: LayoutBuilder(builder: (context, c) {
@@ -419,7 +423,7 @@ class EventPreview extends StatelessWidget {
               for (final l in labels) {
                 final tp = TextPainter(
                     text: TextSpan(
-                        text: l, style: DefaultTextStyle.of(context).style),
+                        text: l, style: DefaultTextStyle.of(context).style.merge(const TextStyle(fontSize: 13, fontWeight: FontWeight.w500))),
                     textDirection: TextDirection.rtl,
                     textScaler: mq.textScaler)
                   ..layout();
@@ -509,10 +513,13 @@ class _ActionItem extends StatelessWidget {
                         fit: BoxFit.scaleDown,
                         child: Text(label,
                             maxLines: 1,
-                            // אדום בלבד, באותו משקל כמו השאר - שורה אחידה
-                            style: danger
-                                ? TextStyle(color: dangerColor(context))
-                                : null)),
+                            // אדום בלבד, באותו משקל כמו השאר - שורה אחידה;
+                            // קטן ודק מהטקסט הרגיל - שמות קצרים עם רווח ביניהם
+                            style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w500,
+                                color:
+                                    danger ? dangerColor(context) : null))),
                   ),
                 ],
               ),

@@ -6,7 +6,14 @@ import '../../app/services.dart';
 import '../../domain/hebrew_date.dart';
 import '../../domain/models.dart';
 import '../calendar/day_items.dart'
-    show isBirthdayCalendar, dupKey, replacedBirthday, shortBirthdayTitle;
+    show
+        isBirthdayCalendar,
+        dupKey,
+        replacedBirthday,
+        shortBirthdayTitle,
+        HolidayItem,
+        showDayItemSheet;
+import '../../domain/holidays.dart' show Holiday;
 import '../calendar/event_preview.dart';
 import '../calendar/stickers.dart';
 
@@ -188,7 +195,7 @@ class _SearchPageState extends State<SearchPage> {
         ? [
             for (var i = 0; i < 120; i++)
               for (final h in services.dayInfo(today.addDays(i)).holidays)
-                (today.addDays(i), h.title)
+                (today.addDays(i), h)
           ].take(25).toList()
         : q.length >= 2 && _suggestion == null
             ? [
@@ -196,12 +203,14 @@ class _SearchPageState extends State<SearchPage> {
                   if (holidayInRange(today.addDays(i)))
                     for (final h in services.dayInfo(today.addDays(i)).holidays)
                       if (norm(h.title).contains(nq))
-                        (today.addDays(i), h.title)
+                        (today.addDays(i), h)
               ].take(10).toList()
-            : const <(CivilDate, String)>[];
+            : const <(CivilDate, Holiday)>[];
     final empty = q.length < 2 && _suggestion == null;
     return Scaffold(
       appBar: AppBar(
+        // הטקסט צמוד לחץ, באותו קו עם הכפתורים והתוצאות
+        titleSpacing: 0,
         title: TextField(
           controller: _ctrl,
           autofocus: true,
@@ -282,7 +291,7 @@ class _SearchPageState extends State<SearchPage> {
           if (!empty && _suggestion != _Suggestion.holidays)
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
               child: Row(children: [
                 FilterChip(
                   label: const Text('רק מהיום והלאה'),
@@ -363,23 +372,24 @@ class _SearchPageState extends State<SearchPage> {
             const Padding(
                 padding: EdgeInsets.all(24),
                 child: Center(child: Text('לא נמצאו תוצאות'))),
-          for (final (d, title) in holidays)
-            ListTile(
-              leading: const Icon(LucideIcons.star),
-              title: Text(title),
-              subtitle: Text(
-                  '${dayLongHe(d)} · ${HebrewDate.fromCivil(d).format(withYear: false)}'),
+          // חג: נפתח החלון שלו (כמו אירוע), ולא רק קפיצה ליום
+          for (final (d, h) in holidays)
+            _ResultRow(
+              mark: const Icon(LucideIcons.star, size: 18),
+              title: Text(h.title),
+              subtitle:
+                  '${dayLongHe(d)}\n${HebrewDate.fromCivil(d).format(withYear: false)}',
               onTap: () {
                 services.calendar.select(d);
-                Navigator.of(context).pop();
+                showDayItemSheet(context, HolidayItem(h.title, h.category),
+                    date: d);
               },
             ),
           for (final e in results)
-            ListTile(
-              leading: Container(
-                width: 12,
-                height: 12,
-                margin: const EdgeInsets.only(top: 6),
+            _ResultRow(
+              mark: Container(
+                width: 10,
+                height: 10,
                 decoration: BoxDecoration(
                     color: Color(colorOf(e)), shape: BoxShape.circle),
               ),
@@ -404,9 +414,9 @@ class _SearchPageState extends State<SearchPage> {
                         TextSpan(text: plain),
                       ]));
                     }),
-              subtitle: Text(e.allDay
+              subtitle: e.allDay
                   ? dayLongHe(e.startDate!)
-                  : '${dayLongHe(CivilDate.fromDateTime(e.startUtc!.toLocal()))} · ${hhmm(e.startUtc!.toLocal())}'),
+                  : '${dayLongHe(CivilDate.fromDateTime(e.startUtc!.toLocal()))} · ${hhmm(e.startUtc!.toLocal())}',
               onTap: () {
                 _remember(q);
                 openEvent(context, e);
@@ -426,6 +436,56 @@ class _SearchPageState extends State<SearchPage> {
               controlAffinity: ListTileControlAffinity.leading,
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// שורת תוצאה: השם מתחיל בקו של הכפתורים שמעל; הסימן (כוכב / צבע היומן)
+/// בצד השני, בגובה שורת השם.
+class _ResultRow extends StatelessWidget {
+  final Widget mark;
+  final Widget title;
+  final String subtitle;
+  final VoidCallback onTap;
+  const _ResultRow(
+      {required this.mark,
+      required this.title,
+      required this.subtitle,
+      required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final th = Theme.of(context);
+    final lineH = MediaQuery.textScalerOf(context)
+        .scale(th.textTheme.bodyLarge?.fontSize ?? 16);
+    return MergeSemantics(
+      child: InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 56),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      DefaultTextStyle.merge(
+                          style: th.textTheme.bodyLarge, child: title),
+                      const SizedBox(height: 2),
+                      Text(subtitle,
+                          style: th.textTheme.bodyMedium?.copyWith(
+                              color: th.colorScheme.onSurfaceVariant)),
+                    ]),
+              ),
+              const SizedBox(width: 12),
+              SizedBox(
+                  height: lineH * 1.25,
+                  child: Center(child: ExcludeSemantics(child: mark))),
+            ]),
+          ),
+        ),
       ),
     );
   }

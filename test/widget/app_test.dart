@@ -503,6 +503,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('לא נמצאו תוצאות'), findsNothing);
     expect(find.text('פורים'), findsWidgets);
+    // הקשה על החג פותחת את החלון שלו (כמו יום הולדת), לא רק קפיצה ליום
+    await tester.tap(find
+        .descendant(of: find.byType(ListView), matching: find.text('פורים'))
+        .first);
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsOneWidget);
   });
 
   testWidgets('עריכת יומן מהתפריט: שם, מדבקה, ברירת מחדל, ו"רק היומן הזה"',
