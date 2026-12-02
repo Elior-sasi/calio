@@ -74,6 +74,9 @@ class GoogleCalendarService extends ChangeNotifier {
         _appAuth = appAuth;
 
   bool get connected => repo.setting('google.connected') == '1';
+
+  /// אחרי סנכרון מוצלח (יומני האייפון מסירים את העותקים של יומני Google)
+  void Function()? onSynced;
   String? get account => repo.setting('google.account');
   DateTime? get lastSync {
     final v = repo.setting('google.lastSync');
@@ -243,6 +246,11 @@ class GoogleCalendarService extends ChangeNotifier {
         ];
         final role = m['accessRole'] as String? ?? 'reader';
         if (m['primary'] == true) repo.setSetting('calprimary:$id', '1');
+        // השם במקור (לזיהוי אותו יומן שמגיע גם דרך האייפון)
+        repo.setSetting('calsrcname:$id', [
+          if (m['summary'] case final String a) a,
+          if (m['summaryOverride'] case final String b) b,
+        ].join('\n'));
         repo.setSetting('calrole:$id', role);
         final look = repo.syncedLook(
             id,
@@ -304,6 +312,7 @@ class GoogleCalendarService extends ChangeNotifier {
       }
       repo.setSetting(
           'google.lastSync', DateTime.now().millisecondsSinceEpoch.toString());
+      onSynced?.call();
       _hideDuplicateDeviceCalendars();
       lastError = null;
     } on GoogleAuthExpired {

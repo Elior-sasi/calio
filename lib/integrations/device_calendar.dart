@@ -86,8 +86,27 @@ class DeviceCalendarService extends ChangeNotifier {
       final existing = {for (final c in repo.calendars()) c.id: c};
       final calendars = <CalendarInfo>[];
       var order = 100;
+      // יומני Google שמגיעים גם בחיבור הישיר של קליאו - מוצגים פעם אחת, מהחיבור
+      // הישיר (שם קליאו יודע מי הוסיף, ומשנה שם וצבע ב-Google). העותק שמגיע
+      // דרך חשבון ה-Gmail באייפון לא נכנס.
+      final direct = repo.setting('google.connected') == '1'
+          ? {
+              for (final c in repo.calendars())
+                if (c.provider == 'google')
+                  for (final n
+                      in (repo.setting('calsrcname:${c.id}') ?? c.displayName)
+                          .split('\n'))
+                    n.trim().toLowerCase()
+            }
+          : const <String>{};
+      final skipped = <String>{};
       for (final m in rawCals) {
         final id = '$provider:${m['id']}';
+        if (m['kind'] == 'google' &&
+            direct.contains((m['title'] as String? ?? '').trim().toLowerCase())) {
+          skipped.add(id);
+          continue;
+        }
         // סוג היומן לפי EventKit (מינוי / ימי הולדת / iCloud / Google...)
         if (m['kind'] case final String k) repo.setSetting('calkind:$id', k);
         final prev = existing[id];
@@ -117,8 +136,11 @@ class DeviceCalendarService extends ChangeNotifier {
                 'calendarIds': const <String>[],
               }) ??
               const [];
-      final events =
-          rawEvents.map(eventFromNative).whereType<CalEvent>().toList();
+      final events = rawEvents
+          .map(eventFromNative)
+          .whereType<CalEvent>()
+          .where((e) => !skipped.contains(e.calendarId))
+          .toList();
       // חוק החזרה של כל סדרה (לעורך: הצגה ושינוי, "רק הזה" / "גם הבאים")
       final seenRules = <String>{};
       for (final m in rawEvents) {

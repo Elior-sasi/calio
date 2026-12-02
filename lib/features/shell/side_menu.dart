@@ -177,11 +177,15 @@ class SideMenu extends StatelessWidget {
                           padding: const EdgeInsetsDirectional.fromSTEB(
                               20, 8, 20, 0),
                           child: Text(
-                            [
+                            // "Google · כתובת" / "Gmail · כתובת" - בלי הכתובת פעמיים
+                            {
+                              if (g.value.every((c) => c.provider == 'google') &&
+                                  _isEmail(g.key))
+                                'Google',
                               g.key,
                               for (final c in g.value)
                                 if (_isEmail(c.displayName)) c.displayName,
-                            ].join(' · '),
+                            }.join(' · '),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: Theme.of(context)

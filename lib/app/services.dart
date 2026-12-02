@@ -97,6 +97,10 @@ class AppServices {
           ..schedule())
         : null;
     final tasks = TaskImportService(repo, google)..today = () => cal.today;
+    // יומן Google שמגיע גם דרך האייפון - העותק של האייפון יורד בסנכרון שלו
+    google.onSynced = () {
+      if (device.connected) device.scheduleSync();
+    };
     if (tasks.appleEnabled || tasks.googleEnabled)
       Future<void>.delayed(const Duration(seconds: 2), tasks.sync);
     final out = AppServices._(
