@@ -173,8 +173,7 @@ class _Builder {
                 time: hhmm(time.time.toLocal()),
                 holiday: true,
                 sortAt: time.time.toLocal()),
-            TaskItem t =>
-              _Line(t.task.title, isTask: true, done: t.done),
+            TaskItem t => _Line(t.task.title, isTask: true, done: t.done),
           }
       ];
 

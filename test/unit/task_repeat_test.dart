@@ -132,8 +132,8 @@ void main() {
           skipHoly: true);
       final hol = HolidayCalendar();
       final d = r
-          .upcoming(due, const CivilDate(2026, 12, 1),
-              const CivilDate(2026, 12, 10),
+          .upcoming(
+              due, const CivilDate(2026, 12, 1), const CivilDate(2026, 12, 10),
               isHoly: hol.isHolyDay)
           .toList();
       // שישי לא קדוש - נשאר

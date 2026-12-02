@@ -352,8 +352,7 @@ List<DayItem> itemsForDay(AppServices s, CivilDate d,
         .where((t) => s.settings.showCompletedTasks || !t.done)
         .map(TaskItem.new));
     // מועדים עתידיים של משימות חוזרות (כמו בסמסונג ובאייפון)
-    out.addAll(
-        s.tasks.upcomingOn(d).map((t) => TaskItem(t, upcoming: d)));
+    out.addAll(s.tasks.upcomingOn(d).map((t) => TaskItem(t, upcoming: d)));
   }
   return out;
 }
@@ -763,8 +762,7 @@ class DayItemTile extends StatelessWidget {
           onChanged: (_) => toggleTaskItem(services, item),
           secondary: ahead
               ? Icon(LucideIcons.repeat,
-                  size: 20,
-                  color: scheme.onSurfaceVariant)
+                  size: 20, color: scheme.onSurfaceVariant)
               : null,
           title: Text(
             task.title,

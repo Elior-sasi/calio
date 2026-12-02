@@ -519,8 +519,7 @@ class _TopChip extends StatelessWidget {
                   color: scheme.primary),
               if (t.upcoming != null)
                 Icon(LucideIcons.repeat,
-                    size: MediaQuery.textScalerOf(context).scale(9),
-                    color: fg),
+                    size: MediaQuery.textScalerOf(context).scale(9), color: fg),
               const SizedBox(width: 3),
             ],
             Expanded(

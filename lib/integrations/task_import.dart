@@ -466,8 +466,7 @@ class TaskImportService extends ChangeNotifier {
     final rep = repo.taskRepeat(t.id);
     if (rep == null || isRecurring(t)) return;
     final day = today();
-    var nextDue =
-        rep.next(t.dueDate ?? day, day, isHoly: _holidays.isHolyDay);
+    var nextDue = rep.next(t.dueDate ?? day, day, isHoly: _holidays.isHolyDay);
     if (nextDue == null) return;
     // מועדים שכבר סומנו "בוצע" מראש - מדלגים עליהם
     var nextRep = rep.forNext();
@@ -549,7 +548,9 @@ class TaskImportService extends ChangeNotifier {
     final v = repo.setting('taskskip:$id');
     if (v == null || v.isEmpty) return {};
     try {
-      return {for (final x in jsonDecode(v) as List) CivilDate.parse(x as String)};
+      return {
+        for (final x in jsonDecode(v) as List) CivilDate.parse(x as String)
+      };
     } catch (_) {
       return {};
     }
