@@ -11,7 +11,7 @@ import 'package:calio/app/settings.dart';
 import 'package:calio/domain/hebrew_date.dart';
 import 'package:calio/domain/models.dart';
 import 'package:calio/domain/recurrence.dart';
-import 'package:calio/features/calendar/month_grid.dart' show TodayCircle;
+import 'package:calio/features/calendar/month_grid.dart' show TodayCircle, DayNumberMetrics;
 import 'package:calio/widgets/date_picker_scale.dart';
 import 'package:calio/widgets/digit_ink.dart';
 import 'package:flutter/material.dart';
