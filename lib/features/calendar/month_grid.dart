@@ -1508,9 +1508,9 @@ class DayNumberMetrics {
         ink == null ? 72.0 : ink.values.map((r) => r.height).reduce(math.max);
     final maxW =
         ink == null ? 124.0 : ink.values.map((r) => r.width).reduce(math.max);
-    // מרווח מאוזן: הספרות עד 60% מהקוטר בגובה, והמספר הרחב עם 15% מהגופן
-    // מכל צד
-    final d = math.max(maxH * k / 0.6, maxW * k + fontPx * 0.3);
+    // מרווח בינוני (אפשרות ב): הספרות עד 50% מהקוטר בגובה, והמספר הרחב
+    // עם 30% מהגופן מכל צד
+    final d = math.max(maxH * k / 0.5, maxW * k + fontPx * 0.6);
     final plain = TextPainter(
       text: TextSpan(text: '28', style: st.copyWith(fontSize: fontPx)),
       textDirection: TextDirection.ltr,

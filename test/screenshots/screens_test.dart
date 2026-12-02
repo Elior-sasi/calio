@@ -377,9 +377,9 @@ void main() {
         expect((r.width - m.d).abs() < 0.01, isTrue);
         final k = m.fontPx / 100;
         final ink = m.ink![day]!;
-        expect(ink.width * k <= r.width - m.fontPx * 0.3 + 0.5, isTrue,
+        expect(ink.width * k <= r.width - m.fontPx * 0.6 + 0.5, isTrue,
             reason: 'too wide day $day');
-        expect(ink.height * k <= r.width * 0.6 + 0.5, isTrue,
+        expect(ink.height * k <= r.width * 0.5 + 0.5, isTrue,
             reason: 'too tall day $day');
         if (day == 1 && scale == 1.0) {
           // ignore: avoid_print
