@@ -499,7 +499,15 @@ void main() {
     expect(s.repo.stickerFor(e), '⚽');
     // רק היומן הזה ובחזרה
     final before = {for (final c in s.repo.calendars()) c.id: c.visible};
-    await tester.longPress(find.text('חוגים', findRichText: true));
+    if (find.byType(Drawer).evaluate().isEmpty) {
+      await tester.tap(find.byKey(const ValueKey('menu-button')).first);
+      await tester.pumpAndSettle();
+    }
+    final row = find.text('חוגים', findRichText: true);
+    await tester.scrollUntilVisible(row, 120,
+        scrollable: find.descendant(
+            of: find.byType(Drawer), matching: find.byType(Scrollable)).first);
+    await tester.longPress(row);
     await tester.pumpAndSettle();
     for (final c in s.repo.calendars()) {
       if (c.provider == 'hebcal' || c.provider == 'birthdays') continue;
