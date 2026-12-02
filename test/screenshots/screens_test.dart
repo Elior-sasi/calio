@@ -13,6 +13,7 @@ import 'package:calio/domain/models.dart';
 import 'package:calio/domain/recurrence.dart';
 import 'package:calio/features/calendar/month_grid.dart' show TodayCircle;
 import 'package:calio/widgets/date_picker_scale.dart';
+import 'package:calio/widgets/digit_ink.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -358,7 +359,31 @@ void main() {
         await _app(t, scale: scale, todayDate: CivilDate(2026, 12, day));
         final circle = find.byType(TodayCircle);
         expect(circle, findsOneWidget, reason: 'day $day scale $scale');
+        // מדידת הדיו האמיתית (פעם אחת), ואז בדיקה: גודל אחיד, גובה עד 70%,
+        // כל מספר בתוך העיגול, ומרכז הדיו במרכז העיגול
+        final cctx = t.element(circle);
+        final w = t.widget<TodayCircle>(circle);
+        final style = TodayCircle.numberStyle(cctx, w.textColor);
+        if (DigitInk.all(style) == null) {
+          await t.runAsync(() => DigitInk.measure(style));
+          await t.pump();
+        }
+        final all = DigitInk.all(style);
+        expect(all, isNotNull, reason: 'ink not measured');
         final r = t.getRect(circle);
+        final fs = DigitInk.fontSizeFor(r.width, all);
+        final ink = all![day]!;
+        final h = ink.height * fs / 100, iw = ink.width * fs / 100;
+        expect(h <= r.width * 0.70 + 0.5, isTrue, reason: 'too tall day $day');
+        expect(math.sqrt(h * h + iw * iw) / 2 <= r.width / 2 + 0.01, isTrue,
+            reason: 'ink outside circle day $day');
+        if (day == 1 && scale == 1.0) {
+          // ignore: avoid_print
+          print('TODAYINK d=${r.width} fs=${fs.toStringAsFixed(2)} '
+              'h1=${(all[1]!.height * fs / 100 / r.width * 100).toStringAsFixed(0)}% '
+              'h28=${(all[28]!.height * fs / 100 / r.width * 100).toStringAsFixed(0)}% '
+              'w28=${(all[28]!.width * fs / 100 / r.width * 100).toStringAsFixed(0)}%');
+        }
         expect((r.width - r.height).abs() < 0.01, isTrue,
             reason: 'not 1:1 day $day scale $scale: $r');
         final clip = find.ancestor(of: circle, matching: find.byType(ClipRRect)).first;

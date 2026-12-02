@@ -10,6 +10,7 @@ import '../../app/services.dart';
 import '../../app/settings.dart';
 import '../../domain/hebrew_date.dart';
 import '../../domain/models.dart';
+import '../../widgets/digit_ink.dart';
 import '../../widgets/event_map.dart';
 import '../../widgets/event_marks.dart';
 import 'day_items.dart';
@@ -1468,37 +1469,35 @@ class TodayCircle extends StatelessWidget {
       required this.color,
       required this.textColor});
 
+  static TextStyle numberStyle(BuildContext context, Color color) =>
+      DefaultTextStyle.of(context).style.merge(TextStyle(
+          fontWeight: FontWeight.w800,
+          height: 1.0,
+          fontFeatures: const [FontFeature.tabularFigures()],
+          color: color));
+
   @override
   Widget build(BuildContext context) {
     final d = todayCircleSize(context);
-    return SizedBox.square(
-      dimension: d,
-      child: DecoratedBox(
-        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-        child: Padding(
-          // לרוחב: הספרות לא נוגעות בהיקף; לגובה: תיבת הטקסט (גובה 1.0) = הקוטר
-          padding: EdgeInsets.symmetric(horizontal: d * 0.12),
-          child: Center(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Transform.translate(
-                // מרכוז אופטי: מרכז הספרות כ-6% מעל מרכז תיבת הטקסט
-                offset: Offset(0, d * 0.06),
-                child: Text('$day',
-                    textAlign: TextAlign.center,
-                    strutStyle: dayNumberStrut,
-                    style: TextStyle(
-                        fontSize: 12,
-                        height: 1.0,
-                        leadingDistribution: TextLeadingDistribution.even,
-                        fontWeight: FontWeight.w800,
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                        color: textColor)),
-              ),
+    // הספרה לפי גבולות הדיו בפועל: גובה 70% מהקוטר, גודל אחיד ל-1-31
+    // (מוגבל כך שגם דו-ספרתי נכנס), ממורכזת לפי מרכז הדיו
+    final style = numberStyle(context, textColor);
+    DigitInk.measure(style);
+    return ValueListenableBuilder<int>(
+      valueListenable: DigitInk.ready,
+      builder: (context, _, __) {
+        final all = DigitInk.all(style);
+        return SizedBox.square(
+          dimension: d,
+          child: DecoratedBox(
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+            child: CustomPaint(
+              painter: DigitInkPainter('$day', style,
+                  DigitInk.fontSizeFor(d, all), all?[day]),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
