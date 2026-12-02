@@ -487,19 +487,20 @@ class _TopChip extends StatelessWidget {
       button: item is EventItem || item is TaskItem || item is HolidayItem,
       // משימה: בלי הסימן החזותי - המצב נאמר במילים
       label: item is TaskItem
-          ? 'משימה: ${itemTitle(item)}${(item as TaskItem).task.done ? ', בוצעה' : ''}'
+          ? 'משימה: ${itemTitle(item)}${taskStateLabel(item as TaskItem)}'
           : itemTitle(item),
       hint: item is TaskItem
-          ? ((item as TaskItem).task.done
-              ? 'הקשה: ביטול הסימון'
-              : 'הקשה: סימון כבוצעה')
+          ? ((item as TaskItem).upcoming != null
+              ? 'הקשה: סימון כבוצעה מראש'
+              : (item as TaskItem).task.done
+                  ? 'הקשה: ביטול הסימון'
+                  : 'הקשה: סימון כבוצעה')
           : null,
       excludeSemantics: true,
       child: GestureDetector(
         onTap: switch (item) {
           EventItem(:final event) => () => openEvent(context, event),
-          TaskItem(:final task) => () =>
-              services.tasks.setDone(task, !task.done),
+          TaskItem t => () => toggleTaskItem(services, t),
           HolidayItem() => () => showDayItemSheet(context, item, date: date),
           _ => null,
         },
@@ -511,11 +512,15 @@ class _TopChip extends StatelessWidget {
               color: item is TaskItem ? null : bg,
               borderRadius: BorderRadius.circular(4)),
           child: Row(children: [
-            if (item case TaskItem(:final task)) ...[
+            if (item case TaskItem t) ...[
               TaskCircle(
                   size: MediaQuery.textScalerOf(context).scale(10),
-                  done: task.done,
+                  done: t.done,
                   color: scheme.primary),
+              if (t.upcoming != null)
+                Icon(LucideIcons.repeat,
+                    size: MediaQuery.textScalerOf(context).scale(9),
+                    color: fg),
               const SizedBox(width: 3),
             ],
             Expanded(
@@ -531,7 +536,7 @@ class _TopChip extends StatelessWidget {
                   fontSize: 11,
                   color: fg,
                   fontWeight: FontWeight.w600,
-                  decoration: item is TaskItem && (item as TaskItem).task.done
+                  decoration: item is TaskItem && (item as TaskItem).done
                       ? TextDecoration.lineThrough
                       : null,
                   height: 1.15),

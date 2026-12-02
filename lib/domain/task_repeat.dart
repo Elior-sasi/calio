@@ -120,6 +120,32 @@ class TaskRepeat {
     return d;
   }
 
+  /// המועדים העתידיים של הסדרה (לתצוגה ביומן) בטווח [from, to), אחרי [due].
+  /// במשימה "אחרי הביצוע" - בהנחה שכל מועד מבוצע בזמן.
+  Iterable<CivilDate> upcoming(CivilDate due, CivilDate from, CivilDate to,
+      {bool Function(CivilDate)? isHoly}) sync* {
+    final r = fromCompletion
+        ? Recurrence(rule.freq,
+            interval: rule.interval, until: rule.until, count: rule.count)
+        : rule;
+    // הזזה משבת/חג יכולה להכניס לטווח מועד שהתחיל לפניו
+    final pad = skipHoly ? 10 : 0;
+    final start = from.addDays(-pad).isAfter(due) ? from.addDays(-pad) : due;
+    for (final o in r.occurrences(due, start, to)) {
+      if (!o.isAfter(due)) continue;
+      var d = o;
+      if (skipHoly && isHoly != null) {
+        var guard = 0;
+        while (isHoly(d) && guard++ < 10) {
+          d = d.addDays(1);
+        }
+      }
+      if (rule.until != null && d.isAfter(rule.until!)) return;
+      if (!d.isBefore(to)) return;
+      if (!d.isBefore(from)) yield d;
+    }
+  }
+
   /// הכלל של המשימה הבאה (ספירה פחות אחת).
   TaskRepeat forNext() => rule.count == null
       ? this

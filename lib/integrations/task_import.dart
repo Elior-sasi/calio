@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -7,6 +8,7 @@ import '../data/repositories.dart';
 import '../domain/hebrew_date.dart';
 import '../domain/holidays.dart';
 import '../domain/models.dart';
+import '../domain/task_repeat.dart';
 import 'google_calendar.dart';
 
 /// ייבוא משימות מ-Apple (אפליקציית התזכורות) ומ-Google Tasks.
@@ -418,6 +420,11 @@ class TaskImportService extends ChangeNotifier {
 
   /// סימון בוצע/לא בוצע: מקומית מיד, ובמקור (תזכורות / Google) ברקע.
   Future<void> setDone(CalTask t, bool done) async {
+    // ביטול סימון של מועד שסומן מראש: המועד חוזר להיות מועד עתידי של הסדרה
+    if (!done && repo.setting('taskahead:${t.id}') != null) {
+      _undoAhead(t);
+      return;
+    }
     repo.setTaskDone(t, done);
     if (done) {
       await _spawnNext(t);
@@ -459,21 +466,37 @@ class TaskImportService extends ChangeNotifier {
     final rep = repo.taskRepeat(t.id);
     if (rep == null || isRecurring(t)) return;
     final day = today();
-    final nextDue =
+    var nextDue =
         rep.next(t.dueDate ?? day, day, isHoly: _holidays.isHolyDay);
     if (nextDue == null) return;
+    // מועדים שכבר סומנו "בוצע" מראש - מדלגים עליהם
+    var nextRep = rep.forNext();
+    final skip = _skips(t.id);
+    var guard = 0;
+    while (skip.contains(nextDue) && guard++ < 50) {
+      skip.remove(nextDue);
+      final n2 = nextRep.next(nextDue!, nextDue, isHoly: _holidays.isHolyDay);
+      if (n2 == null) {
+        repo.removeSetting('taskskip:${t.id}');
+        return;
+      }
+      nextDue = n2;
+      nextRep = nextRep.forNext();
+    }
     final n = CalTask(
       id: newId(),
       title: t.title,
       notes: t.notes,
-      dueDate: nextDue,
+      dueDate: nextDue!,
       priority: t.priority,
       updatedAt: DateTime.now().toUtc(),
       subtasks: [for (final x in t.subtasks) Subtask(x.title)],
     );
     final time = repo.setting('taskalert:${t.id}');
-    repo.setTaskRepeat(n.id, rep.forNext());
+    repo.setTaskRepeat(n.id, nextRep);
     if (time != null) repo.setSetting('taskalert:${n.id}', time);
+    repo.removeSetting('taskskip:${t.id}');
+    _saveSkips(n.id, skip);
     final id = await create(n);
     repo.setSetting('tasknext:${t.id}', id);
   }
@@ -492,5 +515,93 @@ class TaskImportService extends ChangeNotifier {
     } else {
       repo.purgeTask(n.id);
     }
+  }
+
+  // ---- מועדים עתידיים של משימה חוזרת (כמו בסמסונג ובאייפון: ביומן רואים
+  // את כל המועדים, אבל מאחורי הקלעים זו משימה אחת) ----
+
+  int _repCacheAt = -1;
+  List<(CalTask, TaskRepeat, Set<CivilDate>)> _repCache = const [];
+
+  List<(CalTask, TaskRepeat, Set<CivilDate>)> _openRepeats() {
+    if (_repCacheAt == repo.changeCount) return _repCache;
+    _repCacheAt = repo.changeCount;
+    return _repCache = [
+      for (final t in repo.tasks(includeCompleted: false))
+        if (t.dueDate != null && !isRecurring(t))
+          if (repo.taskRepeat(t.id) case final r?) (t, r, _skips(t.id)),
+    ];
+  }
+
+  /// המשימות החוזרות שיש להן מועד עתידי ב-[d] (המשימה הפתוחה של כל סדרה).
+  List<CalTask> upcomingOn(CivilDate d) => [
+        for (final (t, r, skip) in _openRepeats())
+          if (t.dueDate!.isBefore(d) &&
+              !skip.contains(d) &&
+              r
+                  .upcoming(t.dueDate!, d, d.addDays(1),
+                      isHoly: _holidays.isHolyDay)
+                  .isNotEmpty)
+            t
+      ];
+
+  Set<CivilDate> _skips(String id) {
+    final v = repo.setting('taskskip:$id');
+    if (v == null || v.isEmpty) return {};
+    try {
+      return {for (final x in jsonDecode(v) as List) CivilDate.parse(x as String)};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  void _saveSkips(String id, Set<CivilDate> s) {
+    if (s.isEmpty) {
+      repo.removeSetting('taskskip:$id');
+    } else {
+      repo.setSetting('taskskip:$id', jsonEncode([for (final d in s) d.iso]));
+    }
+  }
+
+  /// "בוצע" על מועד עתידי (למשל תשלום מראש): נוצרת משימה שבוצעה באותו יום,
+  /// והסדרה ממשיכה בלי המועד הזה.
+  Future<void> completeAhead(CalTask series, CivilDate d) async {
+    final copy = CalTask(
+      id: newId(),
+      title: series.title,
+      notes: series.notes,
+      dueDate: d,
+      priority: series.priority,
+      updatedAt: DateTime.now().toUtc(),
+      subtasks: [for (final x in series.subtasks) Subtask(x.title)],
+    );
+    _saveSkips(series.id, _skips(series.id)..add(d));
+    final id = await create(copy);
+    repo.setSetting('taskahead:$id', series.id);
+    final made = repo.tasks().where((x) => x.id == id).firstOrNull;
+    if (made != null) {
+      await setDone(made, true);
+    } else {
+      repo.notifyListeners();
+    }
+  }
+
+  void _undoAhead(CalTask t) {
+    var sid = repo.setting('taskahead:${t.id}')!;
+    repo.removeSetting('taskahead:${t.id}');
+    // הסדרה אולי כבר התקדמה: המשימה הפתוחה הנוכחית שלה
+    for (var i = 0; i < 500; i++) {
+      final n = repo.setting('tasknext:$sid');
+      if (n == null) break;
+      sid = n;
+    }
+    final d = t.dueDate;
+    if (d != null) _saveSkips(sid, _skips(sid)..remove(d));
+    if (t.id.contains(':')) {
+      trash(t);
+    } else {
+      repo.purgeTask(t.id);
+    }
+    repo.notifyListeners();
   }
 }

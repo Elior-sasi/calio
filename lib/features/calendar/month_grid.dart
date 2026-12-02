@@ -510,10 +510,12 @@ class _DayCell extends StatelessWidget {
       customSemanticsActions: {
         for (final t in items.whereType<TaskItem>())
           CustomSemanticsAction(
-              label: t.task.done
-                  ? 'ביטול סימון: ${t.task.title}'
-                  : 'סימון בוצע: ${t.task.title}'): () =>
-              services.tasks.setDone(t.task, !t.task.done),
+              label: t.upcoming != null
+                  ? 'סימון בוצע מראש: ${t.task.title}'
+                  : t.task.done
+                      ? 'ביטול סימון: ${t.task.title}'
+                      : 'סימון בוצע: ${t.task.title}'): () =>
+              toggleTaskItem(services, t),
       },
       child: GestureDetector(
           key: ValueKey('day-${date.iso}'),
@@ -1263,10 +1265,15 @@ class _Chip extends StatelessWidget {
       _ when recurring =>
         Icon(LucideIcons.repeat, size: iconSize * 0.9, color: fg),
       // משימה: עיגול סימון (כמו באייפון ובסמסונג) - צורה, לא רק צבע
-      TaskItem(:final task) => Padding(
+      TaskItem t => Padding(
           padding: EdgeInsets.only(top: iconSize * 0.12),
-          child: TaskCircle(
-              size: iconSize * 0.95, done: task.done, color: scheme.primary)),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            TaskCircle(
+                size: iconSize * 0.95, done: t.done, color: scheme.primary),
+            // מועד עתידי של משימה חוזרת: ↻ קטן ליד העיגול
+            if (t.upcoming != null)
+              Icon(LucideIcons.repeat, size: iconSize * 0.8, color: fg),
+          ])),
       _ => null,
     };
     return Container(
@@ -1359,7 +1366,7 @@ class _Chip extends StatelessWidget {
                                 .copyWith(
                                     color: fg,
                                     decoration: item is TaskItem &&
-                                            (item as TaskItem).task.done
+                                            (item as TaskItem).done
                                         ? TextDecoration.lineThrough
                                         : null);
                             final avail = c.maxWidth -

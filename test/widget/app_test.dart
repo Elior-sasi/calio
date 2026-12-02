@@ -4,6 +4,10 @@ import 'package:calio/app/settings.dart';
 import 'package:calio/features/calendar/event_editor.dart';
 import 'package:calio/domain/hebrew_date.dart';
 import 'package:calio/domain/models.dart';
+import 'package:calio/domain/recurrence.dart';
+import 'package:calio/domain/task_repeat.dart';
+import 'package:calio/features/calendar/day_items.dart'
+    show itemsForDay, TaskItem, toggleTaskItem;
 import 'package:calio/widgets/floating_nav_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:calio/features/calendar/calendar_edit_sheet.dart'
@@ -458,6 +462,37 @@ void main() {
     await s.tasks
         .setDone(s.repo.tasks().firstWhere((x) => x.id == t.id), false);
     expect(s.repo.tasks().where((x) => x.title == 'להוציא זבל').length, 1);
+  });
+
+  testWidgets('משימה חוזרת: מועדים עתידיים ביומן, וסימון מראש', (tester) async {
+    final s = await pumpApp(tester);
+    final today = s.cal.today;
+    final t = CalTask.create('חשבון חשמל', due: today);
+    final id = await s.tasks.create(t);
+    s.repo.setTaskRepeat(id, TaskRepeat(Recurrence(RepeatFreq.weekly)));
+    final next = today.addDays(7);
+    List<TaskItem> on(CivilDate d) =>
+        itemsForDay(s, d).whereType<TaskItem>().toList();
+    expect(on(today).single.upcoming, isNull);
+    expect(on(next).single.upcoming, next);
+    expect(on(today.addDays(3)), isEmpty);
+    // סימון מראש של המועד הבא
+    await toggleTaskItem(s, on(next).single);
+    expect(on(next).single.upcoming, isNull);
+    expect(on(next).single.task.done, isTrue);
+    expect(on(today.addDays(14)).single.upcoming, today.addDays(14));
+    // ביצוע המשימה הפתוחה: הבאה מדלגת על המועד ששולם מראש
+    await s.tasks.setDone(s.repo.tasks().firstWhere((x) => x.id == id), true);
+    final open = s.repo
+        .tasks(includeCompleted: false)
+        .where((x) => x.title == 'חשבון חשמל')
+        .single;
+    expect(open.dueDate, today.addDays(14));
+    // ביטול הסימון מראש: המועד חוזר להיות עתידי (המשימה הפתוחה כבר אחריו)
+    final ahead = on(next).single;
+    await toggleTaskItem(s, ahead);
+    expect(on(next), isEmpty);
+    await tester.pumpAndSettle();
   });
 
   testWidgets('חיפוש "פורים" מוצא את החג מהלוח העברי', (tester) async {

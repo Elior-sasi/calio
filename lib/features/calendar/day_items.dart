@@ -227,8 +227,26 @@ class EventTextScale extends StatelessWidget {
 
 class TaskItem extends DayItem {
   final CalTask task;
-  const TaskItem(this.task);
+
+  /// מועד עתידי של משימה חוזרת (התצוגה בלבד - [task] היא המשימה הפתוחה של
+  /// הסדרה), או null למשימה רגילה.
+  final CivilDate? upcoming;
+  const TaskItem(this.task, {this.upcoming});
+
+  bool get done => upcoming == null && task.done;
 }
+
+/// סימון "בוצע" / ביטול. מועד עתידי של משימה חוזרת - מסומן מראש.
+Future<void> toggleTaskItem(AppServices s, TaskItem i) => i.upcoming != null
+    ? s.tasks.completeAhead(i.task, i.upcoming!)
+    : s.tasks.setDone(i.task, !i.task.done);
+
+/// תיאור המצב להקראה ("בוצעה" / "חוזרת, מועד עתידי").
+String taskStateLabel(TaskItem i) => i.upcoming != null
+    ? ', משימה חוזרת, מועד עתידי'
+    : i.task.done
+        ? ', בוצעה'
+        : '';
 
 class HolidayItem extends DayItem {
   final String title;
@@ -333,6 +351,9 @@ List<DayItem> itemsForDay(AppServices s, CivilDate d,
         .tasksDueOn(d)
         .where((t) => s.settings.showCompletedTasks || !t.done)
         .map(TaskItem.new));
+    // מועדים עתידיים של משימות חוזרות (כמו בסמסונג ובאייפון)
+    out.addAll(
+        s.tasks.upcomingOn(d).map((t) => TaskItem(t, upcoming: d)));
   }
   return out;
 }
@@ -736,9 +757,15 @@ class DayItemTile extends StatelessWidget {
             : tile;
         return _swipeActions(context, event, calendar, shown);
       case TaskItem(:final task):
+        final ahead = (item as TaskItem).upcoming != null;
         return CheckboxListTile(
-          value: task.done,
-          onChanged: (v) => services.tasks.setDone(task, v ?? false),
+          value: item.done,
+          onChanged: (_) => toggleTaskItem(services, item),
+          secondary: ahead
+              ? Icon(LucideIcons.repeat,
+                  size: 20,
+                  color: scheme.onSurfaceVariant)
+              : null,
           title: Text(
             task.title,
             style: task.done
@@ -747,7 +774,11 @@ class DayItemTile extends StatelessWidget {
                     color: scheme.onSurfaceVariant)
                 : null,
           ),
-          subtitle: Text(task.done ? 'משימה · הושלמה' : 'משימה'),
+          subtitle: Text(ahead
+              ? 'משימה חוזרת · מועד עתידי'
+              : task.done
+                  ? 'משימה · הושלמה'
+                  : 'משימה'),
           controlAffinity: ListTileControlAffinity.leading,
         );
       case HolidayItem(:final title, :final category):

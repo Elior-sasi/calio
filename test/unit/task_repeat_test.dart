@@ -111,4 +111,33 @@ void main() {
             .describe(const CivilDate(2026, 12, 7)),
         'כל 3 שבועות ביום שני');
   });
+
+  group('מועדים עתידיים ביומן', () {
+    test('חודשי: מופיע בכל חודש אחרי המועד הפתוח, עד הספירה', () {
+      const due = CivilDate(2026, 12, 10);
+      final r = TaskRepeat(Recurrence(RepeatFreq.monthly, count: 3));
+      List<CivilDate> f(CivilDate a, CivilDate b) =>
+          r.upcoming(due, a, b).toList();
+      expect(f(const CivilDate(2026, 12, 1), const CivilDate(2027, 6, 1)),
+          [const CivilDate(2027, 1, 10), const CivilDate(2027, 2, 10)]);
+      // יום בודד
+      expect(f(const CivilDate(2027, 1, 10), const CivilDate(2027, 1, 11)),
+          [const CivilDate(2027, 1, 10)]);
+      expect(f(const CivilDate(2027, 1, 11), const CivilDate(2027, 1, 12)),
+          isEmpty);
+    });
+    test('לא בשבת: המועד זז ליום החול הבא', () {
+      const due = CivilDate(2026, 11, 27); // שישי
+      final r = TaskRepeat(Recurrence(RepeatFreq.weekly, byDays: {5}),
+          skipHoly: true);
+      final hol = HolidayCalendar();
+      final d = r
+          .upcoming(due, const CivilDate(2026, 12, 1),
+              const CivilDate(2026, 12, 10),
+              isHoly: hol.isHolyDay)
+          .toList();
+      // שישי לא קדוש - נשאר
+      expect(d, [const CivilDate(2026, 12, 4)]);
+    });
+  });
 }
