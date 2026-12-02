@@ -655,6 +655,11 @@ class DayItemTile extends StatelessWidget {
                 ),
               TextSpan(
                   text: titleText,
+                  // שם בשתי שורות בלי רווח גדול ביניהן (לגופן העברי של iOS
+                  // יש מרווח שורה גבוה מאוד)
+                  style: const TextStyle(
+                      height: 1.2,
+                      leadingDistribution: TextLeadingDistribution.even),
                   // VoiceOver: "שובל בובליל, יום הולדת עברי" (לא "נקודה עברי")
                   semanticsLabel: hebBirthday || gregBirthday
                       ? titleText

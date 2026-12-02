@@ -82,25 +82,16 @@ class DigitInk {
         minX - pad, minY - pad, maxX + 1 - pad, maxY + 1 - pad);
   }
 
-  /// גודל גופן אחיד לכל 1-31 בעיגול בקוטר [d]: גובה הספרות 70% מהקוטר,
-  /// אלא אם מספר דו-ספרתי לא נכנס בעיגול - אז הגדול ביותר שבו כל המספרים
-  /// נכנסים (פינות הדיו בתוך 96% מהרדיוס, מרווח מאוזן מכל צד).
+  /// גודל גופן אחיד לכל 1-31 בעיגול בקוטר [d].
   static double fontSizeFor(double d, Map<int, Rect>? ink) {
+    // גובה הספרות עד 70% מהקוטר ורוחב המספר הרחב (דו-ספרתי) עד 72% - מרווח
+    // מאוזן מכל הצדדים; אותו גודל לכל 1-31
     if (ink == null) {
-      // הערכה עד שהמדידה מסתיימת: ספרה ~0.72 גובה, ~0.62 רוחב מהגופן
-      final byH = 0.70 * d / 0.72;
-      final byW = 0.96 * d / math.sqrt(math.pow(1.24, 2) + math.pow(0.72, 2));
-      return math.min(byH, byW);
+      return math.min(0.70 * d / 0.72, 0.72 * d / 1.24);
     }
     final maxH = ink.values.map((r) => r.height).reduce(math.max) / _probe;
-    var f = 0.70 * d / maxH;
-    for (final r in ink.values) {
-      final half =
-          math.sqrt(math.pow(r.width / 2, 2) + math.pow(r.height / 2, 2)) /
-              _probe;
-      f = math.min(f, 0.96 * (d / 2) / half);
-    }
-    return f;
+    final maxW = ink.values.map((r) => r.width).reduce(math.max) / _probe;
+    return math.min(0.70 * d / maxH, 0.72 * d / maxW);
   }
 }
 

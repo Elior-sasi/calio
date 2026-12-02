@@ -375,8 +375,7 @@ void main() {
         final ink = all![day]!;
         final h = ink.height * fs / 100, iw = ink.width * fs / 100;
         expect(h <= r.width * 0.70 + 0.5, isTrue, reason: 'too tall day $day');
-        expect(math.sqrt(h * h + iw * iw) / 2 <= r.width / 2 + 0.01, isTrue,
-            reason: 'ink outside circle day $day');
+        expect(iw <= r.width * 0.72 + 0.5, isTrue, reason: 'too wide day $day');
         if (day == 1 && scale == 1.0) {
           // ignore: avoid_print
           print('TODAYINK d=${r.width} fs=${fs.toStringAsFixed(2)} '
