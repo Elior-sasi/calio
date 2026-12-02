@@ -184,7 +184,9 @@ class Recurrence {
     }
     // שבועי כל כמה שבועות - בעברית רגילה: "כל שבועיים ביום שישי"
     var base = interval == 1 ? label : '$label (כל $interval)';
-    if (freq == RepeatFreq.weekly && interval > 1 && label.startsWith('כל שבוע')) {
+    if (freq == RepeatFreq.weekly &&
+        interval > 1 &&
+        label.startsWith('כל שבוע')) {
       base = label.replaceFirst(
           'כל שבוע', interval == 2 ? 'כל שבועיים' : 'כל $interval שבועות');
     }
