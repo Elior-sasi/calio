@@ -494,15 +494,13 @@ void main() {
           textDirection: TextDirection.rtl,
           child: RepaintBoundary(
             key: const ValueKey('shot'),
-            child: ColoredBox(
+            child: Material(
               color: const Color(0xFF151827),
               child: Builder(builder: (ctx) {
                 c = ctx;
                 return Padding(
                   padding: const EdgeInsets.all(8),
                   child: Wrap(spacing: 6, runSpacing: 6, children: [
-                    for (var d = 1; d <= 31; d++)
-                      const SizedBox.shrink(),
                     for (var d = 1; d <= 31; d++)
                       TodayCircle(
                           day: d,
