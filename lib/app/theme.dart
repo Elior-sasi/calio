@@ -81,10 +81,6 @@ ThemeData buildTheme(AppSettings s, Brightness brightness) {
     useMaterial3: true,
     brightness: brightness,
     colorScheme: scheme,
-    // מרווח שורות אחיד וצפוף (1.25) בכל האפליקציה: טקסט שנשבר לכמה שורות
-    // לא נפתח ברווח גדול (ברירת המחדל עד 1.5, והגופן העברי של iOS מוסיף)
-    textTheme: _tightLines(
-        ThemeData(useMaterial3: true, brightness: brightness).textTheme),
     scaffoldBackgroundColor: bg,
     materialTapTargetSize: MaterialTapTargetSize.padded,
     visualDensity: VisualDensity.standard,
@@ -108,8 +104,6 @@ ThemeData buildTheme(AppSettings s, Brightness brightness) {
       minVerticalPadding: 10,
       subtitleTextStyle: TextStyle(
           fontSize: 14,
-          height: _lineHeight,
-          leadingDistribution: TextLeadingDistribution.even,
           color: s.highContrast
               ? (dark ? const Color(0xFFCFCFD4) : const Color(0xFF4D4D52))
               : (dark ? const Color(0xFF999999) : const Color(0xFF6E6E73))),
@@ -153,27 +147,3 @@ Color dangerColor(BuildContext context) =>
     Theme.of(context).brightness == Brightness.dark
         ? const Color(0xFFF76F68)
         : const Color(0xFFD93E36);
-
-const _lineHeight = 1.25;
-
-TextStyle? _tight(TextStyle? t) => t?.copyWith(
-    height: math.min(t.height ?? _lineHeight, _lineHeight),
-    leadingDistribution: TextLeadingDistribution.even);
-
-TextTheme _tightLines(TextTheme t) => t.copyWith(
-      displayLarge: _tight(t.displayLarge),
-      displayMedium: _tight(t.displayMedium),
-      displaySmall: _tight(t.displaySmall),
-      headlineLarge: _tight(t.headlineLarge),
-      headlineMedium: _tight(t.headlineMedium),
-      headlineSmall: _tight(t.headlineSmall),
-      titleLarge: _tight(t.titleLarge),
-      titleMedium: _tight(t.titleMedium),
-      titleSmall: _tight(t.titleSmall),
-      bodyLarge: _tight(t.bodyLarge),
-      bodyMedium: _tight(t.bodyMedium),
-      bodySmall: _tight(t.bodySmall),
-      labelLarge: _tight(t.labelLarge),
-      labelMedium: _tight(t.labelMedium),
-      labelSmall: _tight(t.labelSmall),
-    );
