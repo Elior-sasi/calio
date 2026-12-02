@@ -418,7 +418,8 @@ class EventPreview extends StatelessWidget {
                 if (writable) 'מחיקה',
                 'עוד'
               ];
-              final itemW = c.maxWidth / labels.length - 6;
+              // עד 70% מרוחב הכפתור - רווח ברור ושווה בין השמות גם בטקסט מוגדל
+              final itemW = c.maxWidth / labels.length * 0.7;
               var widest = 0.0;
               for (final l in labels) {
                 final tp = TextPainter(
@@ -506,8 +507,12 @@ class _ActionItem extends StatelessWidget {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
+                  // הסמל גדל עם הטקסט (לא סמל קטן מעל שם גדול)
                   Icon(icon,
-                      size: 22, color: danger ? dangerColor(context) : null),
+                      size: MediaQuery.textScalerOf(context)
+                          .scale(22)
+                          .clamp(22.0, 32.0),
+                      color: danger ? dangerColor(context) : null),
                   const SizedBox(height: 4),
                   // רווח בין השמות - לא נצמדים זה לזה ("שכפולעריכה")
                   Padding(
