@@ -100,4 +100,15 @@ void main() {
       expect(back.describe(today), 'שבוע אחרי הביצוע · לא בשבת ובחג');
     });
   });
+
+  test('כל שבועיים - תיאור בעברית רגילה', () {
+    expect(
+        const Recurrence(RepeatFreq.weekly, interval: 2, byDays: {5})
+            .describe(const CivilDate(2026, 12, 4)),
+        'כל שבועיים ביום שישי');
+    expect(
+        const Recurrence(RepeatFreq.weekly, interval: 3, byDays: {1})
+            .describe(const CivilDate(2026, 12, 7)),
+        'כל 3 שבועות ביום שני');
+  });
 }

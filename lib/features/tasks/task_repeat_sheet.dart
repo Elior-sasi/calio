@@ -52,6 +52,8 @@ class _RepeatSheetState extends State<_RepeatSheet> {
       ('none', null),
       ('daily', const Recurrence(RepeatFreq.daily)),
       ('weekly', Recurrence(RepeatFreq.weekly, byDays: {d.weekday})),
+      ('biweekly',
+          Recurrence(RepeatFreq.weekly, interval: 2, byDays: {d.weekday})),
       (
         'weekdays',
         const Recurrence(RepeatFreq.weekly, byDays: {0, 1, 2, 3, 4})

@@ -182,7 +182,12 @@ class Recurrence {
       final ms = months.toList()..sort();
       label = '$label (${ms.map((m) => monthNamesHeShort[m - 1]).join(', ')})';
     }
-    final base = interval == 1 ? label : '$label (כל $interval)';
+    // שבועי כל כמה שבועות - בעברית רגילה: "כל שבועיים ביום שישי"
+    var base = interval == 1 ? label : '$label (כל $interval)';
+    if (freq == RepeatFreq.weekly && interval > 1 && label.startsWith('כל שבוע')) {
+      base = label.replaceFirst(
+          'כל שבוע', interval == 2 ? 'כל שבועיים' : 'כל $interval שבועות');
+    }
     if (until != null)
       return '$base עד ${until!.day}.${until!.month}.${until!.year}';
     if (count != null) return '$base, $count פעמים';

@@ -659,6 +659,11 @@ class _EventEditorPageState extends State<EventEditorPage> {
         ('none', null),
         ('daily', const Recurrence(RepeatFreq.daily)),
         ('weekly', Recurrence(RepeatFreq.weekly, byDays: {d.weekday})),
+        // כמו באייפון: "כל שבועיים" כקיצור (חוג, משמרות, משכורת)
+        (
+          'biweekly',
+          Recurrence(RepeatFreq.weekly, interval: 2, byDays: {d.weekday})
+        ),
         (
           'weekdays',
           const Recurrence(RepeatFreq.weekly, byDays: {0, 1, 2, 3, 4})
@@ -730,7 +735,7 @@ class _EventEditorPageState extends State<EventEditorPage> {
               () => setState(() {
                     _customOpen = false;
                     _repeat = r?.freq;
-                    _interval = 1;
+                    _interval = r?.interval ?? 1;
                     _byDays = {...?r?.byDays};
                     _monthMode = r?.monthlyMode ?? MonthlyMode.day;
                     _months = {};
