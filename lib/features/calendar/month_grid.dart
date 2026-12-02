@@ -1509,8 +1509,11 @@ class DayNumberMetrics {
     final maxW =
         ink == null ? 124.0 : ink.values.map((r) => r.width).reduce(math.max);
     // מרווח בינוני (אפשרות ב): הספרות עד 50% מהקוטר בגובה, והמספר הרחב
-    // עם 30% מהגופן מכל צד
-    final d = math.max(maxH * k / 0.5, maxW * k + fontPx * 0.6);
+    // עם 30% מהגופן מכל צד. בטקסט מוגדל המרווח קטן (עד 15% ו-60%), כדי
+    // שהתאריך העברי ייכנס לידו בשורה - הספרות עצמן לא קטנות.
+    final t = ((fontPx / 12 - 1) / 0.15).clamp(0.0, 1.0);
+    final d = math.max(
+        maxH * k / (0.5 + 0.1 * t), maxW * k + fontPx * (0.6 - 0.3 * t));
     final plain = TextPainter(
       text: TextSpan(text: '28', style: st.copyWith(fontSize: fontPx)),
       textDirection: TextDirection.ltr,
