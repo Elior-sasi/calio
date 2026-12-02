@@ -424,8 +424,8 @@ class _CalendarEditSheetState extends State<_CalendarEditSheet> {
               if (c != null)
                 OutlinedButton.icon(
                   key: const ValueKey('cal-solo'),
-                  style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(0, 48)),
+                  style:
+                      OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
                   onPressed: () {
                     toggleSoloCalendar(s, c.id);
                     Navigator.of(context).pop();

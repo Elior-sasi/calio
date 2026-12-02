@@ -412,9 +412,7 @@ class SideMenu extends StatelessWidget {
     final all = s.repo.calendars()
       ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
     var k = 0;
-    final order = [
-      for (final c in all) ids.contains(c.id) ? moved[k++] : c
-    ];
+    final order = [for (final c in all) ids.contains(c.id) ? moved[k++] : c];
     for (final (i, c) in order.indexed) {
       if (c.sortOrder != i) s.repo.saveCalendar(c.copyWith(sortOrder: i));
     }

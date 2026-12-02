@@ -6,7 +6,8 @@ import 'package:calio/domain/hebrew_date.dart';
 import 'package:calio/domain/models.dart';
 import 'package:calio/widgets/floating_nav_bar.dart';
 import 'package:flutter/material.dart';
-import 'package:calio/features/calendar/calendar_edit_sheet.dart' show toggleSoloCalendar;
+import 'package:calio/features/calendar/calendar_edit_sheet.dart'
+    show toggleSoloCalendar;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 
