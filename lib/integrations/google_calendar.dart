@@ -531,34 +531,6 @@ class GoogleCalendarService extends ChangeNotifier {
         '/calendars/$gid/events/${Uri.encodeComponent(e.providerEventId!)}');
     await sync();
   }
-}
-
-/// הודעת שגיאה קצרה וברורה במקום טקסט טכני ארוך.
-String friendlyError(Object e) {
-  final t = '$e';
-  if (t.contains('invalid_scope') || t.contains('invalid_grant')) {
-    return 'צריך להתחבר שוב ל-Google (לחיצה על "ניתוק" ואז "התחברות")';
-  }
-  if (t.contains('SocketException') || t.contains('Failed host lookup')) {
-    return 'אין חיבור לאינטרנט';
-  }
-  if (e is GoogleApiException) return 'Google החזיר שגיאה ${e.status}';
-  return t.length > 120 ? '${t.substring(0, 120)}…' : t;
-}
-
-class GoogleAuthExpired implements Exception {
-  const GoogleAuthExpired();
-  @override
-  String toString() => 'ההרשאה ל-Google פגה';
-}
-
-class GoogleApiException implements Exception {
-  final int status;
-  final String body;
-  GoogleApiException(this.status, this.body);
-  @override
-  String toString() => 'Google API $status';
-
   // ---------- ניהול יומנים ב-Google ----------
   String _gid(String calId) => calId.substring(provider.length + 1);
   static String _hex(int argb) =>
@@ -597,4 +569,31 @@ class GoogleApiException implements Exception {
             ? '/calendars/${Uri.encodeComponent(_gid(calId))}'
             : '/users/me/calendarList/${Uri.encodeComponent(_gid(calId))}');
   }
+}
+
+/// הודעת שגיאה קצרה וברורה במקום טקסט טכני ארוך.
+String friendlyError(Object e) {
+  final t = '$e';
+  if (t.contains('invalid_scope') || t.contains('invalid_grant')) {
+    return 'צריך להתחבר שוב ל-Google (לחיצה על "ניתוק" ואז "התחברות")';
+  }
+  if (t.contains('SocketException') || t.contains('Failed host lookup')) {
+    return 'אין חיבור לאינטרנט';
+  }
+  if (e is GoogleApiException) return 'Google החזיר שגיאה ${e.status}';
+  return t.length > 120 ? '${t.substring(0, 120)}…' : t;
+}
+
+class GoogleAuthExpired implements Exception {
+  const GoogleAuthExpired();
+  @override
+  String toString() => 'ההרשאה ל-Google פגה';
+}
+
+class GoogleApiException implements Exception {
+  final int status;
+  final String body;
+  GoogleApiException(this.status, this.body);
+  @override
+  String toString() => 'Google API $status';
 }
