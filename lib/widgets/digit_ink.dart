@@ -29,14 +29,19 @@ class DigitInk {
       final out = <int, Rect>{};
       for (var d = 1; d <= 31; d++) {
         final r = await _measureOne('$d', style);
-        if (r != null) out[d] = r;
+        if (r != null) {
+          out[d] = r;
+        } else {
+          debugPrint('DigitInk: no ink for $d');
+        }
       }
       if (out.length == 31) {
         _ink[k] = out;
         ready.value++;
       }
-    } catch (_) {
+    } catch (e) {
       // בלי מדידה נשארים עם ההערכה (גובה ספרה 0.72 מהגופן)
+      debugPrint('DigitInk: $e');
     } finally {
       _pending.remove(k);
     }
