@@ -337,6 +337,9 @@ const chipFontVariations = [FontVariation('wght', 550)];
 const chipLetterSpacing = -0.3;
 
 /// שורת מספר היום צמודה לקו העליון (בלי רווח של הגופן העברי מעל המספר).
+/// הרווח בין המספר לתאריך העברי: רווח רחב (en space) - קצת יותר מרווח רגיל.
+const hebGap = '\u2002';
+
 const dayNumberStrut = StrutStyle(
     fontSize: 12,
     height: 1.0,
@@ -410,7 +413,7 @@ class _DayCell extends StatelessWidget {
         TextSpan(
             text: day,
             style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
-        TextSpan(text: ' $heb', style: const TextStyle(fontSize: 9)),
+        TextSpan(text: '$hebGap$heb', style: const TextStyle(fontSize: 9)),
       ]),
       textDirection: TextDirection.rtl,
       textScaler: MediaQuery.textScalerOf(context),
@@ -636,7 +639,7 @@ class _DayCell extends StatelessWidget {
                                               gematria(heb.day),
                                               isToday))
                                         TextSpan(
-                                          text: ' ${gematria(heb.day)}',
+                                          text: '$hebGap${gematria(heb.day)}',
                                           style: TextStyle(
                                               fontSize: 9,
                                               color: isToday
