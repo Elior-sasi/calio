@@ -580,6 +580,8 @@ class DayItemTile extends StatelessWidget {
         // אימוג׳י בתחילת השם ("🎬 שרק") - מדבקה באיור, לא טקסט
         final (leadSticker, plainTitle) =
             splitLeadingSticker((item as EventItem).displayTitle);
+        // מדבקת היומן - לאירוע בלי מדבקה משלו
+        final calSticker = services.repo.calendarSticker(event.calendarId);
         final rawTitle = event.sticker != null || leadSticker != null
             ? plainTitle
             : itemTitle(item);
@@ -628,7 +630,7 @@ class DayItemTile extends StatelessWidget {
                           opacity: event.tentative ? 0.6 : 1,
                           child: EventIllustration(
                               sticker: illustrationSticker(
-                                  event.sticker ?? leadSticker, th),
+                                  event.sticker ?? leadSticker ?? calSticker, th),
                               color: color,
                               height: 44,
                               width: 44,
@@ -643,14 +645,14 @@ class DayItemTile extends StatelessWidget {
           title: Row(children: [
             Flexible(
                 child: Text.rich(TextSpan(children: [
-              if ((event.sticker ?? leadSticker) != null &&
+              if ((event.sticker ?? leadSticker ?? calSticker) != null &&
                   (card || !services.settings.showIllustrations))
                 WidgetSpan(
                   alignment: PlaceholderAlignment.middle,
                   child: Padding(
                     padding: const EdgeInsetsDirectional.only(end: 6),
                     child:
-                        StickerImage((event.sticker ?? leadSticker)!, size: 28),
+                        StickerImage((event.sticker ?? leadSticker ?? calSticker)!, size: 28),
                   ),
                 ),
               TextSpan(

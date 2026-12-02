@@ -1254,8 +1254,10 @@ class _Chip extends StatelessWidget {
     final icon = switch (item) {
       ShabbatItem s => shabbatTimeIcon(s.time.kind, size: iconSize, color: fg),
       // מדבקת אירוע בתוך הפס (כמו בסמסונג, 14)
-      EventItem(:final event) when event.sticker != null =>
-        StickerImage(event.sticker!, size: scaler.scale(13), semantic: false),
+      EventItem(:final event)
+          when CalioScope.of(context).repo.stickerFor(event) != null =>
+        StickerImage(CalioScope.of(context).repo.stickerFor(event)!,
+            size: scaler.scale(13), semantic: false),
       // סמלים קטנים בתוך הצ׳יפ (כמו בגוגל) במקום אימוג׳י בטקסט
       _ when isBirthday => Icon(LucideIcons.cake, size: iconSize, color: fg),
       _ when recurring =>

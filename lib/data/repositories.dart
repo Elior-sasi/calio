@@ -851,6 +851,70 @@ class CalioRepository extends ChangeNotifier {
     moveTaskMeta(from, to);
   }
 
+  /// הסרת יומן מקליאו (אחרי מחיקה במקור, או יומן מקומי) - עם האירועים שלו.
+  void removeCalendar(String id) {
+    _sql.execute('DELETE FROM events WHERE calendar_id = ?', [id]);
+    _sql.execute('DELETE FROM calendars WHERE id = ?', [id]);
+    notifyListeners();
+  }
+
+  int calendarEventCount(String id) => _sql.select(
+          "SELECT COUNT(*) AS n FROM events WHERE calendar_id = ? AND id NOT LIKE 'rtrash:%'",
+          [id]).first['n'] as int;
+
+  // ---------- שם, צבע, מדבקה והתראות של יומן ----------
+  /// השם והצבע ביומן שמגיע מסנכרון: מהמקור (אייפון / Google), אלא אם נקבעו
+  /// "רק בקליאו". מעבר חד-פעמי: שם/צבע ששונו בעבר בקליאו נשמרים כ"רק בקליאו".
+  (String, int) syncedLook(
+      String id, CalendarInfo? prev, String srcName, int srcColor) {
+    if (prev != null && setting('callook1:$id') == null) {
+      if (prev.displayName != srcName || prev.color != srcColor) {
+        setSetting('calcustom:$id', '1');
+      }
+    }
+    setSetting('callook1:$id', '1');
+    if (prev != null && setting('calcustom:$id') == '1') {
+      return (prev.displayName, prev.color);
+    }
+    return (srcName, srcColor);
+  }
+
+  bool calendarCustomLook(String id) => setting('calcustom:$id') == '1';
+  void setCalendarCustomLook(String id, bool on) => on
+      ? setSetting('calcustom:$id', '1')
+      : removeSetting('calcustom:$id');
+
+  /// מדבקת היומן - לאירועים בלי מדבקה משלהם.
+  // במטמון: נקרא לכל צ׳יפ בחודש
+  final _calStickers = <String, String?>{};
+  String? calendarSticker(String id) =>
+      _calStickers.putIfAbsent(id, () => setting('calsticker:$id'));
+  /// מדבקת האירוע, או של היומן שלו.
+  String? stickerFor(CalEvent e) => e.sticker ?? calendarSticker(e.calendarId);
+
+  void setCalendarSticker(String id, String? s) {
+    s == null ? removeSetting('calsticker:$id') : setSetting('calsticker:$id', s);
+    _calStickers.remove(id);
+    notifyListeners();
+  }
+
+  /// התראות ליומן: null = לפי ההגדרה הכללית, true/false - קבוע ליומן.
+  bool? calendarNotify(String id) => switch (setting('calnotify:$id')) {
+        '1' => true,
+        '0' => false,
+        _ => null,
+      };
+  void setCalendarNotify(String id, bool? on) => on == null
+      ? removeSetting('calnotify:$id')
+      : setSetting('calnotify:$id', on ? '1' : '0');
+
+  /// תזכורת קבועה (דקות לפני) לאירועים ביומן שאין להם תזכורת משלהם.
+  int? calendarDefaultAlert(String id) =>
+      int.tryParse(setting('calalert:$id') ?? '');
+  void setCalendarDefaultAlert(String id, int? minutes) => minutes == null
+      ? removeSetting('calalert:$id')
+      : setSetting('calalert:$id', '$minutes');
+
   // ---------- שעה וחזרה למשימה (בהגדרות, לפי מזהה - שורדות סנכרון מהמקור) ----------
   static const _taskMetaKeys = ['taskalert:', 'taskrepeat:', 'tasknext:'];
 

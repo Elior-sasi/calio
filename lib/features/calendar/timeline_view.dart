@@ -983,13 +983,13 @@ class _DraggableEventState extends State<_DraggableEvent> {
                                       color: CategoryColors.chipText, width: 3),
                                 ),
                               // מדבקת אירוע (כמו בתצוגת יום בסמסונג)
-                              if (event.sticker != null && bc.maxWidth >= 70)
+                              if (CalioScope.of(context).repo.stickerFor(event) != null && bc.maxWidth >= 70)
                                 Padding(
                                   padding: const EdgeInsetsDirectional.only(
                                       end: 4, top: 1),
                                   child: Align(
                                     alignment: Alignment.topCenter,
-                                    child: StickerImage(event.sticker!,
+                                    child: StickerImage(CalioScope.of(context).repo.stickerFor(event)!,
                                         size: 22, semantic: false),
                                   ),
                                 ),

@@ -242,14 +242,19 @@ class GoogleCalendarService extends ChangeNotifier {
             (r['minutes'] as num?)?.toInt() ?? 10
         ];
         final role = m['accessRole'] as String? ?? 'reader';
+        if (m['primary'] == true) repo.setSetting('calprimary:$id', '1');
+        repo.setSetting('calrole:$id', role);
+        final look = repo.syncedLook(
+            id,
+            prev,
+            (m['summaryOverride'] ?? m['summary'] ?? '') as String,
+            snapToPalette(_hexColor(m['backgroundColor'] as String?)));
         calendars.add(CalendarInfo(
           id: id,
           provider: provider,
           accountId: account,
-          displayName: prev?.displayName ??
-              (m['summaryOverride'] ?? m['summary'] ?? '') as String,
-          color: snapToPalette(
-              prev?.color ?? _hexColor(m['backgroundColor'] as String?)),
+          displayName: look.$1,
+          color: look.$2,
           visible: prev?.visible ?? (m['selected'] as bool? ?? true),
           writable: role == 'owner' || role == 'writer',
           sortOrder: prev?.sortOrder ?? order++,
@@ -553,4 +558,41 @@ class GoogleApiException implements Exception {
   GoogleApiException(this.status, this.body);
   @override
   String toString() => 'Google API $status';
+
+  // ---------- ניהול יומנים ב-Google ----------
+  String _gid(String calId) => calId.substring(provider.length + 1);
+  static String _hex(int argb) =>
+      '#${(argb & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
+
+  /// שם (summaryOverride - רק אצלך) וצבע של יומן ב-Google.
+  Future<void> updateCalendarLook(String calId,
+      {required String name, required int color}) async {
+    await _call('PATCH',
+        '/users/me/calendarList/${Uri.encodeComponent(_gid(calId))}',
+        query: {'colorRgbFormat': 'true'},
+        body: {
+          'summaryOverride': name,
+          'backgroundColor': _hex(color),
+          'foregroundColor': '#000000',
+        });
+  }
+
+  /// יומן חדש בחשבון Google; מחזיר את המזהה בקליאו.
+  Future<String> createCalendar(String name, int color) async {
+    final r = await _call('POST', '/calendars', body: {'summary': name});
+    final gid = r['id'] as String;
+    final id = '$provider:$gid';
+    await updateCalendarLook(id, name: name, color: color);
+    return id;
+  }
+
+  /// מחיקה: יומן שלך (לא הראשי) נמחק; יומן של מישהו אחר - רק מוסר מהרשימה.
+  Future<void> deleteCalendar(String calId) async {
+    final owner = repo.setting('calrole:$calId') == 'owner';
+    await _call(
+        'DELETE',
+        owner
+            ? '/calendars/${Uri.encodeComponent(_gid(calId))}'
+            : '/users/me/calendarList/${Uri.encodeComponent(_gid(calId))}');
+  }
 }

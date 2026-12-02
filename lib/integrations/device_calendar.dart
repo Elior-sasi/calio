@@ -91,13 +91,17 @@ class DeviceCalendarService extends ChangeNotifier {
         // סוג היומן לפי EventKit (מינוי / ימי הולדת / iCloud / Google...)
         if (m['kind'] case final String k) repo.setSetting('calkind:$id', k);
         final prev = existing[id];
+        // שם וצבע מהמקור (שינוי באייפון מגיע לקליאו), אלא אם "רק בקליאו"
+        if (m['immutable'] == true) repo.setSetting('calimm:$id', '1');
+        final (name, color) = repo.syncedLook(id, prev,
+            m['title'] as String? ?? '',
+            snapToPalette(m['color'] as int? ?? 0xFF419CF5));
         calendars.add(CalendarInfo(
           id: id,
           provider: provider,
           accountId: m['source'] as String?,
-          displayName: prev?.displayName ?? (m['title'] as String? ?? ''),
-          color:
-              snapToPalette(prev?.color ?? (m['color'] as int? ?? 0xFF419CF5)),
+          displayName: name,
+          color: color,
           visible: prev?.visible ?? true,
           writable: m['writable'] as bool? ?? false,
           sortOrder: prev?.sortOrder ?? order++,
@@ -335,4 +339,32 @@ class DeviceCalendarService extends ChangeNotifier {
     });
     await sync();
   }
+
+  // ---------- ניהול יומנים במכשיר ----------
+  String _nid(String calId) => calId.substring(provider.length + 1);
+
+  /// שם וצבע ביומן המכשיר (באנדרואיד - רק השם; הצבע שמור למערכת הסנכרון).
+  Future<bool> updateCalendarLook(String calId,
+          {required String name, required int color}) async =>
+      await _channel.invokeMethod<bool>('updateCalendar',
+          {'id': _nid(calId), 'title': name, 'color': color}) ??
+      false;
+
+  /// יומן חדש ב-iCloud (או בחשבון ברירת המחדל). רק באייפון.
+  Future<String?> createCalendar(String name, int color) async {
+    final nid = await _channel.invokeMethod<String>(
+        'createCalendar', {'title': name, 'color': color});
+    return nid == null ? null : '$provider:$nid';
+  }
+
+  Future<bool> deleteCalendar(String calId) async =>
+      await _channel
+          .invokeMethod<bool>('deleteCalendar', {'id': _nid(calId)}) ??
+      false;
+
+  /// אפשר לשנות את היומן במקור (לא חגים / ימי הולדת / מינוי).
+  bool canEditSource(String calId) =>
+      repo.setting('calimm:$calId') != '1' &&
+      defaultTargetPlatform == TargetPlatform.iOS;
+  bool get canCreate => defaultTargetPlatform == TargetPlatform.iOS;
 }

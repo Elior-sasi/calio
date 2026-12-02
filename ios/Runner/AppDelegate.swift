@@ -228,6 +228,13 @@ final class CalioDeviceCalendar: NSObject, EKEventViewDelegate {
     if t.contains("gmail") || t.contains("google") { return "google" }
     return "caldav"
   }
+
+  /// צבע ARGB (מ-Dart) ל-CGColor
+  static func cgColor(_ argb: Int) -> CGColor {
+    CGColor(srgbRed: CGFloat((argb >> 16) & 0xFF) / 255,
+            green: CGFloat((argb >> 8) & 0xFF) / 255,
+            blue: CGFloat(argb & 0xFF) / 255, alpha: 1)
+  }
   private let store = EKEventStore()
   private let channel: FlutterMethodChannel
 
@@ -302,6 +309,7 @@ final class CalioDeviceCalendar: NSObject, EKEventViewDelegate {
           "writable": c.allowsContentModifications,
           "source": c.source?.title ?? "",
           "kind": CalioDeviceCalendar.kind(c),
+          "immutable": c.isImmutable || c.isSubscribed,
         ]
       }
       result(cals)
@@ -455,6 +463,31 @@ final class CalioDeviceCalendar: NSObject, EKEventViewDelegate {
       } catch {
         result(FlutterError(code: "calendar", message: error.localizedDescription, details: nil))
       }
+
+    // שם וצבע של יומן (נכתב גם ביומן של אפל)
+    case "updateCalendar":
+      guard let id = args["id"] as? String,
+            let cal = store.calendar(withIdentifier: id), !cal.isImmutable else { result(false); return }
+      if let t = args["title"] as? String, !t.isEmpty { cal.title = t }
+      if let c = args["color"] as? Int { cal.cgColor = CalioDeviceCalendar.cgColor(c) }
+      do { try store.saveCalendar(cal, commit: true); result(true) } catch { result(false) }
+
+    case "createCalendar":
+      let cal = EKCalendar(for: .event, eventStore: store)
+      cal.title = args["title"] as? String ?? "יומן"
+      if let c = args["color"] as? Int { cal.cgColor = CalioDeviceCalendar.cgColor(c) }
+      let icloud = store.sources.first { $0.sourceType == .calDAV && $0.title.lowercased() == "icloud" }
+      guard let src = icloud ?? store.defaultCalendarForNewEvents?.source else {
+        result(FlutterError(code: "source", message: "לא נמצא חשבון יומן", details: nil)); return
+      }
+      cal.source = src
+      do { try store.saveCalendar(cal, commit: true); result(cal.calendarIdentifier) }
+      catch { result(FlutterError(code: "calendar", message: error.localizedDescription, details: nil)) }
+
+    case "deleteCalendar":
+      guard let id = args["id"] as? String,
+            let cal = store.calendar(withIdentifier: id), !cal.isImmutable else { result(false); return }
+      do { try store.removeCalendar(cal, commit: true); result(true) } catch { result(false) }
 
     case "deleteEvent":
       guard let id = args["id"] as? String else { result(false); return }

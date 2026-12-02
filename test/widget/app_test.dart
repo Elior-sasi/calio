@@ -467,6 +467,46 @@ void main() {
     expect(find.text('לא נמצאו תוצאות'), findsNothing);
     expect(find.text('פורים'), findsWidgets);
   });
+
+  testWidgets('עריכת יומן מהתפריט: שם, מדבקה, ברירת מחדל, ו"רק היומן הזה"',
+      (tester) async {
+    final s = await pumpApp(tester);
+    final cal = s.repo.calendar('local-personal')!;
+    await tester.tap(find.byKey(const ValueKey('menu-button')).first);
+    await tester.pumpAndSettle();
+    final edit = find.byKey(ValueKey('cal-edit-${cal.id}'));
+    await tester.scrollUntilVisible(edit, 120,
+        scrollable: find.descendant(
+            of: find.byType(Drawer), matching: find.byType(Scrollable)).first);
+    await tester.tap(edit);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('cal-name')), 'חוגים');
+    await tester.tap(find.byKey(const ValueKey('cal-default')));
+    await tester.pump();
+    await tester.ensureVisible(find.byKey(const ValueKey('cal-save')));
+    await tester.tap(find.byKey(const ValueKey('cal-save')));
+    await tester.pumpAndSettle();
+    expect(s.repo.calendar(cal.id)!.displayName, 'חוגים');
+    expect(s.settings.defaultCalendarId, cal.id);
+    // מדבקת יומן חלה על אירוע בלי מדבקה
+    s.repo.setCalendarSticker(cal.id, '⚽');
+    final e = CalEvent.allDayEvent(
+        calendarId: cal.id, title: 'אימון', start: const CivilDate(2026, 12, 3));
+    expect(s.repo.stickerFor(e), '⚽');
+    // רק היומן הזה ובחזרה
+    final before = {for (final c in s.repo.calendars()) c.id: c.visible};
+    await tester.longPress(find.text('חוגים'));
+    await tester.pumpAndSettle();
+    for (final c in s.repo.calendars()) {
+      if (c.provider == 'hebcal' || c.provider == 'birthdays') continue;
+      expect(c.visible, c.id == cal.id, reason: c.id);
+    }
+    await tester.tap(find.byKey(const ValueKey('solo-off')));
+    await tester.pumpAndSettle();
+    for (final c in s.repo.calendars()) {
+      expect(c.visible, before[c.id], reason: c.id);
+    }
+  });
 }
 
 class CalioScopeTestHelper {

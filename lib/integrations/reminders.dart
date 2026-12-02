@@ -87,12 +87,28 @@ class ReminderScheduler {
       // (לפי ההתראות שהוגדרו שם), רק ביומנים המוצגים.
       final c = repo.calendar(e.calendarId);
       if (c == null || !c.visible) return false;
+      // התראות לפי יומן (בעריכת היומן): כבוי תמיד / מופעל תמיד
+      switch (repo.calendarNotify(c.id)) {
+        case false:
+          return false;
+        case true:
+          if (!((s?.showShabbatTimes ?? false) && isShabbatTitle(e.title))) {
+            return true;
+          }
+        case null:
+          break;
+      }
       if (c.provider == 'local') return true;
       // זמני שבת מאפליקציה אחרת - Calio כבר מתריע עליהם בעצמו.
       if ((s?.showShabbatTimes ?? false) && isShabbatTitle(e.title)) {
         return false;
       }
       return s?.remindAllCalendars ?? false;
+    }).map((e) {
+      // תזכורת קבועה של היומן - לאירוע בלי תזכורת משלו
+      if (e.reminders.isNotEmpty) return e;
+      final m = repo.calendarDefaultAlert(e.calendarId);
+      return m == null ? e : e.copyWith(reminders: [m]);
     }).toList();
     for (final r in upcoming(events, now, max: 200)) {
       final e = r.event;
