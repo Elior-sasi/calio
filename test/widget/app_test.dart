@@ -505,8 +505,10 @@ void main() {
     }
     final row = find.text('חוגים', findRichText: true);
     await tester.scrollUntilVisible(row, 120,
-        scrollable: find.descendant(
-            of: find.byType(Drawer), matching: find.byType(Scrollable)).first);
+        scrollable: find
+            .descendant(
+                of: find.byType(Drawer), matching: find.byType(Scrollable))
+            .first);
     await tester.longPress(row);
     await tester.pumpAndSettle();
     for (final c in s.repo.calendars()) {
