@@ -755,11 +755,12 @@ class DayItemTile extends StatelessWidget {
                 child: tile)
             : tile;
         return _swipeActions(context, event, calendar, shown);
-      case TaskItem(:final task):
-        final ahead = (item as TaskItem).upcoming != null;
+      case TaskItem ti:
+        final task = ti.task;
+        final ahead = ti.upcoming != null;
         return CheckboxListTile(
-          value: item.done,
-          onChanged: (_) => toggleTaskItem(services, item),
+          value: ti.done,
+          onChanged: (_) => toggleTaskItem(services, ti),
           secondary: ahead
               ? Icon(LucideIcons.repeat,
                   size: 20, color: scheme.onSurfaceVariant)
