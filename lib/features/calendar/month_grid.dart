@@ -233,18 +233,11 @@ class WeeksGrid extends StatelessWidget {
                 final cellW = (c.maxWidth - lead) / 7;
                 return MediaQuery.withClampedTextScaling(
                   maxScaleFactor: 1.15,
-                  child: Builder(builder: (context) {
-                    final numTp = TextPainter(
-                      text: const TextSpan(
-                          text: '28',
-                          style: TextStyle(
-                              fontSize: 12, fontWeight: FontWeight.w800)),
-                      strutStyle: dayNumberStrut,
-                      textDirection: TextDirection.rtl,
-                      textScaler: MediaQuery.textScalerOf(context),
-                    )..layout();
-                    final numH = numTp.height;
-                    numTp.dispose();
+                  child: ValueListenableBuilder<int>(
+                      valueListenable: DigitInk.ready,
+                      builder: (context, _, __) {
+                    // אותה שורת מספר כמו בתא (גובה = קוטר עיגול היום)
+                    final numH = DayNumberMetrics.of(context).rowH;
                     return EventTextScale(child: Builder(builder: (context) {
                       final tp = TextPainter(
                         text: const TextSpan(
@@ -422,9 +415,21 @@ class _DayCell extends StatelessWidget {
       textScaler: MediaQuery.textScalerOf(context),
       maxLines: 1,
     )..layout();
-    // היום: המספר בתוך מלבן (3 מכל צד)
-    // היום: המספר בעיגול (3 מכל צד)
-    final fits = tp.width + (today ? 6 : 0) <= width;
+    // היום: המספר בעיגול - העיגול רחב מהספרות
+    var extra = 0.0;
+    if (today) {
+      final dayTp = TextPainter(
+        text: TextSpan(
+            text: day,
+            style: base.merge(
+                const TextStyle(fontSize: 12, fontWeight: FontWeight.w800))),
+        textDirection: TextDirection.rtl,
+        textScaler: MediaQuery.textScalerOf(context),
+      )..layout();
+      extra = math.max(0, DayNumberMetrics.of(context).d - dayTp.width);
+      dayTp.dispose();
+    }
+    final fits = tp.width + extra <= width;
     tp.dispose();
     return fits;
   }
@@ -469,8 +474,12 @@ class _DayCell extends StatelessWidget {
     );
   }
 
+  // כשמדידת הדיו של הספרות מסתיימת - שורת המספר מתעדכנת בכל התאים יחד
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ValueListenableBuilder<int>(
+      valueListenable: DigitInk.ready, builder: (c, _, __) => _build(c));
+
+  Widget _build(BuildContext context) {
     final services = CalioScope.of(context);
     final cal = services.calendar;
     final scheme = Theme.of(context).colorScheme;
@@ -583,10 +592,16 @@ class _DayCell extends StatelessWidget {
                         // טקסט אחד: המספר מימין והתאריך העברי אחריו. אם אין מקום -
                         // נחתך התאריך העברי (משמאל), המספר תמיד שלם.
                         // הבדיקה אם יש מקום - לפי הרוחב האמיתי של התא
-                        child: LayoutBuilder(
-                            builder: (context, hc) =>
-                                Stack(clipBehavior: Clip.none, children: [
-                                  Text.rich(
+                        child: LayoutBuilder(builder: (context, hc) {
+                          final m = DayNumberMetrics.of(context);
+                          return SizedBox(
+                              height: m.rowH,
+                              child: Stack(clipBehavior: Clip.none, children: [
+                                PositionedDirectional(
+                                  start: 0,
+                                  end: 0,
+                                  top: m.textTop,
+                                  child: Text.rich(
                                     TextSpan(children: [
                                       // היום: המספר בתוך מלבן מעוגל (כמו בסמסונג), לא מסגרת סביב התא
                                       if (isToday)
@@ -596,10 +611,8 @@ class _DayCell extends StatelessWidget {
                                           // מקום שמור; העיגול מצויר מעל השורה (Stack)
                                           // - בתוך הטקסט הוא נחתך לגובה השורה
                                           child: SizedBox(
-                                              width: todayCircleSize(context),
-                                              height: MediaQuery.textScalerOf(
-                                                      context)
-                                                  .scale(12)),
+                                              width: m.d,
+                                              height: m.fontPx),
                                         )
                                       else
                                         TextSpan(
@@ -633,16 +646,18 @@ class _DayCell extends StatelessWidget {
                                     overflow: TextOverflow.clip,
                                     textDirection: TextDirection.rtl,
                                   ),
-                                  if (isToday)
-                                    PositionedDirectional(
-                                      start: 0,
-                                      top: 0,
-                                      child: TodayCircle(
-                                          day: date.day,
-                                          color: scheme.primary,
-                                          textColor: scheme.onPrimary),
-                                    ),
-                                ])),
+                                ),
+                                if (isToday)
+                                  PositionedDirectional(
+                                    start: 0,
+                                    top: 0,
+                                    child: TodayCircle(
+                                        day: date.day,
+                                        color: scheme.primary,
+                                        textColor: scheme.onPrimary),
+                                  ),
+                              ]));
+                        }),
                       ),
                       // רווח שווה מעל ומתחת לכדור המספר של היום (לא צמוד לאירוע הראשון)
                       const SizedBox(height: 2),
@@ -1459,15 +1474,83 @@ class _Chip extends StatelessWidget {
   }
 }
 
-/// קוטר עיגול היום = גובה שורת המספר בדיוק (strut של 12, כולל הגדלת הטקסט).
-/// כך העיגול לא חורג מהשורה: כל ההיקף בתוך ריפוד התא (3) - לא נחתך במסגרת
-/// הבחירה ולא בפינה המעוגלת, ומרווח שווה (2) מהמסגרת ומהאירועים שמתחתיו.
-double todayCircleSize(BuildContext context) =>
-    MediaQuery.textScalerOf(context).scale(12);
+/// מידות שורת מספר היום - אחידות בכל התאים, כולל היום והיום המסומן.
+/// כל המספרים באותו גופן, גודל (12 כפול הגדלת הטקסט) ומשקל. העיגול של היום הוא
+/// רקע בלבד: הקוטר נקבע לפי הספרות (המספר הדו-ספרתי הרחב ביותר וגובה הספרות),
+/// ולא הספרות לפי העיגול. גובה השורה = הקוטר, וכל המספרים ממוקמים כך שמרכז
+/// הדיו שלהם במרכז השורה - אותו קו בכל התאים.
+class DayNumberMetrics {
+  final double fontPx; // גודל הגופן בפועל
+  final double d; // קוטר עיגול היום
+  final double rowH; // גובה שורת המספר
+  final double textTop; // ראש שורת הטקסט (strut) בתוך השורה
+  final double glyphTop; // ראש תיבת הטקסט (בלי strut) לציור בעיגול
+  final Map<int, Rect>? ink; // דיו בגודל 100
+  const DayNumberMetrics._(
+      this.fontPx, this.d, this.rowH, this.textTop, this.glyphTop, this.ink);
 
-/// מספר היום בעיגול גאומטרי מושלם (רוחב = גובה). מצויר מעל שורת המספר (Stack)
-/// ולא בתוך הטקסט - פסקה חותכת את מה שחורג ממנה. הספרות ממורכזות גאומטרית
-/// (FittedBox + Center) ואופטית (הספרות יושבות מעל קו הבסיס - מורידים מעט).
+  /// הסגנון של כל מספרי הימים (בלי גודל - נקבע לפי [fontPx]).
+  static TextStyle style(BuildContext context, {Color? color}) =>
+      DefaultTextStyle.of(context).style.merge(TextStyle(
+          fontSize: 12, fontWeight: FontWeight.w800, height: 1.0, color: color));
+
+  static final _cache = <String, DayNumberMetrics>{};
+
+  static DayNumberMetrics of(BuildContext context) {
+    final st = style(context);
+    DigitInk.measure(st);
+    final ink = DigitInk.all(st);
+    final fontPx = MediaQuery.textScalerOf(context).scale(12);
+    final key = '${st.fontFamily}|${st.fontWeight}|$fontPx|${ink != null}';
+    final hit = _cache[key];
+    if (hit != null) return hit;
+    final k = fontPx / 100;
+    // ללא מדידה עדיין: ספרה ~0.72 מהגופן, דו-ספרתי ~1.24
+    final maxH = ink == null
+        ? 72.0
+        : ink.values.map((r) => r.height).reduce(math.max);
+    final maxW = ink == null
+        ? 124.0
+        : ink.values.map((r) => r.width).reduce(math.max);
+    // מרווח מאוזן: הספרות עד 60% מהקוטר בגובה, והמספר הרחב עם 15% מהגופן
+    // מכל צד
+    final d = math.max(maxH * k / 0.6, maxW * k + fontPx * 0.3);
+    final plain = TextPainter(
+      text: TextSpan(text: '28', style: st.copyWith(fontSize: fontPx)),
+      textDirection: TextDirection.ltr,
+      textScaler: TextScaler.noScaling,
+    )..layout();
+    final strut = TextPainter(
+      text: TextSpan(text: '28', style: st.copyWith(fontSize: fontPx)),
+      strutStyle: StrutStyle(
+          fontSize: fontPx,
+          height: 1.0,
+          forceStrutHeight: true,
+          leadingDistribution: TextLeadingDistribution.even),
+      textDirection: TextDirection.ltr,
+      textScaler: TextScaler.noScaling,
+    )..layout();
+    final b0 = plain.computeDistanceToActualBaseline(TextBaseline.alphabetic);
+    final b1 = strut.computeDistanceToActualBaseline(TextBaseline.alphabetic);
+    final lineH = strut.height;
+    plain.dispose();
+    strut.dispose();
+    // מרכז הדיו (ממוצע 1-31) ביחס לראש תיבת הטקסט בלי strut
+    final cy = ink == null
+        ? b0 - fontPx * 0.36
+        : ink.values.map((r) => r.center.dy).reduce((a, b) => a + b) /
+            ink.length *
+            k;
+    final glyphTop = d / 2 - cy;
+    final textTop = glyphTop + b0 - b1; // אותו baseline כמו בעיגול
+    final rowH = math.max(d, textTop + lineH);
+    return _cache[key] =
+        DayNumberMetrics._(fontPx, d, rowH, textTop, glyphTop, ink);
+  }
+}
+
+/// עיגול היום: רקע בקוטר [DayNumberMetrics.d], והמספר באותו גופן, גודל ומשקל
+/// כמו בשאר התאים - על אותו baseline, ממורכז אופקית לפי הדיו שלו.
 class TodayCircle extends StatelessWidget {
   final int day;
   final Color color;
@@ -1478,37 +1561,44 @@ class TodayCircle extends StatelessWidget {
       required this.color,
       required this.textColor});
 
-  static TextStyle numberStyle(BuildContext context, Color color) =>
-      DefaultTextStyle.of(context).style.merge(TextStyle(
-          fontWeight: FontWeight.w800,
-          height: 1.0,
-          fontFeatures: const [FontFeature.tabularFigures()],
-          color: color));
-
   @override
   Widget build(BuildContext context) {
-    final d = todayCircleSize(context);
-    // הספרה לפי גבולות הדיו בפועל: גובה 70% מהקוטר, גודל אחיד ל-1-31
-    // (מוגבל כך שגם דו-ספרתי נכנס), ממורכזת לפי מרכז הדיו
-    final style = numberStyle(context, textColor);
-    DigitInk.measure(style);
-    return ValueListenableBuilder<int>(
-      valueListenable: DigitInk.ready,
-      builder: (context, _, __) {
-        final all = DigitInk.all(style);
-        return SizedBox.square(
-          dimension: d,
-          child: DecoratedBox(
-            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-            child: CustomPaint(
-              painter: DigitInkPainter(
-                  '$day', style, DigitInk.fontSizeFor(d, all), all?[day]),
-            ),
-          ),
-        );
-      },
+    final m = DayNumberMetrics.of(context);
+    final style = DayNumberMetrics.style(context, color: textColor)
+        .copyWith(fontSize: m.fontPx);
+    return SizedBox.square(
+      dimension: m.d,
+      child: DecoratedBox(
+        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        child: CustomPaint(
+            painter: _DayDigitPainter('$day', style, m.glyphTop,
+                m.ink?[day] == null ? null : m.ink![day]!.center.dx * m.fontPx / 100)),
+      ),
     );
   }
+}
+
+class _DayDigitPainter extends CustomPainter {
+  final String text;
+  final TextStyle style;
+  final double top;
+  final double? inkCx; // מרכז הדיו האופקי, ביחס לתחילת הטקסט
+  _DayDigitPainter(this.text, this.style, this.top, this.inkCx);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final tp = TextPainter(
+      text: TextSpan(text: text, style: style),
+      textDirection: TextDirection.ltr,
+      textScaler: TextScaler.noScaling,
+    )..layout();
+    tp.paint(canvas, Offset(size.width / 2 - (inkCx ?? tp.width / 2), top));
+    tp.dispose();
+  }
+
+  @override
+  bool shouldRepaint(_DayDigitPainter o) =>
+      o.text != text || o.style != style || o.top != top || o.inkCx != inkCx;
 }
 
 /// עיגול הסימון של משימה (כמו באייפון ובסמסונג): ריק - פתוחה, מלא עם ✓ - בוצעה.

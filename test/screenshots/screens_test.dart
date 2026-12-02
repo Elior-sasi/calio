@@ -362,26 +362,29 @@ void main() {
         // מדידת הדיו האמיתית (פעם אחת), ואז בדיקה: גודל אחיד, גובה עד 70%,
         // כל מספר בתוך העיגול, ומרכז הדיו במרכז העיגול
         final cctx = t.element(circle);
-        final w = t.widget<TodayCircle>(circle);
-        final style = TodayCircle.numberStyle(cctx, w.textColor);
+        final style = DayNumberMetrics.style(cctx);
         if (DigitInk.all(style) == null) {
           await t.runAsync(() => DigitInk.measure(style, force: true));
           await t.pump();
         }
-        final all = DigitInk.all(style);
-        expect(all, isNotNull, reason: 'ink not measured');
+        final m = DayNumberMetrics.of(cctx);
+        expect(m.ink, isNotNull, reason: 'ink not measured');
         final r = t.getRect(circle);
-        final fs = DigitInk.fontSizeFor(r.width, all);
-        final ink = all![day]!;
-        final h = ink.height * fs / 100, iw = ink.width * fs / 100;
-        expect(h <= r.width * 0.70 + 0.5, isTrue, reason: 'too tall day $day');
-        expect(iw <= r.width * 0.72 + 0.5, isTrue, reason: 'too wide day $day');
+        // אותו גודל גופן כמו כל מספרי הימים (12 כפול הגדלת הטקסט), והעיגול
+        // לפי הספרות: הרחב ביותר עם מרווח, גובה הספרות עד 60%
+        expect(m.fontPx,
+            closeTo(MediaQuery.textScalerOf(cctx).scale(12), 0.01));
+        expect((r.width - m.d).abs() < 0.01, isTrue);
+        final k = m.fontPx / 100;
+        final ink = m.ink![day]!;
+        expect(ink.width * k <= r.width - m.fontPx * 0.3 + 0.5, isTrue,
+            reason: 'too wide day $day');
+        expect(ink.height * k <= r.width * 0.6 + 0.5, isTrue,
+            reason: 'too tall day $day');
         if (day == 1 && scale == 1.0) {
           // ignore: avoid_print
-          print('TODAYINK d=${r.width} fs=${fs.toStringAsFixed(2)} '
-              'h1=${(all[1]!.height * fs / 100 / r.width * 100).toStringAsFixed(0)}% '
-              'h28=${(all[28]!.height * fs / 100 / r.width * 100).toStringAsFixed(0)}% '
-              'w28=${(all[28]!.width * fs / 100 / r.width * 100).toStringAsFixed(0)}%');
+          print('TODAYINK d=${r.width.toStringAsFixed(1)} fs=${m.fontPx} '
+              'row=${m.rowH.toStringAsFixed(1)}');
         }
         expect((r.width - r.height).abs() < 0.01, isTrue,
             reason: 'not 1:1 day $day scale $scale: $r');
@@ -513,8 +516,8 @@ void main() {
         ),
       ),
     ));
-    final style = TodayCircle.numberStyle(
-        t.element(find.byType(TodayCircle).first), const Color(0xFF151827));
+    final style =
+        DayNumberMetrics.style(t.element(find.byType(TodayCircle).first));
     await t.runAsync(() => DigitInk.measure(style, force: true));
     await t.pump();
     expect(c.mounted, isTrue);
