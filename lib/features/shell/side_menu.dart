@@ -179,7 +179,8 @@ class SideMenu extends StatelessWidget {
                           child: Text(
                             // "Google · כתובת" / "Gmail · כתובת" - בלי הכתובת פעמיים
                             {
-                              if (g.value.every((c) => c.provider == 'google') &&
+                              if (g.value
+                                      .every((c) => c.provider == 'google') &&
                                   _isEmail(g.key))
                                 'Google',
                               g.key,

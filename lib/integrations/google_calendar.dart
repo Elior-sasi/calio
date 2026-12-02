@@ -247,10 +247,12 @@ class GoogleCalendarService extends ChangeNotifier {
         final role = m['accessRole'] as String? ?? 'reader';
         if (m['primary'] == true) repo.setSetting('calprimary:$id', '1');
         // השם במקור (לזיהוי אותו יומן שמגיע גם דרך האייפון)
-        repo.setSetting('calsrcname:$id', [
-          if (m['summary'] case final String a) a,
-          if (m['summaryOverride'] case final String b) b,
-        ].join('\n'));
+        repo.setSetting(
+            'calsrcname:$id',
+            [
+              if (m['summary'] case final String a) a,
+              if (m['summaryOverride'] case final String b) b,
+            ].join('\n'));
         repo.setSetting('calrole:$id', role);
         final look = repo.syncedLook(
             id,

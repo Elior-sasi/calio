@@ -103,7 +103,8 @@ class DeviceCalendarService extends ChangeNotifier {
       for (final m in rawCals) {
         final id = '$provider:${m['id']}';
         if (m['kind'] == 'google' &&
-            direct.contains((m['title'] as String? ?? '').trim().toLowerCase())) {
+            direct
+                .contains((m['title'] as String? ?? '').trim().toLowerCase())) {
           skipped.add(id);
           continue;
         }
