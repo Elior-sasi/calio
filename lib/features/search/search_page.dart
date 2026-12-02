@@ -397,8 +397,7 @@ class _SearchPageState extends State<SearchPage> {
                           WidgetSpan(
                             alignment: PlaceholderAlignment.middle,
                             child: Padding(
-                              padding:
-                                  const EdgeInsetsDirectional.only(end: 6),
+                              padding: const EdgeInsetsDirectional.only(end: 6),
                               child: StickerImage(st, size: 24),
                             ),
                           ),

@@ -165,8 +165,8 @@ class EventPreview extends StatelessWidget {
                                           child: Padding(
                                             padding: const EdgeInsetsDirectional
                                                 .only(end: 8),
-                                            child: StickerImage(sticker,
-                                                size: 36),
+                                            child:
+                                                StickerImage(sticker, size: 36),
                                           ),
                                         ),
                                       // יום הולדת מהאייפון: "נהוראי גניש 27 · עברי" במקום
