@@ -499,7 +499,7 @@ void main() {
     expect(s.repo.stickerFor(e), '⚽');
     // רק היומן הזה ובחזרה
     final before = {for (final c in s.repo.calendars()) c.id: c.visible};
-    await tester.longPress(find.text('חוגים'));
+    await tester.longPress(find.text('חוגים', findRichText: true));
     await tester.pumpAndSettle();
     for (final c in s.repo.calendars()) {
       if (c.provider == 'hebcal' || c.provider == 'birthdays') continue;
