@@ -405,8 +405,8 @@ class EventPreview extends StatelessWidget {
                 border: Border(
                     top: BorderSide(
                         color: scheme.outline.withValues(alpha: 0.2)))),
-            padding: EdgeInsets.fromLTRB(
-                20, 8, 20, homeBar > 22 ? homeBar - 14 : 8),
+            padding:
+                EdgeInsets.fromLTRB(20, 8, 20, homeBar > 22 ? homeBar - 14 : 8),
             // כל השמות באותו גודל: אם הרחב שבהם לא נכנס ברוחב הכפתור, כולם
             // מוקטנים באותו יחס (לא כל אחד בגודל אחר)
             child: LayoutBuilder(builder: (context, c) {
@@ -423,7 +423,10 @@ class EventPreview extends StatelessWidget {
               for (final l in labels) {
                 final tp = TextPainter(
                     text: TextSpan(
-                        text: l, style: DefaultTextStyle.of(context).style.merge(const TextStyle(fontSize: 13, fontWeight: FontWeight.w500))),
+                        text: l,
+                        style: DefaultTextStyle.of(context).style.merge(
+                            const TextStyle(
+                                fontSize: 13, fontWeight: FontWeight.w500))),
                     textDirection: TextDirection.rtl,
                     textScaler: mq.textScaler)
                   ..layout();
@@ -518,8 +521,7 @@ class _ActionItem extends StatelessWidget {
                             style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w500,
-                                color:
-                                    danger ? dangerColor(context) : null))),
+                                color: danger ? dangerColor(context) : null))),
                   ),
                 ],
               ),

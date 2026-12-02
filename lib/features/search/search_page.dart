@@ -202,8 +202,7 @@ class _SearchPageState extends State<SearchPage> {
                 for (var i = 0; i < 385; i++)
                   if (holidayInRange(today.addDays(i)))
                     for (final h in services.dayInfo(today.addDays(i)).holidays)
-                      if (norm(h.title).contains(nq))
-                        (today.addDays(i), h)
+                      if (norm(h.title).contains(nq)) (today.addDays(i), h)
               ].take(10).toList()
             : const <(CivilDate, Holiday)>[];
     final empty = q.length < 2 && _suggestion == null;
