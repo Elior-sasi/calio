@@ -236,38 +236,39 @@ class WeeksGrid extends StatelessWidget {
                   child: ValueListenableBuilder<int>(
                       valueListenable: DigitInk.ready,
                       builder: (context, _, __) {
-                    // אותה שורת מספר כמו בתא (גובה = קוטר עיגול היום)
-                    final numH = DayNumberMetrics.of(context).rowH;
-                    return EventTextScale(child: Builder(builder: (context) {
-                      final tp = TextPainter(
-                        text: const TextSpan(
-                            text: 'אב 12',
-                            style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w500,
-                                fontFamily: chipFont,
-                                letterSpacing: chipLetterSpacing,
-                                fontVariations: chipFontVariations)),
-                        strutStyle: chipStrut,
-                        textDirection: TextDirection.rtl,
-                        textScaler: MediaQuery.textScalerOf(context),
-                      )..layout();
-                      final chipH = tp.height + 1;
-                      tp.dispose();
-                      return Stack(children: [
-                        for (final s in spans)
-                          PositionedDirectional(
-                            start: lead + s.$2 * cellW + 1.5,
-                            width: (s.$3 - s.$2 + 1) * cellW - 3,
-                            // כמו בתא: ריפוד עליון 3, המספר, רווח 2 - הפס באותו
-                            // גובה כמו השורה ששמורה לו בתא (בלי רווח מתחתיו)
-                            top: 3 + numH + 2 + s.$4 * chipH,
-                            height: chipH,
-                            child: _Chip(item: s.$1, minHeight: chipH),
-                          ),
-                      ]);
-                    }));
-                  }),
+                        // אותה שורת מספר כמו בתא (גובה = קוטר עיגול היום)
+                        final numH = DayNumberMetrics.of(context).rowH;
+                        return EventTextScale(
+                            child: Builder(builder: (context) {
+                          final tp = TextPainter(
+                            text: const TextSpan(
+                                text: 'אב 12',
+                                style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w500,
+                                    fontFamily: chipFont,
+                                    letterSpacing: chipLetterSpacing,
+                                    fontVariations: chipFontVariations)),
+                            strutStyle: chipStrut,
+                            textDirection: TextDirection.rtl,
+                            textScaler: MediaQuery.textScalerOf(context),
+                          )..layout();
+                          final chipH = tp.height + 1;
+                          tp.dispose();
+                          return Stack(children: [
+                            for (final s in spans)
+                              PositionedDirectional(
+                                start: lead + s.$2 * cellW + 1.5,
+                                width: (s.$3 - s.$2 + 1) * cellW - 3,
+                                // כמו בתא: ריפוד עליון 3, המספר, רווח 2 - הפס באותו
+                                // גובה כמו השורה ששמורה לו בתא (בלי רווח מתחתיו)
+                                top: 3 + numH + 2 + s.$4 * chipH,
+                                height: chipH,
+                                child: _Chip(item: s.$1, minHeight: chipH),
+                              ),
+                          ]);
+                        }));
+                      }),
                 );
               }),
             ),
@@ -482,8 +483,8 @@ class _DayCell extends StatelessWidget {
   Widget _build(BuildContext context) {
     // גובה שורת המספר (בהגדלה המוגבלת שלה, 1.15) - ל"+N" שעולה אליה
     final numRowH = DayNumberMetrics.of(context,
-            scaler: MediaQuery.textScalerOf(context)
-                .clamp(maxScaleFactor: 1.15))
+            scaler:
+                MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.15))
         .rowH;
     final services = CalioScope.of(context);
     final cal = services.calendar;
@@ -616,8 +617,7 @@ class _DayCell extends StatelessWidget {
                                           // מקום שמור; העיגול מצויר מעל השורה (Stack)
                                           // - בתוך הטקסט הוא נחתך לגובה השורה
                                           child: SizedBox(
-                                              width: m.d,
-                                              height: m.fontPx),
+                                              width: m.d, height: m.fontPx),
                                         )
                                       else
                                         TextSpan(
@@ -1487,7 +1487,10 @@ class DayNumberMetrics {
   /// הסגנון של כל מספרי הימים (בלי גודל - נקבע לפי [fontPx]).
   static TextStyle style(BuildContext context, {Color? color}) =>
       DefaultTextStyle.of(context).style.merge(TextStyle(
-          fontSize: 12, fontWeight: FontWeight.w800, height: 1.0, color: color));
+          fontSize: 12,
+          fontWeight: FontWeight.w800,
+          height: 1.0,
+          color: color));
 
   static final _cache = <String, DayNumberMetrics>{};
 
@@ -1501,12 +1504,10 @@ class DayNumberMetrics {
     if (hit != null) return hit;
     final k = fontPx / 100;
     // ללא מדידה עדיין: ספרה ~0.72 מהגופן, דו-ספרתי ~1.24
-    final maxH = ink == null
-        ? 72.0
-        : ink.values.map((r) => r.height).reduce(math.max);
-    final maxW = ink == null
-        ? 124.0
-        : ink.values.map((r) => r.width).reduce(math.max);
+    final maxH =
+        ink == null ? 72.0 : ink.values.map((r) => r.height).reduce(math.max);
+    final maxW =
+        ink == null ? 124.0 : ink.values.map((r) => r.width).reduce(math.max);
     // מרווח מאוזן: הספרות עד 60% מהקוטר בגובה, והמספר הרחב עם 15% מהגופן
     // מכל צד
     final d = math.max(maxH * k / 0.6, maxW * k + fontPx * 0.3);
@@ -1566,8 +1567,13 @@ class TodayCircle extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         child: CustomPaint(
-            painter: _DayDigitPainter('$day', style, m.glyphTop,
-                m.ink?[day] == null ? null : m.ink![day]!.center.dx * m.fontPx / 100)),
+            painter: _DayDigitPainter(
+                '$day',
+                style,
+                m.glyphTop,
+                m.ink?[day] == null
+                    ? null
+                    : m.ink![day]!.center.dx * m.fontPx / 100)),
       ),
     );
   }
