@@ -44,14 +44,17 @@ String hhmm(DateTime t) =>
     '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
 
 /// טווח חודשים עבריים שחודש לועזי חוצה: "כסלו-טבת תשפ״ז"
-String hebrewMonthRange(int year, int month) {
+/// [currentHebrewYear]: השנה העברית הנוכחית - כמו בלועזי, השנה לא מוצגת
+/// כשהיא השנה הנוכחית ("כסלו-טבת"); בחודש של שנה אחרת היא מוצגת.
+String hebrewMonthRange(int year, int month, {int? currentHebrewYear}) {
   final first = HebrewDate.fromCivil(CivilDate(year, month, 1));
   final lastDay = DateTime.utc(year, month + 1, 0).day;
   final last = HebrewDate.fromCivil(CivilDate(year, month, lastDay));
-  if (first.month == last.month)
-    return '${first.monthName} ${gematriaYear(first.year)}';
-  if (first.year == last.year)
-    return '${first.monthName}-${last.monthName} ${gematriaYear(last.year)}';
+  final y = first.year == last.year && first.year == currentHebrewYear
+      ? ''
+      : ' ${gematriaYear(last.year)}';
+  if (first.month == last.month) return '${first.monthName}$y';
+  if (first.year == last.year) return '${first.monthName}-${last.monthName}$y';
   return '${first.monthName} ${gematriaYear(first.year)}-${last.monthName} ${gematriaYear(last.year)}';
 }
 

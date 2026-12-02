@@ -102,7 +102,10 @@ class CalendarPage extends StatelessWidget {
                                 FittedBox(
                                     fit: BoxFit.scaleDown,
                                     child: Text(
-                                      hebrewMonthRange(sel.year, sel.month),
+                                      hebrewMonthRange(sel.year, sel.month,
+                                          currentHebrewYear:
+                                              HebrewDate.fromCivil(cal.today)
+                                                  .year),
                                       maxLines: 1,
                                       softWrap: true,
                                       overflow: TextOverflow.clip,

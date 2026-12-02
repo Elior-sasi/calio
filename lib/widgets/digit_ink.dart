@@ -22,9 +22,12 @@ class DigitInk {
   static Map<int, Rect>? all(TextStyle style) => _ink[_key(style)];
 
   /// מודד (פעם אחת לגופן) ומעדכן את [ready] כשמסתיים.
-  static Future<void> measure(TextStyle style) async {
+  /// [force] - מדידה גם אם מדידה אחרת כבר רצה (לבדיקות, שבהן המדידה מתוך
+  /// הציור תקועה בזמן המדומה).
+  static Future<void> measure(TextStyle style, {bool force = false}) async {
     final k = _key(style);
-    if (_ink.containsKey(k) || !_pending.add(k)) return;
+    if (_ink.containsKey(k)) return;
+    if (!_pending.add(k) && !force) return;
     try {
       final out = <int, Rect>{};
       for (var d = 1; d <= 31; d++) {

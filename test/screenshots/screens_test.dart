@@ -365,7 +365,7 @@ void main() {
         final w = t.widget<TodayCircle>(circle);
         final style = TodayCircle.numberStyle(cctx, w.textColor);
         if (DigitInk.all(style) == null) {
-          await t.runAsync(() => DigitInk.measure(style));
+          await t.runAsync(() => DigitInk.measure(style, force: true));
           await t.pump();
         }
         final all = DigitInk.all(style);
