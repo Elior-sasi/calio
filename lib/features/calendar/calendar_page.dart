@@ -1,3 +1,4 @@
+import 'pinned_countdown.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -144,6 +145,8 @@ class CalendarPage extends StatelessWidget {
                     ),
                   ],
                 ),
+                // ספירה לאחור לאירוע מוצמד ("עוד 12 ימים")
+                const PinnedCountdownBanner(),
                 Expanded(
                     child: _viewFor(cal.view, services.settings.monthWeekMode)),
               ],

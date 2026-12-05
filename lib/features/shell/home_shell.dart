@@ -122,7 +122,10 @@ class HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       final s = CalioScope.of(context);
       s.device.scheduleSync();
       if (s.google.connected) s.google.sync();
-      s.tasks.sync();
+      // משימות שלא בוצעו עוברות להיום (אם הופעל), אחרי הסנכרון
+      s.tasks.sync().then((_) {
+        if (s.settings.rollOverTasks) s.tasks.rollOver();
+      });
       // זמני שבת לפי המיקום: עדכון כשחוזרים לאפליקציה
       refreshAutoLocation(s.settings);
       // גיבוי שבועי (אם הופעל) - פעם בשבוע לכל היותר

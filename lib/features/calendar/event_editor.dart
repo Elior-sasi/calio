@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../../domain/html_text.dart';
 import '../../widgets/description_text.dart';
+import 'checklist_section.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -2342,6 +2343,13 @@ class _EventEditorPageState extends State<EventEditorPage> {
               const SizedBox(height: 12),
               _attendeesSection(context),
               const SizedBox(height: 12),
+              // רשימת תיוג - לאירוע קיים (נשמרת מיד, בלי "שמירה")
+              if (widget.existing != null) ...[
+                ChecklistSection(
+                    repo: CalioScope.of(context).repo,
+                    event: widget.existing!),
+                const SizedBox(height: 12),
+              ],
               ListTile(
                 key: const ValueKey('save-template'),
                 contentPadding: EdgeInsets.zero,

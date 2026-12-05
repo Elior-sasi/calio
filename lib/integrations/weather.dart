@@ -112,4 +112,35 @@ class WeatherService extends ChangeNotifier {
     }
     return out;
   }
+
+  static final Map<String, (DateTime, Map<CivilDate, DayWeather>)> _placeCache =
+      {};
+
+  /// תחזית לנקודה (מיקום של אירוע), עד 7 ימים קדימה. מטמון לשעה.
+  static Future<DayWeather?> forPlace(
+      double lat, double lon, CivilDate d) async {
+    final key = '${lat.toStringAsFixed(2)},${lon.toStringAsFixed(2)}';
+    final hit = _placeCache[key];
+    if (hit != null &&
+        DateTime.now().difference(hit.$1) < const Duration(hours: 1)) {
+      return hit.$2[d];
+    }
+    try {
+      final uri = Uri.https('api.open-meteo.com', '/v1/forecast', {
+        'latitude': lat.toStringAsFixed(3),
+        'longitude': lon.toStringAsFixed(3),
+        'daily':
+            'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max',
+        'timezone': 'Asia/Jerusalem',
+        'forecast_days': '8',
+      });
+      final r = await http.get(uri).timeout(const Duration(seconds: 15));
+      if (r.statusCode != 200) return null;
+      final days = parse(jsonDecode(r.body) as Map<String, dynamic>);
+      _placeCache[key] = (DateTime.now(), days);
+      return days[d];
+    } catch (_) {
+      return null;
+    }
+  }
 }

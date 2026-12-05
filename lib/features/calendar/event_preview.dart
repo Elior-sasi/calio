@@ -21,8 +21,11 @@ import '../../integrations/links.dart';
 import '../../integrations/privacy_lock.dart';
 import '../../widgets/description_text.dart';
 import '../../widgets/event_map.dart';
+import '../../widgets/event_weather.dart';
 import '../../integrations/share.dart';
 import 'attachments_section.dart';
+import 'checklist_section.dart';
+import 'pinned_countdown.dart';
 import 'day_items.dart';
 import 'stickers.dart';
 import 'illustrations.dart';
@@ -258,6 +261,14 @@ class EventPreview extends StatelessWidget {
                       )),
                 if (e.location != null && e.location!.trim().isNotEmpty)
                   EventMap(place: e.location!),
+                if (e.location != null &&
+                    e.location!.trim().isNotEmpty &&
+                    EventWeather.applies(sd, s.calendar.today))
+                  EventWeather(
+                      repo: s.repo,
+                      place: e.location!,
+                      day: sd,
+                      today: s.calendar.today),
                 if (e.joinUrl != null)
                   row(
                       LucideIcons.video,
@@ -372,6 +383,53 @@ class EventPreview extends StatelessWidget {
                                     DescriptionText.forActions(
                                         e.description!))),
                           ])),
+                // דחייה מהירה: עוד שעה / מחר / שבוע הבא (אירוע לא חוזר)
+                if (writable && e.seriesId == null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Semantics(
+                            header: true,
+                            child: Text('דחייה',
+                                style: theme.textTheme.labelLarge?.copyWith(
+                                    color: scheme.onSurfaceVariant)),
+                          ),
+                          const SizedBox(height: 6),
+                          Wrap(spacing: 8, runSpacing: 8, children: [
+                            for (final (label, by, key) in [
+                              if (!e.allDay)
+                                ('עוד שעה', const Duration(hours: 1),
+                                    'postpone-hour'),
+                              ('מחר', const Duration(days: 1), 'postpone-day'),
+                              ('שבוע הבא', const Duration(days: 7),
+                                  'postpone-week'),
+                            ])
+                              ActionChip(
+                                key: ValueKey(key),
+                                avatar: const Icon(LucideIcons.clock,
+                                    size: 18),
+                                label: Text(label),
+                                onPressed: () async {
+                                  final nav = Navigator.of(context);
+                                  final messenger =
+                                      ScaffoldMessenger.maybeOf(context);
+                                  await s.shiftEvent(e, by);
+                                  nav.maybePop();
+                                  messenger?.showSnackBar(SnackBar(
+                                      content: Text('"${e.title}" נדחה: $label')));
+                                },
+                              ),
+                          ]),
+                        ]),
+                  ),
+                // רשימת תיוג ("מה להביא")
+                if (!e.isPrivate)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: ChecklistSection(repo: s.repo, event: e),
+                  ),
                 // נוצר / שונה לאחרונה (כמו בסמסונג), רק לאירוע של Calio
                 if (s.repo.calendar(e.calendarId)?.provider == 'local')
                   Padding(
@@ -584,6 +642,14 @@ Future<void> showEventQuickActions(BuildContext context, CalEvent e) async {
                   onTap: () => Navigator.pop(c, 'tomorrow'),
                 ),
                 ListTile(
+                  key: const ValueKey('quick-pin'),
+                  leading: const Icon(Icons.push_pin_outlined),
+                  title: Text(isPinned(CalioScope.of(c).repo, e)
+                      ? 'ביטול ההצמדה'
+                      : 'הצמדה לראש הלוח (ספירה לאחור)'),
+                  onTap: () => Navigator.pop(c, 'pin'),
+                ),
+                ListTile(
                   key: const ValueKey('copy-multi'),
                   leading: const Icon(LucideIcons.calendarRange),
                   title: const Text('העתקה לכמה ימים'),
@@ -608,6 +674,20 @@ Future<void> showEventQuickActions(BuildContext context, CalEvent e) async {
   if (choice == null || !context.mounted) return;
   if (choice == 'delete') {
     await _editor(context, e, 'delete');
+    return;
+  }
+  if (choice == 'pin') {
+    final repo = CalioScope.of(context).repo;
+    if (e.countdown) {
+      // ספירה לאחור מהעורך - מבטלים שם
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('הספירה לאחור הופעלה בעריכת האירוע - מבטלים שם')));
+      return;
+    }
+    final v = !isPinned(repo, e);
+    setPinned(repo, e, v);
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(v ? '"${e.title}" הוצמד לראש הלוח' : 'ההצמדה בוטלה')));
     return;
   }
   if (choice == 'text') {

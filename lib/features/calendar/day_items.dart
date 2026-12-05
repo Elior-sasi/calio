@@ -777,7 +777,12 @@ class DayItemTile extends StatelessWidget {
               ? 'משימה חוזרת · מועד עתידי'
               : task.done
                   ? 'משימה · הושלמה'
-                  : 'משימה'),
+                  : switch (services.tasks.rolledFrom(task)) {
+                      final f? => f == services.calendar.today.addDays(-1)
+                          ? 'משימה · מאתמול'
+                          : 'משימה · מ-${f.day}.${f.month}',
+                      null => 'משימה',
+                    }),
           controlAffinity: ListTileControlAffinity.leading,
         );
       case HolidayItem(:final title, :final category):

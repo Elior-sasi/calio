@@ -605,4 +605,33 @@ class TaskImportService extends ChangeNotifier {
     }
     repo.notifyListeners();
   }
+
+  // ---- משימות שלא בוצעו עוברות להיום (הגדרה "העברת משימות פתוחות להיום") ----
+
+  /// התאריך המקורי של משימה שהועברה להיום (ל"מאתמול" / "מ-3.12").
+  CivilDate? rolledFrom(CalTask t) {
+    final v = repo.setting('taskfrom:${t.id}');
+    if (v == null || t.done) return null;
+    final CivilDate d;
+    try {
+      d = CivilDate.parse(v);
+    } catch (_) {
+      return null;
+    }
+    return t.dueDate != today() ? null : d;
+  }
+
+  /// מעביר להיום משימות פתוחות מימים קודמים (לא חוזרות - שם הסדרה מנהלת),
+  /// גם במקור (תזכורות האייפון / Google), ושומר מאיזה יום ל"מאתמול".
+  Future<void> rollOver() async {
+    final t = today();
+    for (final task in repo.tasks(includeCompleted: false)) {
+      final due = task.dueDate;
+      if (due == null || !due.isBefore(t) || isRepeating(task)) continue;
+      if (repo.setting('taskfrom:${task.id}') == null) {
+        repo.setSetting('taskfrom:${task.id}', due.iso);
+      }
+      await save(task.copyWith(dueDate: t));
+    }
+  }
 }

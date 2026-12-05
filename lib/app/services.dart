@@ -4,6 +4,7 @@ import '../data/database.dart';
 import '../data/repositories.dart';
 import '../domain/hebrew_date.dart';
 import '../domain/jewish_day_service.dart';
+import '../domain/models.dart';
 import '../integrations/device_calendar.dart';
 import '../integrations/google_calendar.dart';
 import '../integrations/live_activity.dart';
@@ -21,6 +22,23 @@ import 'settings.dart';
 
 /// מכלול השירותים של האפליקציה. נבנה פעם אחת ב-main או בבדיקה.
 class AppServices {
+  /// דחיית אירוע (לא חוזר) בזמן נתון - גם אירוע של כל היום (בימים שלמים).
+  Future<void> shiftEvent(CalEvent e, Duration by) async {
+    final moved = e.allDay
+        ? e.copyWith(
+            startDate: e.startDate!.addDays(by.inDays),
+            endDateExclusive: e.endDateExclusive!.addDays(by.inDays))
+        : e.copyWith(
+            startUtc: e.startUtc!.add(by), endUtc: e.endUtc!.add(by));
+    if (e.calendarId.startsWith('${GoogleCalendarService.provider}:')) {
+      await google.saveToGoogle(moved);
+    } else if (e.calendarId.startsWith('${DeviceCalendarService.provider}:')) {
+      await device.saveToDevice(moved);
+    } else {
+      repo.saveEvent(moved);
+    }
+  }
+
   final CalioDatabase database;
   final CalioRepository repo;
   final AppSettings settings;
@@ -77,7 +95,6 @@ class AppServices {
     final cal =
         CalendarController(today: today, initialView: settings.lastView);
     repo.purgeTrash();
-    if (settings.rollOverTasks) repo.rollOverOverdueTasks(cal.today);
     final device = DeviceCalendarService(repo, today: () => cal.today);
     if (device.connected) device.scheduleSync();
     final google = GoogleCalendarService(repo, today: () => cal.today);
@@ -109,17 +126,11 @@ class AppServices {
     onDelayEvent = (id, by) async {
       final e = repo.event(id);
       if (e == null || e.allDay) return;
-      final moved =
-          e.copyWith(startUtc: e.startUtc!.add(by), endUtc: e.endUtc!.add(by));
-      if (e.calendarId.startsWith('${GoogleCalendarService.provider}:')) {
-        await google.saveToGoogle(moved);
-      } else if (e.calendarId
-          .startsWith('${DeviceCalendarService.provider}:')) {
-        await device.saveToDevice(moved);
-      } else {
-        repo.saveEvent(moved);
-      }
+      await out.shiftEvent(e, by);
     };
+    if (settings.rollOverTasks) {
+      Future<void>.delayed(const Duration(seconds: 4), out.tasks.rollOver);
+    }
     out.live; // נרשם למעקב אחרי יציאה לרקע
     if (reminders) out.widgetData; // כותב את נתוני הווידג׳טים (לא בבדיקות)
     if (out.weather.enabled) {
