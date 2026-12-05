@@ -19,6 +19,7 @@ import '../../domain/recurrence.dart';
 import '../../domain/text_actions.dart';
 import '../../integrations/links.dart';
 import '../../integrations/privacy_lock.dart';
+import '../../widgets/description_text.dart';
 import '../../widgets/event_map.dart';
 import '../../integrations/share.dart';
 import 'attachments_section.dart';
@@ -365,9 +366,11 @@ class EventPreview extends StatelessWidget {
                       Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            SelectableText(e.description!.trim()),
+                            DescriptionText(e.description!),
                             ActionButtons(
-                                actions: TextActions.find(e.description)),
+                                actions: TextActions.find(
+                                    DescriptionText.forActions(
+                                        e.description!))),
                           ])),
                 // נוצר / שונה לאחרונה (כמו בסמסונג), רק לאירוע של Calio
                 if (s.repo.calendar(e.calendarId)?.provider == 'local')

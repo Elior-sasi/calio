@@ -4,6 +4,8 @@ import '../../widgets/time_wheel.dart';
 import '../../widgets/date_picker_scale.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import '../../domain/html_text.dart';
+import '../../widgets/description_text.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -180,6 +182,7 @@ class _EventEditorPageState extends State<EventEditorPage> {
   }
 
   late final TextEditingController _description;
+  String? _descHtml;
   late bool _allDay;
   late DateTime _start; // מקומי
   late DateTime _end;
@@ -243,7 +246,12 @@ class _EventEditorPageState extends State<EventEditorPage> {
     final e = widget.existing;
     _title = TextEditingController(text: e?.title ?? '');
     _location = TextEditingController(text: e?.location ?? '');
-    _description = TextEditingController(text: e?.description ?? '');
+    // תיאור עם HTML (מ-Google): עריכה כטקסט רגיל; אם לא שונה - המקור נשמר
+    _descHtml = e?.description != null && looksLikeHtml(e!.description!)
+        ? e.description
+        : null;
+    _description = TextEditingController(
+        text: _descHtml != null ? htmlToPlain(_descHtml!) : e?.description ?? '');
     _allDay = e?.allDay ?? false;
     _color = e?.color;
     final rec = Recurrence.decode(e?.rrule);
@@ -396,8 +404,10 @@ class _EventEditorPageState extends State<EventEditorPage> {
       return;
     }
     final loc = _location.text.trim().isEmpty ? null : _location.text.trim();
-    final desc =
-        _description.text.trim().isEmpty ? null : _description.text.trim();
+    final desc = _descHtml != null &&
+            _description.text.trim() == htmlToPlain(_descHtml!)
+        ? _descHtml
+        : (_description.text.trim().isEmpty ? null : _description.text.trim());
     final base = widget.existing;
     final CalEvent e;
     if (_allDay) {
@@ -1338,7 +1348,7 @@ class _EventEditorPageState extends State<EventEditorPage> {
           if (e.location != null && e.location!.isNotEmpty)
             row(LucideIcons.mapPin, SelectableText(e.location!)),
           if (e.description != null && e.description!.trim().isNotEmpty)
-            row(Icons.notes, SelectableText(e.description!.trim())),
+            row(Icons.notes, DescriptionText(e.description!)),
           const SizedBox(height: 16),
           FilledButton.tonalIcon(
             key: const ValueKey('duplicate-readonly'),

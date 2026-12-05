@@ -1,6 +1,7 @@
 /// ייצוא iCalendar (RFC 5545) - סעיף 4, 15.4.
 library;
 
+import 'html_text.dart';
 import 'hebrew_date.dart';
 import 'models.dart';
 import 'recurrence.dart';
@@ -83,6 +84,9 @@ String? _rrule(String? encoded, [CivilDate? start]) {
   ].join(';');
 }
 
+/// תיאור עם HTML (מ-Google) - טקסט רגיל בקובץ ובשיתוף.
+String _plain(String d) => looksLikeHtml(d) ? htmlToPlain(d) : d;
+
 List<String> _vevent(CalEvent e, DateTime now) {
   final lines = <String>[
     'BEGIN:VEVENT',
@@ -97,7 +101,7 @@ List<String> _vevent(CalEvent e, DateTime now) {
     ],
     'SUMMARY:${_esc(e.sticker == null ? e.title : '${e.sticker} ${e.title}')}',
     if (e.description != null && e.description!.isNotEmpty)
-      'DESCRIPTION:${_esc(e.description!)}',
+      'DESCRIPTION:${_esc(_plain(e.description!))}',
     if (e.location != null && e.location!.isNotEmpty)
       'LOCATION:${_esc(e.location!)}',
     // הזמנה: המשתתפים (נפתח ביומן של המקבל כהזמנה)
@@ -161,6 +165,7 @@ String shareText(CalEvent e, String Function(CivilDate) dayLong,
     '📅 $title',
     when,
     if (e.location != null && e.location!.isNotEmpty) '📍 ${e.location}',
-    if (e.description != null && e.description!.isNotEmpty) e.description!,
+    if (e.description != null && e.description!.isNotEmpty)
+      _plain(e.description!),
   ].join('\n');
 }
