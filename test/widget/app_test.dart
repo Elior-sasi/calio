@@ -335,7 +335,8 @@ void main() {
     await tester.ensureVisible(find.byKey(const ValueKey('checklist-open')));
     await tester.tap(find.byKey(const ValueKey('checklist-open')));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(const ValueKey('checklist-field')), 'עוגה');
+    await tester.enterText(
+        find.byKey(const ValueKey('checklist-field')), 'עוגה');
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
     expect(readChecklist(s.repo, ev).map((x) => x.$1), ['עוגה']);
