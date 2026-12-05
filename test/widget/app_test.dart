@@ -6,8 +6,11 @@ import 'package:calio/domain/hebrew_date.dart';
 import 'package:calio/domain/models.dart';
 import 'package:calio/domain/recurrence.dart';
 import 'package:calio/domain/task_repeat.dart';
+import 'package:calio/features/calendar/checklist_section.dart'
+    show readChecklist;
+import 'package:calio/features/calendar/pinned_countdown.dart' show setPinned;
 import 'package:calio/features/calendar/day_items.dart'
-    show itemsForDay, TaskItem, toggleTaskItem;
+    show itemsForDay, TaskItem, toggleTaskItem, EventItem, showDayItemSheet;
 import 'package:calio/widgets/floating_nav_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:calio/features/calendar/calendar_edit_sheet.dart'
@@ -308,6 +311,44 @@ void main() {
         greaterThan(30));
     s.calendar.setView(CalendarViewKind.week);
     await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('חלון אירוע: דחייה למחר, רשימת תיוג והצמדה לראש הלוח',
+      (tester) async {
+    final s = await pumpApp(tester);
+    final ev = CalEvent.timed(
+        calendarId: 'local-personal',
+        title: 'ארוחה',
+        start: DateTime(2026, 11, 28, 15),
+        end: DateTime(2026, 11, 28, 16));
+    s.repo.saveEvent(ev);
+    await tester.pumpAndSettle();
+    Future<void> open(CalEvent e) async {
+      showDayItemSheet(tester.element(find.byType(Scaffold).first),
+          EventItem(e, s.repo.calendar(e.calendarId)));
+      await tester.pumpAndSettle();
+    }
+
+    // רשימת תיוג
+    await open(ev);
+    await tester.ensureVisible(find.byKey(const ValueKey('checklist-open')));
+    await tester.tap(find.byKey(const ValueKey('checklist-open')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('checklist-field')), 'עוגה');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(readChecklist(s.repo, ev).map((x) => x.$1), ['עוגה']);
+    // דחייה למחר
+    await tester.ensureVisible(find.byKey(const ValueKey('postpone-day')));
+    await tester.tap(find.byKey(const ValueKey('postpone-day')));
+    await tester.pumpAndSettle();
+    final moved = s.repo.event(ev.id)!;
+    expect(moved.startUtc!.toLocal(), DateTime(2026, 11, 29, 15));
+    // הצמדה: פס "מחר" מתחת לכותרת
+    setPinned(s.repo, moved, true);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('pinned-banner')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
