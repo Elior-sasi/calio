@@ -1060,6 +1060,401 @@ struct TodayWidget: Widget {
   }
 }
 
+
+// MARK: - ווידג׳טים בעיצוב Calio: פס סגול למעלה, צבעי האפליקציה (כהה/בהיר)
+
+/// צבעי Calio: פס סגול (בהיר יותר במצב כהה), רקע כחול-לילה / לבן.
+private struct CalioPalette {
+  let scheme: ColorScheme
+  var bar: Color { scheme == .dark ? Color(red: 0x8E / 255, green: 0x87 / 255, blue: 0xF0 / 255)
+                                   : Color(red: 0x53 / 255, green: 0x4A / 255, blue: 0xB7 / 255) }
+  var onBar: Color { scheme == .dark ? Color(red: 0x15 / 255, green: 0x18 / 255, blue: 0x27 / 255) : .white }
+  var bg: Color { scheme == .dark ? Color(red: 0x1B / 255, green: 0x1F / 255, blue: 0x30 / 255) : .white }
+  var accent: Color { scheme == .dark ? Color(red: 0xAF / 255, green: 0xA9 / 255, blue: 0xEC / 255)
+                                      : Color(red: 0x53 / 255, green: 0x4A / 255, blue: 0xB7 / 255) }
+}
+
+private struct CalioBg: View {
+  @Environment(\.colorScheme) var scheme
+  var body: some View { CalioPalette(scheme: scheme).bg }
+}
+
+/// הפס העליון: טקסט מימין, ואופציונלית טקסט משמאל.
+private struct CalioBar: View {
+  @Environment(\.colorScheme) var scheme
+  let title: String
+  var trailing: String? = nil
+  var body: some View {
+    let p = CalioPalette(scheme: scheme)
+    HStack {
+      Text(title).lineLimit(1).minimumScaleFactor(0.7)
+      Spacer(minLength: 4)
+      if let t = trailing { Text(t).lineLimit(1) }
+    }
+    .font(.caption).bold()
+    .foregroundStyle(p.onBar)
+    .padding(.horizontal, 12).padding(.vertical, 6)
+    .frame(maxWidth: .infinity)
+    .background(p.bar)
+    .accessibilityElement(children: .combine)
+  }
+}
+
+private func hebrewDayOnly(_ d: Date) -> String {
+  let f = DateFormatter()
+  f.calendar = Calendar(identifier: .hebrew)
+  f.locale = Locale(identifier: "he_IL@calendar=hebrew;numbers=hebr")
+  f.setLocalizedDateFormatFromTemplate("d")
+  return f.string(from: d)
+}
+
+private func hebrewMonthOnly(_ d: Date) -> String {
+  let f = DateFormatter()
+  f.calendar = Calendar(identifier: .hebrew)
+  f.locale = Locale(identifier: "he_IL@calendar=hebrew")
+  f.dateFormat = "MMMM"
+  return f.string(from: d)
+}
+
+private func gregorianDayMonth(_ d: Date) -> String {
+  let f = DateFormatter()
+  f.locale = Locale(identifier: "he")
+  f.dateFormat = "d בMMMM"
+  return f.string(from: d)
+}
+
+private func gregorianShort(_ d: Date) -> String {
+  let f = DateFormatter()
+  f.locale = Locale(identifier: "he")
+  f.dateFormat = "d בMMM"
+  return f.string(from: d)
+}
+
+/// אירועי היום מהנתונים של Calio (כולל חגים ו-Google), לפי שעה.
+private func todayEvents(_ now: Date) -> [SnapEvent] {
+  let cal = Calendar.current
+  let start = cal.startOfDay(for: now)
+  let end = start.addingTimeInterval(86400)
+  let evs = loadSnapshot()?.events ?? []
+  return evs.filter { $0.start < end && $0.end > start && ($0.a || $0.end > now || cal.isDateInToday($0.start)) }
+    .sorted { ($0.a ? 0 : 1, $0.s) < ($1.a ? 0 : 1, $1.s) }
+}
+
+private func eventLine(_ e: SnapEvent) -> String {
+  e.a ? e.t : "\(e.t) \(hhmm(e.start))"
+}
+
+private struct EventChipRow: View {
+  let e: SnapEvent
+  var body: some View {
+    let bg = e.cgColor.map { Color(cgColor: $0) } ?? periwinkle
+    HStack(spacing: 4) {
+      Text(e.t).lineLimit(1)
+      Spacer(minLength: 2)
+      if !e.a { Text(hhmm(e.start)) }
+    }
+    .font(.caption).bold()
+    .foregroundStyle(textOn(e.cgColor ?? UIColor(periwinkle).cgColor))
+    .padding(.horizontal, 6).padding(.vertical, 2)
+    .background(RoundedRectangle(cornerRadius: 5).fill(bg))
+    .accessibilityLabel(e.a ? e.t : "\(e.t) ב-\(hhmm(e.start))")
+  }
+}
+
+struct CalioDayEntry: TimelineEntry {
+  let date: Date
+  let events: [SnapEvent]
+}
+
+struct CalioDayProvider: TimelineProvider {
+  func placeholder(in context: Context) -> CalioDayEntry { CalioDayEntry(date: Date(), events: []) }
+  func getSnapshot(in context: Context, completion: @escaping (CalioDayEntry) -> Void) {
+    completion(CalioDayEntry(date: Date(), events: todayEvents(Date())))
+  }
+  func getTimeline(in context: Context, completion: @escaping (Timeline<CalioDayEntry>) -> Void) {
+    let now = Date()
+    let evs = todayEvents(now)
+    // מתעדכן בחצות, ואחרי סוף כל אירוע של היום
+    var next = nextMidnight(after: now)
+    for e in evs where !e.a && e.end > now && e.end < next { next = e.end.addingTimeInterval(30); break }
+    completion(Timeline(entries: [CalioDayEntry(date: now, events: evs)], policy: .after(next)))
+  }
+}
+
+/// קטן: תאריך עברי גדול ("כ״ה"), מתחת התאריך הלועזי.
+struct CalioHebrewBigView: View {
+  @Environment(\.colorScheme) var scheme
+  let entry: CalioDayEntry
+  var body: some View {
+    VStack(spacing: 0) {
+      CalioBar(title: "\(weekdayName(entry.date)) · \(hebrewMonthOnly(entry.date))")
+      Spacer(minLength: 0)
+      Text(hebrewDayOnly(entry.date))
+        .font(.system(size: 52, weight: .bold, design: .rounded)).minimumScaleFactor(0.5)
+      Text(gregorianDayMonth(entry.date)).font(.caption).foregroundStyle(.secondary)
+      Spacer(minLength: 0)
+    }
+    .environment(\.layoutDirection, .rightToLeft)
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel("\(weekdayName(entry.date)), \(hebrewDate(entry.date)), \(gregorianDayMonth(entry.date))")
+  }
+}
+
+/// קטן: תאריך לועזי גדול, מתחת התאריך העברי.
+struct CalioGregorianBigView: View {
+  let entry: CalioDayEntry
+  var body: some View {
+    VStack(spacing: 0) {
+      CalioBar(title: "\(weekdayName(entry.date)) · \(gregorianMonth(entry.date))")
+      Spacer(minLength: 0)
+      Text(dayNumber(entry.date))
+        .font(.system(size: 52, weight: .bold, design: .rounded)).minimumScaleFactor(0.5)
+      Text(hebrewDayMonth(entry.date)).font(.caption).foregroundStyle(.secondary)
+      Spacer(minLength: 0)
+    }
+    .environment(\.layoutDirection, .rightToLeft)
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel("\(weekdayGregorian(entry.date)), \(hebrewDate(entry.date))")
+  }
+}
+
+/// קטן: אירועי היום. בינוני: תאריך עברי גדול + אירועי היום.
+struct CalioTodayEventsView: View {
+  @Environment(\.widgetFamily) var family
+  @Environment(\.colorScheme) var scheme
+  let entry: CalioDayEntry
+  var body: some View {
+    let p = CalioPalette(scheme: scheme)
+    let header = "\(gregorianShort(entry.date)) · \(hebrewDayMonth(entry.date))"
+    VStack(spacing: 0) {
+      CalioBar(title: family == .systemMedium ? "\(weekdayName(entry.date)) · \(header)" : header)
+      HStack(alignment: .center, spacing: 10) {
+        if family == .systemMedium {
+          VStack(spacing: 0) {
+            Text(hebrewDayOnly(entry.date))
+              .font(.system(size: 44, weight: .bold, design: .rounded)).minimumScaleFactor(0.5)
+            Text(hebrewMonthOnly(entry.date)).font(.caption).foregroundStyle(.secondary)
+          }
+          .frame(width: 92)
+          .accessibilityHidden(true)
+          Rectangle().fill(p.accent.opacity(0.25)).frame(width: 1).padding(.vertical, 6)
+        }
+        VStack(alignment: .leading, spacing: 3) {
+          let max = family == .systemMedium ? 4 : 3
+          if entry.events.isEmpty {
+            Text("אין אירועים היום").font(.caption).foregroundStyle(.secondary)
+          }
+          ForEach(Array(entry.events.prefix(max).enumerated()), id: \.offset) { _, e in
+            EventChipRow(e: e)
+          }
+          if entry.events.count > max {
+            Text("ועוד \(entry.events.count - max)").font(.caption2).foregroundStyle(.secondary)
+          }
+          Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+      }
+      .padding(.horizontal, 10).padding(.top, 6).padding(.bottom, 4)
+    }
+    .environment(\.layoutDirection, .rightToLeft)
+  }
+}
+
+struct CalioShabbatEntry: TimelineEntry {
+  let date: Date
+  let sh: ShabbatEntry
+  let parasha: String?
+}
+
+struct CalioShabbatProvider: AppIntentTimelineProvider {
+  func placeholder(in context: Context) -> CalioShabbatEntry {
+    CalioShabbatEntry(date: Date(), sh: ShabbatEntry(date: Date(), city: "ירושלים", candle: nil, havdalah: nil), parasha: nil)
+  }
+  func snapshot(for c: ShabbatConfig, in context: Context) async -> CalioShabbatEntry { make(c, Date()) }
+  func timeline(for c: ShabbatConfig, in context: Context) async -> Timeline<CalioShabbatEntry> {
+    let now = Date()
+    let e = make(c, now)
+    var next = now.addingTimeInterval(1800)
+    for t in [e.sh.candle, e.sh.havdalah].compactMap({ $0 }) where t > now && t < next { next = t.addingTimeInterval(30) }
+    return Timeline(entries: [e], policy: .after(next))
+  }
+  func make(_ c: ShabbatConfig, _ now: Date) -> CalioShabbatEntry {
+    let sh = ShabbatProvider().entry(c, now: now)
+    return CalioShabbatEntry(date: now, sh: sh, parasha: sh.havdalah.flatMap { Parasha.on($0) })
+  }
+}
+
+/// קטן: הזמן הקרוב - הדלקת נרות לפני השבת, צאת שבת בשבת עצמה.
+struct CalioShabbatView: View {
+  let entry: CalioShabbatEntry
+  let tz = TimeZone(identifier: "Asia/Jerusalem")!
+  var body: some View {
+    let beforeCandle = entry.sh.candle.map { entry.date < $0 } ?? false
+    let t = beforeCandle ? entry.sh.candle : entry.sh.havdalah
+    let label = beforeCandle ? "הדלקת נרות" : "צאת שבת"
+    VStack(spacing: 0) {
+      CalioBar(title: label)
+      VStack(alignment: .leading, spacing: 2) {
+        Spacer(minLength: 0)
+        Text(t.map { hhmm($0, tz) } ?? "-")
+          .font(.system(size: 34, weight: .semibold, design: .rounded)).minimumScaleFactor(0.6)
+        if let t = t, t > entry.date {
+          Text(left(t)).font(.caption).foregroundStyle(.secondary)
+        }
+        Spacer(minLength: 0)
+        Text([entry.parasha.map { "פרשת \($0)" }, entry.sh.city].compactMap { $0 }.joined(separator: " · "))
+          .font(.caption2).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7)
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .padding(.horizontal, 12).padding(.bottom, 8)
+    }
+    .environment(\.layoutDirection, .rightToLeft)
+    .accessibilityElement(children: .combine)
+  }
+  func left(_ t: Date) -> String {
+    let m = Int(t.timeIntervalSince(entry.date) / 60)
+    if m < 60 { return "עוד \(m) דקות" }
+    if m < 24 * 60 { return "עוד \(m / 60):\(String(format: "%02d", m % 60)) שעות" }
+    return "עוד \(m / (24 * 60)) ימים"
+  }
+}
+
+struct CalioMonthEntry: TimelineEntry {
+  let date: Date
+  let month: SnapMonth?
+  let upcoming: [SnapEvent]
+}
+
+struct CalioMonthProvider: TimelineProvider {
+  func placeholder(in context: Context) -> CalioMonthEntry { CalioMonthEntry(date: Date(), month: nil, upcoming: []) }
+  func getSnapshot(in context: Context, completion: @escaping (CalioMonthEntry) -> Void) { completion(load()) }
+  func getTimeline(in context: Context, completion: @escaping (Timeline<CalioMonthEntry>) -> Void) {
+    completion(Timeline(entries: [load()], policy: .after(nextMidnight(after: Date()))))
+  }
+  func load() -> CalioMonthEntry {
+    let now = Date()
+    let c = Calendar(identifier: .gregorian).dateComponents([.year, .month], from: now)
+    let snap = loadSnapshot()
+    let m = snap?.months?.first { $0.y == c.year && $0.m == c.month }
+    let up = (snap?.events ?? []).filter { $0.end > now }.sorted { $0.s < $1.s }
+    return CalioMonthEntry(date: now, month: m, upcoming: Array(up.prefix(3)))
+  }
+}
+
+/// גדול: לוח חודש עם נקודות צבע, והאירועים הקרובים.
+struct CalioMonthView: View {
+  @Environment(\.colorScheme) var scheme
+  let entry: CalioMonthEntry
+  var body: some View {
+    let p = CalioPalette(scheme: scheme)
+    let today = Calendar(identifier: .gregorian).component(.day, from: entry.date)
+    VStack(spacing: 0) {
+      CalioBar(title: [entry.month?.title, entry.month?.heb].compactMap { $0 }.joined(separator: " · "),
+               trailing: "\(weekdayName(entry.date)) \(dayNumber(entry.date))")
+      VStack(spacing: 2) {
+        HStack(spacing: 0) {
+          ForEach(["א׳", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "ש׳"], id: \.self) { d in
+            Text(d).font(.caption2).foregroundStyle(.secondary).frame(maxWidth: .infinity)
+          }
+        }
+        .accessibilityHidden(true)
+        if let m = entry.month {
+          let weeks = stride(from: 0, to: m.days.count, by: 7).map { Array(m.days[$0..<min($0 + 7, m.days.count)]) }
+          ForEach(Array(weeks.prefix(6).enumerated()), id: \.offset) { _, w in
+            HStack(spacing: 0) {
+              ForEach(Array(w.enumerated()), id: \.offset) { _, d in
+                let isToday = d.in && d.d == today
+                VStack(spacing: 1) {
+                  Text("\(d.d)").font(.caption2).bold()
+                    .foregroundStyle(isToday ? p.onBar : (d.in ? .primary : .secondary))
+                    .frame(width: 20, height: 20)
+                    .background(Circle().fill(isToday ? p.bar : .clear))
+                  Circle().fill(d.ev.first?.color ?? .clear).frame(width: 4, height: 4)
+                }
+                .frame(maxWidth: .infinity)
+              }
+            }
+          }
+          .accessibilityHidden(true)
+        }
+      }
+      .padding(.horizontal, 8).padding(.top, 4)
+      Rectangle().fill(p.accent.opacity(0.25)).frame(height: 1).padding(.horizontal, 10).padding(.vertical, 4)
+      VStack(alignment: .leading, spacing: 3) {
+        if entry.upcoming.isEmpty {
+          Text("אין אירועים קרובים").font(.caption).foregroundStyle(.secondary)
+        }
+        ForEach(Array(entry.upcoming.enumerated()), id: \.offset) { _, e in
+          EventChipRow(e: e)
+        }
+        Spacer(minLength: 0)
+      }
+      .padding(.horizontal, 10).padding(.bottom, 6)
+    }
+    .environment(\.layoutDirection, .rightToLeft)
+  }
+}
+
+struct CalioHebrewBigWidget: Widget {
+  var body: some WidgetConfiguration {
+    StaticConfiguration(kind: "CalioStyleHebrew.v1", provider: CalioDayProvider()) { entry in
+      CalioHebrewBigView(entry: entry).containerBackground(for: .widget) { CalioBg() }
+    }
+    .configurationDisplayName("תאריך עברי")
+    .description("התאריך העברי בגדול, בעיצוב של Calio")
+    .supportedFamilies([.systemSmall])
+    .contentMarginsDisabled()
+  }
+}
+
+struct CalioGregorianBigWidget: Widget {
+  var body: some WidgetConfiguration {
+    StaticConfiguration(kind: "CalioStyleGregorian.v1", provider: CalioDayProvider()) { entry in
+      CalioGregorianBigView(entry: entry).containerBackground(for: .widget) { CalioBg() }
+    }
+    .configurationDisplayName("תאריך לועזי")
+    .description("התאריך הלועזי בגדול, ומתחתיו העברי")
+    .supportedFamilies([.systemSmall])
+    .contentMarginsDisabled()
+  }
+}
+
+struct CalioTodayEventsWidget: Widget {
+  var body: some WidgetConfiguration {
+    StaticConfiguration(kind: "CalioStyleToday.v1", provider: CalioDayProvider()) { entry in
+      CalioTodayEventsView(entry: entry).containerBackground(for: .widget) { CalioBg() }
+    }
+    .configurationDisplayName("אירועי היום")
+    .description("האירועים של היום, בצבעי היומנים")
+    .supportedFamilies([.systemSmall, .systemMedium])
+    .contentMarginsDisabled()
+  }
+}
+
+struct CalioShabbatStyleWidget: Widget {
+  var body: some WidgetConfiguration {
+    AppIntentConfiguration(kind: "CalioStyleShabbat.v1", intent: ShabbatConfig.self, provider: CalioShabbatProvider()) { entry in
+      CalioShabbatView(entry: entry).containerBackground(for: .widget) { CalioBg() }
+    }
+    .configurationDisplayName("שבת וחג")
+    .description("הדלקת נרות או צאת שבת, והזמן שנשאר")
+    .supportedFamilies([.systemSmall])
+    .contentMarginsDisabled()
+  }
+}
+
+struct CalioMonthStyleWidget: Widget {
+  var body: some WidgetConfiguration {
+    StaticConfiguration(kind: "CalioStyleMonth.v1", provider: CalioMonthProvider()) { entry in
+      CalioMonthView(entry: entry).containerBackground(for: .widget) { CalioBg() }
+    }
+    .configurationDisplayName("חודש ואירועים קרובים")
+    .description("לוח החודש עם נקודות צבע, והאירועים הקרובים")
+    .supportedFamilies([.systemLarge])
+    .contentMarginsDisabled()
+  }
+}
+
 @main
 struct CalioWidgets: WidgetBundle {
   var body: some Widget {
@@ -1070,6 +1465,12 @@ struct CalioWidgets: WidgetBundle {
     NextEventsWidget()
     CountdownWidget()
     NextEventLiveActivity()
+    // בעיצוב Calio (פס סגול)
+    CalioHebrewBigWidget()
+    CalioGregorianBigWidget()
+    CalioTodayEventsWidget()
+    CalioShabbatStyleWidget()
+    CalioMonthStyleWidget()
   }
 }
 
