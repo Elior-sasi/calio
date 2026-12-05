@@ -332,7 +332,9 @@ void main() {
 
     // רשימת תיוג
     await open(ev);
-    await tester.ensureVisible(find.byKey(const ValueKey('checklist-open')));
+    await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('checklist-open')), 150,
+        scrollable: find.byType(Scrollable).last);
     await tester.tap(find.byKey(const ValueKey('checklist-open')));
     await tester.pumpAndSettle();
     await tester.enterText(
@@ -341,7 +343,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(readChecklist(s.repo, ev).map((x) => x.$1), ['עוגה']);
     // דחייה למחר
-    await tester.ensureVisible(find.byKey(const ValueKey('postpone-day')));
+    await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('postpone-day')), -150,
+        scrollable: find.byType(Scrollable).last);
     await tester.tap(find.byKey(const ValueKey('postpone-day')));
     await tester.pumpAndSettle();
     final moved = s.repo.event(ev.id)!;
