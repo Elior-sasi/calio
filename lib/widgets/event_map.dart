@@ -181,9 +181,7 @@ class _EventMapState extends State<EventMap> {
                   start: 6,
                   child: ExcludeSemantics(
                     child: Text('© OpenStreetMap',
-                        style: TextStyle(
-                            fontSize: 10,
-                            color: Colors.black54)),
+                        style: TextStyle(fontSize: 10, color: Colors.black54)),
                   ),
                 ),
               ]),
