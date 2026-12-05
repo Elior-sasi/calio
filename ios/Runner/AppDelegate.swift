@@ -1004,6 +1004,23 @@ struct CalioNewEventIntent: AppIntent {
   }
 }
 
+/// "תוסיף ל-Calio": Siri שואלת "מה להוסיף?", והמשפט נכנס כהוספה מהירה
+/// ("פגישה מחר בחמש") - אותו פענוח כמו בשורה בתחתית החודש.
+@available(iOS 16.0, *)
+struct CalioQuickAddIntent: AppIntent {
+  static var title: LocalizedStringResource = "הוספה מהירה"
+  static var openAppWhenRun = true
+
+  @Parameter(title: "מה להוסיף", requestValueDialog: IntentDialog("מה להוסיף?"))
+  var text: String
+
+  @MainActor
+  func perform() async throws -> some IntentResult {
+    CalioOpenFile.handleAction("quick:" + text)
+    return .result()
+  }
+}
+
 /// "משימה חדשה ב-Calio"
 @available(iOS 16.0, *)
 struct CalioNewTaskIntent: AppIntent {
@@ -1030,6 +1047,12 @@ struct CalioShortcuts: AppShortcutsProvider {
                           "הוסף אירוע ב-\(.applicationName)",
                           "New event in \(.applicationName)"],
                 shortTitle: "אירוע חדש", systemImageName: "calendar.badge.plus")
+    AppShortcut(intent: CalioQuickAddIntent(),
+                phrases: ["תוסיף ל\(.applicationName)",
+                          "תוסיף ב-\(.applicationName)",
+                          "הוספה מהירה ב-\(.applicationName)",
+                          "Add to \(.applicationName)"],
+                shortTitle: "הוספה מהירה", systemImageName: "text.badge.plus")
     AppShortcut(intent: CalioNewTaskIntent(),
                 phrases: ["משימה חדשה ב-\(.applicationName)",
                           "New task in \(.applicationName)"],

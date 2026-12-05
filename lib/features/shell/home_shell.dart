@@ -12,6 +12,8 @@ import '../../app/settings.dart';
 import '../../widgets/floating_nav_bar.dart';
 import '../calendar/calendar_page.dart';
 import '../calendar/event_editor.dart';
+import '../calendar/event_actions.dart' show EventActions;
+import '../../domain/hebrew_date.dart' show CivilDate;
 import '../calendar/ics_import_sheet.dart';
 import '../settings/settings_page.dart';
 import '../tasks/tasks_page.dart';
@@ -169,6 +171,22 @@ class HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     if (!mounted) return;
     Navigator.of(context).popUntil((r) => r.isFirst);
     final services = CalioScope.of(context);
+    // Siri "תוסיף ל-Calio": המשפט נכנס כהוספה מהירה
+    if (action.startsWith('quick:')) {
+      selectTab(0);
+      final text = action.substring(6);
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        if (!mounted) return;
+        final e = await EventActions.quickCreate(
+            context, text, services.calendar.today);
+        if (e != null) {
+          services.calendar.jumpTo(e.allDay
+              ? e.startDate!
+              : CivilDate.fromDateTime(e.startUtc!.toLocal()));
+        }
+      });
+      return;
+    }
     switch (action) {
       case 'new_event':
         selectTab(0);
