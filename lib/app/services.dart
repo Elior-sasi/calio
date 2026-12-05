@@ -28,8 +28,7 @@ class AppServices {
         ? e.copyWith(
             startDate: e.startDate!.addDays(by.inDays),
             endDateExclusive: e.endDateExclusive!.addDays(by.inDays))
-        : e.copyWith(
-            startUtc: e.startUtc!.add(by), endUtc: e.endUtc!.add(by));
+        : e.copyWith(startUtc: e.startUtc!.add(by), endUtc: e.endUtc!.add(by));
     if (e.calendarId.startsWith('${GoogleCalendarService.provider}:')) {
       await google.saveToGoogle(moved);
     } else if (e.calendarId.startsWith('${DeviceCalendarService.provider}:')) {

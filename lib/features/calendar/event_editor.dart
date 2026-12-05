@@ -2346,8 +2346,7 @@ class _EventEditorPageState extends State<EventEditorPage> {
               // רשימת תיוג - לאירוע קיים (נשמרת מיד, בלי "שמירה")
               if (widget.existing != null) ...[
                 ChecklistSection(
-                    repo: CalioScope.of(context).repo,
-                    event: widget.existing!),
+                    repo: CalioScope.of(context).repo, event: widget.existing!),
                 const SizedBox(height: 12),
               ],
               ListTile(

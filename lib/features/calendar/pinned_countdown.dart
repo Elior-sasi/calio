@@ -27,9 +27,8 @@ void setPinned(CalioRepository repo, CalEvent e, bool v) {
   for (final e in s.repo.eventsInRange(t, t.addDays(180))) {
     if (!e.countdown && !pinnedKeys.contains(pinKey(e))) continue;
     if (!(s.repo.calendar(e.calendarId)?.visible ?? true)) continue;
-    final d = e.allDay
-        ? e.startDate!
-        : CivilDate.fromDateTime(e.startUtc!.toLocal());
+    final d =
+        e.allDay ? e.startDate! : CivilDate.fromDateTime(e.startUtc!.toLocal());
     if (d.isBefore(t)) continue;
     return (e, d);
   }

@@ -393,23 +393,28 @@ class EventPreview extends StatelessWidget {
                           Semantics(
                             header: true,
                             child: Text('דחייה',
-                                style: theme.textTheme.labelLarge?.copyWith(
-                                    color: scheme.onSurfaceVariant)),
+                                style: theme.textTheme.labelLarge
+                                    ?.copyWith(color: scheme.onSurfaceVariant)),
                           ),
                           const SizedBox(height: 6),
                           Wrap(spacing: 8, runSpacing: 8, children: [
                             for (final (label, by, key) in [
                               if (!e.allDay)
-                                ('עוד שעה', const Duration(hours: 1),
-                                    'postpone-hour'),
+                                (
+                                  'עוד שעה',
+                                  const Duration(hours: 1),
+                                  'postpone-hour'
+                                ),
                               ('מחר', const Duration(days: 1), 'postpone-day'),
-                              ('שבוע הבא', const Duration(days: 7),
-                                  'postpone-week'),
+                              (
+                                'שבוע הבא',
+                                const Duration(days: 7),
+                                'postpone-week'
+                              ),
                             ])
                               ActionChip(
                                 key: ValueKey(key),
-                                avatar: const Icon(LucideIcons.clock,
-                                    size: 18),
+                                avatar: const Icon(LucideIcons.clock, size: 18),
                                 label: Text(label),
                                 onPressed: () async {
                                   final nav = Navigator.of(context);
@@ -418,7 +423,8 @@ class EventPreview extends StatelessWidget {
                                   await s.shiftEvent(e, by);
                                   nav.maybePop();
                                   messenger?.showSnackBar(SnackBar(
-                                      content: Text('"${e.title}" נדחה: $label')));
+                                      content:
+                                          Text('"${e.title}" נדחה: $label')));
                                 },
                               ),
                           ]),

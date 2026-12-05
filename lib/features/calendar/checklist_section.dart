@@ -30,8 +30,11 @@ void writeChecklist(
   if (items.isEmpty) {
     repo.removeSetting(checklistKey(e));
   } else {
-    repo.setSetting(checklistKey(e),
-        jsonEncode([for (final (t, d) in items) {'t': t, 'd': d}]));
+    repo.setSetting(
+        checklistKey(e),
+        jsonEncode([
+          for (final (t, d) in items) {'t': t, 'd': d}
+        ]));
   }
   repo.notifyListeners();
 }
@@ -157,9 +160,7 @@ class _ChecklistSectionState extends State<ChecklistSection> {
           hintText: 'הוספת פריט',
           prefixIcon: const Icon(Icons.add),
           suffixIcon: IconButton(
-              tooltip: 'הוספה',
-              onPressed: _add,
-              icon: const Icon(Icons.check)),
+              tooltip: 'הוספה', onPressed: _add, icon: const Icon(Icons.check)),
           border: InputBorder.none,
         ),
       ),

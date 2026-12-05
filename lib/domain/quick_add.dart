@@ -62,8 +62,9 @@ class QuickAdd {
     'אדר\\s*א[׳\']?',
     'אדר\\s*ב[׳\']?',
     'אדר',
-    for (final k in _hebMonths.keys.toList()
-      ..sort((a, b) => b.length.compareTo(a.length)))
+    for (final k
+        in _hebMonths.keys.toList()
+          ..sort((a, b) => b.length.compareTo(a.length)))
       k.replaceAll(' ', '\\s+'),
   ].join('|');
 
@@ -72,7 +73,8 @@ class QuickAdd {
     if (n.startsWith('אדר')) {
       final rest = n.substring(3).trim();
       if (rest.startsWith('א')) return leap ? HebrewMonth.adar : null;
-      if (rest.startsWith('ב')) return leap ? HebrewMonth.adar2 : HebrewMonth.adar;
+      if (rest.startsWith('ב'))
+        return leap ? HebrewMonth.adar2 : HebrewMonth.adar;
       return leap ? HebrewMonth.adar2 : HebrewMonth.adar;
     }
     return _hebMonths[n];
@@ -228,7 +230,9 @@ class QuickAdd {
         if (day != null && day >= 1 && day <= 30) {
           final hToday = HebrewDate.fromCivil(today);
           CivilDate? found;
-          for (var y = hToday.year; y <= hToday.year + 1 && found == null; y++) {
+          for (var y = hToday.year;
+              y <= hToday.year + 1 && found == null;
+              y++) {
             final mon = _hebMonth(mName, HebrewDate.isLeapYear(y));
             if (mon == null) continue;
             final dd = day.clamp(1, HebrewDate.daysInMonth(y, mon));
