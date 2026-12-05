@@ -212,6 +212,24 @@ class ReminderScheduler {
         holy.any((w) => !at.isBefore(w.$1) && at.isBefore(w.$2));
     final filtered =
         out.where((n) => !((muted || n.pauseOnHoly) && inHoly(n.at))).toList();
+    // מה שהושתק - בהתראה אחת במוצאי שבת/חג (רק תזכורות לאירועים ומשימות)
+    for (final w in holy) {
+      final missed = [
+        for (final n in out)
+          if ((muted || n.pauseOnHoly) &&
+              !n.at.isBefore(w.$1) &&
+              n.at.isBefore(w.$2) &&
+              !n.title.startsWith('הדלקת נרות'))
+            n.title
+      ];
+      if (missed.isEmpty || !w.$2.isAfter(now)) continue;
+      filtered.add(PlannedNotification(
+          w.$2,
+          'במוצאי ${w.$2.weekday == DateTime.saturday ? 'שבת' : 'החג'}',
+          'בזמן ${w.$2.weekday == DateTime.saturday ? 'השבת' : 'החג'}: '
+              '${missed.length == 1 ? 'תזכורת אחת' : '${missed.length} תזכורות'} - '
+              '${missed.take(4).join(', ')}${missed.length > 4 ? ' ועוד' : ''}'));
+    }
     filtered.sort((a, b) => a.at.compareTo(b.at));
     return filtered.take(60).toList();
   }
