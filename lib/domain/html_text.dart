@@ -30,8 +30,8 @@ String _decode(String s) => s
     .replaceAll('&quot;', '"')
     .replaceAll('&#39;', "'")
     .replaceAll('&apos;', "'")
-    .replaceAllMapped(RegExp(r'&#(\d+);'),
-        (m) => String.fromCharCode(int.parse(m[1]!)))
+    .replaceAllMapped(
+        RegExp(r'&#(\d+);'), (m) => String.fromCharCode(int.parse(m[1]!)))
     .replaceAll('&amp;', '&');
 
 const _block = {
@@ -64,7 +64,8 @@ List<HtmlRun> parseHtml(String html) {
 
   var i = 0;
   for (final m in _tagRe.allMatches(html)) {
-    addText(_decode(html.substring(i, m.start).replaceAll(RegExp(r'\s+'), ' ')));
+    addText(
+        _decode(html.substring(i, m.start).replaceAll(RegExp(r'\s+'), ' ')));
     i = m.end;
     final close = m[1] == '/';
     final tag = m[2]!.toLowerCase();
@@ -85,8 +86,9 @@ List<HtmlRun> parseHtml(String html) {
         if (close) {
           if (hrefs.isNotEmpty) hrefs.removeLast();
         } else {
-          final h = RegExp(r'''href\s*=\s*["']([^"']*)["']''', caseSensitive: false)
-              .firstMatch(attrs)?[1];
+          final h =
+              RegExp(r'''href\s*=\s*["']([^"']*)["']''', caseSensitive: false)
+                  .firstMatch(attrs)?[1];
           hrefs.add(h == null ? null : _decode(h));
         }
     }

@@ -251,7 +251,8 @@ class _EventEditorPageState extends State<EventEditorPage> {
         ? e.description
         : null;
     _description = TextEditingController(
-        text: _descHtml != null ? htmlToPlain(_descHtml!) : e?.description ?? '');
+        text:
+            _descHtml != null ? htmlToPlain(_descHtml!) : e?.description ?? '');
     _allDay = e?.allDay ?? false;
     _color = e?.color;
     final rec = Recurrence.decode(e?.rrule);
