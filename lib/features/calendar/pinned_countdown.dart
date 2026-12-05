@@ -4,7 +4,8 @@ import '../../app/services.dart';
 import '../../data/repositories.dart';
 import '../../domain/hebrew_date.dart';
 import '../../domain/models.dart';
-import 'day_items.dart';
+import 'day_items.dart' show countdownText;
+import 'event_preview.dart' show openEvent;
 
 /// אירוע מוצמד לראש הלוח (ספירה לאחור) - לכל יומן, נשמר ב-Calio.
 String pinKey(CalEvent e) => 'pin:${CalioRepository.metaKey(e)}';
@@ -62,9 +63,7 @@ class PinnedCountdownBanner extends StatelessWidget {
           child: InkWell(
             key: const ValueKey('pinned-banner'),
             borderRadius: BorderRadius.circular(12),
-            onTap: () => showDayItemSheet(
-                context, EventItem(e, s.repo.calendar(e.calendarId)),
-                date: d),
+            onTap: () => openEvent(context, e),
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 44),
               child: Padding(

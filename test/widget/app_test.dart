@@ -10,7 +10,8 @@ import 'package:calio/features/calendar/checklist_section.dart'
     show readChecklist;
 import 'package:calio/features/calendar/pinned_countdown.dart' show setPinned;
 import 'package:calio/features/calendar/day_items.dart'
-    show itemsForDay, TaskItem, toggleTaskItem, EventItem, showDayItemSheet;
+    show itemsForDay, TaskItem, toggleTaskItem;
+import 'package:calio/features/calendar/event_preview.dart' show openEvent;
 import 'package:calio/widgets/floating_nav_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:calio/features/calendar/calendar_edit_sheet.dart'
@@ -325,8 +326,7 @@ void main() {
     s.repo.saveEvent(ev);
     await tester.pumpAndSettle();
     Future<void> open(CalEvent e) async {
-      showDayItemSheet(tester.element(find.byType(Scaffold).first),
-          EventItem(e, s.repo.calendar(e.calendarId)));
+      openEvent(tester.element(find.byType(Scaffold).first), e);
       await tester.pumpAndSettle();
     }
 
