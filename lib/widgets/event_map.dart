@@ -74,7 +74,7 @@ Future<void> showNavigationChooser(BuildContext context, String place) async {
   await Links.navigate(place, app);
 }
 
-/// מפה קטנה של המיקום (OpenStreetMap, כהה במצב כהה). הקשה פותחת ניווט.
+/// מפה קטנה של המיקום (OpenStreetMap, בהירה תמיד - גם במצב כהה). הקשה פותחת ניווט.
 /// [onRemove] מוסיף X להסרת המיקום (בעורך, כמו בסמסונג).
 class EventMap extends StatefulWidget {
   final String place;
@@ -104,7 +104,6 @@ class _EventMapState extends State<EventMap> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final dark = Theme.of(context).brightness == Brightness.dark;
     final shown = placeDisplay(CalioScope.of(context).settings, widget.place);
     return FutureBuilder<(double, double)?>(
       future: _f,
@@ -140,7 +139,6 @@ class _EventMapState extends State<EventMap> {
                         urlTemplate:
                             'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                         userAgentPackageName: 'com.eliorsasi.calio',
-                        tileBuilder: dark ? darkModeTileBuilder : null,
                       ),
                       MarkerLayer(markers: [
                         Marker(
@@ -185,7 +183,7 @@ class _EventMapState extends State<EventMap> {
                     child: Text('© OpenStreetMap',
                         style: TextStyle(
                             fontSize: 10,
-                            color: dark ? Colors.white70 : Colors.black54)),
+                            color: Colors.black54)),
                   ),
                 ),
               ]),
