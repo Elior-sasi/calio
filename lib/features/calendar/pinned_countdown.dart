@@ -43,6 +43,12 @@ class PinnedCountdownBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = CalioScope.of(context);
+    // מתעדכן כשמצמידים / משנים אירוע
+    return ListenableBuilder(
+        listenable: s.repo, builder: (context, _) => _build(context, s));
+  }
+
+  Widget _build(BuildContext context, AppServices s) {
     final p = nextPinned(s);
     if (p == null) return const SizedBox.shrink();
     final (e, d) = p;
