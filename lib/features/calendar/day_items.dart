@@ -280,12 +280,34 @@ List<DayItem> itemsForDay(AppServices s, CivilDate d,
   final dupOf = <CalEvent, List<CalendarInfo>>{};
   final kept = <String, CalEvent>{};
   final unique = <CalEvent>[];
+  // איזה עותק מוצג - קבוע, לא לפי סדר הטעינה (אחרת בחודש רואים את עותק
+  // Google בסגול ובחלון היום את עותק האייפון באדום): Calio, אחר כך Google
+  // הישיר, אחר כך האייפון; ובתוך אותו סוג - לפי מזהה היומן.
+  int rank(CalEvent e) => e.calendarId.startsWith('google:')
+      ? 1
+      : e.calendarId.startsWith('device:')
+          ? 2
+          : 0;
+  bool better(CalEvent a, CalEvent b) {
+    final r = rank(a).compareTo(rank(b));
+    return r != 0 ? r < 0 : a.calendarId.compareTo(b.calendarId) < 0;
+  }
+
   for (final e in events) {
     final k = dupKey(e);
     final first = kept[k];
     if (first != null && first.calendarId != e.calendarId) {
-      final c = cals[e.calendarId];
-      if (c != null) (dupOf[first] ??= []).add(c);
+      if (better(e, first)) {
+        // העותק הזה מחליף את הקודם; הקודם עובר ל"גם ב..."
+        final moved = dupOf.remove(first) ?? [];
+        final fc = cals[first.calendarId];
+        dupOf[e] = [...moved, if (fc != null) fc];
+        unique[unique.indexOf(first)] = e;
+        kept[k] = e;
+      } else {
+        final c = cals[e.calendarId];
+        if (c != null) (dupOf[first] ??= []).add(c);
+      }
       continue;
     }
     kept[k] = e;
@@ -633,6 +655,10 @@ class DayItemTile extends StatelessWidget {
           if (event.location != null && event.location!.isNotEmpty)
             placeDisplay(services.settings, event.location!)
         ].join(' · ');
+        // טקסט מוגדל: מדבקה קטנה ליד השם (לא בצד), והשעה והפרטים ברוחב מלא -
+        // אחרת השעה והמייל נשברים באמצע בטור צר
+        final big = MediaQuery.textScalerOf(context).scale(10) > 13;
+        final quick = _quickAction(context, event);
         final tile = ListTile(
           tileColor: card ? color : null,
           textColor: card ? CategoryColors.chipText : null,
@@ -641,7 +667,9 @@ class DayItemTile extends StatelessWidget {
               ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))
               : null,
           // המדבקה; השעה בשורה שמתחת לשם
-          leading: _withTime(
+          leading: big
+              ? null
+              : _withTime(
               card
                   ? Icon(icon, size: 22)
                   // איור לכל אירוע (גם בלי נושא: סמל יומן) - בלי פס דק
@@ -667,7 +695,7 @@ class DayItemTile extends StatelessWidget {
             Flexible(
                 child: Text.rich(TextSpan(children: [
               if ((event.sticker ?? leadSticker ?? calSticker) != null &&
-                  (card || !services.settings.showIllustrations))
+                  (card || big || !services.settings.showIllustrations))
                 WidgetSpan(
                   alignment: PlaceholderAlignment.middle,
                   child: Padding(
@@ -675,6 +703,21 @@ class DayItemTile extends StatelessWidget {
                     child: StickerImage(
                         (event.sticker ?? leadSticker ?? calSticker)!,
                         size: 28),
+                  ),
+                ),
+              // טקסט מוגדל בלי מדבקה: נקודת צבע של היומן ליד השם
+              if (big &&
+                  !card &&
+                  (event.sticker ?? leadSticker ?? calSticker) == null)
+                WidgetSpan(
+                  alignment: PlaceholderAlignment.middle,
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.only(end: 8),
+                    child: Container(
+                        width: 14,
+                        height: 14,
+                        decoration: BoxDecoration(
+                            color: color, shape: BoxShape.circle)),
                   ),
                 ),
               TextSpan(
@@ -716,6 +759,7 @@ class DayItemTile extends StatelessWidget {
               CategoryDots(
                   colors: [for (final c in cats) Color(c.color)], size: 8),
             ],
+            if (big && quick != null) ...[const SizedBox(width: 4), quick],
           ]),
           // השעה והפרטים גדלים עד פי 1.4 (כמו השעה בסמסונג); השם גדל כרגיל
           subtitle: MediaQuery.withClampedTextScaling(
@@ -741,7 +785,7 @@ class DayItemTile extends StatelessWidget {
                           color: CategoryColors.chipText.withValues(alpha: 0.8))
                       : null)),
           // פעולה מהירה: הצטרפות לפגישה, או ניווט למיקום
-          trailing: _quickAction(context, event),
+          trailing: big ? null : quick,
           onTap: () => openEvent(context, event),
           // לחיצה ארוכה: העתקה / העברה ליום אחר (גם כפעולה ב-VoiceOver)
           onLongPress: originalOfMasked(event) != null
