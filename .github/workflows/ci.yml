@@ -208,6 +208,19 @@ jobs:
               if ph:
                   print(ph[0]['udid']); break
           ")
+          # אין מכשיר ברוחב 393 מוכן - יוצרים iPhone 15 Pro / 16 על ה-runtime החדש
+          NEW=$(xcrun simctl list -j | python3 -c "
+          import json,sys
+          j=json.load(sys.stdin)
+          rt=sorted([r for r in j['runtimes'] if r.get('isAvailable') and r['name'].startswith('iOS')],key=lambda r:r['version'])
+          ts={t['identifier'] for t in j['devicetypes']}
+          for t in ('com.apple.CoreSimulator.SimDeviceType.iPhone-15-Pro','com.apple.CoreSimulator.SimDeviceType.iPhone-16'):
+              if t in ts and rt:
+                  print(t, rt[-1]['identifier']); break
+          ")
+          if [ -n "$NEW" ]; then
+            UDID=$(xcrun simctl create "Calio 393" $NEW) && echo "created 393pt device: $NEW"
+          fi
           echo "UDID=$UDID" >> "$GITHUB_ENV"
           xcrun simctl boot "$UDID" || true
           xcrun simctl bootstatus "$UDID" -b
