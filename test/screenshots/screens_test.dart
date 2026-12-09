@@ -377,7 +377,8 @@ void main() {
         // לפי הספרות: הרחב ביותר עם מרווח, גובה הספרות עד 60%
         expect(m.fontPx,
             closeTo(MediaQuery.textScalerOf(cctx).scale(12), 0.01));
-        expect(r.width >= m.dFit - 0.01 && r.width <= m.d + 0.01, isTrue);
+        expect((r.width - m.dFor(day)).abs() < 0.01, isTrue,
+            reason: "diameter by the shown number, day $day");
         final k = m.fontPx / 100;
         // כל הדיו של המספר (גם דו-ספרתי) בתוך העיגול, עם מרווח
         final rad = DigitInk.radii(DayNumberMetrics.style(cctx))!;

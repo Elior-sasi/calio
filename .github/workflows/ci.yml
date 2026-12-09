@@ -202,7 +202,9 @@ jobs:
           d=json.load(sys.stdin)['devices']
           ks=sorted([k for k in d if 'iOS' in k])
           for k in reversed(ks):
-              ph=[x for x in d[k] if x['name'].startswith('iPhone') and 'Pro' in x['name'] and 'Max' not in x['name']] or [x for x in d[k] if x['name'].startswith('iPhone')]
+              # רוחב 393 נקודות כמו ה-iPhone 15 Pro של אליאור (iPhone 16 / 15 Pro / 15)
+              pref=[x for n in ('iPhone 15 Pro','iPhone 16','iPhone 15') for x in d[k] if x['name']==n]
+              ph=pref or [x for x in d[k] if x['name'].startswith('iPhone') and 'Pro' in x['name'] and 'Max' not in x['name']] or [x for x in d[k] if x['name'].startswith('iPhone')]
               if ph:
                   print(ph[0]['udid']); break
           ")

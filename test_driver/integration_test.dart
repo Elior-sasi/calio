@@ -17,6 +17,12 @@ Future<void> main() {
       File('$dir/truncated.txt')
         ..createSync(recursive: true)
         ..writeAsStringSync(list.join('\n'));
+      final today = (data?['today'] as List?) ?? const [];
+      if (today.isNotEmpty) {
+        File('$dir/today_report.txt')
+          ..createSync(recursive: true)
+          ..writeAsStringSync(today.join('\n'));
+      }
     },
   );
 }

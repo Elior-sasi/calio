@@ -620,16 +620,15 @@ class _DayCell extends StatelessWidget {
                         // הבדיקה אם יש מקום - לפי הרוחב האמיתי של התא
                         child: LayoutBuilder(builder: (context, hc) {
                           final m = DayNumberMetrics.of(context);
-                          // היום: אם התאריך העברי לא נכנס ליד העיגול - העיגול
-                          // קטן (עד שהמספר בדיוק נכנס בו), התאריך העברי נשאר
-                          var todayD = m.d;
-                          var todayHebOk = false;
+                          // היום: הקוטר לפי המספר עצמו; התאריך העברי תמיד
+                          // באותה שורה - אם צפוף, הרווח לפניו צר יותר
+                          final todayD = m.dFor(date.day);
+                          var gap = hebGap;
                           if (isToday && showHeb) {
-                            final avail = hc.maxWidth -
-                                _hebWidth(context, gematria(heb.day));
-                            todayHebOk = avail >= m.dFit;
-                            if (todayHebOk) {
-                              todayD = math.min(m.d, avail);
+                            final hebText = gematria(heb.day);
+                            if (hc.maxWidth - _hebWidth(context, hebText) <
+                                todayD) {
+                              gap = '\u2009';
                             }
                           }
                           return SizedBox(
@@ -661,7 +660,7 @@ class _DayCell extends StatelessWidget {
                                           ),
                                         ),
                                       if (isToday
-                                          ? todayHebOk
+                                          ? showHeb
                                           : showHeb &&
                                               _hebFits(
                                                   context,
@@ -670,7 +669,7 @@ class _DayCell extends StatelessWidget {
                                                   gematria(heb.day),
                                                   false))
                                         TextSpan(
-                                          text: '$hebGap${gematria(heb.day)}',
+                                          text: '$gap${gematria(heb.day)}',
                                           style: TextStyle(
                                               fontSize: 9,
                                               color: isToday
@@ -680,8 +679,10 @@ class _DayCell extends StatelessWidget {
                                     ]),
                                     maxLines: 1,
                                     strutStyle: dayNumberStrut,
-                                    softWrap:
-                                        true, // שורה ראשונה בלבד - תחילת הטקסט תמיד נראית (RTL)
+                                    // היום: לא נשבר לשורה שנייה (שם הוא מוסתר) -
+                                    // התאריך העברי נשאר בשורה; בשאר הימים -
+                                    // שורה ראשונה בלבד, תחילת הטקסט תמיד נראית
+                                    softWrap: !isToday,
                                     overflow: TextOverflow.clip,
                                     textDirection: TextDirection.rtl,
                                   ),
@@ -1517,7 +1518,13 @@ class DayNumberMetrics {
   final double glyphTop; // ראש תיבת הטקסט (בלי strut) לציור בעיגול
   final Map<int, Rect>? ink; // דיו בגודל 100
   const DayNumberMetrics._(this.fontPx, this.d, this.rowH, this.textTop,
-      this.glyphTop, this.ink, this.circleTop, this.dFit);
+      this.glyphTop, this.ink, this.circleTop, this.dFit, this.diam);
+
+  /// קוטר העיגול לפי המספר המוצג בפועל (לא לפי הרחב בחודש): חד-ספרתי -
+  /// 1.21 מהגופן (כ-50 פיקסלים בטקסט מוגדל באייפון), דו-ספרתי - המינימום
+  /// שמכיל את הדיו של הספרות עם מרווח מזערי. [d] - הגדול שבהם (גובה השורה).
+  final Map<int, double> diam;
+  double dFor(int day) => diam[day] ?? d;
   final double circleTop; // ראש העיגול בתוך שורת המספר
 
   /// הקוטר הקטן ביותר שעוד מכיל את המספר הרחב - כשהתאריך העברי לא נכנס
@@ -1562,15 +1569,20 @@ class DayNumberMetrics {
         ? 0.0
         : ink.values.map((r) => r.center.dy).reduce((a, b) => a + b) /
             ink.length;
-    final inkR = rad == null || ink == null
-        ? math.sqrt(math.pow(maxW / 2, 2) + math.pow(maxH / 2, 2))
-        : [
-            for (final e in ink.entries)
-              // הספרות ממורכזות לפי הגובה הממוצע - מוסיפים את ההפרש
-              rad[e.key]! + (e.value.center.dy - cyAll).abs()
-          ].reduce(math.max);
-    final pad = math.max(0.5, fontPx * 0.06);
-    final d = 2 * (inkR * k + pad);
+    // מרווח פנימי מזערי סביב הדיו (לא חיתוך, גם בפינות של "28")
+    final pad = math.max(0.5, fontPx * 0.04);
+    final diam = <int, double>{};
+    for (var day = 1; day <= 31; day++) {
+      final r = ink?[day];
+      // רדיוס הדיו סביב נקודת המרכוז (המרכז האופקי של המספר, והגובה הממוצע)
+      final inkR = rad == null || r == null
+          ? math.sqrt(math.pow((day < 10 ? maxW * 0.55 : maxW) / 2, 2) +
+              math.pow(maxH / 2, 2))
+          : rad[day]! + (r.center.dy - cyAll).abs();
+      final fit = 2 * (inkR * k + pad);
+      diam[day] = day < 10 ? math.max(fontPx * 1.21, fit) : fit;
+    }
+    final d = diam.values.reduce(math.max);
     final plain = TextPainter(
       text: TextSpan(text: '28', style: st.copyWith(fontSize: fontPx)),
       textDirection: TextDirection.ltr,
@@ -1605,8 +1617,8 @@ class DayNumberMetrics {
     final textTop = rowGlyphTop + b0 - b1; // אותו baseline כמו בעיגול
     final rowH = math.max(dRow, textTop + lineH);
     final circleTop = (dRow - d) / 2;
-    return _cache[key] = DayNumberMetrics._(
-        fontPx, d, rowH, textTop, rowGlyphTop - circleTop, ink, circleTop, d);
+    return _cache[key] = DayNumberMetrics._(fontPx, d, rowH, textTop,
+        rowGlyphTop - circleTop, ink, circleTop, d, diam);
   }
 }
 
@@ -1631,7 +1643,7 @@ class TodayCircle extends StatelessWidget {
     final m = DayNumberMetrics.of(context);
     final style = DayNumberMetrics.style(context, color: textColor)
         .copyWith(fontSize: m.fontPx);
-    final dd = diameter ?? m.d;
+    final dd = diameter ?? m.dFor(day);
     final shift = (m.d - dd) / 2;
     return Padding(
         padding: EdgeInsets.only(top: m.circleTop + shift),

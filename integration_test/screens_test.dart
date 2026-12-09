@@ -12,6 +12,9 @@ import 'package:calio/features/calendar/event_editor.dart';
 import 'package:calio/features/calendar/extract_page.dart';
 import 'package:calio/features/calendar/move_events_page.dart';
 import 'package:calio/features/calendar/print_month.dart';
+import 'package:calio/features/calendar/month_grid.dart'
+    show TodayCircle, DayNumberMetrics;
+import 'package:calio/widgets/digit_ink.dart';
 import 'package:calio/features/calendar/calendar_page.dart'
     show showDayActions, showDayPopup;
 import 'package:calio/features/calendar/event_preview.dart'
@@ -397,5 +400,68 @@ void main() {
 
     // לא לדרוס את הצילומים ש-takeScreenshot שומר באותו מקום
     (binding.reportData ??= <String, dynamic>{})['truncated'] = truncated;
+  });
+
+  // עיגול היום ב-1 עד 31 בדצמבר, בגופן ובהגדלת הטקסט של האייפון: עיגול
+  // מושלם, הספרות בתוכו בלי חיתוך, קוטר לפי המספר עצמו, גובה שורה אחיד,
+  // והתאריך העברי גלוי באותה שורה.
+  testWidgets('עיגול היום 1-31', (t) async {
+    tzdata.initializeTimeZones();
+    final report = <String>[];
+    double? rowH;
+    for (var day = 1; day <= 31; day++) {
+      final d = CivilDate(2026, 12, day);
+      final s = AppServices.inMemory(today: d);
+      s.repo.setSetting('onboarded', '1');
+      await t.pumpWidget(CalioApp(key: ValueKey('today-$day'), services: s));
+      await t.pumpAndSettle();
+      // מדידת הדיו רצה ברקע (ציור לתמונה) - מחכים לה
+      for (var i = 0; i < 40 && DigitInk.ready.value == 0; i++) {
+        await t.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 50)));
+        await t.pump();
+      }
+      await t.pumpAndSettle();
+      final circle = find.byType(TodayCircle);
+      final box = t.getRect(find
+          .descendant(of: circle, matching: find.byType(DecoratedBox))
+          .first);
+      final ctx = t.element(circle);
+      final m = DayNumberMetrics.of(ctx);
+      final st = DayNumberMetrics.style(ctx);
+      final rad = DigitInk.radii(st);
+      final k = m.fontPx / 100;
+      final inside = rad == null ? null : rad[day]! * k <= box.width / 2;
+      // התאריך העברי של היום: בטקסט של שורת המספר, ולא נחתך
+      final heb = gematria(HebrewDate.fromCivil(d).day);
+      var hebShown = false;
+      for (final p in t.allRenderObjects.whereType<RenderParagraph>()) {
+        final txt = p.text.toPlainText();
+        if (!txt.contains(heb) || !p.hasSize) continue;
+        final o = p.localToGlobal(Offset.zero);
+        if ((o.dy - box.top).abs() > 40 || (o.dx - box.left).abs() > 80) {
+          continue;
+        }
+        final w = p.getMaxIntrinsicWidth(double.infinity);
+        hebShown = !p.didExceedMaxLines && w <= p.size.width + 0.5;
+      }
+      final cell = t.getSize(find
+          .ancestor(of: circle, matching: find.byType(SizedBox))
+          .first);
+      rowH ??= m.rowH;
+      final ok = (box.width - box.height).abs() < 0.01 &&
+          inside == true &&
+          hebShown &&
+          (m.rowH - rowH).abs() < 0.01;
+      report.add('${ok ? 'OK ' : 'BAD'} day=$day d=${box.width.toStringAsFixed(2)}'
+          'pt (${(box.width * 3).round()}px) font=${m.fontPx.toStringAsFixed(2)}'
+          ' square=${(box.width - box.height).abs() < 0.01} inside=$inside'
+          ' heb=$hebShown "$heb" row=${m.rowH.toStringAsFixed(2)}'
+          ' cellRow=${cell.height.toStringAsFixed(1)}');
+      if (const {1, 9, 10, 28, 31}.contains(day)) {
+        await binding.takeScreenshot('today_$day');
+      }
+    }
+    (binding.reportData ??= <String, dynamic>{})['today'] = report;
   });
 }
