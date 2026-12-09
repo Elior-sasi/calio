@@ -369,7 +369,10 @@ void main() {
         }
         final m = DayNumberMetrics.of(cctx);
         expect(m.ink, isNotNull, reason: 'ink not measured');
-        final r = t.getRect(circle);
+        // העיגול עצמו (בלי הריווח העליון שממרכז אותו בשורה)
+        final r = t.getRect(find
+            .descendant(of: circle, matching: find.byType(DecoratedBox))
+            .first);
         // אותו גודל גופן כמו כל מספרי הימים (12 כפול הגדלת הטקסט), והעיגול
         // לפי הספרות: הרחב ביותר עם מרווח, גובה הספרות עד 60%
         expect(m.fontPx,
