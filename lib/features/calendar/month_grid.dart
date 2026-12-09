@@ -1603,8 +1603,8 @@ class DayNumberMetrics {
     final textTop = rowGlyphTop + b0 - b1; // אותו baseline כמו בעיגול
     final rowH = math.max(dWide, textTop + lineH);
     final circleTop = (dWide - d) / 2;
-    return _cache[key] = DayNumberMetrics._(fontPx, d, rowH, textTop,
-        rowGlyphTop - circleTop, ink, circleTop, d);
+    return _cache[key] = DayNumberMetrics._(
+        fontPx, d, rowH, textTop, rowGlyphTop - circleTop, ink, circleTop, d);
   }
 }
 
