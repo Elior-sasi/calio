@@ -379,7 +379,6 @@ void main() {
             closeTo(MediaQuery.textScalerOf(cctx).scale(12), 0.01));
         expect(r.width >= m.dFit - 0.01 && r.width <= m.d + 0.01, isTrue);
         final k = m.fontPx / 100;
-        final ink = m.ink![day]!;
         // כל הדיו של המספר (גם דו-ספרתי) בתוך העיגול, עם מרווח
         final rad = DigitInk.radii(DayNumberMetrics.style(cctx))!;
         expect(rad[day]! * k <= r.width / 2 - 0.4, isTrue,
