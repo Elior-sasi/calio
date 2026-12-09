@@ -404,6 +404,23 @@ class _DayCell extends StatelessWidget {
 
   /// התאריך העברי מוצג בכל התאים או באף אחד: נבדק על המקרה הרחב ביותר ("28 כ״ח").
   /// המספר והתאריך העברי נכנסים יחד בשורה? (מדידה עם אותם גדלים כמו בתצוגה)
+  /// רוחב הרווח + התאריך העברי, באותו גופן וגודל כמו בתא.
+  double _hebWidth(BuildContext context, String heb) {
+    final tp = TextPainter(
+      text: TextSpan(
+          style: DefaultTextStyle.of(context)
+              .style
+              .merge(const TextStyle(fontSize: 9)),
+          text: '$hebGap$heb'),
+      textDirection: TextDirection.rtl,
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final w = tp.width;
+    tp.dispose();
+    return w + 1;
+  }
+
   bool _hebFits(
       BuildContext context, double width, String day, String heb, bool today) {
     // נמדד בגופן האמיתי של התא (לא ברירת המחדל של TextPainter)
@@ -603,6 +620,18 @@ class _DayCell extends StatelessWidget {
                         // הבדיקה אם יש מקום - לפי הרוחב האמיתי של התא
                         child: LayoutBuilder(builder: (context, hc) {
                           final m = DayNumberMetrics.of(context);
+                          // היום: אם התאריך העברי לא נכנס ליד העיגול - העיגול
+                          // קטן (עד שהמספר בדיוק נכנס בו), התאריך העברי נשאר
+                          var todayD = m.d;
+                          var todayHebOk = false;
+                          if (isToday && showHeb) {
+                            final avail = hc.maxWidth -
+                                _hebWidth(context, gematria(heb.day));
+                            todayHebOk = avail >= m.dFit;
+                            if (todayHebOk) {
+                              todayD = math.min(m.d, avail);
+                            }
+                          }
                           return SizedBox(
                               height: m.rowH,
                               child: Stack(clipBehavior: Clip.none, children: [
@@ -620,7 +649,8 @@ class _DayCell extends StatelessWidget {
                                           // מקום שמור; העיגול מצויר מעל השורה (Stack)
                                           // - בתוך הטקסט הוא נחתך לגובה השורה
                                           child: SizedBox(
-                                              width: m.d, height: m.fontPx),
+                                              width: todayD,
+                                              height: m.fontPx),
                                         )
                                       else
                                         TextSpan(
@@ -631,13 +661,15 @@ class _DayCell extends StatelessWidget {
                                             color: fg,
                                           ),
                                         ),
-                                      if (showHeb &&
-                                          _hebFits(
-                                              context,
-                                              hc.maxWidth,
-                                              '${date.day}',
-                                              gematria(heb.day),
-                                              isToday))
+                                      if (isToday
+                                          ? todayHebOk
+                                          : showHeb &&
+                                              _hebFits(
+                                                  context,
+                                                  hc.maxWidth,
+                                                  '${date.day}',
+                                                  gematria(heb.day),
+                                                  false))
                                         TextSpan(
                                           text: '$hebGap${gematria(heb.day)}',
                                           style: TextStyle(
@@ -661,6 +693,7 @@ class _DayCell extends StatelessWidget {
                                     top: 0,
                                     child: TodayCircle(
                                         day: date.day,
+                                        diameter: todayD,
                                         color: scheme.primary,
                                         textColor: scheme.onPrimary),
                                   ),
@@ -1484,9 +1517,13 @@ class DayNumberMetrics {
   final double textTop; // ראש שורת הטקסט (strut) בתוך השורה
   final double glyphTop; // ראש תיבת הטקסט (בלי strut) לציור בעיגול
   final Map<int, Rect>? ink; // דיו בגודל 100
-  const DayNumberMetrics._(this.fontPx, this.d, this.rowH, this.textTop,
-      this.glyphTop, this.ink, this.circleTop);
+  const DayNumberMetrics._(
+      this.fontPx, this.d, this.rowH, this.textTop, this.glyphTop, this.ink,
+      this.circleTop, this.dFit);
   final double circleTop; // ראש העיגול בתוך שורת המספר
+
+  /// הקוטר הקטן ביותר שעוד מכיל את המספר הרחב - כשהתאריך העברי לא נכנס
+  final double dFit;
 
   /// הסגנון של כל מספרי הימים (בלי גודל - נקבע לפי [fontPx]).
   static TextStyle style(BuildContext context, {Color? color}) =>
@@ -1554,8 +1591,8 @@ class DayNumberMetrics {
     final textTop = rowGlyphTop + b0 - b1; // אותו baseline כמו בעיגול
     final rowH = math.max(dWide, textTop + lineH);
     final circleTop = (dWide - d) / 2;
-    return _cache[key] = DayNumberMetrics._(
-        fontPx, d, rowH, textTop, rowGlyphTop - circleTop, ink, circleTop);
+    return _cache[key] = DayNumberMetrics._(fontPx, d, rowH, textTop,
+        rowGlyphTop - circleTop, ink, circleTop, inkDiag + 1);
   }
 }
 
@@ -1565,33 +1602,39 @@ class TodayCircle extends StatelessWidget {
   final int day;
   final Color color;
   final Color textColor;
+
+  /// קוטר קטן מ-[DayNumberMetrics.d] (עד dFit), באותו מרכז - הספרה לא זזה.
+  final double? diameter;
   const TodayCircle(
       {super.key,
       required this.day,
       required this.color,
-      required this.textColor});
+      required this.textColor,
+      this.diameter});
 
   @override
   Widget build(BuildContext context) {
     final m = DayNumberMetrics.of(context);
     final style = DayNumberMetrics.style(context, color: textColor)
         .copyWith(fontSize: m.fontPx);
+    final dd = diameter ?? m.d;
+    final shift = (m.d - dd) / 2;
     return Padding(
-        padding: EdgeInsets.only(top: m.circleTop),
-        child: SizedBox.square(
-          dimension: m.d,
-          child: DecoratedBox(
-            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-            child: CustomPaint(
-                painter: _DayDigitPainter(
-                    '$day',
-                    style,
-                    m.glyphTop,
-                    m.ink?[day] == null
-                        ? null
-                        : m.ink![day]!.center.dx * m.fontPx / 100)),
-          ),
-        ));
+      padding: EdgeInsets.only(top: m.circleTop + shift),
+      child: SizedBox.square(
+      dimension: dd,
+      child: DecoratedBox(
+        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        child: CustomPaint(
+            painter: _DayDigitPainter(
+                '$day',
+                style,
+                m.glyphTop - shift,
+                m.ink?[day] == null
+                    ? null
+                    : m.ink![day]!.center.dx * m.fontPx / 100)),
+      ),
+    ));
   }
 }
 

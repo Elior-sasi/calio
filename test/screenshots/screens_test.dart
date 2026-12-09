@@ -374,7 +374,7 @@ void main() {
         // לפי הספרות: הרחב ביותר עם מרווח, גובה הספרות עד 60%
         expect(m.fontPx,
             closeTo(MediaQuery.textScalerOf(cctx).scale(12), 0.01));
-        expect((r.width - m.d).abs() < 0.01, isTrue);
+        expect(r.width >= m.dFit - 0.01 && r.width <= m.d + 0.01, isTrue);
         final k = m.fontPx / 100;
         final ink = m.ink![day]!;
         // כל תיבת הדיו של המספר (גם דו-ספרתי) בתוך העיגול
