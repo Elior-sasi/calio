@@ -649,8 +649,7 @@ class _DayCell extends StatelessWidget {
                                           // מקום שמור; העיגול מצויר מעל השורה (Stack)
                                           // - בתוך הטקסט הוא נחתך לגובה השורה
                                           child: SizedBox(
-                                              width: todayD,
-                                              height: m.fontPx),
+                                              width: todayD, height: m.fontPx),
                                         )
                                       else
                                         TextSpan(
@@ -1517,9 +1516,8 @@ class DayNumberMetrics {
   final double textTop; // ראש שורת הטקסט (strut) בתוך השורה
   final double glyphTop; // ראש תיבת הטקסט (בלי strut) לציור בעיגול
   final Map<int, Rect>? ink; // דיו בגודל 100
-  const DayNumberMetrics._(
-      this.fontPx, this.d, this.rowH, this.textTop, this.glyphTop, this.ink,
-      this.circleTop, this.dFit);
+  const DayNumberMetrics._(this.fontPx, this.d, this.rowH, this.textTop,
+      this.glyphTop, this.ink, this.circleTop, this.dFit);
   final double circleTop; // ראש העיגול בתוך שורת המספר
 
   /// הקוטר הקטן ביותר שעוד מכיל את המספר הרחב - כשהתאריך העברי לא נכנס
@@ -1620,21 +1618,21 @@ class TodayCircle extends StatelessWidget {
     final dd = diameter ?? m.d;
     final shift = (m.d - dd) / 2;
     return Padding(
-      padding: EdgeInsets.only(top: m.circleTop + shift),
-      child: SizedBox.square(
-      dimension: dd,
-      child: DecoratedBox(
-        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-        child: CustomPaint(
-            painter: _DayDigitPainter(
-                '$day',
-                style,
-                m.glyphTop - shift,
-                m.ink?[day] == null
-                    ? null
-                    : m.ink![day]!.center.dx * m.fontPx / 100)),
-      ),
-    ));
+        padding: EdgeInsets.only(top: m.circleTop + shift),
+        child: SizedBox.square(
+          dimension: dd,
+          child: DecoratedBox(
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+            child: CustomPaint(
+                painter: _DayDigitPainter(
+                    '$day',
+                    style,
+                    m.glyphTop - shift,
+                    m.ink?[day] == null
+                        ? null
+                        : m.ink![day]!.center.dx * m.fontPx / 100)),
+          ),
+        ));
   }
 }
 
