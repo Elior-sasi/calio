@@ -38,6 +38,7 @@ void main() {
   final truncated = <String>[];
 
   Future<void> shot(WidgetTester t, String name) async {
+    debugPrint('SHOT $name');
     await t.pumpAndSettle();
     await binding.takeScreenshot(name);
     for (final r in t.allRenderObjects.whereType<RenderParagraph>()) {
@@ -413,15 +414,17 @@ void main() {
       final d = CivilDate(2026, 12, day);
       final s = AppServices.inMemory(today: d);
       s.repo.setSetting('onboarded', '1');
+      debugPrint('TODAYTEST start $day');
       await t.pumpWidget(CalioApp(key: ValueKey('today-$day'), services: s));
-      await t.pumpAndSettle();
+      // צעדים קצובים (לא pumpAndSettle - שלא ייתקע על אנימציה)
+      for (var i = 0; i < 15; i++) {
+        await t.pump(const Duration(milliseconds: 100));
+      }
       // מדידת הדיו רצה ברקע (ציור לתמונה) - מחכים לה
       for (var i = 0; i < 40 && DigitInk.ready.value == 0; i++) {
-        await t.runAsync(
-            () => Future<void>.delayed(const Duration(milliseconds: 50)));
-        await t.pump();
+        await t.pump(const Duration(milliseconds: 100));
       }
-      await t.pumpAndSettle();
+      await t.pump(const Duration(milliseconds: 100));
       final circle = find.byType(TodayCircle);
       final box = t.getRect(find
           .descendant(of: circle, matching: find.byType(DecoratedBox))
@@ -453,6 +456,7 @@ void main() {
           inside == true &&
           hebShown &&
           (m.rowH - rowH).abs() < 0.01;
+      debugPrint('TODAYTEST ${ok ? 'OK' : 'BAD'} $day d=${box.width}');
       report.add('${ok ? 'OK ' : 'BAD'} day=$day d=${box.width.toStringAsFixed(2)}'
           'pt (${(box.width * 3).round()}px) font=${m.fontPx.toStringAsFixed(2)}'
           ' square=${(box.width - box.height).abs() < 0.01} inside=$inside'
@@ -463,5 +467,5 @@ void main() {
       }
     }
     (binding.reportData ??= <String, dynamic>{})['today'] = report;
-  });
+  }, timeout: const Timeout(Duration(minutes: 6)));
 }
