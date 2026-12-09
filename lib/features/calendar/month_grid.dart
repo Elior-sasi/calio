@@ -1599,10 +1599,12 @@ class DayNumberMetrics {
             k;
     // השורה נשארת בגובה הקודם (dWide) - שאר עיצוב התא לא זז; העיגול הקטן
     // ממורכז באותו מרכז
-    final rowGlyphTop = dWide / 2 - cy;
+    // (אם העיגול גדול מהשורה - השורה גדלה אליו, אחרת הוא נחתך)
+    final dRow = math.max(dWide, d);
+    final rowGlyphTop = dRow / 2 - cy;
     final textTop = rowGlyphTop + b0 - b1; // אותו baseline כמו בעיגול
-    final rowH = math.max(dWide, textTop + lineH);
-    final circleTop = (dWide - d) / 2;
+    final rowH = math.max(dRow, textTop + lineH);
+    final circleTop = (dRow - d) / 2;
     return _cache[key] = DayNumberMetrics._(
         fontPx, d, rowH, textTop, rowGlyphTop - circleTop, ink, circleTop, d);
   }
