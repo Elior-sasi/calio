@@ -1485,7 +1485,9 @@ class DayNumberMetrics {
   final double glyphTop; // ראש תיבת הטקסט (בלי strut) לציור בעיגול
   final Map<int, Rect>? ink; // דיו בגודל 100
   const DayNumberMetrics._(
-      this.fontPx, this.d, this.rowH, this.textTop, this.glyphTop, this.ink);
+      this.fontPx, this.d, this.rowH, this.textTop, this.glyphTop, this.ink,
+      this.circleTop);
+  final double circleTop; // ראש העיגול בתוך שורת המספר
 
   /// הסגנון של כל מספרי הימים (בלי גודל - נקבע לפי [fontPx]).
   static TextStyle style(BuildContext context, {Color? color}) =>
@@ -1547,11 +1549,14 @@ class DayNumberMetrics {
         : ink.values.map((r) => r.center.dy).reduce((a, b) => a + b) /
             ink.length *
             k;
-    final glyphTop = d / 2 - cy;
-    final textTop = glyphTop + b0 - b1; // אותו baseline כמו בעיגול
-    final rowH = math.max(d, textTop + lineH);
-    return _cache[key] =
-        DayNumberMetrics._(fontPx, d, rowH, textTop, glyphTop, ink);
+    // השורה נשארת בגובה הקודם (dWide) - שאר עיצוב התא לא זז; העיגול הקטן
+    // ממורכז באותו מרכז
+    final rowGlyphTop = dWide / 2 - cy;
+    final textTop = rowGlyphTop + b0 - b1; // אותו baseline כמו בעיגול
+    final rowH = math.max(dWide, textTop + lineH);
+    final circleTop = (dWide - d) / 2;
+    return _cache[key] = DayNumberMetrics._(
+        fontPx, d, rowH, textTop, rowGlyphTop - circleTop, ink, circleTop);
   }
 }
 
@@ -1572,7 +1577,9 @@ class TodayCircle extends StatelessWidget {
     final m = DayNumberMetrics.of(context);
     final style = DayNumberMetrics.style(context, color: textColor)
         .copyWith(fontSize: m.fontPx);
-    return SizedBox.square(
+    return Padding(
+      padding: EdgeInsets.only(top: m.circleTop),
+      child: SizedBox.square(
       dimension: m.d,
       child: DecoratedBox(
         decoration: BoxDecoration(color: color, shape: BoxShape.circle),
@@ -1585,7 +1592,7 @@ class TodayCircle extends StatelessWidget {
                     ? null
                     : m.ink![day]!.center.dx * m.fontPx / 100)),
       ),
-    );
+    ));
   }
 }
 
