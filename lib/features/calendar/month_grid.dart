@@ -1484,9 +1484,8 @@ class DayNumberMetrics {
   final double textTop; // ראש שורת הטקסט (strut) בתוך השורה
   final double glyphTop; // ראש תיבת הטקסט (בלי strut) לציור בעיגול
   final Map<int, Rect>? ink; // דיו בגודל 100
-  const DayNumberMetrics._(
-      this.fontPx, this.d, this.rowH, this.textTop, this.glyphTop, this.ink,
-      this.circleTop);
+  const DayNumberMetrics._(this.fontPx, this.d, this.rowH, this.textTop,
+      this.glyphTop, this.ink, this.circleTop);
   final double circleTop; // ראש העיגול בתוך שורת המספר
 
   /// הסגנון של כל מספרי הימים (בלי גודל - נקבע לפי [fontPx]).
@@ -1578,21 +1577,21 @@ class TodayCircle extends StatelessWidget {
     final style = DayNumberMetrics.style(context, color: textColor)
         .copyWith(fontSize: m.fontPx);
     return Padding(
-      padding: EdgeInsets.only(top: m.circleTop),
-      child: SizedBox.square(
-      dimension: m.d,
-      child: DecoratedBox(
-        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-        child: CustomPaint(
-            painter: _DayDigitPainter(
-                '$day',
-                style,
-                m.glyphTop,
-                m.ink?[day] == null
-                    ? null
-                    : m.ink![day]!.center.dx * m.fontPx / 100)),
-      ),
-    ));
+        padding: EdgeInsets.only(top: m.circleTop),
+        child: SizedBox.square(
+          dimension: m.d,
+          child: DecoratedBox(
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+            child: CustomPaint(
+                painter: _DayDigitPainter(
+                    '$day',
+                    style,
+                    m.glyphTop,
+                    m.ink?[day] == null
+                        ? null
+                        : m.ink![day]!.center.dx * m.fontPx / 100)),
+          ),
+        ));
   }
 }
 
