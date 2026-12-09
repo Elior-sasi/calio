@@ -11,6 +11,7 @@ class DigitInk {
   static const _probe = 100.0;
   static final ready = ValueNotifier<int>(0);
   static final _ink = <String, Map<int, Rect>>{};
+  static final _rad = <String, Map<int, double>>{};
   static final _pending = <String>{};
 
   static String _key(TextStyle s) =>
@@ -21,6 +22,10 @@ class DigitInk {
 
   static Map<int, Rect>? all(TextStyle style) => _ink[_key(style)];
 
+  /// רדיוס הדיו: המרחק הגדול ביותר ממרכז תיבת הדיו לפיקסל צבוע (בגודל 100).
+  /// עיגול ברדיוס הזה מכיל את המספר כולו - בלי הפינות הריקות של התיבה.
+  static Map<int, double>? radii(TextStyle style) => _rad[_key(style)];
+
   /// מודד (פעם אחת לגופן) ומעדכן את [ready] כשמסתיים.
   /// [force] - מדידה גם אם מדידה אחרת כבר רצה (לבדיקות, שבהן המדידה מתוך
   /// הציור תקועה בזמן המדומה).
@@ -30,15 +35,18 @@ class DigitInk {
     if (!_pending.add(k) && !force) return;
     try {
       final out = <int, Rect>{};
+      final rad = <int, double>{};
       for (var d = 1; d <= 31; d++) {
         final r = await _measureOne('$d', style);
         if (r != null) {
-          out[d] = r;
+          out[d] = r.$1;
+          rad[d] = r.$2;
         } else {
           debugPrint('DigitInk: no ink for $d');
         }
       }
       if (out.length == 31) {
+        _rad[k] = rad;
         _ink[k] = out;
         ready.value++;
       }
@@ -50,7 +58,7 @@ class DigitInk {
     }
   }
 
-  static Future<Rect?> _measureOne(String s, TextStyle style) async {
+  static Future<(Rect, double)?> _measureOne(String s, TextStyle style) async {
     final tp = TextPainter(
       text: TextSpan(text: s, style: style.copyWith(fontSize: _probe)),
       textDirection: TextDirection.ltr,
@@ -78,8 +86,23 @@ class DigitInk {
       }
     }
     if (maxX < 0) return null;
-    return Rect.fromLTRB(
-        minX - pad, minY - pad, maxX + 1 - pad, maxY + 1 - pad);
+    // רדיוס: ממרכז התיבה לפינה הרחוקה של כל פיקסל צבוע
+    final cx = (minX + maxX + 1) / 2, cy = (minY + maxY + 1) / 2;
+    var r2 = 0.0;
+    for (var y = minY; y <= maxY; y++) {
+      for (var x = minX; x <= maxX; x++) {
+        if (data.getUint8((y * w + x) * 4 + 3) > 96) {
+          final dx = math.max((x - cx).abs(), (x + 1 - cx).abs());
+          final dy = math.max((y - cy).abs(), (y + 1 - cy).abs());
+          final d2 = dx * dx + dy * dy;
+          if (d2 > r2) r2 = d2;
+        }
+      }
+    }
+    return (
+      Rect.fromLTRB(minX - pad, minY - pad, maxX + 1 - pad, maxY + 1 - pad),
+      math.sqrt(r2)
+    );
   }
 
   /// גודל גופן אחיד לכל 1-31 בעיגול בקוטר [d].

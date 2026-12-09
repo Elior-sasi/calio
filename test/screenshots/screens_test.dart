@@ -380,14 +380,13 @@ void main() {
         expect(r.width >= m.dFit - 0.01 && r.width <= m.d + 0.01, isTrue);
         final k = m.fontPx / 100;
         final ink = m.ink![day]!;
-        // כל תיבת הדיו של המספר (גם דו-ספרתי) בתוך העיגול
-        final half = math.sqrt(math.pow(ink.width * k / 2, 2) +
-            math.pow(ink.height * k / 2, 2));
-        expect(half <= r.width / 2 + 0.01, isTrue,
+        // כל הדיו של המספר (גם דו-ספרתי) בתוך העיגול, עם מרווח
+        final rad = DigitInk.radii(DayNumberMetrics.style(cctx))!;
+        expect(rad[day]! * k <= r.width / 2 - 0.4, isTrue,
             reason: 'digits outside circle, day $day');
-        if (day == 1 && scale == 1.0) {
+        if (day == 28) {
           // ignore: avoid_print
-          print('TODAYINK d=${r.width.toStringAsFixed(1)} fs=${m.fontPx} '
+          print('TODAYINK day=$day d=${r.width.toStringAsFixed(1)} fs=${m.fontPx} '
               'row=${m.rowH.toStringAsFixed(1)}');
         }
         expect((r.width - r.height).abs() < 0.01, isTrue,

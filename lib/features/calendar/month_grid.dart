@@ -1551,12 +1551,26 @@ class DayNumberMetrics {
     // עם 30% מהגופן מכל צד. בטקסט מוגדל המרווח קטן (עד 15% ו-60%), כדי
     // שהתאריך העברי ייכנס לידו בשורה - הספרות עצמן לא קטנות.
     final t = ((fontPx / 12 - 1) / 0.15).clamp(0.0, 1.0);
+    // שורת המספר (גובה וקו בסיס) - כמו קודם, כדי ששאר התא לא יזוז
     final dWide = math.max(
         maxH * k / (0.5 + 0.1 * t), maxW * k + fontPx * (0.6 - 0.3 * t));
-    // קטן ב-20% (הספרות לא משתנות); אבל לא פחות ממה שמכיל את כל תיבת הדיו
-    // של המספר הרחב (דו-ספרתי) בתוך העיגול, עם חצי נקודה מכל צד
-    final inkDiag = math.sqrt(math.pow(maxW * k, 2) + math.pow(maxH * k, 2));
-    final d = math.max(dWide * 0.8, inkDiag + 1);
+    // הקוטר עצמו - נפרד מגודל הגופן: העיגול הקטן ביותר שמכיל את הדיו האמיתי
+    // של המספר הרחב ביותר (1-31, כולל דו-ספרתיים) סביב המרכז שלו, ועוד
+    // מרווח פנימי מינימלי (6% מהגופן מכל צד, לפחות חצי נקודה)
+    final rad = DigitInk.radii(st);
+    final cyAll = ink == null
+        ? 0.0
+        : ink.values.map((r) => r.center.dy).reduce((a, b) => a + b) /
+            ink.length;
+    final inkR = rad == null || ink == null
+        ? math.sqrt(math.pow(maxW / 2, 2) + math.pow(maxH / 2, 2))
+        : [
+            for (final e in ink.entries)
+              // הספרות ממורכזות לפי הגובה הממוצע - מוסיפים את ההפרש
+              rad[e.key]! + (e.value.center.dy - cyAll).abs()
+          ].reduce(math.max);
+    final pad = math.max(0.5, fontPx * 0.06);
+    final d = 2 * (inkR * k + pad);
     final plain = TextPainter(
       text: TextSpan(text: '28', style: st.copyWith(fontSize: fontPx)),
       textDirection: TextDirection.ltr,
@@ -1590,7 +1604,7 @@ class DayNumberMetrics {
     final rowH = math.max(dWide, textTop + lineH);
     final circleTop = (dWide - d) / 2;
     return _cache[key] = DayNumberMetrics._(fontPx, d, rowH, textTop,
-        rowGlyphTop - circleTop, ink, circleTop, inkDiag + 1);
+        rowGlyphTop - circleTop, ink, circleTop, d);
   }
 }
 
