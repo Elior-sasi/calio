@@ -1515,8 +1515,12 @@ class DayNumberMetrics {
     // עם 30% מהגופן מכל צד. בטקסט מוגדל המרווח קטן (עד 15% ו-60%), כדי
     // שהתאריך העברי ייכנס לידו בשורה - הספרות עצמן לא קטנות.
     final t = ((fontPx / 12 - 1) / 0.15).clamp(0.0, 1.0);
-    final d = math.max(
+    final dWide = math.max(
         maxH * k / (0.5 + 0.1 * t), maxW * k + fontPx * (0.6 - 0.3 * t));
+    // קטן ב-20% (הספרות לא משתנות); אבל לא פחות ממה שמכיל את כל תיבת הדיו
+    // של המספר הרחב (דו-ספרתי) בתוך העיגול, עם חצי נקודה מכל צד
+    final inkDiag = math.sqrt(math.pow(maxW * k, 2) + math.pow(maxH * k, 2));
+    final d = math.max(dWide * 0.8, inkDiag + 1);
     final plain = TextPainter(
       text: TextSpan(text: '28', style: st.copyWith(fontSize: fontPx)),
       textDirection: TextDirection.ltr,
