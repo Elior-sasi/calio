@@ -723,7 +723,9 @@ class DayItemTile extends StatelessWidget {
               ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))
               : null,
           // המדבקה; השעה בשורה שמתחת לשם
-          leading: big
+          // טקסט מוגדל: המדבקה במסגרת נשארת בצד (העיצוב הקודם); השעה
+          // והפרטים בשורות שמתחת לשם, ברוחב מלא
+          leading: big && !card && !services.settings.showIllustrations
               ? null
               : _withTime(
                   card
@@ -760,7 +762,7 @@ class DayItemTile extends StatelessWidget {
                     children: [
                       if ((event.sticker ?? leadSticker ?? calSticker) !=
                               null &&
-                          (card || big || !services.settings.showIllustrations))
+                          (card || !services.settings.showIllustrations))
                         WidgetSpan(
                           alignment: PlaceholderAlignment.middle,
                           child: Padding(
@@ -774,6 +776,7 @@ class DayItemTile extends StatelessWidget {
                       // טקסט מוגדל בלי מדבקה: נקודת צבע של היומן ליד השם
                       if (big &&
                           !card &&
+                          !services.settings.showIllustrations &&
                           (event.sticker ?? leadSticker ?? calSticker) == null)
                         WidgetSpan(
                           alignment: PlaceholderAlignment.middle,
