@@ -30,15 +30,19 @@ class _MarkedController extends TextEditingController {
   Color onMark = Colors.black;
 
   @override
-  TextSpan buildTextSpan(
-      {required BuildContext context,
-      TextStyle? style,
-      required bool withComposing}) {
+  TextSpan buildTextSpan({
+    required BuildContext context,
+    TextStyle? style,
+    required bool withComposing,
+  }) {
     final t = text;
     final lead = t.length - t.trimLeft().length;
     if (spans.isEmpty || value.composing.isValid && withComposing) {
       return super.buildTextSpan(
-          context: context, style: style, withComposing: withComposing);
+        context: context,
+        style: style,
+        withComposing: withComposing,
+      );
     }
     final out = <InlineSpan>[];
     var at = 0;
@@ -46,9 +50,12 @@ class _MarkedController extends TextEditingController {
       final a = a0 + lead, b = b0 + lead;
       if (a < at || b > t.length) continue;
       if (a > at) out.add(TextSpan(text: t.substring(at, a)));
-      out.add(TextSpan(
+      out.add(
+        TextSpan(
           text: t.substring(a, b),
-          style: TextStyle(backgroundColor: mark, color: onMark)));
+          style: TextStyle(backgroundColor: mark, color: onMark),
+        ),
+      );
       at = b;
     }
     if (at < t.length) out.add(TextSpan(text: t.substring(at)));
@@ -155,9 +162,11 @@ class _QuickTaskRowState extends State<QuickTaskRow> {
 
   Future<void> _pickTime() async {
     final cur = _effTime ?? 9 * 60;
-    final t = await pickTime(context,
-        initial: TimeOfDay(hour: cur ~/ 60, minute: cur % 60),
-        title: 'שעת המשימה');
+    final t = await pickTime(
+      context,
+      initial: TimeOfDay(hour: cur ~/ 60, minute: cur % 60),
+      title: 'שעת המשימה',
+    );
     if (t != null) {
       setState(() {
         _time = t.hour * 60 + t.minute;
@@ -167,8 +176,11 @@ class _QuickTaskRowState extends State<QuickTaskRow> {
   }
 
   Future<void> _pickRepeat() async {
-    final r =
-        await showTaskRepeatSheet(context, current: _effRepeat, due: _effDate);
+    final r = await showTaskRepeatSheet(
+      context,
+      current: _effRepeat,
+      due: _effDate,
+    );
     if (r != null) setState(() => _repeat = r);
   }
 
@@ -179,14 +191,15 @@ class _QuickTaskRowState extends State<QuickTaskRow> {
     _ctrl.onMark = scheme.onPrimaryContainer;
     final time = _effTime;
     final rep = _effRepeat;
-    Widget chip(
-            {required Key key,
-            required IconData icon,
-            required String label,
-            required String semantics,
-            required bool on,
-            required VoidCallback onTap,
-            VoidCallback? onClear}) =>
+    Widget chip({
+      required Key key,
+      required IconData icon,
+      required String label,
+      required String semantics,
+      required bool on,
+      required VoidCallback onTap,
+      VoidCallback? onClear,
+    }) =>
         Semantics(
           button: true,
           label: semantics,
@@ -217,87 +230,104 @@ class _QuickTaskRowState extends State<QuickTaskRow> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(children: [
-                Expanded(
-                  child: TextField(
-                    key: const ValueKey('new-task-field'),
-                    controller: _ctrl,
-                    focusNode: _focus,
-                    autofocus: true,
-                    minLines: 1,
-                    maxLines: 3,
-                    keyboardType: TextInputType.text,
-                    textInputAction: TextInputAction.done,
-                    onSubmitted: (_) => _save(),
-                    decoration: const InputDecoration(
-                      labelText: 'משימה חדשה',
-                      hintText: 'לקנות חלב מחר ב-10',
-                      border: OutlineInputBorder(),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      key: const ValueKey('new-task-field'),
+                      controller: _ctrl,
+                      focusNode: _focus,
+                      autofocus: true,
+                      minLines: 1,
+                      maxLines: 3,
+                      keyboardType: TextInputType.text,
+                      textInputAction: TextInputAction.done,
+                      onSubmitted: (_) => _save(),
+                      decoration: const InputDecoration(
+                        labelText: 'משימה חדשה',
+                        hintText: 'לקנות חלב מחר ב-10',
+                        border: OutlineInputBorder(),
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                IconButton.filled(
-                  key: const ValueKey('new-task-save'),
-                  tooltip: 'הוספה',
-                  constraints:
-                      const BoxConstraints(minWidth: 48, minHeight: 48),
-                  onPressed: _save,
-                  icon: const Icon(LucideIcons.arrowUp),
-                ),
-              ]),
+                  const SizedBox(width: 8),
+                  IconButton.filled(
+                    key: const ValueKey('new-task-save'),
+                    tooltip: 'הוספה',
+                    constraints: const BoxConstraints(
+                      minWidth: 48,
+                      minHeight: 48,
+                    ),
+                    onPressed: _save,
+                    icon: const Icon(LucideIcons.arrowUp),
+                  ),
+                ],
+              ),
               const SizedBox(height: 8),
-              Wrap(spacing: 6, runSpacing: 6, children: [
-                chip(
-                  key: const ValueKey('new-task-date'),
-                  icon: LucideIcons.calendar,
-                  label: _effDate == _today ? 'היום' : dayShortHe(_effDate),
-                  semantics: 'תאריך: ${dayLongHe(_effDate)}',
-                  on: true,
-                  onTap: _pickDate,
-                ),
-                chip(
-                  key: const ValueKey('new-task-time'),
-                  icon: LucideIcons.clock,
-                  label: time == null ? 'שעה' : _hm(time),
-                  semantics: time == null ? 'שעה: בלי' : 'שעה: ${_hm(time)}',
-                  on: time != null,
-                  onTap: _pickTime,
-                  onClear: time == null
-                      ? null
-                      : () => setState(() {
-                            _time = null;
-                            _timeSet = true;
-                          }),
-                ),
-                chip(
-                  key: const ValueKey('new-task-repeat'),
-                  icon: LucideIcons.repeat,
-                  label: rep == null ? 'חזרה' : rep.describe(_effDate),
-                  semantics: rep == null
-                      ? 'חזרה: לא חוזרת'
-                      : 'חזרה: ${rep.describe(_effDate)}',
-                  on: rep != null,
-                  onTap: _pickRepeat,
-                  onClear: rep == null
-                      ? null
-                      : () =>
-                          setState(() => _repeat = const RepeatChoice(null)),
-                ),
-              ]),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  chip(
+                    key: const ValueKey('new-task-date'),
+                    icon: LucideIcons.calendar,
+                    label: _effDate == _today ? 'היום' : dayShortHe(_effDate),
+                    semantics: 'תאריך: ${dayLongHe(_effDate)}',
+                    on: true,
+                    onTap: _pickDate,
+                  ),
+                  chip(
+                    key: const ValueKey('new-task-time'),
+                    icon: LucideIcons.clock,
+                    label: time == null ? 'שעה' : _hm(time),
+                    semantics: time == null ? 'שעה: בלי' : 'שעה: ${_hm(time)}',
+                    on: time != null,
+                    onTap: _pickTime,
+                    onClear: time == null
+                        ? null
+                        : () => setState(() {
+                              _time = null;
+                              _timeSet = true;
+                            }),
+                  ),
+                  chip(
+                    key: const ValueKey('new-task-repeat'),
+                    icon: LucideIcons.repeat,
+                    label: rep == null ? 'חזרה' : rep.describe(_effDate),
+                    semantics: rep == null
+                        ? 'חזרה: לא חוזרת'
+                        : 'חזרה: ${rep.describe(_effDate)}',
+                    on: rep != null,
+                    onTap: _pickRepeat,
+                    onClear: rep == null
+                        ? null
+                        : () => setState(
+                              () => _repeat = const RepeatChoice(null),
+                            ),
+                  ),
+                ],
+              ),
               if (_added != null)
                 Semantics(
                   liveRegion: true,
                   child: Padding(
                     padding: const EdgeInsets.only(top: 8),
-                    child: Row(children: [
-                      Icon(LucideIcons.check, size: 18, color: scheme.primary),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text('$_added · אפשר להקליד את הבאה',
-                            style: TextStyle(color: scheme.onSurfaceVariant)),
-                      ),
-                    ]),
+                    child: Row(
+                      children: [
+                        Icon(
+                          LucideIcons.check,
+                          size: 18,
+                          color: scheme.primary,
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            '$_added · אפשר להקליד את הבאה',
+                            style: TextStyle(color: scheme.onSurfaceVariant),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
             ],

@@ -58,22 +58,23 @@ class AiExtractService {
 {"items":[{"title":"...","date":"YYYY-MM-DD או null","start":"HH:MM או null","end":"HH:MM או null","location":"... או null","task":false,"source":"הקטע המקורי הקצר"}]}
 כללים: כותרת קצרה בעברית כמו במקור. שנה חסרה - התאריך הקרוב הבא. משימה (task=true) רק לדבר שצריך לעשות בלי שעה. אל תמציא פריטים.''';
 
-  Future<List<ExtractedItem>> extract(
-      {Uint8List? image,
-      String mime = 'image/jpeg',
-      String? text,
-      required CivilDate today}) async {
+  Future<List<ExtractedItem>> extract({
+    Uint8List? image,
+    String mime = 'image/jpeg',
+    String? text,
+    required CivilDate today,
+  }) async {
     await load();
     if (!configured) throw StateError('לא הוגדר מפתח Groq');
     final content = <Map<String, Object>>[
       {
         'type': 'text',
-        'text': _prompt(today) + (text == null ? '' : '\n\nהטקסט:\n$text')
+        'text': _prompt(today) + (text == null ? '' : '\n\nהטקסט:\n$text'),
       },
       if (image != null)
         {
           'type': 'image_url',
-          'image_url': {'url': 'data:$mime;base64,${base64Encode(image)}'}
+          'image_url': {'url': 'data:$mime;base64,${base64Encode(image)}'},
         },
     ];
     final res = await http
@@ -88,7 +89,7 @@ class AiExtractService {
             'temperature': 0,
             'response_format': {'type': 'json_object'},
             'messages': [
-              {'role': 'user', 'content': content}
+              {'role': 'user', 'content': content},
             ],
           }),
         )
@@ -137,18 +138,20 @@ class AiExtractService {
         dur = (e.$1 * 60 + e.$2) - (s.$1 * 60 + s.$2);
         if (dur <= 0) dur += 24 * 60;
       }
-      out.add(ExtractedItem(
-        title: title,
-        date: date,
-        hour: s?.$1,
-        minute: s?.$2,
-        durationMinutes: dur,
-        location: (x['location'] as String?)?.trim().isEmpty ?? true
-            ? null
-            : (x['location'] as String).trim(),
-        isTask: x['task'] == true,
-        source: (x['source'] as String?) ?? title,
-      ));
+      out.add(
+        ExtractedItem(
+          title: title,
+          date: date,
+          hour: s?.$1,
+          minute: s?.$2,
+          durationMinutes: dur,
+          location: (x['location'] as String?)?.trim().isEmpty ?? true
+              ? null
+              : (x['location'] as String).trim(),
+          isTask: x['task'] == true,
+          source: (x['source'] as String?) ?? title,
+        ),
+      );
     }
     return out;
   }

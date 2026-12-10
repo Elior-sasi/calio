@@ -32,37 +32,47 @@ Future<void> showNavigationChooser(BuildContext context, String place) async {
       builder: (c, set) => SafeArea(
         // טקסט גדול: נגלל ולא נחתך ("לזכור את הבחירה" נחתך)
         child: SingleChildScrollView(
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(children: [
-              Expanded(
-                child: Text('ניווט ל${placeDisplay(settings, place)}',
-                    style: Theme.of(c).textTheme.titleMedium),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'ניווט ל${placeDisplay(settings, place)}',
+                        style: Theme.of(c).textTheme.titleMedium,
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'ביטול',
+                      icon: const Icon(LucideIcons.x),
+                      onPressed: () => Navigator.pop(c),
+                    ),
+                  ],
+                ),
               ),
-              IconButton(
-                tooltip: 'ביטול',
-                icon: const Icon(LucideIcons.x),
-                onPressed: () => Navigator.pop(c),
+              for (final a in NavApp.values)
+                ListTile(
+                  leading: Icon(
+                    a == settings.navApp
+                        ? LucideIcons.circleCheck
+                        : LucideIcons.navigation,
+                  ),
+                  title: Text(a.label),
+                  selected: a == settings.navApp,
+                  onTap: () => Navigator.pop(c, a),
+                ),
+              CheckboxListTile(
+                value: remember,
+                title: const Text('לזכור את הבחירה'),
+                subtitle: const Text('אפשר לשנות בהגדרות'),
+                onChanged: (v) => set(() => remember = v ?? false),
               ),
-            ]),
+            ],
           ),
-          for (final a in NavApp.values)
-            ListTile(
-              leading: Icon(a == settings.navApp
-                  ? LucideIcons.circleCheck
-                  : LucideIcons.navigation),
-              title: Text(a.label),
-              selected: a == settings.navApp,
-              onTap: () => Navigator.pop(c, a),
-            ),
-          CheckboxListTile(
-            value: remember,
-            title: const Text('לזכור את הבחירה'),
-            subtitle: const Text('אפשר לשנות בהגדרות'),
-            onChanged: (v) => set(() => remember = v ?? false),
-          ),
-        ])),
+        ),
       ),
     ),
   );
@@ -81,12 +91,13 @@ class EventMap extends StatefulWidget {
   final double height;
   final bool navigate;
   final VoidCallback? onRemove;
-  const EventMap(
-      {super.key,
-      required this.place,
-      this.height = 150,
-      this.navigate = true,
-      this.onRemove});
+  const EventMap({
+    super.key,
+    required this.place,
+    this.height = 150,
+    this.navigate = true,
+    this.onRemove,
+  });
 
   @override
   State<EventMap> createState() => _EventMapState();
@@ -118,73 +129,84 @@ class _EventMapState extends State<EventMap> {
             borderRadius: BorderRadius.circular(14),
             child: SizedBox(
               height: widget.height,
-              child: Stack(children: [
-                Semantics(
-                  button: widget.navigate,
-                  label: widget.navigate
-                      ? 'מפה: $shown. הקשה לניווט'
-                      : 'מפה: $shown',
-                  excludeSemantics: true,
-                  onTap: widget.navigate ? go : null,
-                  child: FlutterMap(
-                    options: MapOptions(
-                      initialCenter: at,
-                      initialZoom: 15,
-                      interactionOptions:
-                          const InteractionOptions(flags: InteractiveFlag.none),
-                      onTap: widget.navigate ? (_, __) => go() : null,
-                    ),
-                    children: [
-                      TileLayer(
-                        urlTemplate:
-                            'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                        userAgentPackageName: 'com.eliorsasi.calio',
-                      ),
-                      MarkerLayer(markers: [
-                        Marker(
-                          point: at,
-                          width: 36,
-                          height: 36,
-                          alignment: Alignment.topCenter,
-                          child: Icon(LucideIcons.mapPin,
-                              size: 34, color: scheme.primary),
+              child: Stack(
+                children: [
+                  Semantics(
+                    button: widget.navigate,
+                    label: widget.navigate
+                        ? 'מפה: $shown. הקשה לניווט'
+                        : 'מפה: $shown',
+                    excludeSemantics: true,
+                    onTap: widget.navigate ? go : null,
+                    child: FlutterMap(
+                      options: MapOptions(
+                        initialCenter: at,
+                        initialZoom: 15,
+                        interactionOptions: const InteractionOptions(
+                          flags: InteractiveFlag.none,
                         ),
-                      ]),
-                    ],
+                        onTap: widget.navigate ? (_, __) => go() : null,
+                      ),
+                      children: [
+                        TileLayer(
+                          urlTemplate:
+                              'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                          userAgentPackageName: 'com.eliorsasi.calio',
+                        ),
+                        MarkerLayer(
+                          markers: [
+                            Marker(
+                              point: at,
+                              width: 36,
+                              height: 36,
+                              alignment: Alignment.topCenter,
+                              child: Icon(
+                                LucideIcons.mapPin,
+                                size: 34,
+                                color: scheme.primary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                if (widget.navigate)
-                  PositionedDirectional(
-                    bottom: 6,
-                    end: 6,
-                    child: FilledButton.icon(
-                      style: FilledButton.styleFrom(
+                  if (widget.navigate)
+                    PositionedDirectional(
+                      bottom: 6,
+                      end: 6,
+                      child: FilledButton.icon(
+                        style: FilledButton.styleFrom(
                           minimumSize: const Size(48, 40),
-                          visualDensity: VisualDensity.compact),
-                      onPressed: go,
-                      icon: const Icon(LucideIcons.navigation, size: 18),
-                      label: const Text('ניווט'),
+                          visualDensity: VisualDensity.compact,
+                        ),
+                        onPressed: go,
+                        icon: const Icon(LucideIcons.navigation, size: 18),
+                        label: const Text('ניווט'),
+                      ),
                     ),
-                  ),
-                if (widget.onRemove != null)
+                  if (widget.onRemove != null)
+                    PositionedDirectional(
+                      top: 4,
+                      end: 4,
+                      child: IconButton.filledTonal(
+                        tooltip: 'הסרת המיקום',
+                        icon: const Icon(LucideIcons.x, size: 18),
+                        onPressed: widget.onRemove,
+                      ),
+                    ),
                   PositionedDirectional(
-                    top: 4,
-                    end: 4,
-                    child: IconButton.filledTonal(
-                      tooltip: 'הסרת המיקום',
-                      icon: const Icon(LucideIcons.x, size: 18),
-                      onPressed: widget.onRemove,
+                    bottom: 2,
+                    start: 6,
+                    child: ExcludeSemantics(
+                      child: Text(
+                        '© OpenStreetMap',
+                        style: TextStyle(fontSize: 10, color: Colors.black54),
+                      ),
                     ),
                   ),
-                PositionedDirectional(
-                  bottom: 2,
-                  start: 6,
-                  child: ExcludeSemantics(
-                    child: Text('© OpenStreetMap',
-                        style: TextStyle(fontSize: 10, color: Colors.black54)),
-                  ),
-                ),
-              ]),
+                ],
+              ),
             ),
           ),
         );

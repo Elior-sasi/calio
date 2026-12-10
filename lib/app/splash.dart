@@ -19,9 +19,13 @@ class SplashGate extends StatefulWidget {
 
 class _SplashGateState extends State<SplashGate> with TickerProviderStateMixin {
   late final AnimationController _intro = AnimationController(
-      vsync: this, duration: const Duration(milliseconds: 1000));
+    vsync: this,
+    duration: const Duration(milliseconds: 1000),
+  );
   late final AnimationController _out = AnimationController(
-      vsync: this, duration: const Duration(milliseconds: 260));
+    vsync: this,
+    duration: const Duration(milliseconds: 260),
+  );
   bool _done = !SplashGate.enabled;
   bool _started = false;
 
@@ -81,10 +85,13 @@ class _SplashGateState extends State<SplashGate> with TickerProviderStateMixin {
                       children: [
                         CustomPaint(
                           size: Size.square(size),
-                          painter: CalioLogoPainter(dark: dark, barProgress: [
-                            for (var i = 0; i < 3; i++)
-                              _seg(t, 0.1 + 0.15 * i, 0.35),
-                          ]),
+                          painter: CalioLogoPainter(
+                            dark: dark,
+                            barProgress: [
+                              for (var i = 0; i < 3; i++)
+                                _seg(t, 0.1 + 0.15 * i, 0.35),
+                            ],
+                          ),
                         ),
                         SizedBox(height: size * 0.16),
                         Opacity(
@@ -93,8 +100,9 @@ class _SplashGateState extends State<SplashGate> with TickerProviderStateMixin {
                             offset: Offset(0, 10 * (1 - name)),
                             child: DefaultTextStyle(
                               style: TextStyle(
-                                  color: theme.colorScheme.onSurface,
-                                  decoration: TextDecoration.none),
+                                color: theme.colorScheme.onSurface,
+                                decoration: TextDecoration.none,
+                              ),
                               child: CalioWordmark(fontSize: size * 0.4),
                             ),
                           ),

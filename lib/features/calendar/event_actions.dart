@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../widgets/error_snack.dart';
 import '../../app/services.dart';
 import '../../domain/models.dart';
 import '../../domain/quick_add.dart';
@@ -23,9 +24,14 @@ class EventActions {
     final l = utc.toLocal();
     final days = d.inDays;
     final rest = d - Duration(days: days);
-    return DateTime(l.year, l.month, l.day + days, l.hour, l.minute, l.second)
-        .add(rest)
-        .toUtc();
+    return DateTime(
+      l.year,
+      l.month,
+      l.day + days,
+      l.hour,
+      l.minute,
+      l.second,
+    ).add(rest).toUtc();
   }
 
   /// אירוע חוזר זז גם הוא - בשחרור נשאלים "רק האירוע הזה / הזה והבאים /
@@ -67,7 +73,10 @@ class EventActions {
   /// בלי תאריך - ביום המסומן; בלי שעה - אירוע של יום שלם. נשמר ביומן ברירת
   /// המחדל, עם התזכורות הרגילות. מחזיר את האירוע (או null).
   static Future<CalEvent?> quickCreate(
-      BuildContext context, String text, CivilDate fallback) async {
+    BuildContext context,
+    String text,
+    CivilDate fallback,
+  ) async {
     final s = CalioScope.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final q = QuickAdd.parse(text, s.calendar.today);
@@ -82,18 +91,20 @@ class EventActions {
     if (q.hasTime) {
       final start = DateTime(d.year, d.month, d.day, q.hour!, q.minute ?? 0);
       base = CalEvent.timed(
-          calendarId: calId,
-          title: title,
-          start: start,
-          end: start.add(Duration(minutes: q.durationMinutes ?? 60)));
+        calendarId: calId,
+        title: title,
+        start: start,
+        end: start.add(Duration(minutes: q.durationMinutes ?? 60)),
+      );
     } else {
       base = CalEvent.allDayEvent(calendarId: calId, title: title, start: d);
     }
     final e = base.copyWith(
-        rrule: q.repeat?.encode(),
-        reminders: q.hasTime
-            ? s.settings.defaultReminders
-            : s.settings.defaultAllDayReminders);
+      rrule: q.repeat?.encode(),
+      reminders: q.hasTime
+          ? s.settings.defaultReminders
+          : s.settings.defaultAllDayReminders,
+    );
     try {
       if (calId.startsWith('${GoogleCalendarService.provider}:')) {
         await s.google.saveToGoogle(e);
@@ -103,21 +114,27 @@ class EventActions {
         s.repo.saveEvent(e);
       }
       messenger.hideCurrentSnackBar();
-      messenger.showSnackBar(SnackBar(
+      messenger.showSnackBar(
+        SnackBar(
           persist: false,
           duration: const Duration(seconds: 5),
-          content: Text('נוסף: "$title" ${_when(e)}')));
+          content: Text('נוסף: "$title" ${_when(e)}'),
+        ),
+      );
       return e;
     } catch (err) {
-      messenger.showSnackBar(SnackBar(content: Text('לא נוסף: $err')));
+      showErrorSnack(messenger, s, 'לא נוסף', err);
       return null;
     }
   }
 
   /// עותק של האירוע בהפרש ימים (לאותו יומן אם אפשר לכתוב בו, אחרת לאישי).
   static Future<bool> copyShifted(
-      BuildContext context, CalEvent e, Duration days,
-      {bool quiet = false}) async {
+    BuildContext context,
+    CalEvent e,
+    Duration days, {
+    bool quiet = false,
+  }) async {
     final services = CalioScope.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final writable = services.repo.calendar(e.calendarId)?.writable ?? true;
@@ -129,21 +146,24 @@ class EventActions {
             start: e.startDate!.addDays(days.inDays),
             endExclusive: e.endDateExclusive!.addDays(days.inDays),
             location: e.location,
-            description: e.description)
+            description: e.description,
+          )
         : CalEvent.timed(
             calendarId: calId,
             title: e.title,
             start: addWall(e.startUtc!, days).toLocal(),
             end: addWall(e.endUtc!, days).toLocal(),
             location: e.location,
-            description: e.description);
+            description: e.description,
+          );
     final full = copy.copyWith(
-        color: e.color,
-        sticker: e.sticker,
-        reminders: e.reminders,
-        categories: e.categories,
-        tentative: e.tentative,
-        meetingUrl: e.meetingUrl);
+      color: e.color,
+      sticker: e.sticker,
+      reminders: e.reminders,
+      categories: e.categories,
+      tentative: e.tentative,
+      meetingUrl: e.meetingUrl,
+    );
     try {
       if (calId.startsWith('${GoogleCalendarService.provider}:')) {
         await services.google.saveToGoogle(full);
@@ -154,21 +174,25 @@ class EventActions {
       }
       if (!quiet) {
         messenger.showSnackBar(
-            SnackBar(content: Text('"${e.title}" הועתק ל-${_when(full)}')));
+          SnackBar(content: Text('"${e.title}" הועתק ל-${_when(full)}')),
+        );
       }
       return true;
     } catch (err) {
       if (!quiet) {
-        messenger.showSnackBar(SnackBar(content: Text('לא הועתק: $err')));
+        showErrorSnack(messenger, services, 'לא הועתק', err);
       }
       return false;
     }
   }
 
-  static Future<bool> shift(BuildContext context, CalEvent e,
-      {Duration start = Duration.zero,
-      Duration end = Duration.zero,
-      bool offerUndo = true}) async {
+  static Future<bool> shift(
+    BuildContext context,
+    CalEvent e, {
+    Duration start = Duration.zero,
+    Duration end = Duration.zero,
+    bool offerUndo = true,
+  }) async {
     final services = CalioScope.of(context);
     final messenger = ScaffoldMessenger.of(context);
     // אירוע חוזר: איזה חלק מהסדרה זז
@@ -178,16 +202,20 @@ class EventActions {
         e.calendarId.startsWith('${DeviceCalendarService.provider}:') &&
             DeviceCalendarService.ruleOf(services.repo, e) != null;
     if (offerUndo && (series != null || deviceRule)) {
-      final picked =
-          await askRecurringScope(context, save: true, subtitle: e.title);
+      final picked = await askRecurringScope(
+        context,
+        save: true,
+        subtitle: e.title,
+      );
       if (picked == null) return false;
       span = picked;
     }
     final CalEvent moved;
     if (e.allDay) {
       moved = e.copyWith(
-          startDate: e.startDate!.addDays(start.inDays),
-          endDateExclusive: e.endDateExclusive!.addDays(end.inDays));
+        startDate: e.startDate!.addDays(start.inDays),
+        endDateExclusive: e.endDateExclusive!.addDays(end.inDays),
+      );
     } else {
       final ns = addWall(e.startUtc!, start);
       var ne = addWall(e.endUtc!, end);
@@ -209,24 +237,31 @@ class EventActions {
             services.repo.saveEvent(detached(moved, rrule: series.rrule));
           default:
             // כל האירועים: כל הסדרה זזה באותו הפרש
-            services.repo.saveEvent(series.allDay
-                ? series.copyWith(
-                    startDate: series.startDate!.addDays(start.inDays),
-                    endDateExclusive:
-                        series.endDateExclusive!.addDays(end.inDays))
-                : series.copyWith(
-                    startUtc: addWall(series.startUtc!, start),
-                    endUtc: addWall(series.endUtc!, end)));
+            services.repo.saveEvent(
+              series.allDay
+                  ? series.copyWith(
+                      startDate: series.startDate!.addDays(start.inDays),
+                      endDateExclusive: series.endDateExclusive!.addDays(
+                        end.inDays,
+                      ),
+                    )
+                  : series.copyWith(
+                      startUtc: addWall(series.startUtc!, start),
+                      endUtc: addWall(series.endUtc!, end),
+                    ),
+            );
         }
         messenger.hideCurrentSnackBar();
         messenger.showSnackBar(
-            SnackBar(content: Text('"${e.title}" הוזז ל-${_when(moved)}')));
+          SnackBar(content: Text('"${e.title}" הוזז ל-${_when(moved)}')),
+        );
         return true;
       }
       if (e.calendarId.startsWith('${GoogleCalendarService.provider}:')) {
         await services.google.saveToGoogle(moved);
-      } else if (e.calendarId
-          .startsWith('${DeviceCalendarService.provider}:')) {
+      } else if (e.calendarId.startsWith(
+        '${DeviceCalendarService.provider}:',
+      )) {
         await services.device.saveToDevice(moved, span: span);
       } else {
         services.repo.saveEvent(moved);
@@ -234,21 +269,28 @@ class EventActions {
       // ביטול של הזזת סדרה (הבאים / כולם) - לא דרך "ביטול"; יש עריכה
       if (offerUndo && span == 'one' && context.mounted) {
         messenger.hideCurrentSnackBar();
-        messenger.showSnackBar(SnackBar(
-          // נעלם לבד (עם "ביטול" Flutter משאיר אותו עד לחיצה)
-          persist: false, duration: const Duration(seconds: 5),
-          content: Text('"${e.title}" הוזז ל-${_when(moved)}'),
-          action: SnackBarAction(
-            label: 'ביטול',
-            onPressed: () => shift(context, moved,
-                start: -start, end: -end, offerUndo: false),
+        messenger.showSnackBar(
+          SnackBar(
+            // נעלם לבד (עם "ביטול" Flutter משאיר אותו עד לחיצה)
+            persist: false,
+            duration: const Duration(seconds: 5),
+            content: Text('"${e.title}" הוזז ל-${_when(moved)}'),
+            action: SnackBarAction(
+              label: 'ביטול',
+              onPressed: () => shift(
+                context,
+                moved,
+                start: -start,
+                end: -end,
+                offerUndo: false,
+              ),
+            ),
           ),
-        ));
+        );
       }
       return true;
     } catch (err) {
-      messenger.hideCurrentSnackBar();
-      messenger.showSnackBar(SnackBar(content: Text('השינוי נכשל: $err')));
+      showErrorSnack(messenger, services, 'השינוי נכשל', err);
       return false;
     }
   }

@@ -124,13 +124,9 @@ class CalioDatabase {
       )''',
     ],
     // v5: אירוע פרטי (מוסתר עד Face ID)
-    [
-      'ALTER TABLE event_meta ADD COLUMN private INTEGER NOT NULL DEFAULT 0',
-    ],
+    ['ALTER TABLE event_meta ADD COLUMN private INTEGER NOT NULL DEFAULT 0'],
     // v6: משתתפים (JSON)
-    [
-      'ALTER TABLE events ADD COLUMN attendees TEXT',
-    ],
+    ['ALTER TABLE events ADD COLUMN attendees TEXT'],
     // v7: קבצים מצורפים (נשמרים במכשיר, לפי מפתח האירוע)
     [
       '''CREATE TABLE attachments (

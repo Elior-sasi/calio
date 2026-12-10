@@ -6,7 +6,9 @@ import '../../domain/hebrew_date.dart';
 
 /// בחירת כמה תאריכים בלוח (למשל העתקת משמרת לכמה ימים).
 Future<Set<CivilDate>?> pickMultipleDates(
-    BuildContext context, CivilDate around) {
+  BuildContext context,
+  CivilDate around,
+) {
   return showDialog<Set<CivilDate>>(
     context: context,
     builder: (_) => _MultiDateDialog(around: around),
@@ -44,50 +46,71 @@ class _MultiDateDialogState extends State<_MultiDateDialog> {
       contentPadding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
       content: SizedBox(
         width: 340,
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Row(children: [
-            IconButton(
-                tooltip: 'החודש הקודם',
-                icon: const Icon(LucideIcons.chevronRight),
-                onPressed: () => _shift(-1)),
-            Expanded(
-                child: Text(monthYearHe(_year, _month),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                IconButton(
+                  tooltip: 'החודש הקודם',
+                  icon: const Icon(LucideIcons.chevronRight),
+                  onPressed: () => _shift(-1),
+                ),
+                Expanded(
+                  child: Text(
+                    monthYearHe(_year, _month),
                     textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.titleMedium)),
-            IconButton(
-                tooltip: 'החודש הבא',
-                icon: const Icon(LucideIcons.chevronLeft),
-                onPressed: () => _shift(1)),
-          ]),
-          Row(children: [
-            for (final l in weekdayLettersHe)
-              Expanded(
-                  child: ExcludeSemantics(
-                      child: Text(l,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: scheme.onSurfaceVariant)))),
-          ]),
-          for (var w = 0; w < rows; w++)
-            Row(children: [
-              for (var i = 0; i < 7; i++)
-                Expanded(child: _cell(start.addDays(w * 7 + i), scheme)),
-            ]),
-          const SizedBox(height: 8),
-          Text(
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'החודש הבא',
+                  icon: const Icon(LucideIcons.chevronLeft),
+                  onPressed: () => _shift(1),
+                ),
+              ],
+            ),
+            Row(
+              children: [
+                for (final l in weekdayLettersHe)
+                  Expanded(
+                    child: ExcludeSemantics(
+                      child: Text(
+                        l,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: scheme.onSurfaceVariant),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            for (var w = 0; w < rows; w++)
+              Row(
+                children: [
+                  for (var i = 0; i < 7; i++)
+                    Expanded(child: _cell(start.addDays(w * 7 + i), scheme)),
+                ],
+              ),
+            const SizedBox(height: 8),
+            Text(
               _chosen.isEmpty
                   ? 'לא נבחרו ימים'
                   : 'נבחרו ${_chosen.length} ימים',
-              style: TextStyle(color: scheme.onSurfaceVariant)),
-        ]),
+              style: TextStyle(color: scheme.onSurfaceVariant),
+            ),
+          ],
+        ),
       ),
       actions: [
         TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('ביטול')),
+          onPressed: () => Navigator.pop(context),
+          child: const Text('ביטול'),
+        ),
         FilledButton(
-            onPressed:
-                _chosen.isEmpty ? null : () => Navigator.pop(context, _chosen),
-            child: Text('העתקה (${_chosen.length})')),
+          onPressed:
+              _chosen.isEmpty ? null : () => Navigator.pop(context, _chosen),
+          child: Text('העתקה (${_chosen.length})'),
+        ),
       ],
     );
   }
@@ -114,10 +137,13 @@ class _MultiDateDialogState extends State<_MultiDateDialog> {
                 ? Border.all(color: scheme.primary, width: 1.5)
                 : null,
           ),
-          child: Text('${d.day}',
-              style: TextStyle(
-                  color: on ? scheme.onPrimary : scheme.onSurface,
-                  fontWeight: on ? FontWeight.w700 : FontWeight.w400)),
+          child: Text(
+            '${d.day}',
+            style: TextStyle(
+              color: on ? scheme.onPrimary : scheme.onSurface,
+              fontWeight: on ? FontWeight.w700 : FontWeight.w400,
+            ),
+          ),
         ),
       ),
     );

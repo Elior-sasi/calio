@@ -33,7 +33,7 @@ Widget datePickerScale(BuildContext context, Widget? child) {
   final dayStyle = theme.datePickerTheme.dayStyle ?? theme.textTheme.bodyLarge!;
   final digits = [
     for (final s in ['28', '20', '30', '08', '00'])
-      widthOf(s, dayStyle.copyWith(fontWeight: FontWeight.w700))
+      widthOf(s, dayStyle.copyWith(fontWeight: FontWeight.w700)),
   ].reduce(math.max);
   var k = user;
   for (var i = 0; i < 40 && k > 1.0; i++) {
@@ -53,9 +53,9 @@ Widget datePickerScale(BuildContext context, Widget? child) {
     for (final s in [
       'יום ה׳, 28 בספט׳',
       'יום ש׳, 30 בנוב׳',
-      'יום ד׳, 28 בדצמ׳'
+      'יום ד׳, 28 בדצמ׳',
     ])
-      widthOf(s, head.copyWith(fontSize: 1))
+      widthOf(s, head.copyWith(fontSize: 1)),
   ].reduce(math.max);
   // הכותרת מוגדלת אצל Flutter עד פי 1.4 (יש בה כפתור עריכה)
   final headScale = math.min(k, 1.4);
@@ -65,8 +65,9 @@ Widget datePickerScale(BuildContext context, Widget? child) {
     data: mq.copyWith(textScaler: TextScaler.linear(k)),
     child: Theme(
       data: theme.copyWith(
-        datePickerTheme: theme.datePickerTheme
-            .copyWith(headerHeadlineStyle: head.copyWith(fontSize: fitted)),
+        datePickerTheme: theme.datePickerTheme.copyWith(
+          headerHeadlineStyle: head.copyWith(fontSize: fitted),
+        ),
       ),
       child: child ?? const SizedBox.shrink(),
     ),

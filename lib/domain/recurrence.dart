@@ -26,7 +26,7 @@ const weekdayNamesFull = [
   'רביעי',
   'חמישי',
   'שישי',
-  'שבת'
+  'שבת',
 ];
 const ordinalsHe = ['הראשון', 'השני', 'השלישי', 'הרביעי', 'החמישי'];
 const monthNamesHeShort = [
@@ -41,7 +41,7 @@ const monthNamesHeShort = [
   'ספט׳',
   'אוק׳',
   'נוב׳',
-  'דצמ׳'
+  'דצמ׳',
 ];
 
 class Recurrence {
@@ -59,13 +59,15 @@ class Recurrence {
   /// חודשי: רק בחודשים האלה (1-12). ריק = כל החודשים.
   final Set<int> months;
 
-  const Recurrence(this.freq,
-      {this.interval = 1,
-      this.until,
-      this.count,
-      this.byDays = const {},
-      this.monthlyMode = MonthlyMode.day,
-      this.months = const {}});
+  const Recurrence(
+    this.freq, {
+    this.interval = 1,
+    this.until,
+    this.count,
+    this.byDays = const {},
+    this.monthlyMode = MonthlyMode.day,
+    this.months = const {},
+  });
 
   /// "FREQ=weekly;INTERVAL=1;UNTIL=2027-01-01;COUNT=10;BYDAY=0,2"
   String encode() => [
@@ -105,13 +107,15 @@ class Recurrence {
   }
 
   /// אותה חזרה עם סיום אחר (שומר ימים, סוג חודשי וחודשים).
-  Recurrence withEnd({CivilDate? until, int? count}) => Recurrence(freq,
-      interval: interval,
-      until: until,
-      count: until == null ? count : null,
-      byDays: byDays,
-      monthlyMode: monthlyMode,
-      months: months);
+  Recurrence withEnd({CivilDate? until, int? count}) => Recurrence(
+        freq,
+        interval: interval,
+        until: until,
+        count: until == null ? count : null,
+        byDays: byDays,
+        monthlyMode: monthlyMode,
+        months: months,
+      );
 
   static Set<int> _ints(String? v) => v == null || v.isEmpty
       ? const {}
@@ -188,7 +192,9 @@ class Recurrence {
         interval > 1 &&
         label.startsWith('כל שבוע')) {
       base = label.replaceFirst(
-          'כל שבוע', interval == 2 ? 'כל שבועיים' : 'כל $interval שבועות');
+        'כל שבוע',
+        interval == 2 ? 'כל שבועיים' : 'כל $interval שבועות',
+      );
     }
     if (until != null)
       return '$base עד ${until!.day}.${until!.month}.${until!.year}';
@@ -198,8 +204,11 @@ class Recurrence {
 
   /// תאריכי המופעים (לפי תאריך ההתחלה של המופע) בטווח [from, toExclusive).
   Iterable<CivilDate> occurrences(
-      CivilDate start, CivilDate from, CivilDate toExclusive,
-      {Set<CivilDate> exceptions = const {}}) sync* {
+    CivilDate start,
+    CivilDate from,
+    CivilDate toExclusive, {
+    Set<CivilDate> exceptions = const {},
+  }) sync* {
     var n = 0;
     for (final d in _candidates(start, from)) {
       if (!d.isBefore(toExclusive)) return;

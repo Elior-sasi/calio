@@ -19,7 +19,7 @@ List<(String, bool)> readChecklist(CalioRepository repo, CalEvent e) {
   try {
     return [
       for (final x in jsonDecode(v) as List)
-        ((x as Map)['t'] as String, x['d'] == true)
+        ((x as Map)['t'] as String, x['d'] == true),
     ];
   } catch (_) {
     return [];
@@ -27,15 +27,19 @@ List<(String, bool)> readChecklist(CalioRepository repo, CalEvent e) {
 }
 
 void writeChecklist(
-    CalioRepository repo, CalEvent e, List<(String, bool)> items) {
+  CalioRepository repo,
+  CalEvent e,
+  List<(String, bool)> items,
+) {
   if (items.isEmpty) {
     repo.removeSetting(checklistKey(e));
   } else {
     repo.setSetting(
-        checklistKey(e),
-        jsonEncode([
-          for (final (t, d) in items) {'t': t, 'd': d}
-        ]));
+      checklistKey(e),
+      jsonEncode([
+        for (final (t, d) in items) {'t': t, 'd': d},
+      ]),
+    );
   }
   repo.notifyListeners();
 }
@@ -48,11 +52,12 @@ class ChecklistSection extends StatefulWidget {
 
   /// בלי פריטים: רק כפתור "רשימת תיוג" (בחלון האירוע), או השדה פתוח (בעורך).
   final bool startOpen;
-  const ChecklistSection(
-      {super.key,
-      required this.repo,
-      required this.event,
-      this.startOpen = false});
+  const ChecklistSection({
+    super.key,
+    required this.repo,
+    required this.event,
+    this.startOpen = false,
+  });
 
   @override
   State<ChecklistSection> createState() => _ChecklistSectionState();
@@ -102,69 +107,82 @@ class _ChecklistSectionState extends State<ChecklistSection> {
       );
     }
     final done = _items.where((x) => x.$2).length;
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Semantics(
-        header: true,
-        liveRegion: true,
-        child: Row(children: [
-          const Icon(LucideIcons.listChecks, size: 20),
-          const SizedBox(width: 8),
-          Text(
-              _items.isEmpty
-                  ? 'רשימת תיוג'
-                  : 'רשימת תיוג · $done מתוך ${_items.length}',
-              style: const TextStyle(fontWeight: FontWeight.w600)),
-        ]),
-      ),
-      for (var i = 0; i < _items.length; i++)
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
         Semantics(
-          customSemanticsActions: {
-            CustomSemanticsAction(label: 'מחיקה: ${_items[i].$1}'): () =>
-                _save([..._items]..removeAt(i)),
-          },
-          child: Dismissible(
-            key: ValueKey('check-$i-${_items[i].$1}'),
-            direction: DismissDirection.endToStart,
-            onDismissed: (_) => _save([..._items]..removeAt(i)),
-            background: Container(
+          header: true,
+          liveRegion: true,
+          child: Row(
+            children: [
+              const Icon(LucideIcons.listChecks, size: 20),
+              const SizedBox(width: 8),
+              Text(
+                _items.isEmpty
+                    ? 'רשימת תיוג'
+                    : 'רשימת תיוג · $done מתוך ${_items.length}',
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+            ],
+          ),
+        ),
+        for (var i = 0; i < _items.length; i++)
+          Semantics(
+            customSemanticsActions: {
+              CustomSemanticsAction(label: 'מחיקה: ${_items[i].$1}'): () =>
+                  _save([..._items]..removeAt(i)),
+            },
+            child: Dismissible(
+              key: ValueKey('check-$i-${_items[i].$1}'),
+              direction: DismissDirection.endToStart,
+              onDismissed: (_) => _save([..._items]..removeAt(i)),
+              background: Container(
                 color: scheme.errorContainer,
                 alignment: AlignmentDirectional.centerEnd,
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: const Icon(Icons.delete_outline)),
-            child: CheckboxListTile(
-              key: ValueKey('check-item-$i'),
-              contentPadding: EdgeInsets.zero,
-              controlAffinity: ListTileControlAffinity.leading,
-              checkboxShape: const CircleBorder(),
-              value: _items[i].$2,
-              onChanged: (v) {
-                final l = [..._items];
-                l[i] = (l[i].$1, v ?? false);
-                _save(l);
-              },
-              title: Text(_items[i].$1,
+                child: const Icon(Icons.delete_outline),
+              ),
+              child: CheckboxListTile(
+                key: ValueKey('check-item-$i'),
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                checkboxShape: const CircleBorder(),
+                value: _items[i].$2,
+                onChanged: (v) {
+                  final l = [..._items];
+                  l[i] = (l[i].$1, v ?? false);
+                  _save(l);
+                },
+                title: Text(
+                  _items[i].$1,
                   style: _items[i].$2
                       ? TextStyle(
                           decoration: TextDecoration.lineThrough,
-                          color: scheme.onSurfaceVariant)
-                      : null),
+                          color: scheme.onSurfaceVariant,
+                        )
+                      : null,
+                ),
+              ),
             ),
           ),
+        TextField(
+          key: const ValueKey('checklist-field'),
+          controller: _ctl,
+          focusNode: _focus,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => _add(),
+          decoration: InputDecoration(
+            hintText: 'הוספת פריט',
+            prefixIcon: const Icon(Icons.add),
+            suffixIcon: IconButton(
+              tooltip: 'הוספה',
+              onPressed: _add,
+              icon: const Icon(Icons.check),
+            ),
+            border: InputBorder.none,
+          ),
         ),
-      TextField(
-        key: const ValueKey('checklist-field'),
-        controller: _ctl,
-        focusNode: _focus,
-        textInputAction: TextInputAction.done,
-        onSubmitted: (_) => _add(),
-        decoration: InputDecoration(
-          hintText: 'הוספת פריט',
-          prefixIcon: const Icon(Icons.add),
-          suffixIcon: IconButton(
-              tooltip: 'הוספה', onPressed: _add, icon: const Icon(Icons.check)),
-          border: InputBorder.none,
-        ),
-      ),
-    ]);
+      ],
+    );
   }
 }

@@ -34,13 +34,17 @@ class ExtractedItem {
 class EventExtractor {
   // [12/11/2026, 14:03] דנה: ...   או   12.11.26, 14:03 - דנה: ...
   static final _waPrefix = RegExp(
-      r'^\[?\d{1,2}[./]\d{1,2}[./]\d{2,4},?\s+\d{1,2}:\d{2}(?::\d{2})?\]?\s*-?\s*[^:]{1,40}:\s*');
-  static final _bareTime =
-      RegExp(r'(^|[\s(])(?<!ב)(?<!ב-)(\d{1,2}:\d{2})(?=$|[\s),.])');
+    r'^\[?\d{1,2}[./]\d{1,2}[./]\d{2,4},?\s+\d{1,2}:\d{2}(?::\d{2})?\]?\s*-?\s*[^:]{1,40}:\s*',
+  );
+  static final _bareTime = RegExp(
+    r'(^|[\s(])(?<!ב)(?<!ב-)(\d{1,2}:\d{2})(?=$|[\s),.])',
+  );
   static final _taskWords = RegExp(
-      r'(^|\s)(לזכור|לא לשכוח|צריך ל|צריכה ל|להביא|לקנות|לשלם|להתקשר|לשלוח|להגיש|משימה)');
-  static final _location =
-      RegExp(r'(?:^|\s)(?:ב?מקום|כתובת|מיקום)\s*:\s*(.+)$');
+    r'(^|\s)(לזכור|לא לשכוח|צריך ל|צריכה ל|להביא|לקנות|לשלם|להתקשר|לשלוח|להגיש|משימה)',
+  );
+  static final _location = RegExp(
+    r'(?:^|\s)(?:ב?מקום|כתובת|מיקום)\s*:\s*(.+)$',
+  );
   static final _datesInText = RegExp(r'\d{1,2}[./]\d{1,2}');
 
   /// כל הפריטים שנמצאו בטקסט.
@@ -57,19 +61,24 @@ class EventExtractor {
         lastLocation = loc.group(1)!.trim();
         if (out.isNotEmpty && out.last.location == null && !out.last.isTask) {
           final p = out.removeLast();
-          out.add(ExtractedItem(
+          out.add(
+            ExtractedItem(
               title: p.title,
               date: p.date,
               hour: p.hour,
               minute: p.minute,
               durationMinutes: p.durationMinutes,
               location: lastLocation,
-              source: '${p.source}\n$line'));
+              source: '${p.source}\n$line',
+            ),
+          );
         }
         continue;
       }
       final norm = line.replaceAllMapped(
-          _bareTime, (m) => '${m.group(1)}בשעה ${m.group(2)}');
+        _bareTime,
+        (m) => '${m.group(1)}בשעה ${m.group(2)}',
+      );
       final r = QuickAdd.parse(norm, today);
       final title = _clean(r.title);
       if (r.date != null &&
@@ -81,25 +90,30 @@ class EventExtractor {
       }
       // רק עם תאריך או שעה ("כל יום" לבד הוא לא אירוע)
       if ((r.date != null || r.hasTime) && title.length >= 2) {
-        out.add(ExtractedItem(
-          title: title,
-          date: r.date == null ||
-                  (r.date == today &&
-                      contextDate != null &&
-                      !_hasDateWord(line))
-              ? (contextDate ?? r.date)
-              : r.date,
-          hour: r.hour,
-          minute: r.minute,
-          durationMinutes: r.durationMinutes,
-          source: line,
-        ));
+        out.add(
+          ExtractedItem(
+            title: title,
+            date: r.date == null ||
+                    (r.date == today &&
+                        contextDate != null &&
+                        !_hasDateWord(line))
+                ? (contextDate ?? r.date)
+                : r.date,
+            hour: r.hour,
+            minute: r.minute,
+            durationMinutes: r.durationMinutes,
+            source: line,
+          ),
+        );
       } else if (_taskWords.hasMatch(line) && line.length <= 120) {
-        out.add(ExtractedItem(
+        out.add(
+          ExtractedItem(
             title: _clean(line),
             date: contextDate,
             isTask: true,
-            source: line));
+            source: line,
+          ),
+        );
       }
     }
     return out;

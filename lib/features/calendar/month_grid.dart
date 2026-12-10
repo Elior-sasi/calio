@@ -82,8 +82,10 @@ class WeeksGrid extends StatelessWidget {
     // הנתונים בכל פעם (רק כשמשהו השתנה)
     final cacheKey =
         '${firstDay.iso}|$weeks|${services.repo.changeCount}|${identityHashCode(services.repo)}';
-    final events = _eventsCache[cacheKey] ??=
-        services.repo.eventsInRange(firstDay, firstDay.addDays(weeks * 7));
+    final events = _eventsCache[cacheKey] ??= services.repo.eventsInRange(
+      firstDay,
+      firstDay.addDays(weeks * 7),
+    );
     if (_eventsCache.length > 8) {
       _eventsCache.remove(_eventsCache.keys.first);
     }
@@ -106,9 +108,10 @@ class WeeksGrid extends StatelessWidget {
                   overflow: TextOverflow.clip,
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                      color: scheme.onSurfaceVariant,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 11),
+                    color: scheme.onSurfaceVariant,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 11,
+                  ),
                 ),
               ),
             ),
@@ -123,7 +126,7 @@ class WeeksGrid extends StatelessWidget {
       final ws = firstDay.addDays(w * 7);
       final dayItems = [
         for (var i = 0; i < 7; i++)
-          itemsForDay(services, ws.addDays(i), preloaded: events)
+          itemsForDay(services, ws.addDays(i), preloaded: events),
       ];
       // אירועים רב-יומיים: פס אחד רציף לאורך הימים (כמו בסמסונג ובגוגל)
       String key(CalEvent e) =>
@@ -160,121 +163,146 @@ class WeeksGrid extends StatelessWidget {
       }
       final spanKeys = {for (final s in spans) key(s.$1.event)};
       final cellsRow = DecoratedBox(
-          decoration: BoxDecoration(
-              border: Border(
-                  top: BorderSide(
-                      color: scheme.outline.withValues(alpha: 0.25),
-                      width: 1))),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (weekNums)
-                SizedBox(
-                  width: 18,
-                  child: Semantics(
-                    label: 'שבוע ${weekOfYear(firstDay.addDays(w * 7))}',
-                    child: ExcludeSemantics(
-                      child: Padding(
-                        padding: const EdgeInsets.only(top: 4),
-                        child: Text('${weekOfYear(firstDay.addDays(w * 7))}',
-                            textAlign: TextAlign.center,
-                            maxLines: 1,
-                            style: TextStyle(
-                                fontSize: 9,
-                                fontWeight: FontWeight.w600,
-                                color: scheme.onSurfaceVariant)),
+        decoration: BoxDecoration(
+          border: Border(
+            top: BorderSide(
+              color: scheme.outline.withValues(alpha: 0.25),
+              width: 1,
+            ),
+          ),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (weekNums)
+              SizedBox(
+                width: 18,
+                child: Semantics(
+                  label: 'שבוע ${weekOfYear(firstDay.addDays(w * 7))}',
+                  child: ExcludeSemantics(
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(
+                        '${weekOfYear(firstDay.addDays(w * 7))}',
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        style: TextStyle(
+                          fontSize: 9,
+                          fontWeight: FontWeight.w600,
+                          color: scheme.onSurfaceVariant,
+                        ),
                       ),
                     ),
                   ),
                 ),
-              for (var i = 0; i < 7; i++)
-                Expanded(
-                  child: _DayCell(
-                    date: firstDay.addDays(w * 7 + i),
-                    items: [
-                      for (final it in dayItems[i])
-                        if (!(it is EventItem &&
-                            spanKeys.contains(key(it.event))))
-                          it
-                    ],
-                    // רק השורות של פסים שעוברים ביום הזה - יום בלי פס מציג את
-                    // האירועים שלו מיד מתחת למספר (לא ממתין לפס של יום אחר)
-                    reservedLanes: spans
-                        .where((sp) => i >= sp.$2 && i <= sp.$3)
-                        .fold(0, (m, sp) => math.max(m, sp.$4 + 1)),
-                    spanLanes: {
-                      for (final s in spans)
-                        if (i >= s.$2 && i <= s.$3) s.$4: s.$1
-                    },
-                    spanLabels: [
-                      for (final s in spans)
-                        if (i >= s.$2 && i <= s.$3)
-                          if (multiDayPosition(s.$1.event, ws.addDays(i))
-                              case (final a, final n))
-                            '${s.$1.displayTitle}, יום $a מתוך $n'
-                    ],
-                    dim: monthOfInterest != null &&
-                        firstDay.addDays(w * 7 + i).month != monthOfInterest,
-                    onTap: onTapDay,
-                    onDoubleTap: onDoubleTapDay,
-                    onLongPress: onLongPressDay,
-                  ),
+              ),
+            for (var i = 0; i < 7; i++)
+              Expanded(
+                child: _DayCell(
+                  date: firstDay.addDays(w * 7 + i),
+                  items: [
+                    for (final it in dayItems[i])
+                      if (!(it is EventItem &&
+                          spanKeys.contains(key(it.event))))
+                        it,
+                  ],
+                  // רק השורות של פסים שעוברים ביום הזה - יום בלי פס מציג את
+                  // האירועים שלו מיד מתחת למספר (לא ממתין לפס של יום אחר)
+                  reservedLanes: spans
+                      .where((sp) => i >= sp.$2 && i <= sp.$3)
+                      .fold(0, (m, sp) => math.max(m, sp.$4 + 1)),
+                  spanLanes: {
+                    for (final s in spans)
+                      if (i >= s.$2 && i <= s.$3) s.$4: s.$1,
+                  },
+                  spanLabels: [
+                    for (final s in spans)
+                      if (i >= s.$2 && i <= s.$3)
+                        if (multiDayPosition(s.$1.event, ws.addDays(i))
+                            case (
+                              final a,
+                              final n,
+                            ))
+                          '${s.$1.displayTitle}, יום $a מתוך $n',
+                  ],
+                  dim: monthOfInterest != null &&
+                      firstDay.addDays(w * 7 + i).month != monthOfInterest,
+                  onTap: onTapDay,
+                  onDoubleTap: onDoubleTapDay,
+                  onLongPress: onLongPressDay,
                 ),
-            ],
-          ));
+              ),
+          ],
+        ),
+      );
       if (spans.isEmpty) return cellsRow;
-      return Stack(children: [
-        cellsRow,
-        Positioned.fill(
-          child: IgnorePointer(
-            child: ExcludeSemantics(
-              child: LayoutBuilder(builder: (context, c) {
-                final lead = weekNums ? 18.0 : 0.0;
-                final cellW = (c.maxWidth - lead) / 7;
-                return MediaQuery.withClampedTextScaling(
-                  maxScaleFactor: 1.15,
-                  child: ValueListenableBuilder<int>(
-                      valueListenable: DigitInk.ready,
-                      builder: (context, _, __) {
-                        // אותה שורת מספר כמו בתא (גובה = קוטר עיגול היום)
-                        final numH = DayNumberMetrics.of(context).rowH;
-                        return EventTextScale(
-                            child: Builder(builder: (context) {
-                          final tp = TextPainter(
-                            text: const TextSpan(
-                                text: 'אב 12',
-                                style: TextStyle(
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w500,
-                                    fontFamily: chipFont,
-                                    letterSpacing: chipLetterSpacing,
-                                    fontVariations: chipFontVariations)),
-                            strutStyle: chipStrut,
-                            textDirection: TextDirection.rtl,
-                            textScaler: MediaQuery.textScalerOf(context),
-                          )..layout();
-                          final chipH = tp.height + 1;
-                          tp.dispose();
-                          return Stack(children: [
-                            for (final s in spans)
-                              PositionedDirectional(
-                                start: lead + s.$2 * cellW + 1.5,
-                                width: (s.$3 - s.$2 + 1) * cellW - 3,
-                                // כמו בתא: ריפוד עליון 3, המספר, רווח 2 - הפס באותו
-                                // גובה כמו השורה ששמורה לו בתא (בלי רווח מתחתיו)
-                                top: 3 + numH + 2 + s.$4 * chipH,
-                                height: chipH,
-                                child: _Chip(item: s.$1, minHeight: chipH),
-                              ),
-                          ]);
-                        }));
-                      }),
-                );
-              }),
+      return Stack(
+        children: [
+          cellsRow,
+          Positioned.fill(
+            child: IgnorePointer(
+              child: ExcludeSemantics(
+                child: LayoutBuilder(
+                  builder: (context, c) {
+                    final lead = weekNums ? 18.0 : 0.0;
+                    final cellW = (c.maxWidth - lead) / 7;
+                    return MediaQuery.withClampedTextScaling(
+                      maxScaleFactor: 1.15,
+                      child: ValueListenableBuilder<int>(
+                        valueListenable: DigitInk.ready,
+                        builder: (context, _, __) {
+                          // אותה שורת מספר כמו בתא (גובה = קוטר עיגול היום)
+                          final numH = DayNumberMetrics.of(context).rowH;
+                          return EventTextScale(
+                            child: Builder(
+                              builder: (context) {
+                                final tp = TextPainter(
+                                  text: const TextSpan(
+                                    text: 'אב 12',
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w500,
+                                      fontFamily: chipFont,
+                                      letterSpacing: chipLetterSpacing,
+                                      fontVariations: chipFontVariations,
+                                    ),
+                                  ),
+                                  strutStyle: chipStrut,
+                                  textDirection: TextDirection.rtl,
+                                  textScaler: MediaQuery.textScalerOf(context),
+                                )..layout();
+                                final chipH = tp.height + 1;
+                                tp.dispose();
+                                return Stack(
+                                  children: [
+                                    for (final s in spans)
+                                      PositionedDirectional(
+                                        start: lead + s.$2 * cellW + 1.5,
+                                        width: (s.$3 - s.$2 + 1) * cellW - 3,
+                                        // כמו בתא: ריפוד עליון 3, המספר, רווח 2 - הפס באותו
+                                        // גובה כמו השורה ששמורה לו בתא (בלי רווח מתחתיו)
+                                        top: 3 + numH + 2 + s.$4 * chipH,
+                                        height: chipH,
+                                        child: _Chip(
+                                          item: s.$1,
+                                          minHeight: chipH,
+                                        ),
+                                      ),
+                                  ],
+                                );
+                              },
+                            ),
+                          );
+                        },
+                      ),
+                    );
+                  },
+                ),
+              ),
             ),
           ),
-        ),
-      ]);
+        ],
+      );
     }
 
     // שוליים דקים בצדדים - מסגרת היום הנבחר לא נחתכת בקצה המסך
@@ -297,34 +325,40 @@ class WeeksGrid extends StatelessWidget {
     }
 
     return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 1),
-        child: Column(
-          children: [
-            if (rowHeight == null)
-              weekNums
-                  ? Row(children: [
+      padding: const EdgeInsets.symmetric(horizontal: 1),
+      child: Column(
+        children: [
+          if (rowHeight == null)
+            weekNums
+                ? Row(
+                    children: [
                       const SizedBox(width: 18),
-                      Expanded(child: header)
-                    ])
-                  : header
+                      Expanded(child: header),
+                    ],
+                  )
+                : header
+          else
+            SizedBox(
+              height: weekdayHeaderHeight(context),
+              child: weekNums
+                  ? Row(
+                      children: [
+                        const SizedBox(width: 18),
+                        Expanded(child: header),
+                      ],
+                    )
+                  : header,
+            ),
+          for (var w = 0; w < weeks; w++)
+            if (rowHeight == null && frozenRowHeight != null)
+              Expanded(child: frozen(w))
+            else if (rowHeight == null)
+              Expanded(child: row(w))
             else
-              SizedBox(
-                  height: weekdayHeaderHeight(context),
-                  child: weekNums
-                      ? Row(children: [
-                          const SizedBox(width: 18),
-                          Expanded(child: header)
-                        ])
-                      : header),
-            for (var w = 0; w < weeks; w++)
-              if (rowHeight == null && frozenRowHeight != null)
-                Expanded(child: frozen(w))
-              else if (rowHeight == null)
-                Expanded(child: row(w))
-              else
-                SizedBox(height: rowHeight, child: row(w)),
-          ],
-        ));
+              SizedBox(height: rowHeight, child: row(w)),
+        ],
+      ),
+    );
   }
 }
 
@@ -341,17 +375,19 @@ const chipLetterSpacing = -0.3;
 const hebGap = '\u2002';
 
 const dayNumberStrut = StrutStyle(
-    fontSize: 12,
-    height: 1.0,
-    forceStrutHeight: true,
-    leadingDistribution: TextLeadingDistribution.even);
+  fontSize: 12,
+  height: 1.0,
+  forceStrutHeight: true,
+  leadingDistribution: TextLeadingDistribution.even,
+);
 
 /// ריווח שורות אחיד וצפוף לצ׳יפים בחודש (גופן עברי של iOS מוסיף רווח גדול).
 const chipStrut = StrutStyle(
-    fontSize: 10,
-    height: 0.9,
-    forceStrutHeight: true,
-    leadingDistribution: TextLeadingDistribution.even);
+  fontSize: 10,
+  height: 0.9,
+  forceStrutHeight: true,
+  leadingDistribution: TextLeadingDistribution.even,
+);
 
 class _DayCell extends StatelessWidget {
   final CivilDate date;
@@ -408,10 +444,11 @@ class _DayCell extends StatelessWidget {
   double _hebWidth(BuildContext context, String heb) {
     final tp = TextPainter(
       text: TextSpan(
-          style: DefaultTextStyle.of(context)
-              .style
-              .merge(const TextStyle(fontSize: 9)),
-          text: '$hebGap$heb'),
+        style: DefaultTextStyle.of(context)
+            .style
+            .merge(const TextStyle(fontSize: 9)),
+        text: '$hebGap$heb',
+      ),
       textDirection: TextDirection.rtl,
       textScaler: MediaQuery.textScalerOf(context),
       maxLines: 1,
@@ -422,16 +459,25 @@ class _DayCell extends StatelessWidget {
   }
 
   bool _hebFits(
-      BuildContext context, double width, String day, String heb, bool today) {
+    BuildContext context,
+    double width,
+    String day,
+    String heb,
+    bool today,
+  ) {
     // נמדד בגופן האמיתי של התא (לא ברירת המחדל של TextPainter)
     final base = DefaultTextStyle.of(context).style;
     final tp = TextPainter(
-      text: TextSpan(style: base, children: [
-        TextSpan(
+      text: TextSpan(
+        style: base,
+        children: [
+          TextSpan(
             text: day,
-            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
-        TextSpan(text: '$hebGap$heb', style: const TextStyle(fontSize: 9)),
-      ]),
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+          ),
+          TextSpan(text: '$hebGap$heb', style: const TextStyle(fontSize: 9)),
+        ],
+      ),
       textDirection: TextDirection.rtl,
       textScaler: MediaQuery.textScalerOf(context),
       maxLines: 1,
@@ -441,9 +487,11 @@ class _DayCell extends StatelessWidget {
     if (today) {
       final dayTp = TextPainter(
         text: TextSpan(
-            text: day,
-            style: base.merge(
-                const TextStyle(fontSize: 12, fontWeight: FontWeight.w800))),
+          text: day,
+          style: base.merge(
+            const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+          ),
+        ),
         textDirection: TextDirection.rtl,
         textScaler: MediaQuery.textScalerOf(context),
       )..layout();
@@ -456,8 +504,12 @@ class _DayCell extends StatelessWidget {
   }
 
   /// אירוע שאפשר להזיז נגרר בלחיצה ארוכה; אחרים מוצגים כרגיל.
-  Widget _draggable(BuildContext context, DayItem i, Widget chip,
-      {Widget? feedback}) {
+  Widget _draggable(
+    BuildContext context,
+    DayItem i,
+    Widget chip, {
+    Widget? feedback,
+  }) {
     // פריט שאי אפשר להזיז: לחיצה ארוכה מסבירה למה (במקום תפריט היום,
     // שנראה כמו תקלה)
     Widget fixed(String why) => GestureDetector(
@@ -465,8 +517,10 @@ class _DayCell extends StatelessWidget {
           onLongPress: () {
             final m = ScaffoldMessenger.of(context);
             m.hideCurrentSnackBar();
-            m.showSnackBar(SnackBar(
-                content: Text(why), duration: const Duration(seconds: 3)));
+            m.showSnackBar(
+              SnackBar(
+                  content: Text(why), duration: const Duration(seconds: 3)),
+            );
           },
           child: chip,
         );
@@ -480,7 +534,8 @@ class _DayCell extends StatelessWidget {
     }
     if (!EventActions.canMoveDays(i.event, cal)) {
       return fixed(
-          'היומן "${cal?.displayName ?? ''}" לקריאה בלבד - אי אפשר להזיז');
+        'היומן "${cal?.displayName ?? ''}" לקריאה בלבד - אי אפשר להזיז',
+      );
     }
     return LongPressDraggable<(EventItem, CivilDate)>(
       data: (i, date),
@@ -498,14 +553,16 @@ class _DayCell extends StatelessWidget {
   // כשמדידת הדיו של הספרות מסתיימת - שורת המספר מתעדכנת בכל התאים יחד
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<int>(
-      valueListenable: DigitInk.ready, builder: (c, _, __) => _build(c));
+        valueListenable: DigitInk.ready,
+        builder: (c, _, __) => _build(c),
+      );
 
   Widget _build(BuildContext context) {
     // גובה שורת המספר (בהגדלה המוגבלת שלה, 1.15) - ל"+N" שעולה אליה
-    final numRowH = DayNumberMetrics.of(context,
-            scaler:
-                MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.15))
-        .rowH;
+    final numRowH = DayNumberMetrics.of(
+      context,
+      scaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.15),
+    ).rowH;
     final services = CalioScope.of(context);
     final cal = services.calendar;
     final scheme = Theme.of(context).colorScheme;
@@ -523,7 +580,8 @@ class _DayCell extends StatelessWidget {
     final daySticker = dayStickerOf(services.repo, date);
     if (daySticker != null) {
       label.write(
-          ', מדבקה ${splitStickers(daySticker).map(stickerName).join(' ו')}');
+        ', מדבקה ${splitStickers(daySticker).map(stickerName).join(' ו')}',
+      );
     }
     if (eventCount + spanLabels.length > 0) {
       label.write(', ${eventCount + spanLabels.length} אירועים');
@@ -545,80 +603,81 @@ class _DayCell extends StatelessWidget {
       customSemanticsActions: {
         for (final t in items.whereType<TaskItem>())
           CustomSemanticsAction(
-              label: t.upcoming != null
-                  ? 'סימון בוצע מראש: ${t.task.title}'
-                  : t.task.done
-                      ? 'ביטול סימון: ${t.task.title}'
-                      : 'סימון בוצע: ${t.task.title}'): () =>
-              toggleTaskItem(services, t),
+            label: t.upcoming != null
+                ? 'סימון בוצע מראש: ${t.task.title}'
+                : t.task.done
+                    ? 'ביטול סימון: ${t.task.title}'
+                    : 'סימון בוצע: ${t.task.title}',
+          ): () => toggleTaskItem(services, t),
       },
       child: GestureDetector(
-          key: ValueKey('day-${date.iso}'),
-          behavior: HitTestBehavior.opaque,
-          onTap: () => _handleTap(),
-          onLongPress: () => onLongPress(date),
-          child: DragTarget<(EventItem, CivilDate)>(
-            // גרירת אירוע מיום ליום (לחיצה ארוכה על האירוע)
-            onWillAcceptWithDetails: (d) => d.data.$2 != date,
-            onAcceptWithDetails: (d) {
-              final (item, from) = d.data;
-              final days = Duration(days: date.fixed - from.fixed);
-              EventActions.shift(context, item.event, start: days, end: days);
-            },
-            builder: (context, candidates, _) => DecoratedBox(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(8),
-                color: candidates.isNotEmpty
-                    ? scheme.primary.withValues(alpha: 0.25)
-                    : null,
+        key: ValueKey('day-${date.iso}'),
+        behavior: HitTestBehavior.opaque,
+        onTap: () => _handleTap(),
+        onLongPress: () => onLongPress(date),
+        child: DragTarget<(EventItem, CivilDate)>(
+          // גרירת אירוע מיום ליום (לחיצה ארוכה על האירוע)
+          onWillAcceptWithDetails: (d) => d.data.$2 != date,
+          onAcceptWithDetails: (d) {
+            final (item, from) = d.data;
+            final days = Duration(days: date.fixed - from.fixed);
+            EventActions.shift(context, item.event, start: days, end: days);
+          },
+          builder: (context, candidates, _) => DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(8),
+              color: candidates.isNotEmpty
+                  ? scheme.primary.withValues(alpha: 0.25)
+                  : null,
+            ),
+            child: Container(
+              // היום: עוד רווח קטן למעלה, כדי שכדור המספר לא יכסה את מסגרת הבחירה
+              // לפחות כרוחב המסגרת (1) - שום דבר לא נמרח על מסגרת הבחירה
+              padding:
+                  // היום והנבחר: רווח ברור בין עיגול המספר למסגרת (לא נוגע בה)
+                  EdgeInsetsDirectional.fromSTEB(
+                // אותו רווח בכל התאים: המספר של היום באותו גובה כמו
+                // של שאר הימים, ושום דבר לא זז בלחיצה
+                // 3 מימין ומלמעלה: כדור המספר של היום לא נוגע במסגרת
+                // המעוגלת (רדיוס 8 = 3 + רדיוס הכדור 5, פינות מקבילות)
+                3,
+                3,
+                1,
+                1,
               ),
-              child: Container(
-                // היום: עוד רווח קטן למעלה, כדי שכדור המספר לא יכסה את מסגרת הבחירה
-                // לפחות כרוחב המסגרת (1) - שום דבר לא נמרח על מסגרת הבחירה
-                padding:
-                    // היום והנבחר: רווח ברור בין עיגול המספר למסגרת (לא נוגע בה)
-                    EdgeInsetsDirectional.fromSTEB(
-                        // אותו רווח בכל התאים: המספר של היום באותו גובה כמו
-                        // של שאר הימים, ושום דבר לא זז בלחיצה
-                        // 3 מימין ומלמעלה: כדור המספר של היום לא נוגע במסגרת
-                        // המעוגלת (רדיוס 8 = 3 + רדיוס הכדור 5, פינות מקבילות)
-                        3,
-                        3,
-                        1,
-                        1),
-                decoration: BoxDecoration(
-                  // נבחר = רקע צבוע + מסגרת; היום = מסגרת בלבד (ומספר בצבע הדגשה).
-                  color:
-                      selected ? scheme.primary.withValues(alpha: 0.18) : null,
-                  borderRadius: BorderRadius.circular(8),
+              decoration: BoxDecoration(
+                // נבחר = רקע צבוע + מסגרת; היום = מסגרת בלבד (ומספר בצבע הדגשה).
+                color: selected ? scheme.primary.withValues(alpha: 0.18) : null,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              // המסגרת מצוירת מעל התוכן: אירוע בתחתית התא לא "חותך" את הפינות המעוגלות
+              foregroundDecoration: BoxDecoration(
+                // רוחב מסגרת קבוע - הבחירה לא משנה את גודל התוכן.
+                border: Border.all(
+                  color: selected ? scheme.primary : Colors.transparent,
+                  // 1 כמו בסמסונג (month_select_mark_stroke = 1dp)
+                  width: 1,
+                  strokeAlign: BorderSide.strokeAlignInside,
                 ),
-                // המסגרת מצוירת מעל התוכן: אירוע בתחתית התא לא "חותך" את הפינות המעוגלות
-                foregroundDecoration: BoxDecoration(
-                  // רוחב מסגרת קבוע - הבחירה לא משנה את גודל התוכן.
-                  border: Border.all(
-                    color: selected ? scheme.primary : Colors.transparent,
-                    // 1 כמו בסמסונג (month_select_mark_stroke = 1dp)
-                    width: 1,
-                    strokeAlign: BorderSide.strokeAlignInside,
-                  ),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                // התוכן נחתך בפינות המעוגלות של התא (לא בפינה ישרה מעבר למסגרת)
-                // רדיוס קונצנטרי למסגרת: 8 פחות הריפוד (3) = 5. רדיוס 7 בתוך הריפוד
-                // חתך את עיגול היום (רדיוס 6) בפינה - "קו שטוח" למעלה
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(5),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      // מספר ותאריך עברי בשורה אחת, קטנים ומוגבלים בהגדלה (עד פי 1.35)
-                      // - יותר מקום לאירועים. התאריך המלא מוקרא בקורא המסך.
-                      MediaQuery.withClampedTextScaling(
-                        maxScaleFactor: 1.15,
-                        // טקסט אחד: המספר מימין והתאריך העברי אחריו. אם אין מקום -
-                        // נחתך התאריך העברי (משמאל), המספר תמיד שלם.
-                        // הבדיקה אם יש מקום - לפי הרוחב האמיתי של התא
-                        child: LayoutBuilder(builder: (context, hc) {
+                borderRadius: BorderRadius.circular(8),
+              ),
+              // התוכן נחתך בפינות המעוגלות של התא (לא בפינה ישרה מעבר למסגרת)
+              // רדיוס קונצנטרי למסגרת: 8 פחות הריפוד (3) = 5. רדיוס 7 בתוך הריפוד
+              // חתך את עיגול היום (רדיוס 6) בפינה - "קו שטוח" למעלה
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(5),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // מספר ותאריך עברי בשורה אחת, קטנים ומוגבלים בהגדלה (עד פי 1.35)
+                    // - יותר מקום לאירועים. התאריך המלא מוקרא בקורא המסך.
+                    MediaQuery.withClampedTextScaling(
+                      maxScaleFactor: 1.15,
+                      // טקסט אחד: המספר מימין והתאריך העברי אחריו. אם אין מקום -
+                      // נחתך התאריך העברי (משמאל), המספר תמיד שלם.
+                      // הבדיקה אם יש מקום - לפי הרוחב האמיתי של התא
+                      child: LayoutBuilder(
+                        builder: (context, hc) {
                           final m = DayNumberMetrics.of(context);
                           // היום: הקוטר לפי המספר עצמו; התאריך העברי תמיד
                           // באותה שורה - אם צפוף, הרווח לפניו צר יותר
@@ -632,51 +691,59 @@ class _DayCell extends StatelessWidget {
                             }
                           }
                           return SizedBox(
-                              height: m.rowH,
-                              child: Stack(clipBehavior: Clip.none, children: [
+                            height: m.rowH,
+                            child: Stack(
+                              clipBehavior: Clip.none,
+                              children: [
                                 PositionedDirectional(
                                   start: 0,
                                   end: 0,
                                   top: m.textTop,
                                   child: Text.rich(
-                                    TextSpan(children: [
-                                      // היום: המספר בתוך מלבן מעוגל (כמו בסמסונג), לא מסגרת סביב התא
-                                      if (isToday)
-                                        WidgetSpan(
-                                          alignment:
-                                              PlaceholderAlignment.middle,
-                                          // מקום שמור; העיגול מצויר מעל השורה (Stack)
-                                          // - בתוך הטקסט הוא נחתך לגובה השורה
-                                          child: SizedBox(
-                                              width: todayD, height: m.fontPx),
-                                        )
-                                      else
-                                        TextSpan(
-                                          text: '${date.day}',
-                                          style: TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.w800,
-                                            color: fg,
+                                    TextSpan(
+                                      children: [
+                                        // היום: המספר בתוך מלבן מעוגל (כמו בסמסונג), לא מסגרת סביב התא
+                                        if (isToday)
+                                          WidgetSpan(
+                                            alignment:
+                                                PlaceholderAlignment.middle,
+                                            // מקום שמור; העיגול מצויר מעל השורה (Stack)
+                                            // - בתוך הטקסט הוא נחתך לגובה השורה
+                                            child: SizedBox(
+                                              width: todayD,
+                                              height: m.fontPx,
+                                            ),
+                                          )
+                                        else
+                                          TextSpan(
+                                            text: '${date.day}',
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w800,
+                                              color: fg,
+                                            ),
                                           ),
-                                        ),
-                                      if (isToday
-                                          ? showHeb
-                                          : showHeb &&
-                                              _hebFits(
+                                        if (isToday
+                                            ? showHeb
+                                            : showHeb &&
+                                                _hebFits(
                                                   context,
                                                   hc.maxWidth,
                                                   '${date.day}',
                                                   gematria(heb.day),
-                                                  false))
-                                        TextSpan(
-                                          text: '$gap${gematria(heb.day)}',
-                                          style: TextStyle(
+                                                  false,
+                                                ))
+                                          TextSpan(
+                                            text: '$gap${gematria(heb.day)}',
+                                            style: TextStyle(
                                               fontSize: 9,
                                               color: isToday
                                                   ? scheme.primary
-                                                  : scheme.onSurfaceVariant),
-                                        ),
-                                    ]),
+                                                  : scheme.onSurfaceVariant,
+                                            ),
+                                          ),
+                                      ],
+                                    ),
                                     maxLines: 1,
                                     strutStyle: dayNumberStrut,
                                     // היום: לא נשבר לשורה שנייה (שם הוא מוסתר) -
@@ -692,253 +759,276 @@ class _DayCell extends StatelessWidget {
                                     start: 0,
                                     top: 0,
                                     child: TodayCircle(
-                                        day: date.day,
-                                        diameter: todayD,
-                                        color: scheme.primary,
-                                        textColor: scheme.onPrimary),
+                                      day: date.day,
+                                      diameter: todayD,
+                                      color: scheme.primary,
+                                      textColor: scheme.onPrimary,
+                                    ),
                                   ),
-                              ]));
-                        }),
+                              ],
+                            ),
+                          );
+                        },
                       ),
-                      // רווח שווה מעל ומתחת לכדור המספר של היום (לא צמוד לאירוע הראשון)
-                      const SizedBox(height: 2),
-                      Expanded(
-                          // צ׳יפים מוגבלים לפי 1.15 בהגדלת טקסט: יותר אירועים נכנסים בתא,
-                          // והפרטים המלאים בגודל מלא בסדר היום שמתחת ללוח.
-                          child: MediaQuery.withClampedTextScaling(
-                              maxScaleFactor: 1.15,
-                              child: EventTextScale(
-                                child: LayoutBuilder(builder: (context, c) {
-                                  // גובה צ׳יפ נמדד בפועל (גופן המערכת וגודל הטקסט), לא הערכה.
-                                  final scaler =
-                                      MediaQuery.textScalerOf(context);
-                                  final tp = TextPainter(
-                                    text: const TextSpan(
-                                        text: 'אב 12',
-                                        style: TextStyle(
-                                            fontSize: 10,
-                                            fontWeight: FontWeight.w500,
-                                            fontFamily: chipFont,
-                                            letterSpacing: chipLetterSpacing,
-                                            fontVariations:
-                                                chipFontVariations)),
-                                    strutStyle: chipStrut,
-                                    textDirection: TextDirection.rtl,
-                                    textScaler: scaler,
-                                  )..layout();
-                                  final chipH = tp.height +
-                                      1; // פס דק (כמו בסמסונג) + שוליים 1
-                                  tp.dispose();
-                                  final reserved = reservedLanes * chipH;
-                                  final fit = ((c.maxHeight - reserved) / chipH)
-                                      .floor()
-                                      .clamp(0, 8);
-                                  // כל השורות לאירועים; "+N" ליד מספר היום (לא תופס שורה).
-                                  final take = math.min(items.length, fit);
-                                  final visible = items.take(take).toList();
-                                  final hidden = items.length - visible.length;
-                                  // מקום פנוי בתא מנוצל לשם האירוע: כל השורות הפנויות (עד 8)
-                                  // השורות הפנויות מחולקות לפי הצורך: אירוע עם שם ארוך מקבל
-                                  // יותר, ולא כל אירוע אותו מספר (כמו בסמסונג).
-                                  final lineStyle = DefaultTextStyle.of(context)
-                                      .style
-                                      .merge(const TextStyle(
+                    ),
+                    // רווח שווה מעל ומתחת לכדור המספר של היום (לא צמוד לאירוע הראשון)
+                    const SizedBox(height: 2),
+                    Expanded(
+                      // צ׳יפים מוגבלים לפי 1.15 בהגדלת טקסט: יותר אירועים נכנסים בתא,
+                      // והפרטים המלאים בגודל מלא בסדר היום שמתחת ללוח.
+                      child: MediaQuery.withClampedTextScaling(
+                        maxScaleFactor: 1.15,
+                        child: EventTextScale(
+                          child: LayoutBuilder(
+                            builder: (context, c) {
+                              // גובה צ׳יפ נמדד בפועל (גופן המערכת וגודל הטקסט), לא הערכה.
+                              final scaler = MediaQuery.textScalerOf(context);
+                              final tp = TextPainter(
+                                text: const TextSpan(
+                                  text: 'אב 12',
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w500,
+                                    fontFamily: chipFont,
+                                    letterSpacing: chipLetterSpacing,
+                                    fontVariations: chipFontVariations,
+                                  ),
+                                ),
+                                strutStyle: chipStrut,
+                                textDirection: TextDirection.rtl,
+                                textScaler: scaler,
+                              )..layout();
+                              final chipH = tp.height +
+                                  1; // פס דק (כמו בסמסונג) + שוליים 1
+                              tp.dispose();
+                              final reserved = reservedLanes * chipH;
+                              final fit = ((c.maxHeight - reserved) / chipH)
+                                  .floor()
+                                  .clamp(0, 8);
+                              // כל השורות לאירועים; "+N" ליד מספר היום (לא תופס שורה).
+                              final take = math.min(items.length, fit);
+                              final visible = items.take(take).toList();
+                              final hidden = items.length - visible.length;
+                              // מקום פנוי בתא מנוצל לשם האירוע: כל השורות הפנויות (עד 8)
+                              // השורות הפנויות מחולקות לפי הצורך: אירוע עם שם ארוך מקבל
+                              // יותר, ולא כל אירוע אותו מספר (כמו בסמסונג).
+                              final lineStyle =
+                                  DefaultTextStyle.of(context).style.merge(
+                                        const TextStyle(
                                           fontSize: 10,
                                           height: 1.15,
                                           fontWeight: FontWeight.w500,
                                           fontFamily: chipFont,
                                           letterSpacing: chipLetterSpacing,
-                                          fontVariations: chipFontVariations));
-                                  int need(DayItem i) {
-                                    final t = chipLabel(i);
-                                    final n = i is ShabbatItem
-                                        ? wrapWordLines(i.time.title, lineStyle,
-                                                c.maxWidth - 3, scaler, 7)
-                                            .length
-                                        : wrapWordLines(
-                                                keepWordsWhole(t),
-                                                lineStyle,
-                                                c.maxWidth - 3,
-                                                scaler,
-                                                8)
-                                            .length;
-                                    final hasDetail = i is ShabbatItem ||
-                                        (i is EventItem &&
-                                            !isBirthdayCalendar(i.calendar) &&
-                                            (!i.event.allDay ||
-                                                (i.event.location
-                                                        ?.trim()
-                                                        .isNotEmpty ??
-                                                    false)));
-                                    return (n + (hasDetail ? 1 : 0))
-                                        .clamp(1, 8);
-                                  }
+                                          fontVariations: chipFontVariations,
+                                        ),
+                                      );
+                              int need(DayItem i) {
+                                final t = chipLabel(i);
+                                final n = i is ShabbatItem
+                                    ? wrapWordLines(
+                                        i.time.title,
+                                        lineStyle,
+                                        c.maxWidth - 3,
+                                        scaler,
+                                        7,
+                                      ).length
+                                    : wrapWordLines(
+                                        keepWordsWhole(t),
+                                        lineStyle,
+                                        c.maxWidth - 3,
+                                        scaler,
+                                        8,
+                                      ).length;
+                                final hasDetail = i is ShabbatItem ||
+                                    (i is EventItem &&
+                                        !isBirthdayCalendar(i.calendar) &&
+                                        (!i.event.allDay ||
+                                            (i.event.location
+                                                    ?.trim()
+                                                    .isNotEmpty ??
+                                                false)));
+                                return (n + (hasDetail ? 1 : 0)).clamp(1, 8);
+                              }
 
-                                  final alloc = {for (final i in visible) i: 1};
-                                  // בחירה בהגדרות: שורה אחת לכל אירוע (כמו בסמסונג, ברירת מחדל)
-                                  // או שם מלא בכמה שורות כשיש מקום בתא
-                                  // שורה אחת - אלא אם הלוח מורחב ויש מקום
-                                  // (6 שורות ומעלה בתא): אז השם המלא
-                                  if ((!CalioScope.of(context)
-                                              .settings
-                                              .monthOneLine ||
-                                          fit >= 6) &&
-                                      hidden == 0 &&
-                                      visible.isNotEmpty) {
-                                    final needs = {
-                                      for (final i in visible) i: need(i)
-                                    };
-                                    var spare = fit - visible.length;
-                                    var gave = true;
-                                    while (spare > 0 && gave) {
-                                      gave = false;
-                                      for (final i in visible) {
-                                        if (spare == 0) break;
-                                        if (alloc[i]! < needs[i]!) {
-                                          alloc[i] = alloc[i]! + 1;
-                                          spare--;
-                                          gave = true;
-                                        }
-                                      }
-                                    }
-                                  }
-
-                                  // חג ששמו לא נכנס בשורה אחת ואין לו קיצור טבעי
-                                  // ("תענית אסתר", "הושענא רבה"): שתי שורות כשיש מקום
-                                  // בתא - במקום שם חתוך
-                                  if (hidden == 0) {
-                                    var spare = fit -
-                                        alloc.values.fold(0, (a, b) => a + b);
-                                    bool oneLine(String t) {
-                                      final tp = TextPainter(
-                                        text:
-                                            TextSpan(text: t, style: lineStyle),
-                                        textDirection: TextDirection.rtl,
-                                        textScaler: scaler,
-                                        maxLines: 1,
-                                      )..layout();
-                                      final ok = tp.width <= c.maxWidth - 4;
-                                      tp.dispose();
-                                      return ok;
-                                    }
-
-                                    for (final i in visible) {
-                                      if (spare <= 0) break;
-                                      if (i is! HolidayItem || alloc[i] != 1)
-                                        continue;
-                                      final labels = [
-                                        chipLabel(i),
-                                        ...chipShortLabels(i)
-                                      ];
-                                      if (labels.any(oneLine)) continue;
-                                      alloc[i] = 2;
+                              final alloc = {for (final i in visible) i: 1};
+                              // בחירה בהגדרות: שורה אחת לכל אירוע (כמו בסמסונג, ברירת מחדל)
+                              // או שם מלא בכמה שורות כשיש מקום בתא
+                              // שורה אחת - אלא אם הלוח מורחב ויש מקום
+                              // (6 שורות ומעלה בתא): אז השם המלא
+                              if ((!CalioScope.of(context)
+                                          .settings
+                                          .monthOneLine ||
+                                      fit >= 6) &&
+                                  hidden == 0 &&
+                                  visible.isNotEmpty) {
+                                final needs = {
+                                  for (final i in visible) i: need(i),
+                                };
+                                var spare = fit - visible.length;
+                                var gave = true;
+                                while (spare > 0 && gave) {
+                                  gave = false;
+                                  for (final i in visible) {
+                                    if (spare == 0) break;
+                                    if (alloc[i]! < needs[i]!) {
+                                      alloc[i] = alloc[i]! + 1;
                                       spare--;
+                                      gave = true;
                                     }
                                   }
+                                }
+                              }
 
-                                  // גובה שורת מספר היום (לאן ש"+N" עולה)
-                                  final numH = numRowH;
-                                  return Stack(
-                                    clipBehavior: Clip.none,
-                                    children: [
-                                      if (hidden > 0)
-                                        PositionedDirectional(
-                                          end: 1,
-                                          top: -numH - 1,
-                                          height: numH,
-                                          // תגית נפרדת, כדי ש"+1" לא ייקרא יחד עם המספר ("+128")
-                                          child: Center(
-                                            child: Container(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                      horizontal: 3),
-                                              decoration: BoxDecoration(
-                                                  color: scheme
-                                                      .surfaceContainerHighest,
-                                                  borderRadius:
-                                                      BorderRadius.circular(6)),
-                                              child: Text(
-                                                '\u2066+$hidden\u2069',
-                                                maxLines: 1,
-                                                style: TextStyle(
-                                                    fontSize: 9,
-                                                    fontWeight: FontWeight.w800,
-                                                    color: scheme
-                                                        .onSurfaceVariant),
-                                              ),
+                              // חג ששמו לא נכנס בשורה אחת ואין לו קיצור טבעי
+                              // ("תענית אסתר", "הושענא רבה"): שתי שורות כשיש מקום
+                              // בתא - במקום שם חתוך
+                              if (hidden == 0) {
+                                var spare =
+                                    fit - alloc.values.fold(0, (a, b) => a + b);
+                                bool oneLine(String t) {
+                                  final tp = TextPainter(
+                                    text: TextSpan(text: t, style: lineStyle),
+                                    textDirection: TextDirection.rtl,
+                                    textScaler: scaler,
+                                    maxLines: 1,
+                                  )..layout();
+                                  final ok = tp.width <= c.maxWidth - 4;
+                                  tp.dispose();
+                                  return ok;
+                                }
+
+                                for (final i in visible) {
+                                  if (spare <= 0) break;
+                                  if (i is! HolidayItem || alloc[i] != 1)
+                                    continue;
+                                  final labels = [
+                                    chipLabel(i),
+                                    ...chipShortLabels(i),
+                                  ];
+                                  if (labels.any(oneLine)) continue;
+                                  alloc[i] = 2;
+                                  spare--;
+                                }
+                              }
+
+                              // גובה שורת מספר היום (לאן ש"+N" עולה)
+                              final numH = numRowH;
+                              return Stack(
+                                clipBehavior: Clip.none,
+                                children: [
+                                  if (hidden > 0)
+                                    PositionedDirectional(
+                                      end: 1,
+                                      top: -numH - 1,
+                                      height: numH,
+                                      // תגית נפרדת, כדי ש"+1" לא ייקרא יחד עם המספר ("+128")
+                                      child: Center(
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 3,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color:
+                                                scheme.surfaceContainerHighest,
+                                            borderRadius: BorderRadius.circular(
+                                              6,
+                                            ),
+                                          ),
+                                          child: Text(
+                                            '\u2066+$hidden\u2069',
+                                            maxLines: 1,
+                                            style: TextStyle(
+                                              fontSize: 9,
+                                              fontWeight: FontWeight.w800,
+                                              color: scheme.onSurfaceVariant,
                                             ),
                                           ),
                                         ),
-                                      Positioned.fill(
-                                        child: SingleChildScrollView(
-                                          physics:
-                                              const NeverScrollableScrollPhysics(),
-                                          child: Column(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.stretch,
-                                            children: [
-                                              for (var l = 0;
-                                                  l < reservedLanes;
-                                                  l++)
-                                                if (spanLanes[l] case final sp?)
-                                                  _draggable(
-                                                      context,
-                                                      sp,
-                                                      // שקוף אבל נוגע: הפס
-                                                      // המצויר מעליו בלי מגע
-                                                      ColoredBox(
-                                                          color: Colors
-                                                              .transparent,
-                                                          child: SizedBox(
-                                                              height: chipH)),
-                                                      feedback: _Chip(
-                                                          item: sp,
-                                                          minHeight: chipH))
-                                                else
-                                                  SizedBox(height: chipH),
-                                              for (final i in visible)
-                                                _draggable(
-                                                    context,
-                                                    i,
-                                                    _Chip(
-                                                        item: i,
-                                                        minHeight: chipH,
-                                                        lines: alloc[i] ?? 1,
-                                                        suffix: null)),
-                                            ],
-                                          ),
-                                        ),
                                       ),
-                                    ],
-                                  );
-                                }),
-                              ))),
-                      // מדבקות היום בתחתית התא (כמו בסמסונג): 24, ושתיים - 22 כל אחת
-                      if (daySticker != null)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 1, bottom: 3),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              for (final e in splitStickers(daySticker))
-                                Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 0.5),
-                                  child: StickerImage(e,
-                                      size: splitStickers(daySticker).length > 1
-                                          ? 22
-                                          : 24,
-                                      semantic: false),
-                                ),
-                            ],
+                                    ),
+                                  Positioned.fill(
+                                    child: SingleChildScrollView(
+                                      physics:
+                                          const NeverScrollableScrollPhysics(),
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.stretch,
+                                        children: [
+                                          for (var l = 0;
+                                              l < reservedLanes;
+                                              l++)
+                                            if (spanLanes[l] case final sp?)
+                                              _draggable(
+                                                context,
+                                                sp,
+                                                // שקוף אבל נוגע: הפס
+                                                // המצויר מעליו בלי מגע
+                                                ColoredBox(
+                                                  color: Colors.transparent,
+                                                  child: SizedBox(
+                                                    height: chipH,
+                                                  ),
+                                                ),
+                                                feedback: _Chip(
+                                                  item: sp,
+                                                  minHeight: chipH,
+                                                ),
+                                              )
+                                            else
+                                              SizedBox(height: chipH),
+                                          for (final i in visible)
+                                            _draggable(
+                                              context,
+                                              i,
+                                              _Chip(
+                                                item: i,
+                                                minHeight: chipH,
+                                                lines: alloc[i] ?? 1,
+                                                suffix: null,
+                                              ),
+                                            ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              );
+                            },
                           ),
                         ),
-                    ],
-                  ),
+                      ),
+                    ),
+                    // מדבקות היום בתחתית התא (כמו בסמסונג): 24, ושתיים - 22 כל אחת
+                    if (daySticker != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 1, bottom: 3),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            for (final e in splitStickers(daySticker))
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 0.5,
+                                ),
+                                child: StickerImage(
+                                  e,
+                                  size: splitStickers(daySticker).length > 1
+                                      ? 22
+                                      : 24,
+                                  semantic: false,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                  ],
                 ),
               ),
             ),
-          )),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -1019,18 +1109,25 @@ String chipLabel(DayItem item) {
 /// מונע שבירת שורה באמצע מילה עברית עם גרש/גרשיים/מקף ("החבר׳ה", "ר״ח",
 /// "מר-חשוון"): מוסיף מצמיד מילים (U+2060) משני צידי הסימן.
 String keepWordsWhole(String s) => s.replaceAllMapped(
-    RegExp(r"""(?<=\S)([׳״'"\-־])(?=\S)"""), (m) => '\u2060${m[1]}\u2060');
+      RegExp(r"""(?<=\S)([׳״'"\-־])(?=\S)"""),
+      (m) => '\u2060${m[1]}\u2060',
+    );
 
 /// שבירת טקסט לשורות בין מילים (כמו [WordWrapText]) - גם למדידה מראש.
 List<String> wrapWordLines(
-    String text, TextStyle base, double maxW, TextScaler scaler, int maxLines) {
+  String text,
+  TextStyle base,
+  double maxW,
+  TextScaler scaler,
+  int maxLines,
+) {
   double width(String t, TextStyle st) {
     final tp = TextPainter(
-        text: TextSpan(text: t, style: st),
-        textDirection: TextDirection.rtl,
-        textScaler: scaler,
-        maxLines: 1)
-      ..layout();
+      text: TextSpan(text: t, style: st),
+      textDirection: TextDirection.rtl,
+      textScaler: scaler,
+      maxLines: 1,
+    )..layout();
     final w = tp.width;
     tp.dispose();
     return w;
@@ -1165,8 +1262,10 @@ List<String> wrapWordLines(
   if (cur.isNotEmpty && lines.length < maxLines) lines.add(cur);
   // נחתך: השורה האחרונה שמוצגת לא נגמרת במקף תלוי ("שנה!-" -> "שנה!")
   if (truncated && lines.isNotEmpty) {
-    lines[lines.length - 1] =
-        lines.last.replaceFirst(RegExp('[\\-־][\u200B\u2060]*\$'), '');
+    lines[lines.length - 1] = lines.last.replaceFirst(
+      RegExp('[\\-־][\u200B\u2060]*\$'),
+      '',
+    );
   }
   return lines.take(maxLines).toList();
 }
@@ -1179,36 +1278,41 @@ class WordWrapText extends StatelessWidget {
   final int maxLines;
   final TextStyle style;
   final StrutStyle strut;
-  const WordWrapText(
-      {super.key,
-      required this.text,
-      required this.maxLines,
-      required this.style,
-      this.strut = chipStrut});
+  const WordWrapText({
+    super.key,
+    required this.text,
+    required this.maxLines,
+    required this.style,
+    this.strut = chipStrut,
+  });
 
   @override
   Widget build(BuildContext context) {
     final scaler = MediaQuery.textScalerOf(context);
     final base = DefaultTextStyle.of(context).style.merge(style);
-    return LayoutBuilder(builder: (context, c) {
-      final st = base;
-      final lines = wrapWordLines(text, base, c.maxWidth, scaler, maxLines);
-      return Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          for (final l in lines.take(maxLines))
-            // חיתוך בסוף בלבד: softWrap ושורה אחת - מילה ארוכה נשברת אחרי
-            // האותיות שנכנסות ורק השורה הראשונה מוצגת (תחילת המילה תמיד נראית)
-            Text(l,
+    return LayoutBuilder(
+      builder: (context, c) {
+        final st = base;
+        final lines = wrapWordLines(text, base, c.maxWidth, scaler, maxLines);
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final l in lines.take(maxLines))
+              // חיתוך בסוף בלבד: softWrap ושורה אחת - מילה ארוכה נשברת אחרי
+              // האותיות שנכנסות ורק השורה הראשונה מוצגת (תחילת המילה תמיד נראית)
+              Text(
+                l,
                 maxLines: 1,
                 softWrap: true,
                 overflow: TextOverflow.clip,
                 strutStyle: strut,
-                style: st),
-        ],
-      );
-    });
+                style: st,
+              ),
+          ],
+        );
+      },
+    );
   }
 }
 
@@ -1217,11 +1321,12 @@ class _Chip extends StatelessWidget {
   final double minHeight;
   final String? suffix;
   final int lines;
-  const _Chip(
-      {required this.item,
-      required this.minHeight,
-      this.suffix,
-      this.lines = 1});
+  const _Chip({
+    required this.item,
+    required this.minHeight,
+    this.suffix,
+    this.lines = 1,
+  });
 
   /// פרטים לשורה נוספת כשיש מקום: שעה ומיקום לאירוע, סוג הזמן לשבת.
   String? _detail(BuildContext context) {
@@ -1248,13 +1353,16 @@ class _Chip extends StatelessWidget {
     final full = chipLabel(item);
     final shorts = chipShortLabels(item);
     if (shorts.isEmpty) return full;
-    final style = DefaultTextStyle.of(context).style.merge(const TextStyle(
-        fontSize: 10,
-        height: 1.15,
-        fontWeight: FontWeight.w500,
-        fontFamily: chipFont,
-        letterSpacing: chipLetterSpacing,
-        fontVariations: chipFontVariations));
+    final style = DefaultTextStyle.of(context).style.merge(
+          const TextStyle(
+            fontSize: 10,
+            height: 1.15,
+            fontWeight: FontWeight.w500,
+            fontFamily: chipFont,
+            letterSpacing: chipLetterSpacing,
+            fontVariations: chipFontVariations,
+          ),
+        );
     // אותו סגנון כמו בתצוגה (כולל גופן ברירת המחדל), כדי שהמדידה תהיה מדויקת.
     // בלי מרווח ביטחון: "ר״ח כסלו" מוצג כשבאמת נכנס (כמו "חג הסיגד")
     bool fits(String t) {
@@ -1280,8 +1388,10 @@ class _Chip extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     // צ׳יפים מלאים בצבע עם טקסט כהה (ניגודיות 4.5:1 לפחות לכל צבעי הפלטה).
     final Color bg = switch (item) {
-      EventItem e =>
-        tunedColor(e.color, CalioScope.of(context).settings.colorIntensity),
+      EventItem e => tunedColor(
+          e.color,
+          CalioScope.of(context).settings.colorIntensity,
+        ),
       HolidayItem h => CategoryColors.holiday(h.category),
       ShabbatItem s => CategoryColors.shabbat(s.time.kind),
       TaskItem _ => scheme.surfaceContainerHighest,
@@ -1304,22 +1414,35 @@ class _Chip extends StatelessWidget {
       // מדבקת אירוע בתוך הפס (כמו בסמסונג, 14)
       EventItem(:final event)
           when CalioScope.of(context).repo.stickerFor(event) != null =>
-        StickerImage(CalioScope.of(context).repo.stickerFor(event)!,
-            size: scaler.scale(13), semantic: false),
+        StickerImage(
+          CalioScope.of(context).repo.stickerFor(event)!,
+          size: scaler.scale(13),
+          semantic: false,
+        ),
       // סמלים קטנים בתוך הצ׳יפ (כמו בגוגל) במקום אימוג׳י בטקסט
       _ when isBirthday => Icon(LucideIcons.cake, size: iconSize, color: fg),
-      _ when recurring =>
-        Icon(LucideIcons.repeat, size: iconSize * 0.9, color: fg),
+      _ when recurring => Icon(
+          LucideIcons.repeat,
+          size: iconSize * 0.9,
+          color: fg,
+        ),
       // משימה: עיגול סימון (כמו באייפון ובסמסונג) - צורה, לא רק צבע
       TaskItem t => Padding(
           padding: EdgeInsets.only(top: iconSize * 0.12),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            TaskCircle(
-                size: iconSize * 0.95, done: t.done, color: scheme.primary),
-            // מועד עתידי של משימה חוזרת: ↻ קטן ליד העיגול
-            if (t.upcoming != null)
-              Icon(LucideIcons.repeat, size: iconSize * 0.8, color: fg),
-          ])),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TaskCircle(
+                size: iconSize * 0.95,
+                done: t.done,
+                color: scheme.primary,
+              ),
+              // מועד עתידי של משימה חוזרת: ↻ קטן ליד העיגול
+              if (t.upcoming != null)
+                Icon(LucideIcons.repeat, size: iconSize * 0.8, color: fg),
+            ],
+          ),
+        ),
       _ => null,
     };
     return Container(
@@ -1329,178 +1452,196 @@ class _Chip extends StatelessWidget {
       // משימה: בלי מילוי, עם עיגול סימון קטן לפני השם; "בוצע" מסמנים
       // ברשימת היום (העיגול קטן מדי ללחיצה מדויקת)
       decoration: BoxDecoration(
-          color: stripe || item is TaskItem ? null : bg,
-          borderRadius: BorderRadius.circular(2)),
+        color: stripe || item is TaskItem ? null : bg,
+        borderRadius: BorderRadius.circular(2),
+      ),
       clipBehavior: Clip.hardEdge,
       child: LayoutBuilder(
-          // פס הצבע והסמלים בגובה השורה הראשונה, לא באמצע צ׳יפ של כמה שורות
-          builder: (context, c) => Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (stripe)
-                    Padding(
-                        padding: const EdgeInsetsDirectional.only(end: 2),
-                        child: item is EventItem &&
-                                (item as EventItem).event.tentative
-                            ? DashedBar(
-                                color: bg, width: 3, height: minHeight - 2)
-                            : Container(
-                                width: 3,
-                                height: minHeight - 2,
-                                decoration: BoxDecoration(
-                                    color: bg,
-                                    borderRadius: BorderRadius.circular(1)))),
-                  if (!stripe &&
-                      item is EventItem &&
-                      (item as EventItem).event.tentative)
-                    Padding(
-                      padding: const EdgeInsetsDirectional.only(end: 2),
-                      child:
-                          DashedBar(color: fg, width: 2, height: minHeight - 2),
-                    ),
-                  // סמל רק כשיש מקום גם לשעה/לשם (עיגול המשימה - תמיד)
-                  if (icon != null &&
-                      (item is TaskItem ||
-                          c.maxWidth >= scaler.scale(10) * 4.6)) ...[
-                    icon,
-                    const SizedBox(width: 1)
-                  ],
-                  Expanded(
-                    child: item is ShabbatItem
-                        // שעה תמיד שלמה: מוקטנת מעט במקום להיחתך
-                        // כמו אירוע: קודם השם ("הדלקת נרות"), השעה בשורה אחרונה
-                        ? Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              if (lines >= 2)
-                                WordWrapText(
-                                    text: _detail(context) ?? '',
-                                    maxLines: lines - 1,
-                                    style: const TextStyle(
-                                            fontSize: 10,
-                                            height: 1.15,
-                                            fontWeight: FontWeight.w500,
-                                            fontFamily: chipFont,
-                                            letterSpacing: chipLetterSpacing,
-                                            fontVariations: chipFontVariations)
-                                        .copyWith(color: fg)),
-                              FittedBox(
-                                fit: BoxFit.scaleDown,
-                                alignment: AlignmentDirectional.centerStart,
-                                child: Text(chipLabel(item),
-                                    maxLines: 1,
-                                    style: const TextStyle(
-                                            fontSize: 10,
-                                            height: 1.15,
-                                            fontWeight: FontWeight.w500,
-                                            fontFamily: chipFont,
-                                            letterSpacing: chipLetterSpacing,
-                                            fontVariations: chipFontVariations)
-                                        .copyWith(color: fg)),
-                              ),
-                            ],
-                          )
-                        : LayoutBuilder(builder: (context, tc) {
-                            final style = const TextStyle(
-                                    fontSize: 10,
-                                    height: 1.15,
-                                    fontWeight: FontWeight.w500,
-                                    fontFamily: chipFont,
-                                    letterSpacing: chipLetterSpacing,
-                                    fontVariations: chipFontVariations)
-                                .copyWith(
-                                    color: fg,
-                                    decoration: item is TaskItem &&
-                                            (item as TaskItem).done
-                                        ? TextDecoration.lineThrough
-                                        : null);
-                            final avail = c.maxWidth -
-                                (suffix == null ? 0 : scaler.scale(10) * 2.2);
-                            final label = _fit(context, avail);
-                            // חג בשורה אחת שהשם שלו לא נכנס (התא מלא, אין מקום
-                            // לשורה שנייה): אותיות קטנות במעט, עד 10% - השם המלא
-                            // במקום שם חתוך
-                            if (item is HolidayItem && lines == 1) {
-                              final tp = TextPainter(
-                                text: TextSpan(
-                                    text: label,
-                                    style: DefaultTextStyle.of(context)
-                                        .style
-                                        .merge(style)),
-                                textDirection: TextDirection.rtl,
-                                textScaler: scaler,
-                                maxLines: 1,
-                              )..layout();
-                              final w = tp.width;
-                              tp.dispose();
-                              if (w > avail - 1) {
-                                final k = (avail - 1) / w;
-                                if (k >= 0.9) {
-                                  return Text(label,
-                                      maxLines: 1,
-                                      softWrap: false,
-                                      overflow: TextOverflow.clip,
-                                      style: style.copyWith(
-                                          fontSize: 10 * k - 0.05));
-                                }
-                              }
-                            }
-                            // כשנשאר מקום: שורת פרטים (שעה / מיקום)
-                            final detail = lines >= 2 ? _detail(context) : null;
-                            final used = detail == null
-                                ? lines
-                                : wrapWordLines(
-                                        label,
-                                        DefaultTextStyle.of(context)
-                                            .style
-                                            .merge(style),
-                                        tc.maxWidth,
-                                        scaler,
-                                        lines)
-                                    .length;
-                            final title = WordWrapText(
-                                text: label, maxLines: used, style: style);
-                            if (detail == null || used >= lines) return title;
-                            return Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                title,
-                                WordWrapText(
-                                    text: detail,
-                                    maxLines: lines - used,
-                                    style: style.copyWith(
-                                        fontWeight: FontWeight.w500,
-                                        decoration: TextDecoration.none)),
-                              ],
-                            );
-                          }),
-                  ),
-                  if (item case EventItem(:final event)
-                      when event.categories.isNotEmpty && c.maxWidth >= 44)
-                    Padding(
-                      padding: const EdgeInsetsDirectional.only(start: 1),
-                      child: CategoryDots(colors: [
-                        for (final k
-                            in categoriesOf(CalioScope.of(context), event))
-                          Color(k.color)
-                      ], size: 5, outline: fg),
-                    ),
-                  if (suffix != null)
-                    Flexible(
-                      child: Text(suffix!,
-                          maxLines: 1,
-                          softWrap: false,
-                          overflow: TextOverflow.clip,
-                          style: TextStyle(
+        // פס הצבע והסמלים בגובה השורה הראשונה, לא באמצע צ׳יפ של כמה שורות
+        builder: (context, c) => Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (stripe)
+              Padding(
+                padding: const EdgeInsetsDirectional.only(end: 2),
+                child: item is EventItem && (item as EventItem).event.tentative
+                    ? DashedBar(color: bg, width: 3, height: minHeight - 2)
+                    : Container(
+                        width: 3,
+                        height: minHeight - 2,
+                        decoration: BoxDecoration(
+                          color: bg,
+                          borderRadius: BorderRadius.circular(1),
+                        ),
+                      ),
+              ),
+            if (!stripe &&
+                item is EventItem &&
+                (item as EventItem).event.tentative)
+              Padding(
+                padding: const EdgeInsetsDirectional.only(end: 2),
+                child: DashedBar(color: fg, width: 2, height: minHeight - 2),
+              ),
+            // סמל רק כשיש מקום גם לשעה/לשם (עיגול המשימה - תמיד)
+            if (icon != null &&
+                (item is TaskItem || c.maxWidth >= scaler.scale(10) * 4.6)) ...[
+              icon,
+              const SizedBox(width: 1),
+            ],
+            Expanded(
+              child: item is ShabbatItem
+                  // שעה תמיד שלמה: מוקטנת מעט במקום להיחתך
+                  // כמו אירוע: קודם השם ("הדלקת נרות"), השעה בשורה אחרונה
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (lines >= 2)
+                          WordWrapText(
+                            text: _detail(context) ?? '',
+                            maxLines: lines - 1,
+                            style: const TextStyle(
                               fontSize: 10,
                               height: 1.15,
-                              fontWeight: FontWeight.w800,
-                              color: fg)),
+                              fontWeight: FontWeight.w500,
+                              fontFamily: chipFont,
+                              letterSpacing: chipLetterSpacing,
+                              fontVariations: chipFontVariations,
+                            ).copyWith(color: fg),
+                          ),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: AlignmentDirectional.centerStart,
+                          child: Text(
+                            chipLabel(item),
+                            maxLines: 1,
+                            style: const TextStyle(
+                              fontSize: 10,
+                              height: 1.15,
+                              fontWeight: FontWeight.w500,
+                              fontFamily: chipFont,
+                              letterSpacing: chipLetterSpacing,
+                              fontVariations: chipFontVariations,
+                            ).copyWith(color: fg),
+                          ),
+                        ),
+                      ],
+                    )
+                  : LayoutBuilder(
+                      builder: (context, tc) {
+                        final style = const TextStyle(
+                          fontSize: 10,
+                          height: 1.15,
+                          fontWeight: FontWeight.w500,
+                          fontFamily: chipFont,
+                          letterSpacing: chipLetterSpacing,
+                          fontVariations: chipFontVariations,
+                        ).copyWith(
+                          color: fg,
+                          decoration:
+                              item is TaskItem && (item as TaskItem).done
+                                  ? TextDecoration.lineThrough
+                                  : null,
+                        );
+                        final avail = c.maxWidth -
+                            (suffix == null ? 0 : scaler.scale(10) * 2.2);
+                        final label = _fit(context, avail);
+                        // חג בשורה אחת שהשם שלו לא נכנס (התא מלא, אין מקום
+                        // לשורה שנייה): אותיות קטנות במעט, עד 10% - השם המלא
+                        // במקום שם חתוך
+                        if (item is HolidayItem && lines == 1) {
+                          final tp = TextPainter(
+                            text: TextSpan(
+                              text: label,
+                              style: DefaultTextStyle.of(context)
+                                  .style
+                                  .merge(style),
+                            ),
+                            textDirection: TextDirection.rtl,
+                            textScaler: scaler,
+                            maxLines: 1,
+                          )..layout();
+                          final w = tp.width;
+                          tp.dispose();
+                          if (w > avail - 1) {
+                            final k = (avail - 1) / w;
+                            if (k >= 0.9) {
+                              return Text(
+                                label,
+                                maxLines: 1,
+                                softWrap: false,
+                                overflow: TextOverflow.clip,
+                                style: style.copyWith(fontSize: 10 * k - 0.05),
+                              );
+                            }
+                          }
+                        }
+                        // כשנשאר מקום: שורת פרטים (שעה / מיקום)
+                        final detail = lines >= 2 ? _detail(context) : null;
+                        final used = detail == null
+                            ? lines
+                            : wrapWordLines(
+                                label,
+                                DefaultTextStyle.of(context).style.merge(style),
+                                tc.maxWidth,
+                                scaler,
+                                lines,
+                              ).length;
+                        final title = WordWrapText(
+                          text: label,
+                          maxLines: used,
+                          style: style,
+                        );
+                        if (detail == null || used >= lines) return title;
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            title,
+                            WordWrapText(
+                              text: detail,
+                              maxLines: lines - used,
+                              style: style.copyWith(
+                                fontWeight: FontWeight.w500,
+                                decoration: TextDecoration.none,
+                              ),
+                            ),
+                          ],
+                        );
+                      },
                     ),
-                ],
-              )),
+            ),
+            if (item case EventItem(:final event)
+                when event.categories.isNotEmpty && c.maxWidth >= 44)
+              Padding(
+                padding: const EdgeInsetsDirectional.only(start: 1),
+                child: CategoryDots(
+                  colors: [
+                    for (final k in categoriesOf(CalioScope.of(context), event))
+                      Color(k.color),
+                  ],
+                  size: 5,
+                  outline: fg,
+                ),
+              ),
+            if (suffix != null)
+              Flexible(
+                child: Text(
+                  suffix!,
+                  maxLines: 1,
+                  softWrap: false,
+                  overflow: TextOverflow.clip,
+                  style: TextStyle(
+                    fontSize: 10,
+                    height: 1.15,
+                    fontWeight: FontWeight.w800,
+                    color: fg,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -1517,8 +1658,17 @@ class DayNumberMetrics {
   final double textTop; // ראש שורת הטקסט (strut) בתוך השורה
   final double glyphTop; // ראש תיבת הטקסט (בלי strut) לציור בעיגול
   final Map<int, Rect>? ink; // דיו בגודל 100
-  const DayNumberMetrics._(this.fontPx, this.d, this.rowH, this.textTop,
-      this.glyphTop, this.ink, this.circleTop, this.dFit, this.diam);
+  const DayNumberMetrics._(
+    this.fontPx,
+    this.d,
+    this.rowH,
+    this.textTop,
+    this.glyphTop,
+    this.ink,
+    this.circleTop,
+    this.dFit,
+    this.diam,
+  );
 
   /// קוטר העיגול לפי המספר המוצג בפועל (לא לפי הרחב בחודש): חד-ספרתי -
   /// 1.21 מהגופן (כ-50 פיקסלים בטקסט מוגדל באייפון), דו-ספרתי - המינימום
@@ -1532,11 +1682,14 @@ class DayNumberMetrics {
 
   /// הסגנון של כל מספרי הימים (בלי גודל - נקבע לפי [fontPx]).
   static TextStyle style(BuildContext context, {Color? color}) =>
-      DefaultTextStyle.of(context).style.merge(TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w800,
-          height: 1.0,
-          color: color));
+      DefaultTextStyle.of(context).style.merge(
+            TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w800,
+              height: 1.0,
+              color: color,
+            ),
+          );
 
   static final _cache = <String, DayNumberMetrics>{};
 
@@ -1560,7 +1713,9 @@ class DayNumberMetrics {
     final t = ((fontPx / 12 - 1) / 0.15).clamp(0.0, 1.0);
     // שורת המספר (גובה וקו בסיס) - כמו קודם, כדי ששאר התא לא יזוז
     final dWide = math.max(
-        maxH * k / (0.5 + 0.1 * t), maxW * k + fontPx * (0.6 - 0.3 * t));
+      maxH * k / (0.5 + 0.1 * t),
+      maxW * k + fontPx * (0.6 - 0.3 * t),
+    );
     // הקוטר עצמו - נפרד מגודל הגופן: העיגול הקטן ביותר שמכיל את הדיו האמיתי
     // של המספר הרחב ביותר (1-31, כולל דו-ספרתיים) סביב המרכז שלו, ועוד
     // מרווח פנימי מינימלי (6% מהגופן מכל צד, לפחות חצי נקודה)
@@ -1576,25 +1731,34 @@ class DayNumberMetrics {
       final r = ink?[day];
       // רדיוס הדיו סביב נקודת המרכוז (המרכז האופקי של המספר, והגובה הממוצע)
       final inkR = rad == null || r == null
-          ? math.sqrt(math.pow((day < 10 ? maxW * 0.55 : maxW) / 2, 2) +
-              math.pow(maxH / 2, 2))
+          ? math.sqrt(
+              math.pow((day < 10 ? maxW * 0.55 : maxW) / 2, 2) +
+                  math.pow(maxH / 2, 2),
+            )
           : rad[day]! + (r.center.dy - cyAll).abs();
       final fit = 2 * (inkR * k + pad);
       diam[day] = day < 10 ? math.max(fontPx * 1.21, fit) : fit;
     }
     final d = diam.values.reduce(math.max);
     final plain = TextPainter(
-      text: TextSpan(text: '28', style: st.copyWith(fontSize: fontPx)),
+      text: TextSpan(
+        text: '28',
+        style: st.copyWith(fontSize: fontPx),
+      ),
       textDirection: TextDirection.ltr,
       textScaler: TextScaler.noScaling,
     )..layout();
     final strut = TextPainter(
-      text: TextSpan(text: '28', style: st.copyWith(fontSize: fontPx)),
+      text: TextSpan(
+        text: '28',
+        style: st.copyWith(fontSize: fontPx),
+      ),
       strutStyle: StrutStyle(
-          fontSize: fontPx,
-          height: 1.0,
-          forceStrutHeight: true,
-          leadingDistribution: TextLeadingDistribution.even),
+        fontSize: fontPx,
+        height: 1.0,
+        forceStrutHeight: true,
+        leadingDistribution: TextLeadingDistribution.even,
+      ),
       textDirection: TextDirection.ltr,
       textScaler: TextScaler.noScaling,
     )..layout();
@@ -1617,8 +1781,17 @@ class DayNumberMetrics {
     final textTop = rowGlyphTop + b0 - b1; // אותו baseline כמו בעיגול
     final rowH = math.max(dRow, textTop + lineH);
     final circleTop = (dRow - d) / 2;
-    return _cache[key] = DayNumberMetrics._(fontPx, d, rowH, textTop,
-        rowGlyphTop - circleTop, ink, circleTop, d, diam);
+    return _cache[key] = DayNumberMetrics._(
+      fontPx,
+      d,
+      rowH,
+      textTop,
+      rowGlyphTop - circleTop,
+      ink,
+      circleTop,
+      d,
+      diam,
+    );
   }
 }
 
@@ -1631,36 +1804,42 @@ class TodayCircle extends StatelessWidget {
 
   /// קוטר קטן מ-[DayNumberMetrics.d] (עד dFit), באותו מרכז - הספרה לא זזה.
   final double? diameter;
-  const TodayCircle(
-      {super.key,
-      required this.day,
-      required this.color,
-      required this.textColor,
-      this.diameter});
+  const TodayCircle({
+    super.key,
+    required this.day,
+    required this.color,
+    required this.textColor,
+    this.diameter,
+  });
 
   @override
   Widget build(BuildContext context) {
     final m = DayNumberMetrics.of(context);
-    final style = DayNumberMetrics.style(context, color: textColor)
-        .copyWith(fontSize: m.fontPx);
+    final style = DayNumberMetrics.style(
+      context,
+      color: textColor,
+    ).copyWith(fontSize: m.fontPx);
     final dd = diameter ?? m.dFor(day);
     final shift = (m.d - dd) / 2;
     return Padding(
-        padding: EdgeInsets.only(top: m.circleTop + shift),
-        child: SizedBox.square(
-          dimension: dd,
-          child: DecoratedBox(
-            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-            child: CustomPaint(
-                painter: _DayDigitPainter(
-                    '$day',
-                    style,
-                    m.glyphTop - shift,
-                    m.ink?[day] == null
-                        ? null
-                        : m.ink![day]!.center.dx * m.fontPx / 100)),
+      padding: EdgeInsets.only(top: m.circleTop + shift),
+      child: SizedBox.square(
+        dimension: dd,
+        child: DecoratedBox(
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          child: CustomPaint(
+            painter: _DayDigitPainter(
+              '$day',
+              style,
+              m.glyphTop - shift,
+              m.ink?[day] == null
+                  ? null
+                  : m.ink![day]!.center.dx * m.fontPx / 100,
+            ),
           ),
-        ));
+        ),
+      ),
+    );
   }
 }
 
@@ -1692,8 +1871,12 @@ class TaskCircle extends StatelessWidget {
   final double size;
   final bool done;
   final Color color;
-  const TaskCircle(
-      {super.key, required this.size, required this.done, required this.color});
+  const TaskCircle({
+    super.key,
+    required this.size,
+    required this.done,
+    required this.color,
+  });
 
   @override
   Widget build(BuildContext context) => Container(
@@ -1705,12 +1888,14 @@ class TaskCircle extends StatelessWidget {
           border: Border.all(color: color, width: size < 12 ? 1.2 : 1.5),
         ),
         child: done
-            ? Icon(LucideIcons.check,
+            ? Icon(
+                LucideIcons.check,
                 size: size * 0.72,
                 color: ThemeData.estimateBrightnessForColor(color) ==
                         Brightness.dark
                     ? Colors.white
-                    : Colors.black)
+                    : Colors.black,
+              )
             : null,
       );
 }

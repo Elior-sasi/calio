@@ -35,44 +35,47 @@ class SharedAddedBanner {
     _shown = sig;
     final n = pending.length;
     m.hideCurrentMaterialBanner();
-    m.showMaterialBanner(MaterialBanner(
-      leading: const Icon(LucideIcons.calendarPlus),
-      content: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
+    m.showMaterialBanner(
+      MaterialBanner(
+        leading: const Icon(LucideIcons.calendarPlus),
+        content: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
               n == 1
                   ? 'נוסף אירוע ביומן משותף'
                   : 'נוספו $n אירועים ביומנים משותפים',
-              style: const TextStyle(fontWeight: FontWeight.w600)),
-          for (final (e, by) in pending.take(3))
-            Text('• ${e.title} - ${when(e)}${by.isEmpty ? '' : ' ($by)'}'),
-          if (n > 3) Text('ועוד ${n - 3}'),
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+            for (final (e, by) in pending.take(3))
+              Text('• ${e.title} - ${when(e)}${by.isEmpty ? '' : ' ($by)'}'),
+            if (n > 3) Text('ועוד ${n - 3}'),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              m.hideCurrentMaterialBanner();
+              s.google.clearFromOthers();
+            },
+            child: const Text('הבנתי'),
+          ),
+          FilledButton(
+            onPressed: () {
+              m.hideCurrentMaterialBanner();
+              s.google.clearFromOthers();
+              if (n == 1) {
+                openEvent(context, pending.first.$1);
+              } else {
+                _list(context, pending);
+              }
+            },
+            child: const Text('הצגה'),
+          ),
         ],
       ),
-      actions: [
-        TextButton(
-          onPressed: () {
-            m.hideCurrentMaterialBanner();
-            s.google.clearFromOthers();
-          },
-          child: const Text('הבנתי'),
-        ),
-        FilledButton(
-          onPressed: () {
-            m.hideCurrentMaterialBanner();
-            s.google.clearFromOthers();
-            if (n == 1) {
-              openEvent(context, pending.first.$1);
-            } else {
-              _list(context, pending);
-            }
-          },
-          child: const Text('הצגה'),
-        ),
-      ],
-    ));
+    );
   }
 
   static void _list(BuildContext context, List<(CalEvent, String)> items) {
@@ -82,27 +85,33 @@ class SharedAddedBanner {
       showDragHandle: true,
       builder: (ctx) => SafeArea(
         child: SingleChildScrollView(
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-              child: Semantics(
-                header: true,
-                child: Text('נוספו ביומנים משותפים',
-                    style: Theme.of(ctx).textTheme.titleLarge),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    'נוספו ביומנים משותפים',
+                    style: Theme.of(ctx).textTheme.titleLarge,
+                  ),
+                ),
               ),
-            ),
-            for (final (e, by) in items)
-              ListTile(
-                minVerticalPadding: 12,
-                title: Text(e.title),
-                subtitle: Text(
-                    [when(e), if (by.isNotEmpty) 'הוסיף/ה: $by'].join(' · ')),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  openEvent(context, e);
-                },
-              ),
-          ]),
+              for (final (e, by) in items)
+                ListTile(
+                  minVerticalPadding: 12,
+                  title: Text(e.title),
+                  subtitle: Text(
+                    [when(e), if (by.isNotEmpty) 'הוסיף/ה: $by'].join(' · '),
+                  ),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    openEvent(context, e);
+                  },
+                ),
+            ],
+          ),
         ),
       ),
     );

@@ -64,8 +64,9 @@ class BirthdayService extends ChangeNotifier {
 
   Future<bool> sync() async {
     try {
-      final raw =
-          await _channel.invokeListMethod<Map<Object?, Object?>>('birthdays');
+      final raw = await _channel.invokeListMethod<Map<Object?, Object?>>(
+        'birthdays',
+      );
       if (raw == null) {
         lastError = 'אין הרשאה לאנשי הקשר';
         return false;
@@ -78,7 +79,7 @@ class BirthdayService extends ChangeNotifier {
             m['year'] as int?,
             m['month'] as int,
             m['day'] as int,
-          )
+          ),
       ].where((b) => b.name.isNotEmpty).toList();
       final t = today();
       final from = CivilDate(t.year - 1, 1, 1),
@@ -95,10 +96,15 @@ class BirthdayService extends ChangeNotifier {
             visible: prev?.visible ?? true,
             writable: false,
             sortOrder: prev?.sortOrder ?? 90,
-          )
+          ),
         ],
-        generate(list, from, to,
-            hebrew: hebrew, reminders: reminder < 0 ? const [] : [reminder]),
+        generate(
+          list,
+          from,
+          to,
+          hebrew: hebrew,
+          reminders: reminder < 0 ? const [] : [reminder],
+        ),
         from,
         to,
       );
@@ -115,8 +121,12 @@ class BirthdayService extends ChangeNotifier {
 
   /// אירועי יום שלם לכל יום הולדת בחלון [from, to). נבדק בבדיקות.
   static List<CalEvent> generate(
-      List<ContactBirthday> list, CivilDate from, CivilDate to,
-      {bool hebrew = true, List<int> reminders = const [0]}) {
+    List<ContactBirthday> list,
+    CivilDate from,
+    CivilDate to, {
+    bool hebrew = true,
+    List<int> reminders = const [0],
+  }) {
     final out = <CalEvent>[];
     final now = DateTime.now().toUtc();
     CalEvent ev(String id, String title, CivilDate d, String? note) => CalEvent(
@@ -138,11 +148,14 @@ class BirthdayService extends ChangeNotifier {
         final d = CivilDate(y, b.month, b.day > last ? last : b.day);
         if (d.isBefore(from) || !d.isBefore(to)) continue;
         final age = b.year == null ? null : y - b.year!;
-        out.add(ev(
+        out.add(
+          ev(
             '$provider:${b.id}:$y',
             '🎂 ${b.name}${age != null && age > 0 ? ' ($age)' : ''}',
             d,
-            'יום הולדת${b.year == null ? '' : ' - נולד/ה ב-${b.day}.${b.month}.${b.year}'}'));
+            'יום הולדת${b.year == null ? '' : ' - נולד/ה ב-${b.day}.${b.month}.${b.year}'}',
+          ),
+        );
       }
       if (hebrew && b.year != null) {
         final birth = HebrewDate.fromCivil(CivilDate(b.year!, b.month, b.day));
@@ -154,11 +167,14 @@ class BirthdayService extends ChangeNotifier {
           if (d.isBefore(from) || !d.isBefore(to)) continue;
           final age = hy - birth.year;
           if (age <= 0) continue;
-          out.add(ev(
+          out.add(
+            ev(
               '$provider:${b.id}:h$hy',
               '🎂 ${b.name} - יום הולדת עברי ($age)',
               d,
-              'יום הולדת עברי: ${birth.format(withYear: false)}'));
+              'יום הולדת עברי: ${birth.format(withYear: false)}',
+            ),
+          );
         }
       }
     }

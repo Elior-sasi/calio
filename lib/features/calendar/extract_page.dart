@@ -37,11 +37,13 @@ class _ExtractPageState extends State<ExtractPage> {
       if (mounted) setState(() {});
     });
     if (widget.initialImage != null) {
-      WidgetsBinding.instance
-          .addPostFrameCallback((_) => _fromBytes(widget.initialImage!));
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _fromBytes(widget.initialImage!),
+      );
     } else if (widget.initialText != null) {
-      WidgetsBinding.instance
-          .addPostFrameCallback((_) => _fromText(widget.initialText!));
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _fromText(widget.initialText!),
+      );
     }
   }
 
@@ -70,8 +72,11 @@ class _ExtractPageState extends State<ExtractPage> {
   }
 
   Future<void> _fromImage(ImageSource src) async {
-    final x = await ImagePicker()
-        .pickImage(source: src, maxWidth: 2000, imageQuality: 85);
+    final x = await ImagePicker().pickImage(
+      source: src,
+      maxWidth: 2000,
+      imageQuality: 85,
+    );
     if (x == null) return;
     await _fromBytes(await x.readAsBytes());
   }
@@ -82,17 +87,22 @@ class _ExtractPageState extends State<ExtractPage> {
       final ai = services.ai;
       await ai.load();
       if (ai.configured) {
-        _show(await ai.extract(image: bytes, today: services.calendar.today),
-            via: 'Groq');
+        _show(
+          await ai.extract(image: bytes, today: services.calendar.today),
+          via: 'Groq',
+        );
         return;
       }
       final text = await _recognize(bytes);
       if (text == null) {
         throw Exception(
-            'זיהוי טקסט בתמונה במכשיר זמין רק באייפון. להוספת זיהוי בענן - מפתח Groq בהגדרות.');
+          'זיהוי טקסט בתמונה במכשיר זמין רק באייפון. להוספת זיהוי בענן - מפתח Groq בהגדרות.',
+        );
       }
-      _show(EventExtractor.extract(text, services.calendar.today),
-          via: 'במכשיר');
+      _show(
+        EventExtractor.extract(text, services.calendar.today),
+        via: 'במכשיר',
+      );
     });
   }
 
@@ -112,8 +122,10 @@ class _ExtractPageState extends State<ExtractPage> {
       final ai = services.ai;
       await ai.load();
       if (local.isEmpty && ai.configured) {
-        _show(await ai.extract(text: text, today: services.calendar.today),
-            via: 'Groq');
+        _show(
+          await ai.extract(text: text, today: services.calendar.today),
+          via: 'Groq',
+        );
       } else {
         _show(local, via: 'במכשיר');
       }
@@ -132,15 +144,19 @@ class _ExtractPageState extends State<ExtractPage> {
           controller: ctrl,
           maxLines: 8,
           minLines: 4,
-          decoration:
-              const InputDecoration(hintText: 'הודעת וואטסאפ, מייל, מודעה...'),
+          decoration: const InputDecoration(
+            hintText: 'הודעת וואטסאפ, מייל, מודעה...',
+          ),
         ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(c), child: const Text('ביטול')),
+            onPressed: () => Navigator.pop(c),
+            child: const Text('ביטול'),
+          ),
           FilledButton(
-              onPressed: () => Navigator.pop(c, ctrl.text),
-              child: const Text('חיפוש אירועים')),
+            onPressed: () => Navigator.pop(c, ctrl.text),
+            child: const Text('חיפוש אירועים'),
+          ),
         ],
       ),
     );
@@ -167,7 +183,8 @@ class _ExtractPageState extends State<ExtractPage> {
       final note = 'נוצר מ: ${i.source}';
       if (i.isTask || (i.date == null && !i.hasTime)) {
         services.repo.saveTask(
-            CalTask.create(i.title, due: i.date).copyWith(notes: note));
+          CalTask.create(i.title, due: i.date).copyWith(notes: note),
+        );
         tasks++;
         continue;
       }
@@ -185,21 +202,27 @@ class _ExtractPageState extends State<ExtractPage> {
         );
       } else {
         e = CalEvent.allDayEvent(
-            calendarId: _calendarId,
-            title: i.title,
-            start: d,
-            location: i.location,
-            description: note);
+          calendarId: _calendarId,
+          title: i.title,
+          start: d,
+          location: i.location,
+          description: note,
+        );
       }
       services.repo.saveEvent(e);
       events++;
     }
     Navigator.of(context).pop();
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text([
-      if (events > 0) 'נוספו $events אירועים',
-      if (tasks > 0) 'נוספו $tasks משימות',
-    ].join(' ו'))));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          [
+            if (events > 0) 'נוספו $events אירועים',
+            if (tasks > 0) 'נוספו $tasks משימות',
+          ].join(' ו'),
+        ),
+      ),
+    );
   }
 
   @override
@@ -222,70 +245,83 @@ class _ExtractPageState extends State<ExtractPage> {
                 ),
               ),
             ),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
-        Wrap(spacing: 8, runSpacing: 8, children: [
-          FilledButton.tonalIcon(
-            onPressed: _busy ? null : () => _fromImage(ImageSource.camera),
-            icon: const Icon(LucideIcons.camera),
-            label: const Text('צילום'),
-          ),
-          FilledButton.tonalIcon(
-            onPressed: _busy ? null : () => _fromImage(ImageSource.gallery),
-            icon: const Icon(LucideIcons.image),
-            label: const Text('מהגלריה'),
-          ),
-          FilledButton.tonalIcon(
-            key: const ValueKey('extract-text'),
-            onPressed: _busy ? null : _pasteText,
-            icon: const Icon(LucideIcons.clipboard),
-            label: const Text('הדבקת טקסט'),
-          ),
-        ]),
-        const SizedBox(height: 8),
-        Text(
-          services.ai.configured
-              ? 'צילומים מפוענחים ב-Groq (התמונה נשלחת אליהם). טקסט מפוענח קודם במכשיר.'
-              : 'הכל מפוענח במכשיר. לזיהוי מדויק יותר של צילומים (למשל לוח משמרות) - מפתח Groq בהגדרות.',
-          style: Theme.of(context).textTheme.bodySmall,
-        ),
-        if (_busy)
-          Padding(
-            padding: const EdgeInsets.all(24),
-            child: Center(
-                child: Semantics(
-                    label: 'מחפש אירועים',
-                    child: const CircularProgressIndicator())),
-          ),
-        if (_message != null)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            child: Semantics(liveRegion: true, child: Text(_message!)),
-          ),
-        if (_items.isNotEmpty && cals.length > 1)
-          DropdownButtonFormField<String>(
-            initialValue: _calendarId,
-            isExpanded: true,
-            decoration: const InputDecoration(labelText: 'יומן לאירועים'),
-            items: [
-              for (final c in cals)
-                DropdownMenuItem(value: c.id, child: Text(c.displayName)),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              FilledButton.tonalIcon(
+                onPressed: _busy ? null : () => _fromImage(ImageSource.camera),
+                icon: const Icon(LucideIcons.camera),
+                label: const Text('צילום'),
+              ),
+              FilledButton.tonalIcon(
+                onPressed: _busy ? null : () => _fromImage(ImageSource.gallery),
+                icon: const Icon(LucideIcons.image),
+                label: const Text('מהגלריה'),
+              ),
+              FilledButton.tonalIcon(
+                key: const ValueKey('extract-text'),
+                onPressed: _busy ? null : _pasteText,
+                icon: const Icon(LucideIcons.clipboard),
+                label: const Text('הדבקת טקסט'),
+              ),
             ],
-            onChanged: (v) => setState(() => _calendarId = v ?? _calendarId),
           ),
-        for (var i = 0; i < _items.length; i++)
-          CheckboxListTile(
-            contentPadding: EdgeInsets.zero,
-            value: _chosen.contains(i),
-            onChanged: (v) =>
-                setState(() => v == true ? _chosen.add(i) : _chosen.remove(i)),
-            secondary: Icon(_items[i].isTask
-                ? LucideIcons.listChecks
-                : LucideIcons.calendarPlus),
-            title: Text(_items[i].title),
-            subtitle: Text(
-                '${_items[i].isTask ? 'משימה · ' : ''}${_when(_items[i])}'),
+          const SizedBox(height: 8),
+          Text(
+            services.ai.configured
+                ? 'צילומים מפוענחים ב-Groq (התמונה נשלחת אליהם). טקסט מפוענח קודם במכשיר.'
+                : 'הכל מפוענח במכשיר. לזיהוי מדויק יותר של צילומים (למשל לוח משמרות) - מפתח Groq בהגדרות.',
+            style: Theme.of(context).textTheme.bodySmall,
           ),
-      ]),
+          if (_busy)
+            Padding(
+              padding: const EdgeInsets.all(24),
+              child: Center(
+                child: Semantics(
+                  label: 'מחפש אירועים',
+                  child: const CircularProgressIndicator(),
+                ),
+              ),
+            ),
+          if (_message != null)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Semantics(liveRegion: true, child: Text(_message!)),
+            ),
+          if (_items.isNotEmpty && cals.length > 1)
+            DropdownButtonFormField<String>(
+              initialValue: _calendarId,
+              isExpanded: true,
+              decoration: const InputDecoration(labelText: 'יומן לאירועים'),
+              items: [
+                for (final c in cals)
+                  DropdownMenuItem(value: c.id, child: Text(c.displayName)),
+              ],
+              onChanged: (v) => setState(() => _calendarId = v ?? _calendarId),
+            ),
+          for (var i = 0; i < _items.length; i++)
+            CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
+              value: _chosen.contains(i),
+              onChanged: (v) => setState(
+                () => v == true ? _chosen.add(i) : _chosen.remove(i),
+              ),
+              secondary: Icon(
+                _items[i].isTask
+                    ? LucideIcons.listChecks
+                    : LucideIcons.calendarPlus,
+              ),
+              title: Text(_items[i].title),
+              subtitle: Text(
+                '${_items[i].isTask ? 'משימה · ' : ''}${_when(_items[i])}',
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

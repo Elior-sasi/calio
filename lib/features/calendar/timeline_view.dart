@@ -76,7 +76,11 @@ class _TimelineViewState extends State<TimelineView> {
   /// בכל מעבר ליום/תקופה: היום - שעה לפני עכשיו; אחרת - ישר לאירוע הראשון
   /// (חצי שעה לפניו); בלי אירועים - 07:00.
   void _scrollToMorning(
-      double hourH, CivilDate start, CivilDate today, List<CalEvent> events) {
+    double hourH,
+    CivilDate start,
+    CivilDate today,
+    List<CalEvent> events,
+  ) {
     if (_scrolledFor == start) return;
     _scrolledFor = start;
     final end = start.addDays(widget.days);
@@ -87,7 +91,7 @@ class _TimelineViewState extends State<TimelineView> {
     } else {
       final firsts = [
         for (final e in events)
-          if (!e.allDay && e.startUtc != null) e.startUtc!.toLocal()
+          if (!e.allDay && e.startUtc != null) e.startUtc!.toLocal(),
       ].where((t) {
         final d = CivilDate.fromDateTime(t);
         return !d.isBefore(start) && d.isBefore(end);
@@ -109,8 +113,10 @@ class _TimelineViewState extends State<TimelineView> {
     final scheme = Theme.of(context).colorScheme;
     final start = _start(cal);
     final days = [for (var i = 0; i < widget.days; i++) start.addDays(i)];
-    final events =
-        services.repo.eventsInRange(start, start.addDays(widget.days));
+    final events = services.repo.eventsInRange(
+      start,
+      start.addDays(widget.days),
+    );
     final cals = {for (final c in services.repo.calendars()) c.id: c};
     final hourH = _hourHeight(context);
     // עמודת שעות צרה: התוויות מוגבלות לפי 1.3 בהגדלת טקסט (יותר רוחב לאירועים)
@@ -126,10 +132,12 @@ class _TimelineViewState extends State<TimelineView> {
     for (final d in days) {
       final items = itemsForDay(services, d, preloaded: events);
       top[d] = items
-          .where((i) =>
-              i is HolidayItem ||
-              (i is EventItem && i.event.allDay) ||
-              i is TaskItem)
+          .where(
+            (i) =>
+                i is HolidayItem ||
+                (i is EventItem && i.event.allDay) ||
+                i is TaskItem,
+          )
           .toList();
       timed[d] = items
           .where((i) => i is ShabbatItem || (i is EventItem && !i.event.allDay))
@@ -142,27 +150,33 @@ class _TimelineViewState extends State<TimelineView> {
       children: [
         SizedBox(
           width: labelW,
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            IconButton(
-              tooltip: widget.days == 1 ? 'היום הקודם' : 'התקופה הקודמת',
-              visualDensity:
-                  services.settings.showWeekNumbers && widget.days > 1
-                      ? VisualDensity.compact
-                      : null,
-              icon: const Icon(LucideIcons.chevronRight),
-              onPressed: () => shift(-1),
-            ),
-            // מספר שבוע (הגדרה, כמו בסמסונג) - גם בתצוגת שבוע
-            if (services.settings.showWeekNumbers && widget.days > 1)
-              Text('שבוע ${weekOfYear(days.first)}',
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
+                tooltip: widget.days == 1 ? 'היום הקודם' : 'התקופה הקודמת',
+                visualDensity:
+                    services.settings.showWeekNumbers && widget.days > 1
+                        ? VisualDensity.compact
+                        : null,
+                icon: const Icon(LucideIcons.chevronRight),
+                onPressed: () => shift(-1),
+              ),
+              // מספר שבוע (הגדרה, כמו בסמסונג) - גם בתצוגת שבוע
+              if (services.settings.showWeekNumbers && widget.days > 1)
+                Text(
+                  'שבוע ${weekOfYear(days.first)}',
                   maxLines: 1,
                   softWrap: false,
                   overflow: TextOverflow.visible,
                   style: TextStyle(
-                      fontSize: 9,
-                      fontWeight: FontWeight.w600,
-                      color: scheme.onSurfaceVariant)),
-          ]),
+                    fontSize: 9,
+                    fontWeight: FontWeight.w600,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+            ],
+          ),
         ),
         for (final d in days)
           Expanded(
@@ -186,19 +200,25 @@ class _TimelineViewState extends State<TimelineView> {
                           children: [
                             Container(
                               padding: const EdgeInsets.symmetric(
-                                  horizontal: 8, vertical: 1),
+                                horizontal: 8,
+                                vertical: 1,
+                              ),
                               decoration: d == cal.today
                                   ? BoxDecoration(
                                       color: scheme.primary,
-                                      borderRadius: BorderRadius.circular(12))
+                                      borderRadius: BorderRadius.circular(12),
+                                    )
                                   : null,
-                              child: Text('${d.day}',
-                                  style: TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w800,
-                                      color: d == cal.today
-                                          ? scheme.onPrimary
-                                          : scheme.onSurface)),
+                              child: Text(
+                                '${d.day}',
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w800,
+                                  color: d == cal.today
+                                      ? scheme.onPrimary
+                                      : scheme.onSurface,
+                                ),
+                              ),
                             ),
                             const SizedBox(width: 8),
                             Flexible(
@@ -211,61 +231,80 @@ class _TimelineViewState extends State<TimelineView> {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                    fontSize: 13,
-                                    color: scheme.onSurfaceVariant,
-                                    fontWeight: FontWeight.w600),
+                                  fontSize: 13,
+                                  color: scheme.onSurfaceVariant,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                             ),
                             // מדבקות היום (כמו בסמסונג, 28)
                             for (final st in splitStickers(
-                                dayStickerOf(services.repo, d)))
+                              dayStickerOf(services.repo, d),
+                            ))
                               Padding(
-                                padding:
-                                    const EdgeInsetsDirectional.only(start: 6),
+                                padding: const EdgeInsetsDirectional.only(
+                                  start: 6,
+                                ),
                                 child: StickerImage(st, size: 28),
                               ),
                           ],
                         )
-                      : Column(mainAxisSize: MainAxisSize.min, children: [
-                          Text(weekdayLettersHe[d.weekday],
+                      : Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              weekdayLettersHe[d.weekday],
                               style: TextStyle(
-                                  fontSize: 12,
-                                  color: scheme.onSurfaceVariant,
-                                  fontWeight: FontWeight.w600)),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 6, vertical: 2),
-                            decoration: d == cal.today
-                                ? BoxDecoration(
-                                    color: scheme.primary,
-                                    borderRadius: BorderRadius.circular(12))
-                                : null,
-                            child: Text('${d.day}',
+                                fontSize: 12,
+                                color: scheme.onSurfaceVariant,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
+                              decoration: d == cal.today
+                                  ? BoxDecoration(
+                                      color: scheme.primary,
+                                      borderRadius: BorderRadius.circular(12),
+                                    )
+                                  : null,
+                              child: Text(
+                                '${d.day}',
                                 style: TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.w800,
                                   color: d == cal.today
                                       ? scheme.onPrimary
                                       : scheme.onSurface,
-                                )),
-                          ),
-                          if (services.settings.showHebrewDate)
-                            Text(gematria(HebrewDate.fromCivil(d).day),
-                                style: TextStyle(
-                                    fontSize: 11,
-                                    color: scheme.onSurfaceVariant)),
-                          if (splitStickers(dayStickerOf(services.repo, d))
-                              case final sts when sts.isNotEmpty)
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                for (final st in sts)
-                                  StickerImage(st,
-                                      size: sts.length > 1 ? 14 : 18,
-                                      semantic: false),
-                              ],
+                                ),
+                              ),
                             ),
-                        ]),
+                            if (services.settings.showHebrewDate)
+                              Text(
+                                gematria(HebrewDate.fromCivil(d).day),
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ),
+                            if (splitStickers(dayStickerOf(services.repo, d))
+                                case final sts when sts.isNotEmpty)
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  for (final st in sts)
+                                    StickerImage(
+                                      st,
+                                      size: sts.length > 1 ? 14 : 18,
+                                      semantic: false,
+                                    ),
+                                ],
+                              ),
+                          ],
+                        ),
                 ),
               ),
             ),
@@ -301,105 +340,115 @@ class _TimelineViewState extends State<TimelineView> {
 
     final grid = SizedBox(
       height: hourH * 24,
-      child: LayoutBuilder(builder: (context, c) {
-        final colW = (c.maxWidth - labelW - 44) / widget.days;
-        final now = DateTime.now();
-        return Stack(
-          children: [
-            // קווי שעות (חזקים) וחצאי שעות (חלשים), מתחת לתוכן
-            for (var h = 1; h < 24; h++) ...[
-              PositionedDirectional(
-                top: h * hourH,
-                start: labelW,
-                end: 44,
-                height: 1,
-                child:
-                    ColoredBox(color: scheme.outline.withValues(alpha: 0.45)),
-              ),
-            ],
-            for (var h = 0; h < 24; h++)
-              PositionedDirectional(
-                top: h * hourH + hourH / 2,
-                start: labelW,
-                end: 44,
-                height: 1,
-                child:
-                    ColoredBox(color: scheme.outline.withValues(alpha: 0.16)),
-              ),
-            // תווית השעה ממורכזת על הקו שלה
-            for (var h = 1; h < 24; h++)
-              PositionedDirectional(
-                top: h * hourH,
-                start: 10,
-                width: labelW - 14,
-                child: FractionalTranslation(
-                  translation: const Offset(0, -0.5),
-                  child: Text(
-                    '${h.toString().padLeft(2, '0')}:00',
-                    textAlign: TextAlign.center,
-                    maxLines: 1,
-                    textScaler: labelScaler,
-                    style: TextStyle(
-                        fontSize: 11,
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                        color: scheme.onSurfaceVariant),
+      child: LayoutBuilder(
+        builder: (context, c) {
+          final colW = (c.maxWidth - labelW - 44) / widget.days;
+          final now = DateTime.now();
+          return Stack(
+            children: [
+              // קווי שעות (חזקים) וחצאי שעות (חלשים), מתחת לתוכן
+              for (var h = 1; h < 24; h++) ...[
+                PositionedDirectional(
+                  top: h * hourH,
+                  start: labelW,
+                  end: 44,
+                  height: 1,
+                  child: ColoredBox(
+                    color: scheme.outline.withValues(alpha: 0.45),
                   ),
                 ),
-              ),
-            // עמודות ימים: לחיצה על משבצת פנויה יוצרת אירוע בשעה הזו
-            for (var i = 0; i < days.length; i++)
-              PositionedDirectional(
-                top: 0,
-                bottom: 0,
-                start: labelW + i * colW,
-                width: colW,
-                child: _DayColumn(
-                  date: days[i],
-                  items: timed[days[i]]!,
-                  calendars: cals,
-                  hourHeight: hourH,
-                  width: colW,
-                  isToday: days[i] == cal.today,
-                  now: now,
+              ],
+              for (var h = 0; h < 24; h++)
+                PositionedDirectional(
+                  top: h * hourH + hourH / 2,
+                  start: labelW,
+                  end: 44,
+                  height: 1,
+                  child: ColoredBox(
+                    color: scheme.outline.withValues(alpha: 0.16),
+                  ),
                 ),
-              ),
-            // השעה עכשיו בעמודת השעות - תווית אדומה עם השעה המדויקת (כמו בסמסונג)
-            if (days.contains(cal.today))
-              PositionedDirectional(
-                top: (now.hour * 60 + now.minute) / 60 * hourH,
-                start: 4,
-                width: labelW - 6,
-                child: FractionalTranslation(
-                  translation: const Offset(0, -0.5),
-                  child: Center(
-                    child: ExcludeSemantics(
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 5, vertical: 1),
-                        decoration: BoxDecoration(
+              // תווית השעה ממורכזת על הקו שלה
+              for (var h = 1; h < 24; h++)
+                PositionedDirectional(
+                  top: h * hourH,
+                  start: 10,
+                  width: labelW - 14,
+                  child: FractionalTranslation(
+                    translation: const Offset(0, -0.5),
+                    child: Text(
+                      '${h.toString().padLeft(2, '0')}:00',
+                      textAlign: TextAlign.center,
+                      maxLines: 1,
+                      textScaler: labelScaler,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ),
+              // עמודות ימים: לחיצה על משבצת פנויה יוצרת אירוע בשעה הזו
+              for (var i = 0; i < days.length; i++)
+                PositionedDirectional(
+                  top: 0,
+                  bottom: 0,
+                  start: labelW + i * colW,
+                  width: colW,
+                  child: _DayColumn(
+                    date: days[i],
+                    items: timed[days[i]]!,
+                    calendars: cals,
+                    hourHeight: hourH,
+                    width: colW,
+                    isToday: days[i] == cal.today,
+                    now: now,
+                  ),
+                ),
+              // השעה עכשיו בעמודת השעות - תווית אדומה עם השעה המדויקת (כמו בסמסונג)
+              if (days.contains(cal.today))
+                PositionedDirectional(
+                  top: (now.hour * 60 + now.minute) / 60 * hourH,
+                  start: 4,
+                  width: labelW - 6,
+                  child: FractionalTranslation(
+                    translation: const Offset(0, -0.5),
+                    child: Center(
+                      child: ExcludeSemantics(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 5,
+                            vertical: 1,
+                          ),
+                          decoration: BoxDecoration(
                             color: nowLineColor(context),
-                            borderRadius: BorderRadius.circular(6)),
-                        // לא נחתך ("12:4"): מוקטן מעט אם הגופן רחב מהעמודה
-                        child: FittedBox(
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          // לא נחתך ("12:4"): מוקטן מעט אם הגופן רחב מהעמודה
+                          child: FittedBox(
                             fit: BoxFit.scaleDown,
                             child: Text(
                               hhmm(now),
                               maxLines: 1,
                               textScaler: labelScaler,
                               style: const TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                  fontFeatures: [FontFeature.tabularFigures()],
-                                  color: CategoryColors.chipText),
-                            )),
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                fontFeatures: [FontFeature.tabularFigures()],
+                                color: CategoryColors.chipText,
+                              ),
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-          ],
-        );
-      }),
+            ],
+          );
+        },
+      ),
     );
 
     return GestureDetector(
@@ -450,8 +499,9 @@ class _TimelineViewState extends State<TimelineView> {
                   physics: _pointers.length >= 2
                       ? const NeverScrollableScrollPhysics()
                       : null,
-                  padding:
-                      EdgeInsets.only(bottom: contentBottomPadding(context)),
+                  padding: EdgeInsets.only(
+                    bottom: contentBottomPadding(context),
+                  ),
                   child: grid,
                 ),
               ),
@@ -475,11 +525,11 @@ class _TopChip extends StatelessWidget {
     final (Color bg, Color fg) = switch (item) {
       EventItem e => (
           tunedColor(e.color, services.settings.colorIntensity),
-          CategoryColors.chipText
+          CategoryColors.chipText,
         ),
       HolidayItem h => (
           CategoryColors.holiday(h.category),
-          CategoryColors.chipText
+          CategoryColors.chipText,
         ),
       _ => (scheme.surfaceContainerHighest, scheme.onSurface),
     };
@@ -509,38 +559,47 @@ class _TopChip extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
           // משימה: עיגול סימון לפני השם (כמו בחודש)
           decoration: BoxDecoration(
-              color: item is TaskItem ? null : bg,
-              borderRadius: BorderRadius.circular(4)),
-          child: Row(children: [
-            if (item case TaskItem t) ...[
-              TaskCircle(
+            color: item is TaskItem ? null : bg,
+            borderRadius: BorderRadius.circular(4),
+          ),
+          child: Row(
+            children: [
+              if (item case TaskItem t) ...[
+                TaskCircle(
                   size: MediaQuery.textScalerOf(context).scale(10),
                   done: t.done,
-                  color: scheme.primary),
-              if (t.upcoming != null)
-                Icon(LucideIcons.repeat,
-                    size: MediaQuery.textScalerOf(context).scale(9), color: fg),
-              const SizedBox(width: 3),
-            ],
-            Expanded(
+                  color: scheme.primary,
+                ),
+                if (t.upcoming != null)
+                  Icon(
+                    LucideIcons.repeat,
+                    size: MediaQuery.textScalerOf(context).scale(9),
+                    color: fg,
+                  ),
+                const SizedBox(width: 3),
+              ],
+              Expanded(
                 child: Text(
-              item is TaskItem ? itemTitle(item) : chipLabel(item),
-              // שורה אחת - בלי שבירת מילה לשתי שורות בעמודה צרה. softWrap כבוי:
-              // אחרת השורה נשברת אחרי המילה הראשונה ושאר השם נעלם
-              // ellipsis: תחילת השם תמיד נראית (חיתוך בלבד הראה את סופו - "נ חלה")
-              maxLines: 1,
-              softWrap: false,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                  fontSize: 11,
-                  color: fg,
-                  fontWeight: FontWeight.w600,
-                  decoration: item is TaskItem && (item as TaskItem).done
-                      ? TextDecoration.lineThrough
-                      : null,
-                  height: 1.15),
-            )),
-          ]),
+                  item is TaskItem ? itemTitle(item) : chipLabel(item),
+                  // שורה אחת - בלי שבירת מילה לשתי שורות בעמודה צרה. softWrap כבוי:
+                  // אחרת השורה נשברת אחרי המילה הראשונה ושאר השם נעלם
+                  // ellipsis: תחילת השם תמיד נראית (חיתוך בלבד הראה את סופו - "נ חלה")
+                  maxLines: 1,
+                  softWrap: false,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: fg,
+                    fontWeight: FontWeight.w600,
+                    decoration: item is TaskItem && (item as TaskItem).done
+                        ? TextDecoration.lineThrough
+                        : null,
+                    height: 1.15,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -581,12 +640,13 @@ class _DayColumn extends StatelessWidget {
     // גובה מינימלי: חצי שעה, ולפחות שתי שורות שם בגודל הטקסט הנוכחי
     // (אירוע של 15 דקות לא נחתך לשורה אחת בטקסט מוגדל)
     final minBlock = math.max(
-        hourHeight / 2,
-        MediaQuery.textScalerOf(context).scale(12) *
-                1.2 *
-                2 *
-                CalioScope.of(context).settings.eventTextSize +
-            6);
+      hourHeight / 2,
+      MediaQuery.textScalerOf(context).scale(12) *
+              1.2 *
+              2 *
+              CalioScope.of(context).settings.eventTextSize +
+          6,
+    );
     for (final i in items) {
       switch (i) {
         case EventItem(:final event):
@@ -646,16 +706,19 @@ class _DayColumn extends StatelessWidget {
       children: [
         // משבצות ריקות ליצירה: הקשה = שעה עגולה; לחיצה ארוכה וגרירה = טווח
         Positioned.fill(
-            child: _CreateLayer(date: date, hourHeight: hourHeight)),
+          child: _CreateLayer(date: date, hourHeight: hourHeight),
+        ),
         // קו העמודה בלבד - לא תופס הקשות (BoxDecoration "תופס" כל נקודה בתוכו,
         // ואז ההקשה לא הגיעה לשכבת היצירה שמתחתיו)
         IgnorePointer(
           child: DecoratedBox(
             decoration: BoxDecoration(
               border: BorderDirectional(
-                  start: BorderSide(
-                      color: scheme.outline.withValues(alpha: 0.2),
-                      width: 0.5)),
+                start: BorderSide(
+                  color: scheme.outline.withValues(alpha: 0.2),
+                  width: 0.5,
+                ),
+              ),
             ),
             child: const SizedBox.expand(),
           ),
@@ -669,10 +732,11 @@ class _DayColumn extends StatelessWidget {
               start: width * lane[k] / math.min(laneCount[k], maxCols) + 1,
               width: width / math.min(laneCount[k], maxCols) - 2,
               child: _Block(
-                  item: blocks[k].item,
-                  calendars: calendars,
-                  hourHeight: hourHeight,
-                  dayWidth: width),
+                item: blocks[k].item,
+                calendars: calendars,
+                hourHeight: hourHeight,
+                dayWidth: width,
+              ),
             ),
         for (final entry in hidden.entries)
           PositionedDirectional(
@@ -681,7 +745,8 @@ class _DayColumn extends StatelessWidget {
             start: width * (maxCols - 1) / maxCols + 1,
             width: width / maxCols - 2,
             child: _MoreBlock(
-                items: [for (final k in entry.value) blocks[k].item]),
+              items: [for (final k in entry.value) blocks[k].item],
+            ),
           ),
         if (isToday)
           PositionedDirectional(
@@ -704,11 +769,12 @@ class _Block extends StatelessWidget {
   final Map<String, CalendarInfo> calendars;
   final double hourHeight;
   final double dayWidth;
-  const _Block(
-      {required this.item,
-      required this.calendars,
-      required this.hourHeight,
-      required this.dayWidth});
+  const _Block({
+    required this.item,
+    required this.calendars,
+    required this.hourHeight,
+    required this.dayWidth,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -716,13 +782,17 @@ class _Block extends StatelessWidget {
       case EventItem(:final event)
           when EventActions.canMove(event, calendars[event.calendarId]):
         return EventTextScale(
-            child: _DraggableEvent(
-                item: item as EventItem,
-                hourHeight: hourHeight,
-                dayWidth: dayWidth));
+          child: _DraggableEvent(
+            item: item as EventItem,
+            hourHeight: hourHeight,
+            dayWidth: dayWidth,
+          ),
+        );
       case EventItem(:final event):
-        final color = tunedColor((item as EventItem).color,
-            CalioScope.of(context).settings.colorIntensity);
+        final color = tunedColor(
+          (item as EventItem).color,
+          CalioScope.of(context).settings.colorIntensity,
+        );
         final s = event.startUtc!.toLocal(), e = event.endUtc!.toLocal();
         return Semantics(
           button: true,
@@ -740,13 +810,15 @@ class _Block extends StatelessWidget {
               decoration: eventBlockDecoration(context, color),
               clipBehavior: Clip.hardEdge,
               child: eventBlockBar(
-                  context,
-                  color,
-                  EventBlockLabel(
-                      event: event,
-                      start: s,
-                      end: e,
-                      fg: eventBlockText(context))),
+                context,
+                color,
+                EventBlockLabel(
+                  event: event,
+                  start: s,
+                  end: e,
+                  fg: eventBlockText(context),
+                ),
+              ),
             ),
           ),
         );
@@ -757,58 +829,76 @@ class _Block extends StatelessWidget {
           button: true,
           excludeSemantics: true,
           child: GestureDetector(
-              onTap: () => showDayItemSheet(context, item),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                decoration: BoxDecoration(
-                    color: c, borderRadius: BorderRadius.circular(3)),
-                clipBehavior: Clip.hardEdge,
-                // בעמודה צרה (שבוע): בלי הסמל, והשעה תמיד שלמה (לא "16" חתוך)
-                child: LayoutBuilder(builder: (context, c) {
+            onTap: () => showDayItemSheet(context, item),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+              decoration: BoxDecoration(
+                color: c,
+                borderRadius: BorderRadius.circular(3),
+              ),
+              clipBehavior: Clip.hardEdge,
+              // בעמודה צרה (שבוע): בלי הסמל, והשעה תמיד שלמה (לא "16" חתוך)
+              child: LayoutBuilder(
+                builder: (context, c) {
                   const style = TextStyle(
-                      fontSize: 12,
-                      color: CategoryColors.chipText,
-                      fontWeight: FontWeight.w600);
+                    fontSize: 12,
+                    color: CategoryColors.chipText,
+                    fontWeight: FontWeight.w600,
+                  );
                   final scaler = MediaQuery.textScalerOf(context);
                   final tp = TextPainter(
-                      text: TextSpan(text: hhmm(time.time), style: style),
-                      textDirection: TextDirection.ltr,
-                      textScaler: scaler)
-                    ..layout();
+                    text: TextSpan(text: hhmm(time.time), style: style),
+                    textDirection: TextDirection.ltr,
+                    textScaler: scaler,
+                  )..layout();
                   final timeW = tp.width;
                   tp.dispose();
                   final withIcon = c.maxWidth >= timeW + 17;
                   final full = c.maxWidth >= 80;
-                  return Row(children: [
-                    if (withIcon) ...[
-                      shabbatTimeIcon(time.kind,
-                          size: 14, color: CategoryColors.chipText),
-                      const SizedBox(width: 3),
-                    ],
-                    Expanded(
-                      child: full
-                          // שורה אחת: השם, והשעה קטנה וחלשה (כמו בחודש של סמסונג)
-                          ? Text.rich(
-                              TextSpan(text: '${time.title} ', children: [
+                  return Row(
+                    children: [
+                      if (withIcon) ...[
+                        shabbatTimeIcon(
+                          time.kind,
+                          size: 14,
+                          color: CategoryColors.chipText,
+                        ),
+                        const SizedBox(width: 3),
+                      ],
+                      Expanded(
+                        child: full
+                            // שורה אחת: השם, והשעה קטנה וחלשה (כמו בחודש של סמסונג)
+                            ? Text.rich(
                                 TextSpan(
-                                    text: hhmm(time.time),
-                                    style: style.copyWith(
+                                  text: '${time.title} ',
+                                  children: [
+                                    TextSpan(
+                                      text: hhmm(time.time),
+                                      style: style.copyWith(
                                         fontSize: 10,
                                         fontWeight: FontWeight.w400,
                                         color: CategoryColors.chipText
-                                            .withValues(alpha: 0.75))),
-                              ]),
-                              overflow: TextOverflow.clip,
-                              maxLines: 1,
-                              style: style)
-                          : FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: AlignmentDirectional.centerStart,
-                              child: Text(hhmm(time.time), style: style)),
-                    ),
-                  ]);
-                }),
-              )),
+                                            .withValues(alpha: 0.75),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                overflow: TextOverflow.clip,
+                                maxLines: 1,
+                                style: style,
+                              )
+                            : FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: AlignmentDirectional.centerStart,
+                                child: Text(hhmm(time.time), style: style),
+                              ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
+          ),
         );
       default:
         return const SizedBox.shrink();
@@ -826,8 +916,11 @@ class _DraggableEvent extends StatefulWidget {
   final EventItem item;
   final double hourHeight;
   final double dayWidth;
-  const _DraggableEvent(
-      {required this.item, required this.hourHeight, required this.dayWidth});
+  const _DraggableEvent({
+    required this.item,
+    required this.hourHeight,
+    required this.dayWidth,
+  });
 
   @override
   State<_DraggableEvent> createState() => _DraggableEventState();
@@ -841,8 +934,10 @@ void _select(String? id) {
   _selectionTimer?.cancel();
   _selectedEventId.value = id;
   if (id != null) {
-    _selectionTimer =
-        Timer(const Duration(seconds: 6), () => _selectedEventId.value = null);
+    _selectionTimer = Timer(
+      const Duration(seconds: 6),
+      () => _selectedEventId.value = null,
+    );
   }
 }
 
@@ -887,8 +982,12 @@ class _DraggableEventState extends State<_DraggableEvent> {
     });
     if (mins == 0) return;
     final delta = Duration(minutes: mins);
-    await EventActions.shift(context, widget.item.event,
-        start: delta, end: delta);
+    await EventActions.shift(
+      context,
+      widget.item.event,
+      start: delta,
+      end: delta,
+    );
   }
 
   Future<void> _commitResize() async {
@@ -898,23 +997,31 @@ class _DraggableEventState extends State<_DraggableEvent> {
       _resize = 0;
     });
     if (mins == 0) return;
-    await EventActions.shift(context, widget.item.event,
-        end: Duration(minutes: mins));
+    await EventActions.shift(
+      context,
+      widget.item.event,
+      end: Duration(minutes: mins),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final event = widget.item.event;
     final color = tunedColor(
-        widget.item.color, CalioScope.of(context).settings.colorIntensity);
+      widget.item.color,
+      CalioScope.of(context).settings.colorIntensity,
+    );
     final s = event.startUtc!.toLocal(), e = event.endUtc!.toLocal();
     final previewStart = s.add(Duration(minutes: _snapMinutes(_move.dy)));
     final previewEnd = e
         .add(Duration(minutes: _snapMinutes(_move.dy)))
         .add(Duration(minutes: _snapMinutes(_resize)));
-    Future<void> nudge(int startMin, int endMin) =>
-        EventActions.shift(context, event,
-            start: Duration(minutes: startMin), end: Duration(minutes: endMin));
+    Future<void> nudge(int startMin, int endMin) => EventActions.shift(
+          context,
+          event,
+          start: Duration(minutes: startMin),
+          end: Duration(minutes: endMin),
+        );
     return Semantics(
       button: true,
       label: '${event.title}, ${hhmm(s)} עד ${hhmm(e)}',
@@ -955,91 +1062,104 @@ class _DraggableEventState extends State<_DraggableEvent> {
               Positioned.fill(
                 bottom: -_resize,
                 child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                  decoration: eventBlockDecoration(context, color,
-                      // נבחר לעריכה: מסגרת דקה בגוון כהה (לא לבן בולט)
-                      border: _dragging || _selected
-                          ? Border.all(
-                              color: eventBlockText(context)
-                                  .withValues(alpha: 0.55),
-                              width: 1.5)
-                          : null),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 2,
+                  ),
+                  decoration: eventBlockDecoration(
+                    context,
+                    color,
+                    // נבחר לעריכה: מסגרת דקה בגוון כהה (לא לבן בולט)
+                    border: _dragging || _selected
+                        ? Border.all(
+                            color:
+                                eventBlockText(context).withValues(alpha: 0.55),
+                            width: 1.5,
+                          )
+                        : null,
+                  ),
                   clipBehavior: Clip.hardEdge,
                   child: LayoutBuilder(
-                      builder: (context, bc) => Row(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                    builder: (context, bc) => Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // סגנון "פס בצד": פס צבע בתחילת הבלוק
+                        if (_barStyle(context) && bc.maxWidth >= 12)
+                          Container(
+                            width: 3,
+                            margin: const EdgeInsetsDirectional.only(end: 4),
+                            decoration: BoxDecoration(
+                              color: color,
+                              borderRadius: BorderRadius.circular(1.5),
+                            ),
+                          ),
+                        if (event.tentative && bc.maxWidth >= 24)
+                          const Padding(
+                            padding: EdgeInsetsDirectional.only(end: 3),
+                            child: DashedBar(
+                              color: CategoryColors.chipText,
+                              width: 3,
+                            ),
+                          ),
+                        // מדבקת אירוע (כמו בתצוגת יום בסמסונג)
+                        if (CalioScope.of(context).repo.stickerFor(event) !=
+                                null &&
+                            bc.maxWidth >= 70)
+                          Padding(
+                            padding: const EdgeInsetsDirectional.only(
+                              end: 4,
+                              top: 1,
+                            ),
+                            child: Align(
+                              alignment: Alignment.topCenter,
+                              child: StickerImage(
+                                CalioScope.of(context).repo.stickerFor(event)!,
+                                size: 22,
+                                semantic: false,
+                              ),
+                            ),
+                          ),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              // סגנון "פס בצד": פס צבע בתחילת הבלוק
-                              if (_barStyle(context) && bc.maxWidth >= 12)
-                                Container(
-                                    width: 3,
-                                    margin: const EdgeInsetsDirectional.only(
-                                        end: 4),
-                                    decoration: BoxDecoration(
-                                        color: color,
-                                        borderRadius:
-                                            BorderRadius.circular(1.5))),
-                              if (event.tentative && bc.maxWidth >= 24)
-                                const Padding(
-                                  padding: EdgeInsetsDirectional.only(end: 3),
-                                  child: DashedBar(
-                                      color: CategoryColors.chipText, width: 3),
-                                ),
-                              // מדבקת אירוע (כמו בתצוגת יום בסמסונג)
-                              if (CalioScope.of(context)
-                                          .repo
-                                          .stickerFor(event) !=
-                                      null &&
-                                  bc.maxWidth >= 70)
+                              if (event.categories.isNotEmpty &&
+                                  bc.maxWidth >= 24)
                                 Padding(
-                                  padding: const EdgeInsetsDirectional.only(
-                                      end: 4, top: 1),
-                                  child: Align(
-                                    alignment: Alignment.topCenter,
-                                    child: StickerImage(
-                                        CalioScope.of(context)
-                                            .repo
-                                            .stickerFor(event)!,
-                                        size: 22,
-                                        semantic: false),
+                                  padding: const EdgeInsets.only(
+                                    top: 2,
+                                    bottom: 1,
+                                  ),
+                                  child: CategoryDots(
+                                    colors: [
+                                      for (final k in categoriesOf(
+                                        CalioScope.of(context),
+                                        event,
+                                      ))
+                                        Color(k.color),
+                                    ],
+                                    size: 6,
+                                    outline: CategoryColors.chipText,
                                   ),
                                 ),
                               Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    if (event.categories.isNotEmpty &&
-                                        bc.maxWidth >= 24)
-                                      Padding(
-                                        padding: const EdgeInsets.only(
-                                            top: 2, bottom: 1),
-                                        child: CategoryDots(
-                                            colors: [
-                                              for (final k in categoriesOf(
-                                                  CalioScope.of(context),
-                                                  event))
-                                                Color(k.color)
-                                            ],
-                                            size: 6,
-                                            outline: CategoryColors.chipText),
-                                      ),
-                                    Expanded(
-                                      child: EventBlockLabel(
-                                          fg: eventBlockText(context),
-                                          event: event,
-                                          start: _dragging || _resize != 0
-                                              ? previewStart
-                                              : s,
-                                          end: _dragging || _resize != 0
-                                              ? previewEnd
-                                              : e),
-                                    ),
-                                  ],
+                                child: EventBlockLabel(
+                                  fg: eventBlockText(context),
+                                  event: event,
+                                  start: _dragging || _resize != 0
+                                      ? previewStart
+                                      : s,
+                                  end: _dragging || _resize != 0
+                                      ? previewEnd
+                                      : e,
                                 ),
                               ),
                             ],
-                          )),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
               // ידית לשינוי משך: מופיעה רק אחרי לחיצה ארוכה (כמו בגוגל/אפל)
@@ -1067,9 +1187,11 @@ class _DraggableEventState extends State<_DraggableEvent> {
                         width: 28,
                         height: 4,
                         decoration: BoxDecoration(
-                            color:
-                                CategoryColors.chipText.withValues(alpha: 0.55),
-                            borderRadius: BorderRadius.circular(2)),
+                          color: CategoryColors.chipText.withValues(
+                            alpha: 0.55,
+                          ),
+                          borderRadius: BorderRadius.circular(2),
+                        ),
                       ),
                     ),
                   ),
@@ -1091,116 +1213,137 @@ class EventBlockLabel extends StatelessWidget {
 
   /// צבע הטקסט (כהה על בלוק מלא; צבע הטקסט הרגיל בסגנון "פס בצד")
   final Color fg;
-  const EventBlockLabel(
-      {super.key,
-      required this.event,
-      required this.start,
-      required this.end,
-      this.fg = CategoryColors.chipText});
+  const EventBlockLabel({
+    super.key,
+    required this.event,
+    required this.start,
+    required this.end,
+    this.fg = CategoryColors.chipText,
+  });
 
   static const _title = TextStyle(
-      fontSize: 12,
-      color: CategoryColors.chipText,
-      fontWeight: FontWeight.w600,
-      fontFamily: chipFont,
-      fontVariations: [FontVariation('wght', 650)],
-      height: 1.2);
+    fontSize: 12,
+    color: CategoryColors.chipText,
+    fontWeight: FontWeight.w600,
+    fontFamily: chipFont,
+    fontVariations: [FontVariation('wght', 650)],
+    height: 1.2,
+  );
   static const _time = TextStyle(
-      fontSize: 11,
-      color: CategoryColors.chipText,
-      fontWeight: FontWeight.w800,
-      height: 1.2);
+    fontSize: 11,
+    color: CategoryColors.chipText,
+    fontWeight: FontWeight.w800,
+    height: 1.2,
+  );
 
   @override
   Widget build(BuildContext context) {
     final lineH = MediaQuery.textScalerOf(context).scale(12) * 1.2;
     final location = placeDisplay(
-        CalioScope.of(context).settings, event.location?.trim() ?? '');
-    return LayoutBuilder(builder: (context, c) {
-      // עמודה צרה (שבוע): 11 כמו בסמסונג; יום: 12
-      final small = c.maxWidth < 100;
-      final _title =
-          EventBlockLabel._title.copyWith(color: fg, fontSize: small ? 11 : 12);
-      final _time = EventBlockLabel._time.copyWith(color: fg);
-      // בלוק נמוך (פחות מ-3 שורות): שעת התחלה בתחילת הטקסט והשם ממשיך
-      // לשורות שיש, בלי שורה נפרדת לטווח השעות
-      final oneLine = c.maxHeight < lineH * 3;
-      final fitLines = math.max(1, (c.maxHeight / lineH).floor());
-      double w(String t, TextStyle st) {
-        final tp = TextPainter(
+      CalioScope.of(context).settings,
+      event.location?.trim() ?? '',
+    );
+    return LayoutBuilder(
+      builder: (context, c) {
+        // עמודה צרה (שבוע): 11 כמו בסמסונג; יום: 12
+        final small = c.maxWidth < 100;
+        final _title = EventBlockLabel._title.copyWith(
+          color: fg,
+          fontSize: small ? 11 : 12,
+        );
+        final _time = EventBlockLabel._time.copyWith(color: fg);
+        // בלוק נמוך (פחות מ-3 שורות): שעת התחלה בתחילת הטקסט והשם ממשיך
+        // לשורות שיש, בלי שורה נפרדת לטווח השעות
+        final oneLine = c.maxHeight < lineH * 3;
+        final fitLines = math.max(1, (c.maxHeight / lineH).floor());
+        double w(String t, TextStyle st) {
+          final tp = TextPainter(
             text: TextSpan(text: t, style: st),
             textDirection: TextDirection.rtl,
             textScaler: MediaQuery.textScalerOf(context),
-            maxLines: 1)
-          ..layout();
-        final r = tp.width;
-        tp.dispose();
-        return r;
-      }
+            maxLines: 1,
+          )..layout();
+          final r = tp.width;
+          tp.dispose();
+          return r;
+        }
 
-      // עמודה צרה (שבוע): השעה לא נשברת לאותיות - טווח אם נכנס, אחרת התחלה,
-      // ואם גם היא לא נכנסת - בלי שעה (השעה ממילא מוקראת ונראית בציר).
-      final range = '${hhmm(start)}-${hhmm(end)}';
-      final time = !oneLine && w(range, _time) <= c.maxWidth
-          ? range
-          : (w(hhmm(start), _time) <= c.maxWidth ? hhmm(start) : null);
-      final narrow = c.maxWidth < w('אבגדהו', _title);
-      final withLocation =
-          !narrow && location.isNotEmpty && c.maxHeight >= lineH * 3.2;
-      if (narrow) {
-        // שם בשורות שלמות בלבד: מילה שלא נכנסת ברוחב נחתכת בסופה (תחילתה נראית)
-        // נחתך בתחתית בלי לגלוש (בלוק נמוך או טקסט מוגדל)
-        return ClipRect(
-          child: SingleChildScrollView(
-            physics: const NeverScrollableScrollPhysics(),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (time != null)
-                  Text('\u200E$time\u200E',
-                      maxLines: 1, softWrap: false, style: _time),
-                WordWrapText(
+        // עמודה צרה (שבוע): השעה לא נשברת לאותיות - טווח אם נכנס, אחרת התחלה,
+        // ואם גם היא לא נכנסת - בלי שעה (השעה ממילא מוקראת ונראית בציר).
+        final range = '${hhmm(start)}-${hhmm(end)}';
+        final time = !oneLine && w(range, _time) <= c.maxWidth
+            ? range
+            : (w(hhmm(start), _time) <= c.maxWidth ? hhmm(start) : null);
+        final narrow = c.maxWidth < w('אבגדהו', _title);
+        final withLocation =
+            !narrow && location.isNotEmpty && c.maxHeight >= lineH * 3.2;
+        if (narrow) {
+          // שם בשורות שלמות בלבד: מילה שלא נכנסת ברוחב נחתכת בסופה (תחילתה נראית)
+          // נחתך בתחתית בלי לגלוש (בלוק נמוך או טקסט מוגדל)
+          return ClipRect(
+            child: SingleChildScrollView(
+              physics: const NeverScrollableScrollPhysics(),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (time != null)
+                    Text(
+                      '\u200E$time\u200E',
+                      maxLines: 1,
+                      softWrap: false,
+                      style: _time,
+                    ),
+                  WordWrapText(
                     text: event.title,
                     maxLines: math.max(
-                        1,
-                        ((c.maxHeight / lineH) - (time == null ? 0 : 1))
-                            .floor()),
+                      1,
+                      ((c.maxHeight / lineH) - (time == null ? 0 : 1)).floor(),
+                    ),
                     style: _title,
                     strut: const StrutStyle(
-                        fontSize: 12, height: 1.2, forceStrutHeight: true)),
-              ],
+                      fontSize: 12,
+                      height: 1.2,
+                      forceStrutHeight: true,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
+          );
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Flexible(
+              child: Text.rich(
+                TextSpan(
+                  children: [
+                    if (time != null)
+                      TextSpan(
+                        text: oneLine
+                            ? '\u200E$time\u200E '
+                            : '\u200E$time\u200E\n',
+                        style: _time,
+                      ),
+                    TextSpan(text: event.title, style: _title),
+                    // המיקום ממשיך לשורות נוספות כל עוד יש מקום בבלוק
+                    if (withLocation)
+                      TextSpan(
+                        text: '\n$location',
+                        style: _time.copyWith(fontWeight: FontWeight.w400),
+                      ),
+                  ],
+                ),
+                // שורות שלמות בלבד; תחילת השם תמיד נראית (חיתוך רק בסוף)
+                maxLines: oneLine ? fitLines : null,
+                softWrap: true,
+                overflow: TextOverflow.clip,
+              ),
+            ),
+          ],
         );
-      }
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Flexible(
-            child: Text.rich(
-              TextSpan(children: [
-                if (time != null)
-                  TextSpan(
-                      text: oneLine
-                          ? '\u200E$time\u200E '
-                          : '\u200E$time\u200E\n',
-                      style: _time),
-                TextSpan(text: event.title, style: _title),
-                // המיקום ממשיך לשורות נוספות כל עוד יש מקום בבלוק
-                if (withLocation)
-                  TextSpan(
-                      text: '\n$location',
-                      style: _time.copyWith(fontWeight: FontWeight.w400)),
-              ]),
-              // שורות שלמות בלבד; תחילת השם תמיד נראית (חיתוך רק בסוף)
-              maxLines: oneLine ? fitLines : null,
-              softWrap: true,
-              overflow: TextOverflow.clip,
-            ),
-          ),
-        ],
-      );
-    });
+      },
+    );
   }
 }
 
@@ -1223,16 +1366,22 @@ class _CreateLayerState extends State<_CreateLayer> {
   /// כך גלילה או נגיעה בטעות לא פותחות עורך.
   int? _pending;
 
-  DateTime _at(int minutes) =>
-      DateTime(widget.date.year, widget.date.month, widget.date.day)
-          .add(Duration(minutes: minutes));
+  DateTime _at(int minutes) => DateTime(
+        widget.date.year,
+        widget.date.month,
+        widget.date.day,
+      ).add(Duration(minutes: minutes));
 
-  void _open(DateTime s, DateTime e) =>
-      Navigator.of(context).push(MaterialPageRoute<void>(
-        builder: (_) => EventEditorPage(
-            initialDate: widget.date, initialStart: s, initialEnd: e),
-        fullscreenDialog: true,
-      ));
+  void _open(DateTime s, DateTime e) => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => EventEditorPage(
+            initialDate: widget.date,
+            initialStart: s,
+            initialEnd: e,
+          ),
+          fullscreenDialog: true,
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -1241,8 +1390,10 @@ class _CreateLayerState extends State<_CreateLayer> {
     // מיד שעה שלמה, וגרירה מושכת את הסוף ברבעי שעה (לא פחות מרבע שעה)
     final int? a = _from == null
         ? null
-        : ((_from! / widget.hourHeight * 60 / 15).floor() * 15)
-            .clamp(0, 24 * 60 - 15);
+        : ((_from! / widget.hourHeight * 60 / 15).floor() * 15).clamp(
+            0,
+            24 * 60 - 15,
+          );
     int? b;
     if (a != null) {
       final drag = ((_to! - _from!) / widget.hourHeight * 60 / 15).round() * 15;
@@ -1251,8 +1402,10 @@ class _CreateLayerState extends State<_CreateLayer> {
     return GestureDetector(
       behavior: HitTestBehavior.translucent,
       onTapUp: (d) {
-        final hour =
-            (d.localPosition.dy / widget.hourHeight).floor().clamp(0, 23);
+        final hour = (d.localPosition.dy / widget.hourHeight).floor().clamp(
+              0,
+              23,
+            );
         if (_pending != hour) {
           HapticFeedback.selectionClick();
           setState(() => _pending = hour);
@@ -1275,59 +1428,65 @@ class _CreateLayerState extends State<_CreateLayer> {
         setState(() => _from = _to = null);
       },
       onLongPressCancel: () => setState(() => _from = _to = null),
-      child: Stack(children: [
-        if (_pending case final h? when a == null)
-          Positioned(
-            top: h * widget.hourHeight + 1,
-            height: widget.hourHeight - 2,
-            left: 2,
-            right: 2,
-            child: IgnorePointer(
-              child: Container(
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: scheme.primary.withValues(alpha: 0.16),
-                  border: Border.all(color: scheme.primary, width: 1.5),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
+      child: Stack(
+        children: [
+          if (_pending case final h? when a == null)
+            Positioned(
+              top: h * widget.hourHeight + 1,
+              height: widget.hourHeight - 2,
+              left: 2,
+              right: 2,
+              child: IgnorePointer(
+                child: Container(
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: scheme.primary.withValues(alpha: 0.16),
+                    border: Border.all(color: scheme.primary, width: 1.5),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
                       '+ \u200E${hhmm(_at(h * 60))}-${hhmm(_at(h * 60 + 60))}\u200E · הקשה נוספת ליצירה',
                       style: TextStyle(
-                          color: scheme.primary,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 12)),
+                        color: scheme.primary,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
-          ),
-        if (a != null)
-          Positioned(
-            top: a / 60 * widget.hourHeight,
-            height: (b! - a) / 60 * widget.hourHeight,
-            left: 2,
-            right: 2,
-            child: IgnorePointer(
-              child: Container(
-                padding: const EdgeInsets.all(4),
-                decoration: BoxDecoration(
-                  color: scheme.primary.withValues(alpha: 0.18),
-                  border: Border.all(color: scheme.primary, width: 2),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
+          if (a != null)
+            Positioned(
+              top: a / 60 * widget.hourHeight,
+              height: (b! - a) / 60 * widget.hourHeight,
+              left: 2,
+              right: 2,
+              child: IgnorePointer(
+                child: Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    color: scheme.primary.withValues(alpha: 0.18),
+                    border: Border.all(color: scheme.primary, width: 2),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
                     '\u200E${hhmm(_at(a))}-${hhmm(_at(b))}\u200E · אירוע חדש',
                     maxLines: 2,
                     overflow: TextOverflow.clip,
                     style: TextStyle(
-                        color: scheme.primary,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 12)),
+                      color: scheme.primary,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
               ),
             ),
-          ),
-      ]),
+        ],
+      ),
     );
   }
 }
@@ -1343,13 +1502,18 @@ bool _barStyle(BuildContext context) =>
     CalioScope.of(context).settings.timelineBarStyle;
 
 /// רקע בלוק בציר השעות: מלא בצבע, או גוון בהיר עם פס (לפי ההגדרה). פינות 3.
-BoxDecoration eventBlockDecoration(BuildContext context, Color color,
-    {Border? border}) {
+BoxDecoration eventBlockDecoration(
+  BuildContext context,
+  Color color, {
+  Border? border,
+}) {
   final bar = _barStyle(context);
   return BoxDecoration(
     color: bar
         ? Color.alphaBlend(
-            color.withValues(alpha: 0.3), Theme.of(context).colorScheme.surface)
+            color.withValues(alpha: 0.3),
+            Theme.of(context).colorScheme.surface,
+          )
         : color,
     borderRadius: BorderRadius.circular(3),
     border: border,
@@ -1364,14 +1528,20 @@ Color eventBlockText(BuildContext context) => _barStyle(context)
 /// בסגנון "פס בצד": פס צבע ברוחב 3 בתחילת הבלוק.
 Widget eventBlockBar(BuildContext context, Color color, Widget child) {
   if (!_barStyle(context)) return child;
-  return Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-    Container(
+  return Row(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Container(
         width: 3,
         margin: const EdgeInsetsDirectional.only(end: 4),
         decoration: BoxDecoration(
-            color: color, borderRadius: BorderRadius.circular(1.5))),
-    Expanded(child: child),
-  ]);
+          color: color,
+          borderRadius: BorderRadius.circular(1.5),
+        ),
+      ),
+      Expanded(child: child),
+    ],
+  );
 }
 
 /// "+N": אירועים חופפים שלא נכנסו (יותר מ-3). לחיצה פותחת את הרשימה.
@@ -1391,37 +1561,46 @@ class _MoreBlock extends StatelessWidget {
           context: context,
           showDragHandle: true,
           builder: (c) => SafeArea(
-            child: ListView(shrinkWrap: true, children: [
-              for (final i in items)
-                ListTile(
-                  title: Text(itemTitle(i)),
-                  subtitle: switch (i) {
-                    EventItem(:final event) when !event.allDay => Text(
-                        '${hhmm(event.startUtc!.toLocal())}-${hhmm(event.endUtc!.toLocal())}'),
-                    _ => null,
-                  },
-                  onTap: () {
-                    Navigator.pop(c);
-                    switch (i) {
-                      case EventItem(:final event):
-                        openEvent(context, event);
-                      default:
-                        showDayItemSheet(context, i);
-                    }
-                  },
-                ),
-            ]),
+            child: ListView(
+              shrinkWrap: true,
+              children: [
+                for (final i in items)
+                  ListTile(
+                    title: Text(itemTitle(i)),
+                    subtitle: switch (i) {
+                      EventItem(:final event) when !event.allDay => Text(
+                          '${hhmm(event.startUtc!.toLocal())}-${hhmm(event.endUtc!.toLocal())}',
+                        ),
+                      _ => null,
+                    },
+                    onTap: () {
+                      Navigator.pop(c);
+                      switch (i) {
+                        case EventItem(:final event):
+                          openEvent(context, event);
+                        default:
+                          showDayItemSheet(context, i);
+                      }
+                    },
+                  ),
+              ],
+            ),
           ),
         ),
         child: Container(
           alignment: Alignment.center,
           decoration: BoxDecoration(
-              color: scheme.surfaceContainerHighest,
-              borderRadius: BorderRadius.circular(3)),
+            color: scheme.surfaceContainerHighest,
+            borderRadius: BorderRadius.circular(3),
+          ),
           child: FittedBox(
-            child: Text('+${items.length}',
-                style: TextStyle(
-                    fontWeight: FontWeight.w800, color: scheme.onSurface)),
+            child: Text(
+              '+${items.length}',
+              style: TextStyle(
+                fontWeight: FontWeight.w800,
+                color: scheme.onSurface,
+              ),
+            ),
           ),
         ),
       ),

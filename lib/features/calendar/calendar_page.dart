@@ -1,4 +1,5 @@
 import 'pinned_countdown.dart';
+
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -33,7 +34,7 @@ class CalendarPage extends StatelessWidget {
         services.repo,
         services.settings,
         services.privacy,
-        services.weather
+        services.weather,
       ]),
       builder: (context, _) {
         final cal = services.calendar;
@@ -42,115 +43,125 @@ class CalendarPage extends StatelessWidget {
         // התצוגה נבנית מחדש (לא const) כדי שתתעדכן עם שינויי נתונים ובחירה.
         final back = cal.backTarget;
         return PopScope(
-            // כפתור/מחוות "חזרה" של המערכת חוזרים לתצוגה הקודמת
-            canPop: !cal.canGoBack,
-            onPopInvokedWithResult: (didPop, _) {
-              if (!didPop) cal.goBack();
-            },
-            child: Column(
-              children: [
-                PageHeader(
-                  leading: back == null
-                      ? null
-                      : IconButton(
-                          key: const ValueKey('view-back'),
-                          tooltip: 'חזרה ל${back.label}',
-                          icon: const Icon(LucideIcons.arrowRight),
-                          onPressed: cal.goBack,
-                        ),
-                  title: Semantics(
-                    button: true,
-                    label:
-                        'בחירת חודש ושנה, ${monthYearHe(sel.year, sel.month)}',
-                    excludeSemantics: true,
-                    child: InkWell(
-                      key: const ValueKey('month-title'),
-                      borderRadius: BorderRadius.circular(8),
-                      onTap: () => _pickMonth(context),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                            vertical: 2, horizontal: 4),
-                        // שתי שורות: החודש הלועזי גדול, ומתחתיו החודשים העבריים.
-                        // בלי הקטנה - הכל נכנס בגודל מלא. הגדלת הטקסט בכותרת
-                        // מוגבלת (עד פי 1.2) - שאר האפליקציה גדלה כרגיל.
-                        child: MediaQuery.withClampedTextScaling(
-                          maxScaleFactor: 1.2,
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              // השנה רק כשהיא לא השנה הנוכחית (תווית הנגישות תמיד כוללת אותה)
-                              Text(
-                                sel.year == cal.today.year
-                                    ? gregorianMonthsHe[sel.month - 1]
-                                    : monthYearHe(sel.year, sel.month),
-                                maxLines: 1,
-                                softWrap: true,
-                                overflow: TextOverflow.clip,
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .titleLarge
-                                    ?.copyWith(
-                                        fontSize: 22,
-                                        height: 1.1,
-                                        fontWeight: FontWeight.w800,
+          // כפתור/מחוות "חזרה" של המערכת חוזרים לתצוגה הקודמת
+          canPop: !cal.canGoBack,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop) cal.goBack();
+          },
+          child: Column(
+            children: [
+              PageHeader(
+                leading: back == null
+                    ? null
+                    : IconButton(
+                        key: const ValueKey('view-back'),
+                        tooltip: 'חזרה ל${back.label}',
+                        icon: const Icon(LucideIcons.arrowRight),
+                        onPressed: cal.goBack,
+                      ),
+                title: Semantics(
+                  button: true,
+                  label: 'בחירת חודש ושנה, ${monthYearHe(sel.year, sel.month)}',
+                  excludeSemantics: true,
+                  child: InkWell(
+                    key: const ValueKey('month-title'),
+                    borderRadius: BorderRadius.circular(8),
+                    onTap: () => _pickMonth(context),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 2,
+                        horizontal: 4,
+                      ),
+                      // שתי שורות: החודש הלועזי גדול, ומתחתיו החודשים העבריים.
+                      // בלי הקטנה - הכל נכנס בגודל מלא. הגדלת הטקסט בכותרת
+                      // מוגבלת (עד פי 1.2) - שאר האפליקציה גדלה כרגיל.
+                      child: MediaQuery.withClampedTextScaling(
+                        maxScaleFactor: 1.2,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // השנה רק כשהיא לא השנה הנוכחית (תווית הנגישות תמיד כוללת אותה)
+                            Text(
+                              sel.year == cal.today.year
+                                  ? gregorianMonthsHe[sel.month - 1]
+                                  : monthYearHe(sel.year, sel.month),
+                              maxLines: 1,
+                              softWrap: true,
+                              overflow: TextOverflow.clip,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .titleLarge
+                                  ?.copyWith(
+                                    fontSize: 22,
+                                    height: 1.1,
+                                    fontWeight: FontWeight.w800,
+                                    color:
+                                        Theme.of(context).colorScheme.onSurface,
+                                  ),
+                            ),
+                            if (showHeb)
+                              // מעבר שנה ("אלול תשפ״ו-תשרי תשפ״ז"): מוקטן מעט כדי שלא ייחתך
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  hebrewMonthRange(
+                                    sel.year,
+                                    sel.month,
+                                    currentHebrewYear: HebrewDate.fromCivil(
+                                      cal.today,
+                                    ).year,
+                                  ),
+                                  maxLines: 1,
+                                  softWrap: true,
+                                  overflow: TextOverflow.clip,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .bodyMedium
+                                      ?.copyWith(
+                                        height: 1.15,
                                         color: Theme.of(context)
                                             .colorScheme
-                                            .onSurface),
+                                            .onSurfaceVariant,
+                                      ),
+                                ),
                               ),
-                              if (showHeb)
-                                // מעבר שנה ("אלול תשפ״ו-תשרי תשפ״ז"): מוקטן מעט כדי שלא ייחתך
-                                FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    child: Text(
-                                      hebrewMonthRange(sel.year, sel.month,
-                                          currentHebrewYear:
-                                              HebrewDate.fromCivil(cal.today)
-                                                  .year),
-                                      maxLines: 1,
-                                      softWrap: true,
-                                      overflow: TextOverflow.clip,
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .bodyMedium
-                                          ?.copyWith(
-                                              height: 1.15,
-                                              color: Theme.of(context)
-                                                  .colorScheme
-                                                  .onSurfaceVariant),
-                                    )),
-                            ],
-                          ),
+                          ],
                         ),
                       ),
                     ),
                   ),
-                  actions: [
-                    IconButton(
-                      constraints: headerButtonSize,
-                      padding: EdgeInsets.zero,
-                      tooltip: 'חיפוש',
-                      icon: const Icon(LucideIcons.search),
-                      onPressed: () => Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                              builder: (_) => const SearchPage())),
-                    ),
-                    IconButton(
-                      constraints: headerButtonSize,
-                      padding: EdgeInsets.zero,
-                      key: const ValueKey('today-button'),
-                      tooltip: 'היום',
-                      onPressed: cal.goToday,
-                      icon: _TodayIcon(day: cal.today.day),
-                    ),
-                  ],
                 ),
-                // ספירה לאחור לאירוע מוצמד ("עוד 12 ימים")
-                const PinnedCountdownBanner(),
-                Expanded(
-                    child: _viewFor(cal.view, services.settings.monthWeekMode)),
-              ],
-            ));
+                actions: [
+                  IconButton(
+                    constraints: headerButtonSize,
+                    padding: EdgeInsets.zero,
+                    tooltip: 'חיפוש',
+                    icon: const Icon(LucideIcons.search),
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const SearchPage(),
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    constraints: headerButtonSize,
+                    padding: EdgeInsets.zero,
+                    key: const ValueKey('today-button'),
+                    tooltip: 'היום',
+                    onPressed: cal.goToday,
+                    icon: _TodayIcon(day: cal.today.day),
+                  ),
+                ],
+              ),
+              // ספירה לאחור לאירוע מוצמד ("עוד 12 ימים")
+              const PinnedCountdownBanner(),
+              Expanded(
+                child: _viewFor(cal.view, services.settings.monthWeekMode),
+              ),
+            ],
+          ),
+        );
       },
     );
   }
@@ -161,20 +172,30 @@ class CalendarPage extends StatelessWidget {
             ? MonthView(
                 key: const ValueKey('view-month-week'),
                 weeks: 1,
-                collapsible: true)
+                collapsible: true,
+              )
             : MonthView(key: const ValueKey('view-month')),
-        CalendarViewKind.twoWeeks =>
-          MonthView(key: const ValueKey('view-2w'), weeks: 2),
-        CalendarViewKind.week =>
-          TimelineView(key: const ValueKey('view-week'), days: 7),
-        CalendarViewKind.threeDays =>
-          TimelineView(key: const ValueKey('view-3d'), days: 3),
-        CalendarViewKind.day =>
-          TimelineView(key: const ValueKey('view-day'), days: 1),
+        CalendarViewKind.twoWeeks => MonthView(
+            key: const ValueKey('view-2w'),
+            weeks: 2,
+          ),
+        CalendarViewKind.week => TimelineView(
+            key: const ValueKey('view-week'),
+            days: 7,
+          ),
+        CalendarViewKind.threeDays => TimelineView(
+            key: const ValueKey('view-3d'),
+            days: 3,
+          ),
+        CalendarViewKind.day => TimelineView(
+            key: const ValueKey('view-day'),
+            days: 1,
+          ),
         CalendarViewKind.agenda =>
           AgendaView(key: const ValueKey('view-agenda')),
-        CalendarViewKind.quarter =>
-          QuarterView(key: const ValueKey('view-quarter')),
+        CalendarViewKind.quarter => QuarterView(
+            key: const ValueKey('view-quarter'),
+          ),
         CalendarViewKind.year => YearView(key: const ValueKey('view-year')),
       };
 
@@ -194,16 +215,24 @@ class _TodayIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = IconTheme.of(context).color;
-    return Stack(alignment: Alignment.center, children: [
-      const Icon(LucideIcons.calendar),
-      Padding(
-        padding: const EdgeInsets.only(top: 5),
-        child: Text('$day',
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        const Icon(LucideIcons.calendar),
+        Padding(
+          padding: const EdgeInsets.only(top: 5),
+          child: Text(
+            '$day',
             textScaler: TextScaler.noScaling,
-            style:
-                TextStyle(fontSize: 9, fontWeight: FontWeight.w800, color: c)),
-      ),
-    ]);
+            style: TextStyle(
+              fontSize: 9,
+              fontWeight: FontWeight.w800,
+              color: c,
+            ),
+          ),
+        ),
+      ],
+    );
   }
 }
 
@@ -214,34 +243,46 @@ Future<void> showDayActions(BuildContext context, CivilDate d) async {
     context: context,
     builder: (c) => SafeArea(
       child: SingleChildScrollView(
-          // רשימה ארוכה (או טקסט מוגדל) - נגללת במקום להיחתך
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Semantics(
-          header: true,
-          child: Text(dayLongHe(d), style: Theme.of(c).textTheme.titleMedium),
+        // רשימה ארוכה (או טקסט מוגדל) - נגללת במקום להיחתך
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Semantics(
+              header: true,
+              child: Text(
+                dayLongHe(d),
+                style: Theme.of(c).textTheme.titleMedium,
+              ),
+            ),
+            const SizedBox(height: 8),
+            ListTile(
+              key: const ValueKey('day-new-event'),
+              leading: const Icon(LucideIcons.calendarPlus),
+              title: const Text('אירוע חדש'),
+              onTap: () => Navigator.pop(c, 'event'),
+            ),
+            ListTile(
+              key: const ValueKey('day-sticker'),
+              leading: const Icon(LucideIcons.smile),
+              title: const Text('מדבקות ליום'),
+              trailing: dayStickerOf(repo, d) == null
+                  ? null
+                  : Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        for (final e in splitStickers(dayStickerOf(repo, d)))
+                          StickerImage(e, size: 28),
+                      ],
+                    ),
+              onTap: () => Navigator.pop(c, 'sticker'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(c),
+              child: const Text('ביטול'),
+            ),
+          ],
         ),
-        const SizedBox(height: 8),
-        ListTile(
-          key: const ValueKey('day-new-event'),
-          leading: const Icon(LucideIcons.calendarPlus),
-          title: const Text('אירוע חדש'),
-          onTap: () => Navigator.pop(c, 'event'),
-        ),
-        ListTile(
-          key: const ValueKey('day-sticker'),
-          leading: const Icon(LucideIcons.smile),
-          title: const Text('מדבקות ליום'),
-          trailing: dayStickerOf(repo, d) == null
-              ? null
-              : Row(mainAxisSize: MainAxisSize.min, children: [
-                  for (final e in splitStickers(dayStickerOf(repo, d)))
-                    StickerImage(e, size: 28),
-                ]),
-          onTap: () => Navigator.pop(c, 'sticker'),
-        ),
-        TextButton(
-            onPressed: () => Navigator.pop(c), child: const Text('ביטול')),
-      ])),
+      ),
     ),
   );
   if (!context.mounted) return;
@@ -262,41 +303,48 @@ Future<void> pickDaySticker(BuildContext context, CivilDate d) async {
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text('מדבקות ליום ${d.day}.${d.month}',
-                    style: Theme.of(c).textTheme.titleLarge),
-                const SizedBox(height: 2),
-                Text('אפשר עד שתיים', style: Theme.of(c).textTheme.bodySmall),
-                const SizedBox(height: 10),
-                StickerPicker(
-                  selected: chosen,
-                  onTap: (e) => set(() {
-                    if (chosen.contains(e)) {
-                      chosen = [
-                        for (final x in chosen)
-                          if (x != e) x
-                      ];
-                    } else {
-                      chosen = [...chosen, e];
-                      if (chosen.length > 2) chosen = chosen.sublist(1);
-                    }
-                  }),
-                ),
-                const SizedBox(height: 12),
-                Row(children: [
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'מדבקות ליום ${d.day}.${d.month}',
+                style: Theme.of(c).textTheme.titleLarge,
+              ),
+              const SizedBox(height: 2),
+              Text('אפשר עד שתיים', style: Theme.of(c).textTheme.bodySmall),
+              const SizedBox(height: 10),
+              StickerPicker(
+                selected: chosen,
+                onTap: (e) => set(() {
+                  if (chosen.contains(e)) {
+                    chosen = [
+                      for (final x in chosen)
+                        if (x != e) x,
+                    ];
+                  } else {
+                    chosen = [...chosen, e];
+                    if (chosen.length > 2) chosen = chosen.sublist(1);
+                  }
+                }),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
                   Expanded(
                     child: FilledButton(
-                        onPressed: () => Navigator.pop(c, chosen),
-                        child: const Text('שמירה')),
+                      onPressed: () => Navigator.pop(c, chosen),
+                      child: const Text('שמירה'),
+                    ),
                   ),
                   const SizedBox(width: 8),
                   TextButton(
-                      onPressed: () => Navigator.pop(c, const <String>[]),
-                      child: const Text('ללא מדבקה')),
-                ]),
-              ]),
+                    onPressed: () => Navigator.pop(c, const <String>[]),
+                    child: const Text('ללא מדבקה'),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     ),
@@ -306,22 +354,27 @@ Future<void> pickDaySticker(BuildContext context, CivilDate d) async {
   repo.setSettingAndNotify('daysticker:${d.iso}', picked.join(' '));
   // הסרה: אפשר לבטל (כמו במחיקת אירוע)
   if (picked.isEmpty && before.isNotEmpty && context.mounted) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      persist: false,
-      content: const Text('המדבקה הוסרה'),
-      action: SnackBarAction(
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        persist: false,
+        content: const Text('המדבקה הוסרה'),
+        action: SnackBarAction(
           label: 'ביטול',
           onPressed: () =>
-              repo.setSettingAndNotify('daysticker:${d.iso}', before)),
-    ));
+              repo.setSettingAndNotify('daysticker:${d.iso}', before),
+        ),
+      ),
+    );
   }
 }
 
 Future<void> openNewEvent(BuildContext context, CivilDate d) =>
-    Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (_) => EventEditorPage(initialDate: d),
-      fullscreenDialog: true,
-    ));
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => EventEditorPage(initialDate: d),
+        fullscreenDialog: true,
+      ),
+    );
 
 /// תצוגת חודש (או שבועיים): גריד + סדר יום של היום הנבחר מתחת, בלי לצאת מהחודש.
 class MonthView extends StatefulWidget {
@@ -409,7 +462,9 @@ class _MonthViewState extends State<MonthView>
   }
 
   late final AnimationController _snapAnim = AnimationController(
-      vsync: this, duration: const Duration(milliseconds: 220));
+    vsync: this,
+    duration: const Duration(milliseconds: 220),
+  );
 
   /// בעזיבת הידית: נצמד לאחד משלושה מצבים (כמו בסמסונג) - חודש מלא,
   /// חודש ורשימה, או שבוע אחד ורשימה.
@@ -442,8 +497,10 @@ class _MonthViewState extends State<MonthView>
       _commitZoom();
       return;
     }
-    final tween = Tween(begin: z, end: target)
-        .chain(CurveTween(curve: Curves.easeOutCubic));
+    final tween = Tween(
+      begin: z,
+      end: target,
+    ).chain(CurveTween(curve: Curves.easeOutCubic));
     void tick() => setState(() => _liveZoom = tween.evaluate(_snapAnim));
     _snapAnim
       ..removeListener(tick)
@@ -512,61 +569,67 @@ class _MonthViewState extends State<MonthView>
         if (reduceMotionOf(context)) {
           _pages.jumpToPage(target);
         } else {
-          _pages.animateToPage(target,
-              duration: const Duration(milliseconds: 250),
-              curve: Curves.easeOutCubic);
+          _pages.animateToPage(
+            target,
+            duration: const Duration(milliseconds: 250),
+            curve: Curves.easeOutCubic,
+          );
         }
       });
     }
 
-    return LayoutBuilder(builder: (context, c) {
-      final scaler = MediaQuery.textScalerOf(context);
-      final minRow = math.min(scaler.scale(12), 12 * 1.15) * 1.3 +
-          scaler.scale(10) * 1.25 * 2 +
-          18;
-      final weeksShown =
-          widget.weeks ?? weeksInMonth(cal.selected.year, cal.selected.month);
-      // צביטה מגדילה את גובה השבועות (כמו בסמסונג); הלוח נגלל עם סדר היום
-      final rawZoom =
-          widget.collapsible ? 1.0 : (_liveZoom ?? services.settings.monthZoom);
-      final fraction = widget.weeks == null
-          ? 0.70
-          : widget.weeks == 1
-              ? 0.17
-              : 0.34;
-      // חודש מלא: הגריד תופס את כל הגובה (מעל הידית)
-      // חודש מלא נגמר מעל הפס הלבן של האייפון (אזור המחווה של המערכת) -
-      // גרירה מהשורה האחרונה מעבירה חודש ולא מחליפה אפליקציה. כמו בסמסונג,
-      // שמורידה את גובה פס הניווט מהחודש המלא.
-      final bottomGesture = MediaQuery.viewPaddingOf(context).bottom;
-      final fullZoom = (c.maxHeight - zoomHandleHeight - bottomGesture) /
-          (c.maxHeight * 0.70);
-      _fullZoom = fullZoom;
-      // הגובה של "חודש מלא" תלוי במסך ובפריסה (הוא השתנה כשהוסר פס ההוספה
-      // המהירה) - לכן חודש מלא שנשמר מזוהה לפי המצב ולא לפי מספר מדויק:
-      // כל זום שמור מעל "חודש ורשימה" (1.0) הוא חודש מלא, וממלא את המסך כולו.
-      // רק בזמן גרירה / צביטה הגובה הוא בדיוק לפי האצבע.
-      final savedFull = _liveZoom == null && rawZoom > 1.05;
-      // מעבר לחודש מלא אין מה להגדיל - החודש ממלא את המסך
-      final zoom = savedFull ? fullZoom : math.min(rawZoom, fullZoom);
-      // חודש מלא = אין רשימה מתחת, והקשה על יום פותחת את החלון הצף
-      final isFull =
-          !widget.collapsible && (savedFull || zoom >= fullZoom - 0.05);
-      final gridH = (c.maxHeight * fraction * zoom)
-          .clamp(minRow * weeksShown * 0.6, 2400.0);
-      final rowH = (gridH - weekdayHeaderHeight(context)) / weeksShown;
-      final expand = rowH >= minRow;
-      // גרירה/צביטה: התוכן קפוא לפי גובה השורה שלפני הגרירה
-      if (_liveZoom == null) {
-        _frozenRowH = null;
-        _lastRowH = expand ? rowH : null;
-      } else {
-        _frozenRowH ??= _lastRowH;
-      }
-      final gridHeight =
-          expand ? gridH : minRow * weeksShown + weekdayHeaderHeight(context);
+    return LayoutBuilder(
+      builder: (context, c) {
+        final scaler = MediaQuery.textScalerOf(context);
+        final minRow = math.min(scaler.scale(12), 12 * 1.15) * 1.3 +
+            scaler.scale(10) * 1.25 * 2 +
+            18;
+        final weeksShown =
+            widget.weeks ?? weeksInMonth(cal.selected.year, cal.selected.month);
+        // צביטה מגדילה את גובה השבועות (כמו בסמסונג); הלוח נגלל עם סדר היום
+        final rawZoom = widget.collapsible
+            ? 1.0
+            : (_liveZoom ?? services.settings.monthZoom);
+        final fraction = widget.weeks == null
+            ? 0.70
+            : widget.weeks == 1
+                ? 0.17
+                : 0.34;
+        // חודש מלא: הגריד תופס את כל הגובה (מעל הידית)
+        // חודש מלא נגמר מעל הפס הלבן של האייפון (אזור המחווה של המערכת) -
+        // גרירה מהשורה האחרונה מעבירה חודש ולא מחליפה אפליקציה. כמו בסמסונג,
+        // שמורידה את גובה פס הניווט מהחודש המלא.
+        final bottomGesture = MediaQuery.viewPaddingOf(context).bottom;
+        final fullZoom = (c.maxHeight - zoomHandleHeight - bottomGesture) /
+            (c.maxHeight * 0.70);
+        _fullZoom = fullZoom;
+        // הגובה של "חודש מלא" תלוי במסך ובפריסה (הוא השתנה כשהוסר פס ההוספה
+        // המהירה) - לכן חודש מלא שנשמר מזוהה לפי המצב ולא לפי מספר מדויק:
+        // כל זום שמור מעל "חודש ורשימה" (1.0) הוא חודש מלא, וממלא את המסך כולו.
+        // רק בזמן גרירה / צביטה הגובה הוא בדיוק לפי האצבע.
+        final savedFull = _liveZoom == null && rawZoom > 1.05;
+        // מעבר לחודש מלא אין מה להגדיל - החודש ממלא את המסך
+        final zoom = savedFull ? fullZoom : math.min(rawZoom, fullZoom);
+        // חודש מלא = אין רשימה מתחת, והקשה על יום פותחת את החלון הצף
+        final isFull =
+            !widget.collapsible && (savedFull || zoom >= fullZoom - 0.05);
+        final gridH = (c.maxHeight * fraction * zoom).clamp(
+          minRow * weeksShown * 0.6,
+          2400.0,
+        );
+        final rowH = (gridH - weekdayHeaderHeight(context)) / weeksShown;
+        final expand = rowH >= minRow;
+        // גרירה/צביטה: התוכן קפוא לפי גובה השורה שלפני הגרירה
+        if (_liveZoom == null) {
+          _frozenRowH = null;
+          _lastRowH = expand ? rowH : null;
+        } else {
+          _frozenRowH ??= _lastRowH;
+        }
+        final gridHeight =
+            expand ? gridH : minRow * weeksShown + weekdayHeaderHeight(context);
 
-      final grid = Listener(
+        final grid = Listener(
           onPointerDown: (e) => _pointers[e.pointer] = e.position,
           onPointerMove: (e) {
             if (!_pointers.containsKey(e.pointer)) return;
@@ -637,10 +700,12 @@ class _MonthViewState extends State<MonthView>
                       // החלון נפתח אחרי רגע קצר: הקשה שנייה (כפולה) מבטלת אותו
                       // ופותחת את ציר השעות
                       _popupTimer?.cancel();
-                      _popupTimer =
-                          Timer(const Duration(milliseconds: 360), () {
-                        if (mounted) showDayPopup(context, d);
-                      });
+                      _popupTimer = Timer(
+                        const Duration(milliseconds: 360),
+                        () {
+                          if (mounted) showDayPopup(context, d);
+                        },
+                      );
                     }
                   },
                   onDoubleTapDay: (d) {
@@ -655,56 +720,62 @@ class _MonthViewState extends State<MonthView>
                 );
               },
             ),
-          ));
-
-      final scroll = CustomScrollView(
-        slivers: [
-          SliverToBoxAdapter(child: grid),
-          // ידית בין החודש לרשימה (כמו בסמסונג): גרירה למטה מגדילה את החודש,
-          // למעלה מקטינה ומשאירה יותר מקום לאירועי היום
-          if (widget.weeks == null || widget.collapsible)
-            SliverToBoxAdapter(
-              child: _MonthResizeHandle(
-                zoom: _liveZoom ?? zoom,
-                pixelsPerZoom: c.maxHeight * 0.70,
-                stateLabel: _stateLabel(zoom, fullZoom),
-                // המצב שאליו תוביל החלקה למעלה / למטה (נדרש ל-VoiceOver)
-                increasedLabel: widget.collapsible ? 'חודש ורשימה' : 'חודש מלא',
-                decreasedLabel: widget.collapsible ||
-                        _stateLabel(zoom, fullZoom) != 'חודש מלא'
-                    ? 'שבוע אחד'
-                    : 'חודש ורשימה',
-                onChanged: (z) => setState(() => _liveZoom = z),
-                onEnd: () => _snap(fullZoom),
-                onStep: (dir) => _step(dir, fullZoom),
-                // בחודש מלא שורת התאריך שייכת לרשימה (מתחת לקצה המסך) - אחרת
-                // היא בולטת חתוכה בתחתית החודש המלא
-                below: isFull ? null : dayDateHeader(context, cal.selected),
-              ),
-            )
-          else
-            const SliverToBoxAdapter(child: Divider(height: 1)),
-          // חודש מלא = אין רשימה: רק אזור המחווה של המערכת מתחת לידית, כך
-          // ששורת התאריך לא מציצה חתוכה בתחתית (והמסך לא נגלל)
-          SliverToBoxAdapter(
-            child: isFull && widget.weeks == null && !widget.collapsible
-                ? SizedBox(height: bottomGesture)
-                : DayItemsList(
-                    date: cal.selected,
-                    items: itemsForDay(services, cal.selected),
-                    showDateHeader:
-                        !(widget.weeks == null || widget.collapsible),
-                    addButtonWhenEmpty: false),
           ),
-          SliverToBoxAdapter(
+        );
+
+        final scroll = CustomScrollView(
+          slivers: [
+            SliverToBoxAdapter(child: grid),
+            // ידית בין החודש לרשימה (כמו בסמסונג): גרירה למטה מגדילה את החודש,
+            // למעלה מקטינה ומשאירה יותר מקום לאירועי היום
+            if (widget.weeks == null || widget.collapsible)
+              SliverToBoxAdapter(
+                child: _MonthResizeHandle(
+                  zoom: _liveZoom ?? zoom,
+                  pixelsPerZoom: c.maxHeight * 0.70,
+                  stateLabel: _stateLabel(zoom, fullZoom),
+                  // המצב שאליו תוביל החלקה למעלה / למטה (נדרש ל-VoiceOver)
+                  increasedLabel:
+                      widget.collapsible ? 'חודש ורשימה' : 'חודש מלא',
+                  decreasedLabel: widget.collapsible ||
+                          _stateLabel(zoom, fullZoom) != 'חודש מלא'
+                      ? 'שבוע אחד'
+                      : 'חודש ורשימה',
+                  onChanged: (z) => setState(() => _liveZoom = z),
+                  onEnd: () => _snap(fullZoom),
+                  onStep: (dir) => _step(dir, fullZoom),
+                  // בחודש מלא שורת התאריך שייכת לרשימה (מתחת לקצה המסך) - אחרת
+                  // היא בולטת חתוכה בתחתית החודש המלא
+                  below: isFull ? null : dayDateHeader(context, cal.selected),
+                ),
+              )
+            else
+              const SliverToBoxAdapter(child: Divider(height: 1)),
+            // חודש מלא = אין רשימה: רק אזור המחווה של המערכת מתחת לידית, כך
+            // ששורת התאריך לא מציצה חתוכה בתחתית (והמסך לא נגלל)
+            SliverToBoxAdapter(
+              child: isFull && widget.weeks == null && !widget.collapsible
+                  ? SizedBox(height: bottomGesture)
+                  : DayItemsList(
+                      date: cal.selected,
+                      items: itemsForDay(services, cal.selected),
+                      showDateHeader:
+                          !(widget.weeks == null || widget.collapsible),
+                      addButtonWhenEmpty: false,
+                    ),
+            ),
+            SliverToBoxAdapter(
               child: SizedBox(
-                  height: isFull && widget.weeks == null && !widget.collapsible
-                      ? 0
-                      : contentBottomPadding(context))),
-        ],
-      );
-      return scroll;
-    });
+                height: isFull && widget.weeks == null && !widget.collapsible
+                    ? 0
+                    : contentBottomPadding(context),
+              ),
+            ),
+          ],
+        );
+        return scroll;
+      },
+    );
   }
 }
 
@@ -758,8 +829,9 @@ class DaysColumnsView extends StatelessWidget {
             nav(),
             for (var i = 0; i < days; i++)
               DayItemsList(
-                  date: start.addDays(i),
-                  items: itemsForDay(services, start.addDays(i))),
+                date: start.addDays(i),
+                items: itemsForDay(services, start.addDays(i)),
+              ),
           ],
         ),
       );
@@ -771,8 +843,9 @@ class DaysColumnsView extends StatelessWidget {
         nav(),
         for (var i = 0; i < 7; i++) ...[
           DayItemsList(
-              date: start.addDays(i),
-              items: itemsForDay(services, start.addDays(i))),
+            date: start.addDays(i),
+            items: itemsForDay(services, start.addDays(i)),
+          ),
           Divider(height: 1, color: scheme.outline.withValues(alpha: 0.2)),
         ],
       ],
@@ -809,19 +882,25 @@ class AgendaView extends StatelessWidget {
           ? DayItemsList(date: days[i].$1, items: days[i].$2)
           : Padding(
               padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
-              child: Column(children: [
-                const Text('אין אירועים בחודשיים הקרובים',
-                    textAlign: TextAlign.center),
-                const SizedBox(height: 12),
-                OutlinedButton.icon(
-                  key: const ValueKey('agenda-wider-search'),
-                  icon: const Icon(LucideIcons.search),
-                  label: const Text('חיפוש בטווח רחב יותר'),
-                  onPressed: () => Navigator.of(context).push(
+              child: Column(
+                children: [
+                  const Text(
+                    'אין אירועים בחודשיים הקרובים',
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    key: const ValueKey('agenda-wider-search'),
+                    icon: const Icon(LucideIcons.search),
+                    label: const Text('חיפוש בטווח רחב יותר'),
+                    onPressed: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
-                          builder: (_) => const SearchPage())),
-                ),
-              ]),
+                        builder: (_) => const SearchPage(),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
     );
   }
@@ -840,23 +919,29 @@ class YearView extends StatelessWidget {
     return ListView(
       padding: EdgeInsets.only(bottom: contentBottomPadding(context)),
       children: [
-        Row(children: [
-          IconButton(
+        Row(
+          children: [
+            IconButton(
               tooltip: 'השנה הקודמת',
               icon: const Icon(LucideIcons.chevronRight),
               onPressed: () =>
-                  cal.jumpTo(CivilDate(y - 1, cal.selected.month, 1))),
-          Expanded(
+                  cal.jumpTo(CivilDate(y - 1, cal.selected.month, 1)),
+            ),
+            Expanded(
               child: Text(
-                  '$y · ${gematriaYear(HebrewDate.fromCivil(CivilDate(y, 1, 1)).year)}-${gematriaYear(HebrewDate.fromCivil(CivilDate(y, 12, 31)).year)}',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(fontWeight: FontWeight.w700))),
-          IconButton(
+                '$y · ${gematriaYear(HebrewDate.fromCivil(CivilDate(y, 1, 1)).year)}-${gematriaYear(HebrewDate.fromCivil(CivilDate(y, 12, 31)).year)}',
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+            ),
+            IconButton(
               tooltip: 'השנה הבאה',
               icon: const Icon(LucideIcons.chevronLeft),
               onPressed: () =>
-                  cal.jumpTo(CivilDate(y + 1, cal.selected.month, 1))),
-        ]),
+                  cal.jumpTo(CivilDate(y + 1, cal.selected.month, 1)),
+            ),
+          ],
+        ),
         Wrap(
           children: [
             for (var m = 1; m <= 12; m++)
@@ -875,10 +960,11 @@ class YearView extends StatelessWidget {
                     child: Padding(
                       padding: const EdgeInsets.all(8),
                       child: _MiniMonth(
-                          year: y,
-                          month: m,
-                          today: cal.today,
-                          accent: scheme.primary),
+                        year: y,
+                        month: m,
+                        today: cal.today,
+                        accent: scheme.primary,
+                      ),
                     ),
                   ),
                 ),
@@ -914,8 +1000,12 @@ class QuarterView extends StatelessWidget {
     final dots = <CivilDate, int>{};
     final counts = <CivilDate, int>{};
     for (var d = first; d.isBefore(end); d = d.addDays(1)) {
-      final items =
-          itemsForDay(services, d, preloaded: events, includeTasks: false);
+      final items = itemsForDay(
+        services,
+        d,
+        preloaded: events,
+        includeTasks: false,
+      );
       final evs = items.whereType<EventItem>().toList();
       if (evs.isNotEmpty) {
         dots[d] = evs.first.color;
@@ -926,22 +1016,28 @@ class QuarterView extends StatelessWidget {
     return ListView(
       padding: EdgeInsets.only(bottom: contentBottomPadding(context)),
       children: [
-        Row(children: [
-          IconButton(
+        Row(
+          children: [
+            IconButton(
               tooltip: 'שלושת החודשים הקודמים',
               icon: const Icon(LucideIcons.chevronRight),
-              onPressed: () => cal
-                  .jumpTo(CivilDate(monthAt(-3).year, monthAt(-3).month, 1))),
-          Expanded(
+              onPressed: () =>
+                  cal.jumpTo(CivilDate(monthAt(-3).year, monthAt(-3).month, 1)),
+            ),
+            Expanded(
               child: Text(
-                  '${gregorianMonthsHe[first.month - 1]} - ${gregorianMonthsHe[monthAt(2).month - 1]} ${monthAt(2).year}',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(fontWeight: FontWeight.w700))),
-          IconButton(
+                '${gregorianMonthsHe[first.month - 1]} - ${gregorianMonthsHe[monthAt(2).month - 1]} ${monthAt(2).year}',
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+            ),
+            IconButton(
               tooltip: 'שלושת החודשים הבאים',
               icon: const Icon(LucideIcons.chevronLeft),
-              onPressed: () => cal.jumpTo(CivilDate(end.year, end.month, 1))),
-        ]),
+              onPressed: () => cal.jumpTo(CivilDate(end.year, end.month, 1)),
+            ),
+          ],
+        ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 6),
           child: Flex(
@@ -972,9 +1068,10 @@ class QuarterView extends StatelessWidget {
         ),
         const Divider(),
         DayItemsList(
-            date: sel,
-            items: itemsForDay(services, sel),
-            addButtonWhenEmpty: false),
+          date: sel,
+          items: itemsForDay(services, sel),
+          addButtonWhenEmpty: false,
+        ),
       ],
     );
   }
@@ -990,15 +1087,16 @@ class _MiniMonth extends StatelessWidget {
   final Map<CivilDate, int> dots;
   final Map<CivilDate, int> counts;
   final ValueChanged<CivilDate>? onDay;
-  const _MiniMonth(
-      {required this.year,
-      required this.month,
-      required this.today,
-      required this.accent,
-      this.selected,
-      this.dots = const {},
-      this.counts = const {},
-      this.onDay});
+  const _MiniMonth({
+    required this.year,
+    required this.month,
+    required this.today,
+    required this.accent,
+    this.selected,
+    this.dots = const {},
+    this.counts = const {},
+    this.onDay,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -1008,92 +1106,115 @@ class _MiniMonth extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(gregorianMonthsHe[month - 1],
-            style: TextStyle(
-                fontWeight: FontWeight.w800, color: scheme.onSurface)),
+        Text(
+          gregorianMonthsHe[month - 1],
+          style: TextStyle(
+            fontWeight: FontWeight.w800,
+            color: scheme.onSurface,
+          ),
+        ),
         const SizedBox(height: 4),
         // שורת ימי השבוע (א׳-ש׳)
         ExcludeSemantics(
-          child: Row(children: [
-            for (var i = 0; i < 7; i++)
-              Expanded(
-                child: Text(weekdayLettersHe[weekdayAt(i)].replaceAll('׳', ''),
+          child: Row(
+            children: [
+              for (var i = 0; i < 7; i++)
+                Expanded(
+                  child: Text(
+                    weekdayLettersHe[weekdayAt(i)].replaceAll('׳', ''),
                     textAlign: TextAlign.center,
                     maxLines: 1,
                     textScaler: MediaQuery.textScalerOf(context)
                         .clamp(minScaleFactor: 1.0, maxScaleFactor: 1.2),
-                    style:
-                        TextStyle(fontSize: 9, color: scheme.onSurfaceVariant)),
-              ),
-          ]),
+                    style: TextStyle(
+                      fontSize: 9,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ),
         const SizedBox(height: 2),
         // מספרי הימים מוגבלים בהגדלה (פי 1.2) - סקירה; לחיצה פותחת את החודש
         for (var w = 0; w < 6; w++)
-          Row(children: [
-            for (var i = 0; i < 7; i++)
-              Expanded(
-                child: Builder(builder: (_) {
-                  final d = start.addDays(w * 7 + i);
-                  final inMonth = d.month == month;
-                  final isToday = d == today;
-                  final isSel = onDay != null && d == selected;
-                  final cell = Container(
-                    alignment: Alignment.center,
-                    padding: const EdgeInsets.symmetric(vertical: 1.5),
-                    decoration: isToday
-                        ? BoxDecoration(color: accent, shape: BoxShape.circle)
-                        : isSel
+          Row(
+            children: [
+              for (var i = 0; i < 7; i++)
+                Expanded(
+                  child: Builder(
+                    builder: (_) {
+                      final d = start.addDays(w * 7 + i);
+                      final inMonth = d.month == month;
+                      final isToday = d == today;
+                      final isSel = onDay != null && d == selected;
+                      final cell = Container(
+                        alignment: Alignment.center,
+                        padding: const EdgeInsets.symmetric(vertical: 1.5),
+                        decoration: isToday
                             ? BoxDecoration(
-                                border: Border.all(color: accent, width: 1.5),
-                                shape: BoxShape.circle)
-                            : null,
-                    child: Text(
-                      inMonth ? '${d.day}' : '',
-                      maxLines: 1,
-                      softWrap: false,
-                      textScaler: MediaQuery.textScalerOf(context)
-                          .clamp(minScaleFactor: 1.0, maxScaleFactor: 1.2),
-                      style: TextStyle(
-                          fontSize: 10,
-                          color: isToday ? scheme.onPrimary : scheme.onSurface),
-                    ),
-                  );
-                  if (onDay == null || !inMonth) return cell;
-                  final dot = dots[d];
-                  final n = counts[d] ?? 0;
-                  return Semantics(
-                    button: true,
-                    selected: isSel,
-                    label:
-                        '${d.day} ב${gregorianMonthsHe[month - 1]}${n == 0 ? '' : ', $n אירועים'}',
-                    excludeSemantics: true,
-                    child: InkWell(
-                      customBorder: const CircleBorder(),
-                      onTap: () => onDay!(d),
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(minHeight: 30),
-                        child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              cell,
-                              Container(
-                                width: 4,
-                                height: 4,
-                                margin: const EdgeInsets.only(top: 1),
-                                decoration: BoxDecoration(
+                                color: accent,
+                                shape: BoxShape.circle,
+                              )
+                            : isSel
+                                ? BoxDecoration(
+                                    border:
+                                        Border.all(color: accent, width: 1.5),
+                                    shape: BoxShape.circle,
+                                  )
+                                : null,
+                        child: Text(
+                          inMonth ? '${d.day}' : '',
+                          maxLines: 1,
+                          softWrap: false,
+                          textScaler: MediaQuery.textScalerOf(context)
+                              .clamp(minScaleFactor: 1.0, maxScaleFactor: 1.2),
+                          style: TextStyle(
+                            fontSize: 10,
+                            color:
+                                isToday ? scheme.onPrimary : scheme.onSurface,
+                          ),
+                        ),
+                      );
+                      if (onDay == null || !inMonth) return cell;
+                      final dot = dots[d];
+                      final n = counts[d] ?? 0;
+                      return Semantics(
+                        button: true,
+                        selected: isSel,
+                        label:
+                            '${d.day} ב${gregorianMonthsHe[month - 1]}${n == 0 ? '' : ', $n אירועים'}',
+                        excludeSemantics: true,
+                        child: InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: () => onDay!(d),
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(minHeight: 30),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                cell,
+                                Container(
+                                  width: 4,
+                                  height: 4,
+                                  margin: const EdgeInsets.only(top: 1),
+                                  decoration: BoxDecoration(
                                     color: dot == null
                                         ? Colors.transparent
                                         : Color(dot),
-                                    shape: BoxShape.circle),
-                              ),
-                            ]),
-                      ),
-                    ),
-                  );
-                }),
-              ),
-          ]),
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+            ],
+          ),
       ],
     );
   }
@@ -1114,17 +1235,21 @@ class _MonthYearPickerState extends State<MonthYearPicker> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return AlertDialog(
-      title: Row(children: [
-        IconButton(
+      title: Row(
+        children: [
+          IconButton(
             tooltip: 'השנה הקודמת',
             icon: const Icon(LucideIcons.chevronRight),
-            onPressed: () => setState(() => year--)),
-        Expanded(child: Text('$year', textAlign: TextAlign.center)),
-        IconButton(
+            onPressed: () => setState(() => year--),
+          ),
+          Expanded(child: Text('$year', textAlign: TextAlign.center)),
+          IconButton(
             tooltip: 'השנה הבאה',
             icon: const Icon(LucideIcons.chevronLeft),
-            onPressed: () => setState(() => year++)),
-      ]),
+            onPressed: () => setState(() => year++),
+          ),
+        ],
+      ),
       content: SizedBox(
         width: 320,
         child: Wrap(
@@ -1146,8 +1271,9 @@ class _MonthYearPickerState extends State<MonthYearPicker> {
       ),
       actions: [
         TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('ביטול')),
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('ביטול'),
+        ),
       ],
     );
   }
@@ -1168,16 +1294,17 @@ class _MonthResizeHandle extends StatefulWidget {
   /// שורת התאריך שמתחת לידית - גם היא נגררת: הפס דק (22), אבל האצבע
   /// תופסת גם את שורת התאריך (יחד יותר מ-44)
   final Widget? below;
-  const _MonthResizeHandle(
-      {this.below,
-      required this.zoom,
-      required this.pixelsPerZoom,
-      required this.onChanged,
-      required this.onEnd,
-      required this.stateLabel,
-      required this.increasedLabel,
-      required this.decreasedLabel,
-      required this.onStep});
+  const _MonthResizeHandle({
+    this.below,
+    required this.zoom,
+    required this.pixelsPerZoom,
+    required this.onChanged,
+    required this.onEnd,
+    required this.stateLabel,
+    required this.increasedLabel,
+    required this.decreasedLabel,
+    required this.onStep,
+  });
 
   @override
   State<_MonthResizeHandle> createState() => _MonthResizeHandleState();
@@ -1205,16 +1332,19 @@ class _MonthResizeHandleState extends State<_MonthResizeHandle> {
       onDecrease: () => widget.onStep(-1),
       child: SizedBox(
         height: zoomHandleHeight,
-        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Container(
-            width: 36,
-            height: 4,
-            decoration: BoxDecoration(
-              color: scheme.onSurfaceVariant.withValues(alpha: 0.5),
-              borderRadius: BorderRadius.circular(2),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 36,
+              height: 4,
+              decoration: BoxDecoration(
+                color: scheme.onSurfaceVariant.withValues(alpha: 0.5),
+                borderRadius: BorderRadius.circular(2),
+              ),
             ),
-          ),
-        ]),
+          ],
+        ),
       ),
     );
     return GestureDetector(
@@ -1270,68 +1400,90 @@ Future<void> showDayPopup(BuildContext context, CivilDate day) {
             itemBuilder: (c2, p) {
               final d = day.addDays(p - base);
               final heb = HebrewDate.fromCivil(d);
-              void go(int dir) => pages.animateToPage(p + dir,
-                  duration: motion(c2, const Duration(milliseconds: 220)),
-                  curve: Curves.easeOutCubic);
-              return Column(children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
-                  child: Row(children: [
-                    IconButton(
-                        tooltip: 'היום הקודם',
-                        icon: const Icon(LucideIcons.chevronRight),
-                        onPressed: () => go(-1)),
-                    Expanded(
-                      child: Semantics(
-                        header: true,
-                        child: Column(children: [
-                          Text(dayLongHe(d),
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                  fontWeight: FontWeight.w700, fontSize: 16)),
-                          if (services.settings.showHebrewDate)
-                            Text(heb.format(withYear: false),
-                                textAlign: TextAlign.center,
-                                style:
-                                    TextStyle(color: scheme.onSurfaceVariant)),
-                        ]),
+              void go(int dir) => pages.animateToPage(
+                    p + dir,
+                    duration: motion(c2, const Duration(milliseconds: 220)),
+                    curve: Curves.easeOutCubic,
+                  );
+              return Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+                    child: Row(
+                      children: [
+                        IconButton(
+                          tooltip: 'היום הקודם',
+                          icon: const Icon(LucideIcons.chevronRight),
+                          onPressed: () => go(-1),
+                        ),
+                        Expanded(
+                          child: Semantics(
+                            header: true,
+                            child: Column(
+                              children: [
+                                Text(
+                                  dayLongHe(d),
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 16,
+                                  ),
+                                ),
+                                if (services.settings.showHebrewDate)
+                                  Text(
+                                    heb.format(withYear: false),
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      color: scheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'היום הבא',
+                          icon: const Icon(LucideIcons.chevronLeft),
+                          onPressed: () => go(1),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Divider(height: 8),
+                  Expanded(
+                    // מתעדכן אחרי עריכה / מחיקה / גרירה מתוך החלון (לא נשאר ישן)
+                    child: ListenableBuilder(
+                      listenable: services.repo,
+                      builder: (_, __) => ListView(
+                        children: [
+                          DayItemsList(
+                            date: d,
+                            items: itemsForDay(services, d),
+                            showDateHeader: false,
+                            timeBelow: true,
+                          ),
+                        ],
                       ),
                     ),
-                    IconButton(
-                        tooltip: 'היום הבא',
-                        icon: const Icon(LucideIcons.chevronLeft),
-                        onPressed: () => go(1)),
-                  ]),
-                ),
-                const Divider(height: 8),
-                Expanded(
-                  // מתעדכן אחרי עריכה / מחיקה / גרירה מתוך החלון (לא נשאר ישן)
-                  child: ListenableBuilder(
-                    listenable: services.repo,
-                    builder: (_, __) => ListView(children: [
-                      DayItemsList(
-                          date: d,
-                          items: itemsForDay(services, d),
-                          showDateHeader: false,
-                          timeBelow: true),
-                    ]),
                   ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: TextButton.icon(
-                    icon: const Icon(LucideIcons.plus),
-                    label: const Text('אירוע חדש'),
-                    onPressed: () {
-                      Navigator.of(c).pop();
-                      Navigator.of(context).push(MaterialPageRoute<void>(
-                        builder: (_) => EventEditorPage(initialDate: d),
-                        fullscreenDialog: true,
-                      ));
-                    },
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: TextButton.icon(
+                      icon: const Icon(LucideIcons.plus),
+                      label: const Text('אירוע חדש'),
+                      onPressed: () {
+                        Navigator.of(c).pop();
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => EventEditorPage(initialDate: d),
+                            fullscreenDialog: true,
+                          ),
+                        );
+                      },
+                    ),
                   ),
-                ),
-              ]);
+                ],
+              );
             },
           ),
         ),

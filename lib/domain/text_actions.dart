@@ -19,22 +19,26 @@ class TextAction {
   }
 
   Uri get uri => switch (kind) {
-        TextActionKind.phone =>
-          Uri.parse('tel:${value.replaceAll(RegExp(r'[^\d+]'), '')}'),
+        TextActionKind.phone => Uri.parse(
+            'tel:${value.replaceAll(RegExp(r'[^\d+]'), '')}',
+          ),
         TextActionKind.email => Uri.parse('mailto:$value'),
-        TextActionKind.link =>
-          Uri.parse(value.startsWith('http') ? value : 'https://$value'),
+        TextActionKind.link => Uri.parse(
+            value.startsWith('http') ? value : 'https://$value',
+          ),
       };
 }
 
 class TextActions {
   static final _email = RegExp(r'[\w.+-]+@[\w-]+\.[\w.-]+');
   static final _link = RegExp(
-      r'(https?://[^\s]+|www\.[^\s]+|\b[\w-]+\.(?:com|co\.il|org\.il|org|net|gov\.il|ac\.il|io|gle|ly|me|app)(?:/[^\s]*)?)',
-      caseSensitive: false);
+    r'(https?://[^\s]+|www\.[^\s]+|\b[\w-]+\.(?:com|co\.il|org\.il|org|net|gov\.il|ac\.il|io|gle|ly|me|app)(?:/[^\s]*)?)',
+    caseSensitive: false,
+  );
   // 050-1234567, 03-1234567, 0501234567, +972-50-123-4567, *1234
   static final _phone = RegExp(
-      r'(?<![\w/])(\+972[\s-]?\d{1,2}[\s-]?\d{3}[\s-]?\d{4}|0\d{1,2}[\s-]?\d{3}[\s-]?\d{4}|\*\d{3,5})(?!\d)');
+    r'(?<![\w/])(\+972[\s-]?\d{1,2}[\s-]?\d{3}[\s-]?\d{4}|0\d{1,2}[\s-]?\d{3}[\s-]?\d{4}|\*\d{3,5})(?!\d)',
+  );
 
   static List<TextAction> find(String? text) {
     if (text == null || text.trim().isEmpty) return const [];

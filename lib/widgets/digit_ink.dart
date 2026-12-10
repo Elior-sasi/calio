@@ -60,7 +60,10 @@ class DigitInk {
 
   static Future<(Rect, double)?> _measureOne(String s, TextStyle style) async {
     final tp = TextPainter(
-      text: TextSpan(text: s, style: style.copyWith(fontSize: _probe)),
+      text: TextSpan(
+        text: s,
+        style: style.copyWith(fontSize: _probe),
+      ),
       textDirection: TextDirection.ltr,
       textScaler: TextScaler.noScaling,
     )..layout();
@@ -101,7 +104,7 @@ class DigitInk {
     }
     return (
       Rect.fromLTRB(minX - pad, minY - pad, maxX + 1 - pad, maxY + 1 - pad),
-      math.sqrt(r2)
+      math.sqrt(r2),
     );
   }
 
@@ -129,7 +132,10 @@ class DigitInkPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final tp = TextPainter(
-      text: TextSpan(text: text, style: style.copyWith(fontSize: fontSize)),
+      text: TextSpan(
+        text: text,
+        style: style.copyWith(fontSize: fontSize),
+      ),
       textDirection: TextDirection.ltr,
       textScaler: TextScaler.noScaling,
     )..layout();
@@ -140,7 +146,8 @@ class DigitInkPainter extends CustomPainter {
         : Offset(
             tp.width / 2,
             tp.computeDistanceToActualBaseline(TextBaseline.alphabetic) -
-                fontSize * 0.36);
+                fontSize * 0.36,
+          );
     tp.paint(canvas, size.center(Offset.zero) - center);
     tp.dispose();
   }

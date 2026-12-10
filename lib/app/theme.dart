@@ -84,7 +84,8 @@ ThemeData buildTheme(AppSettings s, Brightness brightness) {
     // מרווח שורות אחיד וצפוף (1.25) בכל האפליקציה: טקסט שנשבר לכמה שורות
     // לא נפתח ברווח גדול (ברירת המחדל עד 1.5, והגופן העברי של iOS מוסיף)
     textTheme: _tightLines(
-        ThemeData(useMaterial3: true, brightness: brightness).textTheme),
+      ThemeData(useMaterial3: true, brightness: brightness).textTheme,
+    ),
     scaffoldBackgroundColor: bg,
     materialTapTargetSize: MaterialTapTargetSize.padded,
     visualDensity: VisualDensity.standard,
@@ -107,35 +108,39 @@ ThemeData buildTheme(AppSettings s, Brightness brightness) {
     listTileTheme: ListTileThemeData(
       minVerticalPadding: 10,
       subtitleTextStyle: TextStyle(
-          fontSize: 14,
-          height: _lineHeight,
-          leadingDistribution: TextLeadingDistribution.even,
-          color: s.highContrast
-              ? (dark ? const Color(0xFFCFCFD4) : const Color(0xFF4D4D52))
-              : (dark ? const Color(0xFF999999) : const Color(0xFF6E6E73))),
+        fontSize: 14,
+        height: _lineHeight,
+        leadingDistribution: TextLeadingDistribution.even,
+        color: s.highContrast
+            ? (dark ? const Color(0xFFCFCFD4) : const Color(0xFF4D4D52))
+            : (dark ? const Color(0xFF999999) : const Color(0xFF6E6E73)),
+      ),
     ),
     // טקסט רמז בשדה ריק: אפור (כמו בסמסונג), לא כמו טקסט שנכתב.
     // בניגודיות גבוהה - כהה/בהיר יותר, עדיין שונה מהטקסט עצמו.
     inputDecorationTheme: InputDecorationTheme(
       hintStyle: TextStyle(
-          color: s.highContrast
-              ? (dark ? const Color(0xFFBDBDC2) : const Color(0xFF5E5E63))
-              : (dark ? const Color(0xFF999999) : const Color(0xFF757575))),
+        color: s.highContrast
+            ? (dark ? const Color(0xFFBDBDC2) : const Color(0xFF5E5E63))
+            : (dark ? const Color(0xFF999999) : const Color(0xFF757575)),
+      ),
     ),
     // צ׳יפים בלי סימן V שמגדיל את הצ׳יפ בלחיצה; בחירה = מסגרת עבה + רקע (לא רק צבע)
     chipTheme: ChipThemeData(
       showCheckmark: false,
-      side: WidgetStateBorderSide.resolveWith((states) =>
-          states.contains(WidgetState.selected)
-              ? BorderSide(
-                  color: accent,
-                  width: 2,
-                  strokeAlign: BorderSide.strokeAlignInside)
-              : BorderSide(
-                      color: scheme.outline,
-                      width: 2,
-                      strokeAlign: BorderSide.strokeAlignInside)
-                  .copyWith(color: scheme.outline.withValues(alpha: 0.5))),
+      side: WidgetStateBorderSide.resolveWith(
+        (states) => states.contains(WidgetState.selected)
+            ? BorderSide(
+                color: accent,
+                width: 2,
+                strokeAlign: BorderSide.strokeAlignInside,
+              )
+            : BorderSide(
+                color: scheme.outline,
+                width: 2,
+                strokeAlign: BorderSide.strokeAlignInside,
+              ).copyWith(color: scheme.outline.withValues(alpha: 0.5)),
+      ),
       selectedColor: accent.withValues(alpha: CalioTokens.selectionBgAlpha),
     ),
     switchTheme: SwitchThemeData(
@@ -157,8 +162,9 @@ Color dangerColor(BuildContext context) =>
 const _lineHeight = 1.25;
 
 TextStyle? _tight(TextStyle? t) => t?.copyWith(
-    height: math.min(t.height ?? _lineHeight, _lineHeight),
-    leadingDistribution: TextLeadingDistribution.even);
+      height: math.min(t.height ?? _lineHeight, _lineHeight),
+      leadingDistribution: TextLeadingDistribution.even,
+    );
 
 TextTheme _tightLines(TextTheme t) => t.copyWith(
       displayLarge: _tight(t.displayLarge),

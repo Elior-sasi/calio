@@ -68,7 +68,11 @@ class ParashaCalendar {
 
   /// מחלק פרשות לשבתות עם צירופים לפי הרשימה. null אם אין התאמה.
   static List<String>? _assign(
-      int first, int lastExclusive, int slots, Set<int> joins) {
+    int first,
+    int lastExclusive,
+    int slots,
+    Set<int> joins,
+  ) {
     final out = <String>[];
     var i = first;
     while (i < lastExclusive) {
@@ -83,8 +87,11 @@ class ParashaCalendar {
     return out.length == slots ? out : null;
   }
 
-  static Iterable<List<int>> _combinations(List<int> items, int k,
-      [int start = 0]) sync* {
+  static Iterable<List<int>> _combinations(
+    List<int> items,
+    int k, [
+    int start = 0,
+  ]) sync* {
     if (k == 0) {
       yield const [];
       return;

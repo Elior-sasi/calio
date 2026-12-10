@@ -45,7 +45,9 @@ class PinnedCountdownBanner extends StatelessWidget {
     final s = CalioScope.of(context);
     // מתעדכן כשמצמידים / משנים אירוע
     return ListenableBuilder(
-        listenable: s.repo, builder: (context, _) => _build(context, s));
+      listenable: s.repo,
+      builder: (context, _) => _build(context, s),
+    );
   }
 
   Widget _build(BuildContext context, AppServices s) {
@@ -64,8 +66,9 @@ class PinnedCountdownBanner extends StatelessWidget {
         child: Material(
           color: scheme.primaryContainer.withValues(alpha: 0.45),
           shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-              side: BorderSide(color: scheme.primary.withValues(alpha: 0.6))),
+            borderRadius: BorderRadius.circular(12),
+            side: BorderSide(color: scheme.primary.withValues(alpha: 0.6)),
+          ),
           child: InkWell(
             key: const ValueKey('pinned-banner'),
             borderRadius: BorderRadius.circular(12),
@@ -73,19 +76,32 @@ class PinnedCountdownBanner extends StatelessWidget {
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 44),
               child: Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                child: Row(children: [
-                  Icon(Icons.push_pin_outlined,
-                      size: 18, color: scheme.primary),
-                  const SizedBox(width: 8),
-                  Expanded(
-                      child: Text(title,
-                          maxLines: 1, overflow: TextOverflow.ellipsis)),
-                  const SizedBox(width: 8),
-                  Text(left,
-                      style: const TextStyle(fontWeight: FontWeight.w700)),
-                ]),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.push_pin_outlined,
+                      size: 18,
+                      color: scheme.primary,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      left,
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

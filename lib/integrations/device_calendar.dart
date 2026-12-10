@@ -96,15 +96,16 @@ class DeviceCalendarService extends ChangeNotifier {
                   for (final n
                       in (repo.setting('calsrcname:${c.id}') ?? c.displayName)
                           .split('\n'))
-                    n.trim().toLowerCase()
+                    n.trim().toLowerCase(),
             }
           : const <String>{};
       final skipped = <String>{};
       for (final m in rawCals) {
         final id = '$provider:${m['id']}';
         if (m['kind'] == 'google' &&
-            direct
-                .contains((m['title'] as String? ?? '').trim().toLowerCase())) {
+            direct.contains(
+              (m['title'] as String? ?? '').trim().toLowerCase(),
+            )) {
           skipped.add(id);
           continue;
         }
@@ -114,20 +115,23 @@ class DeviceCalendarService extends ChangeNotifier {
         // שם וצבע מהמקור (שינוי באייפון מגיע לקליאו), אלא אם "רק בקליאו"
         if (m['immutable'] == true) repo.setSetting('calimm:$id', '1');
         final (name, color) = repo.syncedLook(
-            id,
-            prev,
-            m['title'] as String? ?? '',
-            snapToPalette(m['color'] as int? ?? 0xFF419CF5));
-        calendars.add(CalendarInfo(
-          id: id,
-          provider: provider,
-          accountId: m['source'] as String?,
-          displayName: name,
-          color: color,
-          visible: prev?.visible ?? true,
-          writable: m['writable'] as bool? ?? false,
-          sortOrder: prev?.sortOrder ?? order++,
-        ));
+          id,
+          prev,
+          m['title'] as String? ?? '',
+          snapToPalette(m['color'] as int? ?? 0xFF419CF5),
+        );
+        calendars.add(
+          CalendarInfo(
+            id: id,
+            provider: provider,
+            accountId: m['source'] as String?,
+            displayName: name,
+            color: color,
+            visible: prev?.visible ?? true,
+            writable: m['writable'] as bool? ?? false,
+            sortOrder: prev?.sortOrder ?? order++,
+          ),
+        );
       }
       final (from, to) = window;
       final rawEvents =
@@ -152,7 +156,9 @@ class DeviceCalendarService extends ChangeNotifier {
       }
       repo.replaceProviderWindow(provider, calendars, events, from, to);
       repo.setSetting(
-          'device.lastSync', DateTime.now().millisecondsSinceEpoch.toString());
+        'device.lastSync',
+        DateTime.now().millisecondsSinceEpoch.toString(),
+      );
       lastError = null;
     } on PlatformException catch (e) {
       lastError = e.message ?? e.code;
@@ -210,8 +216,10 @@ class DeviceCalendarService extends ChangeNotifier {
       location: m['location'] as String?,
       allDay: false,
       startUtc: DateTime.fromMillisecondsSinceEpoch(start, isUtc: true),
-      endUtc: DateTime.fromMillisecondsSinceEpoch(end < start ? start : end,
-          isUtc: true),
+      endUtc: DateTime.fromMillisecondsSinceEpoch(
+        end < start ? start : end,
+        isUtc: true,
+      ),
       timezone: (m['tz'] as String?) ?? 'Asia/Jerusalem',
       providerEventId: nativeId,
       etag: 'occ:$start',
@@ -224,12 +232,14 @@ class DeviceCalendarService extends ChangeNotifier {
   static List<Attendee> _attendees(Map m) => [
         for (final a in (m['attendees'] as List? ?? const []))
           if (a is Map && (a['e'] as String? ?? '').isNotEmpty)
-            Attendee(a['e'] as String,
-                name: (a['n'] as String?)?.isEmpty ?? true
-                    ? null
-                    : a['n'] as String,
-                status: a['s'] as String? ?? 'needsAction',
-                self: a['me'] == true),
+            Attendee(
+              a['e'] as String,
+              name: (a['n'] as String?)?.isEmpty ?? true
+                  ? null
+                  : a['n'] as String,
+              status: a['s'] as String? ?? 'needsAction',
+              self: a['me'] == true,
+            ),
       ];
 
   static List<int> _alarms(Map m) => ((m['alarms'] as List?) ?? const [])
@@ -254,8 +264,9 @@ class DeviceCalendarService extends ChangeNotifier {
   /// יומן "Calio" בתוך יומני האייפון (iCloud) - יוצר אם אין, ומחזיר את המזהה ב-Calio.
   Future<String?> ensureCalioCalendar() async {
     if (!connected && !await connect()) return null;
-    final id = await _channel
-        .invokeMethod<String>('ensureCalendar', {'title': 'Calio'});
+    final id = await _channel.invokeMethod<String>('ensureCalendar', {
+      'title': 'Calio',
+    });
     if (id == null) return null;
     await sync();
     return '$provider:$id';
@@ -273,8 +284,13 @@ class DeviceCalendarService extends ChangeNotifier {
   /// [rrule]: null = בלי שינוי בחזרה; '' = הסרת החזרה; אחרת חוק חדש.
   /// [span]: אירוע חוזר - 'one' רק המופע, 'next' גם הבאים, 'all' כל הסדרה.
   /// [lat]/[lon]: מיקום עם קואורדינטות (מפה וזמן יציאה ביומן של אפל).
-  Future<void> saveToDevice(CalEvent e,
-      {String? rrule, String span = 'one', double? lat, double? lon}) async {
+  Future<void> saveToDevice(
+    CalEvent e, {
+    String? rrule,
+    String span = 'one',
+    double? lat,
+    double? lon,
+  }) async {
     final nativeCal = e.calendarId.substring(provider.length + 1);
     final occ = e.etag != null && e.etag!.startsWith('occ:')
         ? int.tryParse(e.etag!.substring(4))
@@ -292,9 +308,9 @@ class DeviceCalendarService extends ChangeNotifier {
       // שמירה/גרירה הוסיפה יום (28 הפך ל-28-29, גם אחרי תיקון בעורך)
       end = (android
               ? e.endDateExclusive!.toUtcMidnight()
-              : e.endDateExclusive!
-                  .toLocalDateTime()
-                  .subtract(const Duration(seconds: 1)))
+              : e.endDateExclusive!.toLocalDateTime().subtract(
+                    const Duration(seconds: 1),
+                  ))
           .millisecondsSinceEpoch;
     } else {
       start = e.startUtc!.millisecondsSinceEpoch;
@@ -359,7 +375,7 @@ class DeviceCalendarService extends ChangeNotifier {
             'id': e.providerEventId,
             if (e.etag != null && e.etag!.startsWith('occ:'))
               'occurrenceStart': int.tryParse(e.etag!.substring(4)),
-          }
+          },
       ],
     });
     await sync();
@@ -369,22 +385,31 @@ class DeviceCalendarService extends ChangeNotifier {
   String _nid(String calId) => calId.substring(provider.length + 1);
 
   /// שם וצבע ביומן המכשיר (באנדרואיד - רק השם; הצבע שמור למערכת הסנכרון).
-  Future<bool> updateCalendarLook(String calId,
-          {required String name, required int color}) async =>
-      await _channel.invokeMethod<bool>('updateCalendar',
-          {'id': _nid(calId), 'title': name, 'color': color}) ??
+  Future<bool> updateCalendarLook(
+    String calId, {
+    required String name,
+    required int color,
+  }) async =>
+      await _channel.invokeMethod<bool>('updateCalendar', {
+        'id': _nid(calId),
+        'title': name,
+        'color': color,
+      }) ??
       false;
 
   /// יומן חדש ב-iCloud (או בחשבון ברירת המחדל). רק באייפון.
   Future<String?> createCalendar(String name, int color) async {
-    final nid = await _channel.invokeMethod<String>(
-        'createCalendar', {'title': name, 'color': color});
+    final nid = await _channel.invokeMethod<String>('createCalendar', {
+      'title': name,
+      'color': color,
+    });
     return nid == null ? null : '$provider:$nid';
   }
 
   Future<bool> deleteCalendar(String calId) async =>
-      await _channel
-          .invokeMethod<bool>('deleteCalendar', {'id': _nid(calId)}) ??
+      await _channel.invokeMethod<bool>('deleteCalendar', {
+        'id': _nid(calId),
+      }) ??
       false;
 
   /// אפשר לשנות את היומן במקור (לא חגים / ימי הולדת / מינוי).

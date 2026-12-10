@@ -31,11 +31,14 @@ class IcsImport {
         final params = <String, String>{
           for (final p in head.skip(1))
             if (p.contains('='))
-              p.substring(0, p.indexOf('=')).toUpperCase():
-                  p.substring(p.indexOf('=') + 1)
+              p.substring(0, p.indexOf('=')).toUpperCase(): p.substring(
+                p.indexOf('=') + 1,
+              ),
         };
-        cur.putIfAbsent(head.first.toUpperCase(),
-            () => (value: l.substring(i + 1), params: params));
+        cur.putIfAbsent(
+          head.first.toUpperCase(),
+          () => (value: l.substring(i + 1), params: params),
+        );
       }
     }
     return out;
@@ -49,8 +52,9 @@ class IcsImport {
       .replaceAll(r'\\', r'\');
 
   static CalEvent? _event(
-      Map<String, ({String value, Map<String, String> params})> m,
-      String calendarId) {
+    Map<String, ({String value, Map<String, String> params})> m,
+    String calendarId,
+  ) {
     final start = m['DTSTART'];
     if (start == null) return null;
     final title = _unescape(m['SUMMARY']?.value ?? '').trim();
@@ -64,12 +68,13 @@ class IcsImport {
       var e = endRaw == null ? s.addDays(1) : _date(endRaw);
       if (!e.isAfter(s)) e = s.addDays(1);
       return CalEvent.allDayEvent(
-          calendarId: calendarId,
-          title: title.isEmpty ? '(ללא כותרת)' : title,
-          start: s,
-          endExclusive: e,
-          description: desc,
-          location: loc);
+        calendarId: calendarId,
+        title: title.isEmpty ? '(ללא כותרת)' : title,
+        start: s,
+        endExclusive: e,
+        description: desc,
+        location: loc,
+      );
     }
     final s = _dateTime(start.value);
     final endRaw = m['DTEND']?.value;
@@ -77,16 +82,20 @@ class IcsImport {
         endRaw == null ? s.add(const Duration(hours: 1)) : _dateTime(endRaw);
     if (e.isBefore(s)) e = s;
     return CalEvent.timed(
-        calendarId: calendarId,
-        title: title.isEmpty ? '(ללא כותרת)' : title,
-        start: s,
-        end: e,
-        description: desc,
-        location: loc);
+      calendarId: calendarId,
+      title: title.isEmpty ? '(ללא כותרת)' : title,
+      start: s,
+      end: e,
+      description: desc,
+      location: loc,
+    );
   }
 
-  static CivilDate _date(String v) => CivilDate(int.parse(v.substring(0, 4)),
-      int.parse(v.substring(4, 6)), int.parse(v.substring(6, 8)));
+  static CivilDate _date(String v) => CivilDate(
+        int.parse(v.substring(0, 4)),
+        int.parse(v.substring(4, 6)),
+        int.parse(v.substring(6, 8)),
+      );
 
   /// 20261201T100000Z = UTC; בלי Z = שעון מקומי (גם עם TZID - קירוב סביר בישראל)
   static DateTime _dateTime(String v) {

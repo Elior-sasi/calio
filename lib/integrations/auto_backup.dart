@@ -26,7 +26,8 @@ class AutoBackup {
       await dir.create(recursive: true);
       String two(int n) => n.toString().padLeft(2, '0');
       final f = File(
-          '${dir.path}/calio-backup-${now.year}-${two(now.month)}-${two(now.day)}.json');
+        '${dir.path}/calio-backup-${now.year}-${two(now.month)}-${two(now.day)}.json',
+      );
       await f.writeAsString(jsonEncode(s.repo.exportBackup()));
       // רק האחרונים נשמרים
       final old = dir

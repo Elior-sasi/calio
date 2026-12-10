@@ -93,11 +93,13 @@ class _SettingsPageState extends State<SettingsPage> {
       builder: (context, _) => Column(
         children: [
           PageHeader(
-            title: Text('הגדרות',
-                style: Theme.of(context)
-                    .textTheme
-                    .titleLarge
-                    ?.copyWith(fontWeight: FontWeight.w700)),
+            title: Text(
+              'הגדרות',
+              style: Theme.of(context)
+                  .textTheme
+                  .titleLarge
+                  ?.copyWith(fontWeight: FontWeight.w700),
+            ),
             actions: [
               IconButton(
                 key: const ValueKey('settings-search'),
@@ -200,8 +202,11 @@ class _SettingsPageState extends State<SettingsPage> {
       _EnumChoice<double>(
         title: 'גודל כותרות האירועים בלוח',
         values: const [0.85, 1.0, 1.15, 1.3],
-        current: [0.85, 1.0, 1.15, 1.3].reduce((a, b) =>
-            (a - s.eventTextSize).abs() <= (b - s.eventTextSize).abs() ? a : b),
+        current: [0.85, 1.0, 1.15, 1.3].reduce(
+          (a, b) => (a - s.eventTextSize).abs() <= (b - s.eventTextSize).abs()
+              ? a
+              : b,
+        ),
         label: (v) => switch (v) {
           0.85 => 'קטן',
           1.0 => 'רגיל',
@@ -214,8 +219,9 @@ class _SettingsPageState extends State<SettingsPage> {
         key: const ValueKey('illustrations'),
         secondary: const Icon(LucideIcons.image),
         title: const Text('איורים לאירועים'),
-        subtitle:
-            const Text('איור לפי מילים בשם: ארוחה, טיסה, רופא, כושר ועוד'),
+        subtitle: const Text(
+          'איור לפי מילים בשם: ארוחה, טיסה, רופא, כושר ועוד',
+        ),
         value: s.showIllustrations,
         onChanged: (v) => s.update((x) => x.showIllustrations = v),
       ),
@@ -327,7 +333,8 @@ class _SettingsPageState extends State<SettingsPage> {
         secondary: const Icon(LucideIcons.calendarCheck),
         title: const Text('התראות לכל היומנים'),
         subtitle: const Text(
-            'גם לאירועים מיומן האייפון ומ-Google. כדי שלא יגיעו פעמיים - לכבות את ההתראות של אפליקציית היומן בהגדרות הטלפון'),
+          'גם לאירועים מיומן האייפון ומ-Google. כדי שלא יגיעו פעמיים - לכבות את ההתראות של אפליקציית היומן בהגדרות הטלפון',
+        ),
         value: s.remindAllCalendars,
         onChanged: (v) => s.update((x) => x.remindAllCalendars = v),
       ),
@@ -336,7 +343,8 @@ class _SettingsPageState extends State<SettingsPage> {
         secondary: const Icon(LucideIcons.smartphone),
         title: const Text('האירוע הבא במסך הנעילה'),
         subtitle: const Text(
-            'מ-3 שעות לפני האירוע: שם האירוע וספירה לאחור, גם ב-Dynamic Island'),
+          'מ-3 שעות לפני האירוע: שם האירוע וספירה לאחור, גם ב-Dynamic Island',
+        ),
         value: s.nextEventLockScreen,
         onChanged: (v) {
           s.update((x) => x.nextEventLockScreen = v);
@@ -349,8 +357,9 @@ class _SettingsPageState extends State<SettingsPage> {
           leading: const Icon(LucideIcons.moon),
           title: const Text('התראות גם במצב ריכוז'),
           subtitle: const Text(
-              'בהגדרות האייפון: ריכוז > בוחרים מצב (למשל "לא להפריע") > אפליקציות > הוספה > Calio. '
-              'מעכשיו כל התזכורות של Calio יעברו גם כשהמצב פעיל.'),
+            'בהגדרות האייפון: ריכוז > בוחרים מצב (למשל "לא להפריע") > אפליקציות > הוספה > Calio. '
+            'מעכשיו כל התזכורות של Calio יעברו גם כשהמצב פעיל.',
+          ),
           isThreeLine: true,
           // סמלים במרכז הגובה - כמו המתגים בשורות שמסביב
           titleAlignment: ListTileTitleAlignment.center,
@@ -390,11 +399,15 @@ class _SettingsPageState extends State<SettingsPage> {
           if (r == null) return;
           try {
             final n = await r.sendTest();
-            messenger.showSnackBar(SnackBar(
-                content: Text('נשלחה התראת בדיקה. מתוזמנות עוד $n התראות')));
+            messenger.showSnackBar(
+              SnackBar(
+                content: Text('נשלחה התראת בדיקה. מתוזמנות עוד $n התראות'),
+              ),
+            );
           } catch (e) {
-            messenger
-                .showSnackBar(SnackBar(content: Text('ההתראות לא עובדות: $e')));
+            messenger.showSnackBar(
+              SnackBar(content: Text('ההתראות לא עובדות: $e')),
+            );
           }
         },
       ),
@@ -428,8 +441,10 @@ class _SettingsPageState extends State<SettingsPage> {
         ListTile(
           leading: Icon(icon),
           title: Text(name),
-          subtitle: Text(decodePlace(home ? s.homePlace : s.workPlace)?.label ??
-              'לא נקבע - לבחירה מהירה במיקום ובתזכורת לפי מקום'),
+          subtitle: Text(
+            decodePlace(home ? s.homePlace : s.workPlace)?.label ??
+                'לא נקבע - לבחירה מהירה במיקום ובתזכורת לפי מקום',
+          ),
           trailing: (home ? s.homePlace : s.workPlace) == null
               ? null
               : IconButton(
@@ -485,7 +500,8 @@ class _SettingsPageState extends State<SettingsPage> {
           secondary: const Icon(LucideIcons.alarmClock),
           title: const Text('תזכורת יציאה'),
           subtitle: const Text(
-              'לפי זמן הנסיעה שהוגדר באירוע. הערכה ידנית, לא זמן אמת'),
+            'לפי זמן הנסיעה שהוגדר באירוע. הערכה ידנית, לא זמן אמת',
+          ),
           value: s.leaveReminder,
           onChanged: (v) => s.update((x) => x.leaveReminder = v),
         ),
@@ -503,12 +519,15 @@ class _SettingsPageState extends State<SettingsPage> {
         key: const ValueKey('shabbat-settings'),
         leading: const ShabbatCandlesIcon(size: 22),
         title: const Text('שבת וחג'),
-        subtitle: Text(s.showShabbatTimes
-            ? 'פעיל · ${s.location.name}'
-            : 'כבוי - הדלקת נרות, הבדלה, זמני היום והשתקה'),
+        subtitle: Text(
+          s.showShabbatTimes
+              ? 'פעיל · ${s.location.name}'
+              : 'כבוי - הדלקת נרות, הבדלה, זמני היום והשתקה',
+        ),
         trailing: const Icon(LucideIcons.chevronLeft),
-        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-            builder: (_) => const ShabbatSettingsPage())),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const ShabbatSettingsPage()),
+        ),
       ),
       const _Section('נגישות', LucideIcons.accessibility),
       ListTile(
@@ -547,25 +566,29 @@ class _SettingsPageState extends State<SettingsPage> {
         leading: const Icon(LucideIcons.tag),
         title: const Text('קטגוריות'),
         subtitle: const Text('קיבוץ אירועים - אפשר כמה לכל אירוע'),
-        onTap: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(builder: (_) => const CategoriesPage())),
+        onTap: () => Navigator.of(
+          context,
+        ).push(MaterialPageRoute<void>(builder: (_) => const CategoriesPage())),
       ),
       ListTile(
         key: const ValueKey('settings-templates'),
         leading: const Icon(LucideIcons.bookmark),
         title: const Text('תבניות שמורות'),
         subtitle: Text('${s.templates.length} תבניות'),
-        onTap: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(builder: (_) => const TemplatesPage())),
+        onTap: () => Navigator.of(
+          context,
+        ).push(MaterialPageRoute<void>(builder: (_) => const TemplatesPage())),
       ),
       ListTile(
         key: const ValueKey('settings-color-rules'),
         leading: const Icon(LucideIcons.palette),
         title: const Text('צביעה לפי תנאים'),
-        subtitle:
-            const Text('צבע אוטומטי לפי כותרת, מיקום, קטגוריה או משתתפים'),
-        onTap: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(builder: (_) => const ColorRulesPage())),
+        subtitle: const Text(
+          'צבע אוטומטי לפי כותרת, מיקום, קטגוריה או משתתפים',
+        ),
+        onTap: () => Navigator.of(
+          context,
+        ).push(MaterialPageRoute<void>(builder: (_) => const ColorRulesPage())),
       ),
       const GroqKeyTile(),
       const _Section('נתונים', LucideIcons.database),
@@ -576,15 +599,17 @@ class _SettingsPageState extends State<SettingsPage> {
         title: const Text('ייצוא האירועים לקובץ יומן (ICS)'),
         subtitle: const Text('כל האירועים המקומיים, לגיבוי או ליומן אחר'),
         onTap: () => ShareService.shareIcs(
-            CalioScope.of(context).repo.allLocalEvents(),
-            name: 'calio-export'),
+          CalioScope.of(context).repo.allLocalEvents(),
+          name: 'calio-export',
+        ),
       ),
       ListTile(
         key: const ValueKey('settings-dedupe'),
         leading: const Icon(LucideIcons.copyMinus),
         title: const Text('ניקוי כפילויות'),
-        subtitle:
-            const Text('אירועים של Calio שקיימים גם ביומן האייפון או ב-Google'),
+        subtitle: const Text(
+          'אירועים של Calio שקיימים גם ביומן האייפון או ב-Google',
+        ),
         onTap: () => Navigator.of(context)
             .push(MaterialPageRoute<void>(builder: (_) => const DedupePage())),
       ),
@@ -599,7 +624,8 @@ class _SettingsPageState extends State<SettingsPage> {
         leading: Icon(LucideIcons.lock),
         title: Text('פרטיות'),
         subtitle: Text(
-            'אירועים מקומיים נשמרים רק במכשיר. יומני Google ו-Apple מסתנכרנים ישירות מול החשבון שלך, בלי שרת ביניים'),
+          'אירועים מקומיים נשמרים רק במכשיר. יומני Google ו-Apple מסתנכרנים ישירות מול החשבון שלך, בלי שרת ביניים',
+        ),
       ),
       const SizedBox(height: 16),
       const Center(child: CalioLogo(size: 56)),
@@ -647,8 +673,10 @@ class _SettingsPageState extends State<SettingsPage> {
             data: IconThemeData(color: scheme.primary, size: 24),
             child: sec.custom ?? Icon(sec.icon),
           ),
-          title: Text(sec.title,
-              style: const TextStyle(fontWeight: FontWeight.w700)),
+          title: Text(
+            sec.title,
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
           // תקציר קבוע (לא טקסט חיפוש, שכולל מילות מפתח)
           subtitle: Text(
             const {
@@ -672,25 +700,27 @@ class _SettingsPageState extends State<SettingsPage> {
               (items.first as ListTile).onTap?.call();
               return;
             }
-            Navigator.of(context).push(MaterialPageRoute<void>(
-              builder: (_) => Scaffold(
-                appBar: AppBar(title: Text(sec.title)),
-                body: ListenableBuilder(
-                  listenable: s,
-                  builder: (ctx, _) {
-                    final (gs, _) = _groups(_settingsItems(ctx, s));
-                    final mine = gs
-                        .where((g) => g.$1.title == sec.title)
-                        .map((g) => g.$2)
-                        .firstOrNull;
-                    return ListView(
-                      padding: const EdgeInsets.only(bottom: 32),
-                      children: mine ?? const [],
-                    );
-                  },
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => Scaffold(
+                  appBar: AppBar(title: Text(sec.title)),
+                  body: ListenableBuilder(
+                    listenable: s,
+                    builder: (ctx, _) {
+                      final (gs, _) = _groups(_settingsItems(ctx, s));
+                      final mine = gs
+                          .where((g) => g.$1.title == sec.title)
+                          .map((g) => g.$2)
+                          .firstOrNull;
+                      return ListView(
+                        padding: const EdgeInsets.only(bottom: 32),
+                        children: mine ?? const [],
+                      );
+                    },
+                  ),
                 ),
               ),
-            ));
+            );
           },
         ),
       ...footer,
@@ -735,43 +765,61 @@ class _LocationDialogState extends State<_LocationDialog> {
       title: const Text('בחירת מיקום'),
       content: SizedBox(
         width: 360,
-        child: ListView(shrinkWrap: true, children: [
-          for (final l in builtInLocations)
-            ListTile(
-                title: Text(l.name), onTap: () => Navigator.pop(context, l)),
-          const Divider(),
-          const Text('כל יישוב אחר - לפי קואורדינטות:'),
-          TextField(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            for (final l in builtInLocations)
+              ListTile(
+                title: Text(l.name),
+                onTap: () => Navigator.pop(context, l),
+              ),
+            const Divider(),
+            const Text('כל יישוב אחר - לפי קואורדינטות:'),
+            TextField(
               controller: _name,
-              decoration: const InputDecoration(labelText: 'שם (לתצוגה)')),
-          TextField(
-            controller: _lat,
-            decoration:
-                const InputDecoration(labelText: 'קו רוחב (למשל 31.7683)'),
-            keyboardType: const TextInputType.numberWithOptions(
-                decimal: true, signed: true),
-          ),
-          TextField(
-            controller: _lng,
-            decoration:
-                const InputDecoration(labelText: 'קו אורך (למשל 35.2137)'),
-            keyboardType: const TextInputType.numberWithOptions(
-                decimal: true, signed: true),
-          ),
-          TextField(
+              decoration: const InputDecoration(labelText: 'שם (לתצוגה)'),
+            ),
+            TextField(
+              controller: _lat,
+              decoration: const InputDecoration(
+                labelText: 'קו רוחב (למשל 31.7683)',
+              ),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+                signed: true,
+              ),
+            ),
+            TextField(
+              controller: _lng,
+              decoration: const InputDecoration(
+                labelText: 'קו אורך (למשל 35.2137)',
+              ),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+                signed: true,
+              ),
+            ),
+            TextField(
               controller: _tz,
-              decoration: const InputDecoration(labelText: 'אזור זמן IANA')),
-          if (_error != null)
-            Text(_error!,
-                style: TextStyle(color: Theme.of(context).colorScheme.error)),
-        ]),
+              decoration: const InputDecoration(labelText: 'אזור זמן IANA'),
+            ),
+            if (_error != null)
+              Text(
+                _error!,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+          ],
+        ),
       ),
       actions: [
         TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('ביטול')),
+          onPressed: () => Navigator.pop(context),
+          child: const Text('ביטול'),
+        ),
         FilledButton(
-            onPressed: _saveCustom, child: const Text('שמירת קואורדינטות')),
+          onPressed: _saveCustom,
+          child: const Text('שמירת קואורדינטות'),
+        ),
       ],
     );
   }
@@ -790,16 +838,22 @@ class _Section extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 20, 16, 6),
       child: Semantics(
         header: true,
-        child: Row(children: [
-          IconTheme(
-            data: IconThemeData(color: scheme.onSurfaceVariant, size: 20),
-            child: custom ?? Icon(icon),
-          ),
-          const SizedBox(width: 8),
-          Text(title,
+        child: Row(
+          children: [
+            IconTheme(
+              data: IconThemeData(color: scheme.onSurfaceVariant, size: 20),
+              child: custom ?? Icon(icon),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              title,
               style: TextStyle(
-                  color: scheme.onSurface, fontWeight: FontWeight.w800)),
-        ]),
+                color: scheme.onSurface,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -828,8 +882,10 @@ class _RadioTile<T> extends StatelessWidget {
       inMutuallyExclusiveGroup: true,
       checked: selected,
       child: ListTile(
-        leading: Icon(selected ? LucideIcons.circleCheck : LucideIcons.circle,
-            color: selected ? scheme.primary : scheme.onSurfaceVariant),
+        leading: Icon(
+          selected ? LucideIcons.circleCheck : LucideIcons.circle,
+          color: selected ? scheme.primary : scheme.onSurfaceVariant,
+        ),
         title: Text(title, style: TextStyle(fontWeight: FontWeight.w600)),
         subtitle: Text(subtitle),
         selected: selected,
@@ -860,21 +916,30 @@ class _MultiChoice extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(title),
-        const SizedBox(height: 6),
-        Wrap(spacing: 8, runSpacing: 8, children: [
-          for (final v in {...values, ...current})
-            FilterChip(
-              label: Text(label(v)),
-              selected: current.contains(v),
-              selectedColor: scheme.primary.withValues(alpha: 0.14),
-              onSelected: (on) => onChanged(on
-                  ? ([...current, v]..sort())
-                  : current.where((x) => x != v).toList()),
-            ),
-        ]),
-      ]),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final v in {...values, ...current})
+                FilterChip(
+                  label: Text(label(v)),
+                  selected: current.contains(v),
+                  selectedColor: scheme.primary.withValues(alpha: 0.14),
+                  onSelected: (on) => onChanged(
+                    on
+                        ? ([...current, v]..sort())
+                        : current.where((x) => x != v).toList(),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
@@ -910,7 +975,8 @@ class _AppIconPickerState extends State<_AppIconPicker> {
       if (mounted) setState(() => _current = name);
     } catch (e) {
       messenger.showSnackBar(
-          const SnackBar(content: Text('לא הצלחתי להחליף את הסמל')));
+        const SnackBar(content: Text('לא הצלחתי להחליף את הסמל')),
+      );
     }
   }
 
@@ -919,54 +985,65 @@ class _AppIconPickerState extends State<_AppIconPicker> {
     final scheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('אייקון האפליקציה'),
-        const SizedBox(height: 2),
-        Text('הבחירה משנה את הסמל גם במצב בהיר וגם במצב כהה',
-            style: Theme.of(context).textTheme.bodySmall),
-        const SizedBox(height: 8),
-        for (final (name, label) in _options)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Semantics(
-              button: true,
-              selected: name == _current,
-              label: 'סמל $label',
-              excludeSemantics: true,
-              child: InkWell(
-                key: ValueKey('app-icon-$name'),
-                borderRadius: BorderRadius.circular(12),
-                onTap: () => _set(name),
-                child: Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('אייקון האפליקציה'),
+          const SizedBox(height: 2),
+          Text(
+            'הבחירה משנה את הסמל גם במצב בהיר וגם במצב כהה',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          const SizedBox(height: 8),
+          for (final (name, label) in _options)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Semantics(
+                button: true,
+                selected: name == _current,
+                label: 'סמל $label',
+                excludeSemantics: true,
+                child: InkWell(
+                  key: ValueKey('app-icon-$name'),
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: () => _set(name),
+                  child: Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
                         color: name == _current
                             ? scheme.primary
                             : scheme.outlineVariant,
-                        width: name == _current ? 2 : 1),
-                  ),
-                  child: Row(children: [
-                    for (final m in ['light', 'dark'])
-                      Padding(
-                        padding: const EdgeInsetsDirectional.only(end: 8),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(11),
-                          child: Image.asset('assets/brand/icon_${name}_$m.png',
-                              width: 48, height: 48),
-                        ),
+                        width: name == _current ? 2 : 1,
                       ),
-                    const SizedBox(width: 4),
-                    Expanded(child: Text(label)),
-                    if (name == _current)
-                      Icon(LucideIcons.check, color: scheme.primary),
-                  ]),
+                    ),
+                    child: Row(
+                      children: [
+                        for (final m in ['light', 'dark'])
+                          Padding(
+                            padding: const EdgeInsetsDirectional.only(end: 8),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(11),
+                              child: Image.asset(
+                                'assets/brand/icon_${name}_$m.png',
+                                width: 48,
+                                height: 48,
+                              ),
+                            ),
+                          ),
+                        const SizedBox(width: 4),
+                        Expanded(child: Text(label)),
+                        if (name == _current)
+                          Icon(LucideIcons.check, color: scheme.primary),
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ),
-          ),
-      ]),
+        ],
+      ),
     );
   }
 }
@@ -990,25 +1067,32 @@ class _EnumChoice<T> extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(title),
-        const SizedBox(height: 6),
-        // טקסט גדול מאוד: כפתור שלא נכנס בשורה נשבר לשתי שורות (לא נחתך)
-        LayoutBuilder(
-          builder: (context, c) => Wrap(spacing: 8, runSpacing: 8, children: [
-            for (final v in values)
-              ChoiceChip(
-                label: ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: c.maxWidth - 40),
-                  child: Text(label(v), softWrap: true),
-                ),
-                selected: v == current,
-                selectedColor: scheme.primary.withValues(alpha: 0.14),
-                onSelected: (_) => onChanged(v),
-              ),
-          ]),
-        ),
-      ]),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title),
+          const SizedBox(height: 6),
+          // טקסט גדול מאוד: כפתור שלא נכנס בשורה נשבר לשתי שורות (לא נחתך)
+          LayoutBuilder(
+            builder: (context, c) => Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final v in values)
+                  ChoiceChip(
+                    label: ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: c.maxWidth - 40),
+                      child: Text(label(v), softWrap: true),
+                    ),
+                    selected: v == current,
+                    selectedColor: scheme.primary.withValues(alpha: 0.14),
+                    onSelected: (_) => onChanged(v),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -1043,18 +1127,23 @@ class DeviceCalendarTile extends StatelessWidget {
         } else {
           status = 'מחובר';
         }
-        return Column(children: [
-          adaptiveTrailing(
+        return Column(
+          children: [
+            adaptiveTrailing(
               context,
               ListTile(
                 key: const ValueKey('device-calendar-tile'),
-                leading: Icon(LucideIcons.calendarSync,
-                    color: device.connected ? scheme.primary : null),
+                leading: Icon(
+                  LucideIcons.calendarSync,
+                  color: device.connected ? scheme.primary : null,
+                ),
                 title: Text(name),
-                subtitle: Text(status,
-                    style: device.lastError != null && device.connected
-                        ? TextStyle(color: scheme.error)
-                        : null),
+                subtitle: Text(
+                  status,
+                  style: device.lastError != null && device.connected
+                      ? TextStyle(color: scheme.error)
+                      : null,
+                ),
                 trailing: device.connected
                     ? IconButton(
                         tooltip: 'רענון',
@@ -1068,45 +1157,55 @@ class DeviceCalendarTile extends StatelessWidget {
                           if (!ok && context.mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
-                                  content:
-                                      Text(device.lastError ?? 'החיבור נכשל')),
+                                content: Text(
+                                  device.lastError ?? 'החיבור נכשל',
+                                ),
+                              ),
                             );
                           }
                         },
                         child: const Text('חיבור'),
                       ),
-              )),
-          if (device.connected)
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: Padding(
-                padding: const EdgeInsetsDirectional.only(start: 16, bottom: 4),
-                child: TextButton.icon(
-                  onPressed: () async {
-                    final ok = await showDialog<bool>(
-                      context: context,
-                      builder: (c) => AlertDialog(
-                        title: Text('ניתוק $name'),
-                        content: const Text(
-                            'האירועים יוסרו מ-Calio בלבד. ביומן של המכשיר לא יימחק דבר.'),
-                        actions: [
-                          TextButton(
-                              onPressed: () => Navigator.pop(c, false),
-                              child: const Text('ביטול')),
-                          FilledButton(
-                              onPressed: () => Navigator.pop(c, true),
-                              child: const Text('ניתוק')),
-                        ],
-                      ),
-                    );
-                    if (ok == true) device.disconnect();
-                  },
-                  icon: const Icon(LucideIcons.unlink),
-                  label: const Text('ניתוק'),
-                ),
               ),
             ),
-        ]);
+            if (device.connected)
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.only(
+                    start: 16,
+                    bottom: 4,
+                  ),
+                  child: TextButton.icon(
+                    onPressed: () async {
+                      final ok = await showDialog<bool>(
+                        context: context,
+                        builder: (c) => AlertDialog(
+                          title: Text('ניתוק $name'),
+                          content: const Text(
+                            'האירועים יוסרו מ-Calio בלבד. ביומן של המכשיר לא יימחק דבר.',
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(c, false),
+                              child: const Text('ביטול'),
+                            ),
+                            FilledButton(
+                              onPressed: () => Navigator.pop(c, true),
+                              child: const Text('ניתוק'),
+                            ),
+                          ],
+                        ),
+                      );
+                      if (ok == true) device.disconnect();
+                    },
+                    icon: const Icon(LucideIcons.unlink),
+                    label: const Text('ניתוק'),
+                  ),
+                ),
+              ),
+          ],
+        );
       },
     );
   }
@@ -1131,65 +1230,82 @@ class GoogleCalendarTile extends StatelessWidget {
                 : g.lastError != null
                     ? 'שגיאה: ${g.lastError}'
                     : '${g.account ?? 'מחובר'}${last == null ? '' : ' · עודכן ${last.hour.toString().padLeft(2, '0')}:${last.minute.toString().padLeft(2, '0')}'}';
-        return Column(children: [
-          adaptiveTrailing(
+        return Column(
+          children: [
+            adaptiveTrailing(
               context,
               ListTile(
                 key: const ValueKey('google-tile'),
-                leading: Icon(LucideIcons.calendarDays,
-                    color: g.connected ? scheme.primary : null),
+                leading: Icon(
+                  LucideIcons.calendarDays,
+                  color: g.connected ? scheme.primary : null,
+                ),
                 title: const Text('Google Calendar'),
-                subtitle: Text(status,
-                    style: g.lastError != null && g.connected
-                        ? TextStyle(color: scheme.error)
-                        : null),
-                trailing: g.connected
+                subtitle: Text(
+                  status,
+                  style: g.lastError != null && g.connected
+                      ? TextStyle(color: scheme.error)
+                      : null,
+                ),
+                trailing: g.connected && !g.needsReauth
                     ? IconButton(
                         tooltip: 'רענון',
                         icon: const Icon(LucideIcons.refreshCw),
-                        onPressed: g.syncing ? null : g.sync)
+                        onPressed: g.syncing ? null : g.sync,
+                      )
                     : FilledButton(
                         onPressed: () async {
                           final ok = await g.connect();
                           if (!ok && g.lastError != null && context.mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text(g.lastError!)));
+                              SnackBar(content: Text(g.lastError!)),
+                            );
                           }
                         },
-                        child: const Text('התחברות'),
+                        child: Text(
+                          g.needsReauth ? 'התחברות מחדש' : 'התחברות',
+                        ),
                       ),
-              )),
-          if (g.connected)
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: Padding(
-                padding: const EdgeInsetsDirectional.only(start: 16, bottom: 4),
-                child: TextButton.icon(
-                  onPressed: () async {
-                    final ok = await showDialog<bool>(
-                      context: context,
-                      builder: (c) => AlertDialog(
-                        title: const Text('ניתוק Google'),
-                        content: const Text(
-                            'האירועים יוסרו מ-Calio בלבד. ב-Google לא יימחק דבר.'),
-                        actions: [
-                          TextButton(
-                              onPressed: () => Navigator.pop(c, false),
-                              child: const Text('ביטול')),
-                          FilledButton(
-                              onPressed: () => Navigator.pop(c, true),
-                              child: const Text('ניתוק')),
-                        ],
-                      ),
-                    );
-                    if (ok == true) await g.disconnect();
-                  },
-                  icon: const Icon(LucideIcons.unlink),
-                  label: const Text('ניתוק'),
-                ),
               ),
             ),
-        ]);
+            if (g.connected)
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.only(
+                    start: 16,
+                    bottom: 4,
+                  ),
+                  child: TextButton.icon(
+                    onPressed: () async {
+                      final ok = await showDialog<bool>(
+                        context: context,
+                        builder: (c) => AlertDialog(
+                          title: const Text('ניתוק Google'),
+                          content: const Text(
+                            'האירועים יוסרו מ-Calio בלבד. ב-Google לא יימחק דבר.',
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(c, false),
+                              child: const Text('ביטול'),
+                            ),
+                            FilledButton(
+                              onPressed: () => Navigator.pop(c, true),
+                              child: const Text('ניתוק'),
+                            ),
+                          ],
+                        ),
+                      );
+                      if (ok == true) await g.disconnect();
+                    },
+                    icon: const Icon(LucideIcons.unlink),
+                    label: const Text('ניתוק'),
+                  ),
+                ),
+              ),
+          ],
+        );
       },
     );
   }
@@ -1213,8 +1329,9 @@ class TaskImportTile extends StatelessWidget {
               key: const ValueKey('tasks-apple'),
               secondary: const Icon(LucideIcons.listChecks),
               title: const Text('משימות מהתזכורות של Apple'),
-              subtitle:
-                  const Text('כולל רשימות iCloud. סימון "בוצע" מתעדכן גם שם'),
+              subtitle: const Text(
+                'כולל רשימות iCloud. סימון "בוצע" מתעדכן גם שם',
+              ),
               value: t.appleEnabled,
               onChanged: (v) => v ? t.enableApple() : t.disableApple(),
             ),
@@ -1223,8 +1340,10 @@ class TaskImportTile extends StatelessWidget {
               key: const ValueKey('tasks-samsung'),
               secondary: const Icon(LucideIcons.listChecks),
               title: const Text('משימות מסמסונג (ניסיוני)'),
-              subtitle: Text(t.samsungReport ??
-                  'קריאה בלבד. אם סמסונג חוסמת - אפשר דרך Google Tasks'),
+              subtitle: Text(
+                t.samsungReport ??
+                    'קריאה בלבד. אם סמסונג חוסמת - אפשר דרך Google Tasks',
+              ),
               value: t.samsungEnabled,
               onChanged: (v) => v ? t.enableSamsung() : t.disableSamsung(),
             ),
@@ -1233,9 +1352,11 @@ class TaskImportTile extends StatelessWidget {
               key: const ValueKey('tasks-google'),
               secondary: const Icon(LucideIcons.listTodo),
               title: const Text('משימות מ-Google Tasks'),
-              subtitle: Text(TaskImportService.appleSupported
-                  ? 'כל הרשימות בחשבון Google'
-                  : 'כל הרשימות בחשבון Google. גם הדרך לייבא משימות מסמסונג: לסנכרן את התזכורות של סמסונג עם Google'),
+              subtitle: Text(
+                TaskImportService.appleSupported
+                    ? 'כל הרשימות בחשבון Google'
+                    : 'כל הרשימות בחשבון Google. גם הדרך לייבא משימות מסמסונג: לסנכרן את התזכורות של סמסונג עם Google',
+              ),
               value: t.googleEnabled,
               onChanged: (v) => v ? t.enableGoogle() : t.disableGoogle(),
             ),
@@ -1249,19 +1370,23 @@ class TaskImportTile extends StatelessWidget {
                 children: [
                   const Text('משימה חדשה נשמרת ב'),
                   const SizedBox(height: 6),
-                  Wrap(spacing: 8, runSpacing: 8, children: [
-                    for (final (v, l) in [
-                      ('calio', 'Calio'),
-                      if (t.appleEnabled && TaskImportService.appleSupported)
-                        ('apple', 'תזכורות של אפל'),
-                      if (t.googleEnabled) ('google', 'Google Tasks'),
-                    ])
-                      ChoiceChip(
-                        label: Text(l),
-                        selected: t.newTasksTarget == v,
-                        onSelected: (_) => t.newTasksTarget = v,
-                      ),
-                  ]),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final (v, l) in [
+                        ('calio', 'Calio'),
+                        if (t.appleEnabled && TaskImportService.appleSupported)
+                          ('apple', 'תזכורות של אפל'),
+                        if (t.googleEnabled) ('google', 'Google Tasks'),
+                      ])
+                        ChoiceChip(
+                          label: Text(l),
+                          selected: t.newTasksTarget == v,
+                          onSelected: (_) => t.newTasksTarget = v,
+                        ),
+                    ],
+                  ),
                 ],
               ),
             ),
@@ -1308,36 +1433,45 @@ class _GroqKeyTileState extends State<GroqKeyTile> {
       builder: (c) => AlertDialog(
         title: const Text('זיהוי בענן (Groq)'),
         content: SingleChildScrollView(
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Text(
-                'לזיהוי מדויק של צילומים (לוח משמרות, מודעות, כרטיסים). התמונה נשלחת ל-Groq. מפתח חינמי: console.groq.com ← API Keys.'),
-            const SizedBox(height: 12),
-            TextField(
-              controller: key,
-              obscureText: true,
-              autocorrect: false,
-              decoration: InputDecoration(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'לזיהוי מדויק של צילומים (לוח משמרות, מודעות, כרטיסים). התמונה נשלחת ל-Groq. מפתח חינמי: console.groq.com ← API Keys.',
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: key,
+                obscureText: true,
+                autocorrect: false,
+                decoration: InputDecoration(
                   labelText: 'מפתח API',
                   hintText:
-                      ai.configured ? 'שמור - להחלפה הדבק חדש' : 'gsk_...'),
-            ),
-            TextField(
-              controller: model,
-              autocorrect: false,
-              decoration: const InputDecoration(labelText: 'מודל'),
-            ),
-          ]),
+                      ai.configured ? 'שמור - להחלפה הדבק חדש' : 'gsk_...',
+                ),
+              ),
+              TextField(
+                controller: model,
+                autocorrect: false,
+                decoration: const InputDecoration(labelText: 'מודל'),
+              ),
+            ],
+          ),
         ),
         actions: [
           if (ai.configured)
             TextButton(
-                onPressed: () => Navigator.pop(c, '-'),
-                child: const Text('הסרת המפתח')),
+              onPressed: () => Navigator.pop(c, '-'),
+              child: const Text('הסרת המפתח'),
+            ),
           TextButton(
-              onPressed: () => Navigator.pop(c), child: const Text('ביטול')),
+            onPressed: () => Navigator.pop(c),
+            child: const Text('ביטול'),
+          ),
           FilledButton(
-              onPressed: () => Navigator.pop(c, 'save'),
-              child: const Text('שמירה')),
+            onPressed: () => Navigator.pop(c, 'save'),
+            child: const Text('שמירה'),
+          ),
         ],
       ),
     );
@@ -1359,9 +1493,11 @@ class _GroqKeyTileState extends State<GroqKeyTile> {
       key: const ValueKey('settings-groq'),
       leading: const Icon(LucideIcons.camera),
       title: const Text('זיהוי אירועים מצילומים בענן'),
-      subtitle: Text(ai.configured
-          ? 'פעיל - Groq (${ai.model})'
-          : 'כבוי - הכל מפוענח במכשיר'),
+      subtitle: Text(
+        ai.configured
+            ? 'פעיל - Groq (${ai.model})'
+            : 'כבוי - הכל מפוענח במכשיר',
+      ),
       onTap: _edit,
     );
   }
@@ -1377,95 +1513,116 @@ class BackupTiles extends StatelessWidget {
     final dir = await getTemporaryDirectory();
     final d = DateTime.now();
     final f = File(
-        '${dir.path}/calio-backup-${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}.json');
+      '${dir.path}/calio-backup-${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}.json',
+    );
     await f.writeAsString(jsonEncode(repo.exportBackup()));
-    await SharePlus.instance.share(ShareParams(
+    await SharePlus.instance.share(
+      ShareParams(
         files: [XFile(f.path, mimeType: 'application/json')],
-        subject: 'גיבוי Calio'));
+        subject: 'גיבוי Calio',
+      ),
+    );
   }
 
   Future<void> _restore(BuildContext context) async {
     final services = CalioScope.of(context);
     final messenger = ScaffoldMessenger.of(context);
-    final file = await fs.openFile(acceptedTypeGroups: const [
-      fs.XTypeGroup(
+    final file = await fs.openFile(
+      acceptedTypeGroups: const [
+        fs.XTypeGroup(
           label: 'גיבוי Calio',
           extensions: ['json'],
-          uniformTypeIdentifiers: ['public.json'])
-    ]);
+          uniformTypeIdentifiers: ['public.json'],
+        ),
+      ],
+    );
     if (file == null || !context.mounted) return;
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
         title: const Text('שחזור מגיבוי'),
         content: Text(
-            'לשחזר מ-"${file.name}"? אירועים ומשימות מהגיבוי יתווספו, ואם כבר קיימים - יתעדכנו לגרסה שבגיבוי. שום דבר לא יימחק.'),
+          'לשחזר מ-"${file.name}"? אירועים ומשימות מהגיבוי יתווספו, ואם כבר קיימים - יתעדכנו לגרסה שבגיבוי. שום דבר לא יימחק.',
+        ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(c, false),
-              child: const Text('ביטול')),
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('ביטול'),
+          ),
           FilledButton(
-              onPressed: () => Navigator.pop(c, true),
-              child: const Text('שחזור')),
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('שחזור'),
+          ),
         ],
       ),
     );
     if (ok != true) return;
     try {
       final n = services.repo.importBackup(
-          jsonDecode(await file.readAsString()) as Map<String, dynamic>);
+        jsonDecode(await file.readAsString()) as Map<String, dynamic>,
+      );
       services.settings.reload();
       messenger.showSnackBar(SnackBar(content: Text('שוחזרו $n פריטים')));
     } catch (e) {
-      messenger.showSnackBar(SnackBar(
-          content: Text(e is FormatException
-              ? e.message
-              : 'הקובץ לא נקרא - ודא שזה קובץ גיבוי של Calio')));
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            e is FormatException
+                ? e.message
+                : 'הקובץ לא נקרא - ודא שזה קובץ גיבוי של Calio',
+          ),
+        ),
+      );
     }
   }
 
   @override
-  Widget build(BuildContext context) => Column(children: [
-        ListTile(
-          key: const ValueKey('backup'),
-          leading: const Icon(LucideIcons.hardDriveDownload),
-          title: const Text('גיבוי'),
-          subtitle: const Text(
-              'קובץ אחד עם האירועים המקומיים, המשימות, הקטגוריות, התבניות וההגדרות - לשמירה בקבצים, במייל או בדרייב'),
-          onTap: () => _backup(context),
-        ),
-        ListenableBuilder(
-          listenable: CalioScope.of(context).settings,
-          builder: (context, _) {
-            final st = CalioScope.of(context).settings;
-            final last = st.lastAutoBackup == null
-                ? null
-                : DateTime.tryParse(st.lastAutoBackup!);
-            return SwitchListTile(
-              key: const ValueKey('auto-backup'),
-              secondary: const Icon(LucideIcons.history),
-              title: const Text('גיבוי אוטומטי שבועי'),
-              subtitle: Text([
-                'קבצים ← בטלפון שלי ← Calio ← גיבויים',
-                if (last != null)
-                  'אחרון: ${last.day}.${last.month} ${hhmm(last)}',
-              ].join('\n')),
-              value: st.autoBackup,
-              onChanged: (v) async {
-                st.update((x) => x.autoBackup = v);
-                if (v)
-                  await AutoBackup.run(CalioScope.of(context), force: true);
-              },
-            );
-          },
-        ),
-        ListTile(
-          key: const ValueKey('restore'),
-          leading: const Icon(LucideIcons.hardDriveUpload),
-          title: const Text('שחזור מגיבוי'),
-          onTap: () => _restore(context),
-        ),
-      ]);
+  Widget build(BuildContext context) => Column(
+        children: [
+          ListTile(
+            key: const ValueKey('backup'),
+            leading: const Icon(LucideIcons.hardDriveDownload),
+            title: const Text('גיבוי'),
+            subtitle: const Text(
+              'קובץ אחד עם האירועים המקומיים, המשימות, הקטגוריות, התבניות וההגדרות - לשמירה בקבצים, במייל או בדרייב',
+            ),
+            onTap: () => _backup(context),
+          ),
+          ListenableBuilder(
+            listenable: CalioScope.of(context).settings,
+            builder: (context, _) {
+              final st = CalioScope.of(context).settings;
+              final last = st.lastAutoBackup == null
+                  ? null
+                  : DateTime.tryParse(st.lastAutoBackup!);
+              return SwitchListTile(
+                key: const ValueKey('auto-backup'),
+                secondary: const Icon(LucideIcons.history),
+                title: const Text('גיבוי אוטומטי שבועי'),
+                subtitle: Text(
+                  [
+                    'קבצים ← בטלפון שלי ← Calio ← גיבויים',
+                    if (last != null)
+                      'אחרון: ${last.day}.${last.month} ${hhmm(last)}',
+                  ].join('\n'),
+                ),
+                value: st.autoBackup,
+                onChanged: (v) async {
+                  st.update((x) => x.autoBackup = v);
+                  if (v)
+                    await AutoBackup.run(CalioScope.of(context), force: true);
+                },
+              );
+            },
+          ),
+          ListTile(
+            key: const ValueKey('restore'),
+            leading: const Icon(LucideIcons.hardDriveUpload),
+            title: const Text('שחזור מגיבוי'),
+            onTap: () => _restore(context),
+          ),
+        ],
+      );
 }
 
 /// שבת וחג: הדלקת נרות, הבדלה, זמני היום, תזכורת והשתקה - בתפריט משלו.
@@ -1475,7 +1632,9 @@ class ShabbatSettingsPage extends StatelessWidget {
   Future<void> _pickLocation(BuildContext context) async {
     final s = CalioScope.of(context).settings;
     final picked = await showDialog<GeoLocation>(
-        context: context, builder: (_) => const _LocationDialog());
+      context: context,
+      builder: (_) => const _LocationDialog(),
+    );
     if (picked != null) s.update((x) => x.location = picked);
   }
 
@@ -1486,85 +1645,95 @@ class ShabbatSettingsPage extends StatelessWidget {
       appBar: AppBar(title: const Text('שבת וחג')),
       body: ListenableBuilder(
         listenable: s,
-        builder: (context, _) => ListView(children: [
-          SwitchListTile(
-            secondary: const Icon(LucideIcons.flame),
-            title: const Text('הצגת הדלקת נרות והבדלה'),
-            value: s.showShabbatTimes,
-            onChanged: (v) => s.update((x) => x.showShabbatTimes = v),
-          ),
-          SwitchListTile(
-            secondary: const Icon(LucideIcons.sunrise),
-            title: const Text('זמני היום'),
-            subtitle: const Text(
-                'זריחה, סוף זמן ק״ש, חצות, שקיעה ועוד - מתחת לכל יום'),
-            value: s.showZmanim,
-            onChanged: (v) => s.update((x) => x.showZmanim = v),
-          ),
-          if (s.showShabbatTimes) ...[
+        builder: (context, _) => ListView(
+          children: [
             SwitchListTile(
-              key: const ValueKey('auto-location'),
-              secondary: const Icon(LucideIcons.locateFixed),
-              title: const Text('לפי המיקום שלי'),
-              subtitle: const Text('הזמנים מתעדכנים לבד כשעוברים מקום'),
-              value: s.autoLocation,
-              onChanged: (v) async {
-                final messenger = ScaffoldMessenger.of(context);
-                s.update((x) => x.autoLocation = v);
-                if (v && !await refreshAutoLocation(s, force: true)) {
-                  s.update((x) => x.autoLocation = false);
-                  messenger.showSnackBar(const SnackBar(
-                      content: Text(
-                          'אין גישה למיקום - אפשר לאשר בהגדרות האייפון ← Calio ← מיקום')));
-                }
-              },
+              secondary: const Icon(LucideIcons.flame),
+              title: const Text('הצגת הדלקת נרות והבדלה'),
+              value: s.showShabbatTimes,
+              onChanged: (v) => s.update((x) => x.showShabbatTimes = v),
             ),
-            ListTile(
-              leading: const Icon(LucideIcons.mapPin),
-              title: const Text('מיקום לחישוב'),
-              subtitle: Text(
-                  '${s.location.name} (${s.location.latitude.toStringAsFixed(4)}, ${s.location.longitude.toStringAsFixed(4)})'),
-              enabled: !s.autoLocation,
-              onTap: () => _pickLocation(context),
+            SwitchListTile(
+              secondary: const Icon(LucideIcons.sunrise),
+              title: const Text('זמני היום'),
+              subtitle: const Text(
+                'זריחה, סוף זמן ק״ש, חצות, שקיעה ועוד - מתחת לכל יום',
+              ),
+              value: s.showZmanim,
+              onChanged: (v) => s.update((x) => x.showZmanim = v),
             ),
+            if (s.showShabbatTimes) ...[
+              SwitchListTile(
+                key: const ValueKey('auto-location'),
+                secondary: const Icon(LucideIcons.locateFixed),
+                title: const Text('לפי המיקום שלי'),
+                subtitle: const Text('הזמנים מתעדכנים לבד כשעוברים מקום'),
+                value: s.autoLocation,
+                onChanged: (v) async {
+                  final messenger = ScaffoldMessenger.of(context);
+                  s.update((x) => x.autoLocation = v);
+                  if (v && !await refreshAutoLocation(s, force: true)) {
+                    s.update((x) => x.autoLocation = false);
+                    messenger.showSnackBar(
+                      const SnackBar(
+                        content: Text(
+                          'אין גישה למיקום - אפשר לאשר בהגדרות האייפון ← Calio ← מיקום',
+                        ),
+                      ),
+                    );
+                  }
+                },
+              ),
+              ListTile(
+                leading: const Icon(LucideIcons.mapPin),
+                title: const Text('מיקום לחישוב'),
+                subtitle: Text(
+                  '${s.location.name} (${s.location.latitude.toStringAsFixed(4)}, ${s.location.longitude.toStringAsFixed(4)})',
+                ),
+                enabled: !s.autoLocation,
+                onTap: () => _pickLocation(context),
+              ),
+              _EnumChoice<int>(
+                title: 'הדלקת נרות לפני השקיעה',
+                values: const [18, 20, 22, 30, 40],
+                current: s.candleMinutes,
+                label: (v) => '$v דקות',
+                onChanged: (v) => s.update((x) => x.candleMinutes = v),
+              ),
+              _EnumChoice<HavdalahMethod>(
+                title: 'שיטת הבדלה',
+                values: HavdalahMethod.values,
+                current: s.havdalahMethod,
+                label: (v) => v.label,
+                onChanged: (v) => s.update((x) => x.havdalahMethod = v),
+              ),
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                child: Text(
+                  'מנהג הדלקה אינו נקבע אוטומטית לפי המיקום. הזמנים מחושבים מקומית ואינם פסיקה הלכתית.',
+                ),
+              ),
+            ],
             _EnumChoice<int>(
-              title: 'הדלקת נרות לפני השקיעה',
-              values: const [18, 20, 22, 30, 40],
-              current: s.candleMinutes,
-              label: (v) => '$v דקות',
-              onChanged: (v) => s.update((x) => x.candleMinutes = v),
+              title: 'תזכורת לפני הדלקת נרות',
+              values: const [0, 15, 30, 60, 120],
+              current: s.candleReminder,
+              label: (v) => v == 0
+                  ? 'כבוי'
+                  : (v < 60 ? '$v דקות' : (v == 60 ? 'שעה' : 'שעתיים')),
+              onChanged: (v) => s.update((x) => x.candleReminder = v),
             ),
-            _EnumChoice<HavdalahMethod>(
-              title: 'שיטת הבדלה',
-              values: HavdalahMethod.values,
-              current: s.havdalahMethod,
-              label: (v) => v.label,
-              onChanged: (v) => s.update((x) => x.havdalahMethod = v),
-            ),
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              child: Text(
-                  'מנהג הדלקה אינו נקבע אוטומטית לפי המיקום. הזמנים מחושבים מקומית ואינם פסיקה הלכתית.'),
+            SwitchListTile(
+              secondary: const Icon(LucideIcons.bellOff),
+              title: const Text('השתקה בשבת ובחג'),
+              subtitle: const Text(
+                'התראות של Calio לא יופיעו מהדלקת הנרות ועד ההבדלה',
+              ),
+              value: s.muteOnShabbat,
+              onChanged: (v) => s.update((x) => x.muteOnShabbat = v),
             ),
           ],
-          _EnumChoice<int>(
-            title: 'תזכורת לפני הדלקת נרות',
-            values: const [0, 15, 30, 60, 120],
-            current: s.candleReminder,
-            label: (v) => v == 0
-                ? 'כבוי'
-                : (v < 60 ? '$v דקות' : (v == 60 ? 'שעה' : 'שעתיים')),
-            onChanged: (v) => s.update((x) => x.candleReminder = v),
-          ),
-          SwitchListTile(
-            secondary: const Icon(LucideIcons.bellOff),
-            title: const Text('השתקה בשבת ובחג'),
-            subtitle:
-                const Text('התראות של Calio לא יופיעו מהדלקת הנרות ועד ההבדלה'),
-            value: s.muteOnShabbat,
-            onChanged: (v) => s.update((x) => x.muteOnShabbat = v),
-          ),
-        ]),
+        ),
       ),
     );
   }
@@ -1588,7 +1757,8 @@ class _IcloudCalendarTile extends StatelessWidget {
           secondary: const Icon(LucideIcons.calendarSync),
           title: const Text('שמירת האירועים של Calio ביומני האייפון'),
           subtitle: const Text(
-              'יומן "Calio" ב-iCloud - מופיע ביומן של אפל, בשעון וב-Mac. אירועים פרטיים נשארים ב-Calio'),
+            'יומן "Calio" ב-iCloud - מופיע ביומן של אפל, בשעון וב-Mac. אירועים פרטיים נשארים ב-Calio',
+          ),
           value: on,
           onChanged: (v) async {
             final messenger = ScaffoldMessenger.of(context);
@@ -1599,24 +1769,34 @@ class _IcloudCalendarTile extends StatelessWidget {
             }
             final cal = await s.device.ensureCalioCalendar();
             if (cal == null) {
-              messenger.showSnackBar(const SnackBar(
+              messenger.showSnackBar(
+                const SnackBar(
                   content: Text(
-                      'אין גישה ליומני האייפון - אפשר לאשר בהגדרות האייפון ← Calio ← יומנים')));
+                    'אין גישה ליומני האייפון - אפשר לאשר בהגדרות האייפון ← Calio ← יומנים',
+                  ),
+                ),
+              );
               return;
             }
             s.settings.update((x) => x.defaultCalendarId = cal);
-            messenger.showSnackBar(SnackBar(
-              persist: false,
-              duration: const Duration(seconds: 8),
-              content: const Text(
-                  'אירועים חדשים יישמרו ביומן "Calio". להעביר גם את הקיימים?'),
-              action: SnackBarAction(
-                label: 'העברה',
-                onPressed: () => navigator.push(MaterialPageRoute<void>(
-                    builder: (_) =>
-                        MoveEventsPage(from: 'local-personal', to: cal))),
+            messenger.showSnackBar(
+              SnackBar(
+                persist: false,
+                duration: const Duration(seconds: 8),
+                content: const Text(
+                  'אירועים חדשים יישמרו ביומן "Calio". להעביר גם את הקיימים?',
+                ),
+                action: SnackBarAction(
+                  label: 'העברה',
+                  onPressed: () => navigator.push(
+                    MaterialPageRoute<void>(
+                      builder: (_) =>
+                          MoveEventsPage(from: 'local-personal', to: cal),
+                    ),
+                  ),
+                ),
               ),
-            ));
+            );
           },
         );
       },

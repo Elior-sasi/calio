@@ -15,8 +15,11 @@ class RepeatChoice {
 
 /// חזרה למשימה: קיצורים לפי התאריך, ו"התאמה אישית" (כל N, ימים, סיום,
 /// לפי לוח קבוע או מיום הביצוע, דילוג על שבת וחג).
-Future<RepeatChoice?> showTaskRepeatSheet(BuildContext context,
-    {required TaskRepeat? current, required CivilDate due}) {
+Future<RepeatChoice?> showTaskRepeatSheet(
+  BuildContext context, {
+  required TaskRepeat? current,
+  required CivilDate due,
+}) {
   return showModalBottomSheet<RepeatChoice>(
     context: context,
     isScrollControlled: true,
@@ -54,11 +57,11 @@ class _RepeatSheetState extends State<_RepeatSheet> {
       ('weekly', Recurrence(RepeatFreq.weekly, byDays: {d.weekday})),
       (
         'biweekly',
-        Recurrence(RepeatFreq.weekly, interval: 2, byDays: {d.weekday})
+        Recurrence(RepeatFreq.weekly, interval: 2, byDays: {d.weekday}),
       ),
       (
         'weekdays',
-        const Recurrence(RepeatFreq.weekly, byDays: {0, 1, 2, 3, 4})
+        const Recurrence(RepeatFreq.weekly, byDays: {0, 1, 2, 3, 4}),
       ),
       ('monthly', const Recurrence(RepeatFreq.monthly)),
       ('yearly', const Recurrence(RepeatFreq.yearly)),
@@ -102,11 +105,13 @@ class _RepeatSheetState extends State<_RepeatSheet> {
   TaskRepeat _built() {
     final weekly = _freq == RepeatFreq.weekly && !_fromDone;
     return TaskRepeat(
-      Recurrence(_freq,
-          interval: _interval,
-          byDays: weekly ? _days : const {},
-          until: _end == _End.date ? _until : null,
-          count: _end == _End.count ? _count : null),
+      Recurrence(
+        _freq,
+        interval: _interval,
+        byDays: weekly ? _days : const {},
+        until: _end == _End.date ? _until : null,
+        count: _end == _End.count ? _count : null,
+      ),
       fromCompletion: _fromDone,
       skipHoly: _skipHoly,
     );
@@ -122,12 +127,13 @@ class _RepeatSheetState extends State<_RepeatSheet> {
         RepeatFreq.hebrewYearly => n == 1 ? 'שנה עברית' : 'שנים עבריות',
       };
 
-  Widget _stepper(
-          {required String label,
-          required int value,
-          required ValueChanged<int> onChanged,
-          int min = 1,
-          int max = 99}) =>
+  Widget _stepper({
+    required String label,
+    required int value,
+    required ValueChanged<int> onChanged,
+    int min = 1,
+    int max = 99,
+  }) =>
       Semantics(
         label: label,
         value: '$value',
@@ -136,21 +142,29 @@ class _RepeatSheetState extends State<_RepeatSheet> {
         onIncrease: value < max ? () => onChanged(value + 1) : null,
         onDecrease: value > min ? () => onChanged(value - 1) : null,
         child: ExcludeSemantics(
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            IconButton.outlined(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton.outlined(
                 constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
                 onPressed: value > min ? () => onChanged(value - 1) : null,
-                icon: const Icon(LucideIcons.minus)),
-            SizedBox(
+                icon: const Icon(LucideIcons.minus),
+              ),
+              SizedBox(
                 width: 44,
-                child: Text('$value',
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.titleMedium)),
-            IconButton.outlined(
+                child: Text(
+                  '$value',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+              IconButton.outlined(
                 constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
                 onPressed: value < max ? () => onChanged(value + 1) : null,
-                icon: const Icon(LucideIcons.plus)),
-          ]),
+                icon: const Icon(LucideIcons.plus),
+              ),
+            ],
+          ),
         ),
       );
 
@@ -164,14 +178,20 @@ class _RepeatSheetState extends State<_RepeatSheet> {
     return SafeArea(
       child: Padding(
         padding: EdgeInsets.fromLTRB(
-            16, 0, 16, 16 + MediaQuery.viewInsetsOf(context).bottom),
+          16,
+          0,
+          16,
+          16 + MediaQuery.viewInsetsOf(context).bottom,
+        ),
         child: SingleChildScrollView(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
             children: [
               Semantics(
-                  header: true, child: Text('חזרה', style: text.titleLarge)),
+                header: true,
+                child: Text('חזרה', style: text.titleLarge),
+              ),
               const SizedBox(height: 4),
               for (final (id, r) in _presets)
                 ListTile(
@@ -181,16 +201,22 @@ class _RepeatSheetState extends State<_RepeatSheet> {
                   selected: selected == id,
                   trailing: check(selected == id),
                   onTap: () => Navigator.pop(
-                      context, RepeatChoice(r == null ? null : TaskRepeat(r))),
+                    context,
+                    RepeatChoice(r == null ? null : TaskRepeat(r)),
+                  ),
                 ),
               const Divider(),
               ListTile(
                 key: const ValueKey('trep-custom'),
                 contentPadding: EdgeInsets.zero,
-                leading:
-                    Icon(LucideIcons.slidersHorizontal, color: scheme.primary),
-                title: Text('התאמה אישית',
-                    style: TextStyle(color: scheme.primary)),
+                leading: Icon(
+                  LucideIcons.slidersHorizontal,
+                  color: scheme.primary,
+                ),
+                title: Text(
+                  'התאמה אישית',
+                  style: TextStyle(color: scheme.primary),
+                ),
                 selected: _custom,
                 trailing: check(_custom),
                 onTap: () => setState(() => _custom = true),
@@ -207,8 +233,9 @@ class _RepeatSheetState extends State<_RepeatSheet> {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
     Widget label(String s) => Padding(
-        padding: const EdgeInsets.only(top: 14, bottom: 6),
-        child: Text(s, style: text.labelLarge));
+          padding: const EdgeInsets.only(top: 14, bottom: 6),
+          child: Text(s, style: text.labelLarge),
+        );
     final built = _built();
     return [
       label('חוזר כל'),
@@ -218,9 +245,10 @@ class _RepeatSheetState extends State<_RepeatSheet> {
         runSpacing: 8,
         children: [
           _stepper(
-              label: 'כל כמה',
-              value: _interval,
-              onChanged: (v) => setState(() => _interval = v)),
+            label: 'כל כמה',
+            value: _interval,
+            onChanged: (v) => setState(() => _interval = v),
+          ),
           for (final f in const [
             RepeatFreq.daily,
             RepeatFreq.weekly,
@@ -238,23 +266,27 @@ class _RepeatSheetState extends State<_RepeatSheet> {
       ),
       if (_freq == RepeatFreq.weekly && !_fromDone) ...[
         label('בימים'),
-        Wrap(spacing: 6, runSpacing: 6, children: [
-          for (var d = 0; d < 7; d++)
-            FilterChip(
-              key: ValueKey('trep-day-$d'),
-              label: Text(weekdayLettersHe[d]),
-              tooltip: 'יום ${weekdayNamesHe[d]}',
-              selected: _days.contains(d),
-              showCheckmark: false,
-              onSelected: (on) => setState(() {
-                if (on) {
-                  _days.add(d);
-                } else if (_days.length > 1) {
-                  _days.remove(d);
-                }
-              }),
-            ),
-        ]),
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            for (var d = 0; d < 7; d++)
+              FilterChip(
+                key: ValueKey('trep-day-$d'),
+                label: Text(weekdayLettersHe[d]),
+                tooltip: 'יום ${weekdayNamesHe[d]}',
+                selected: _days.contains(d),
+                showCheckmark: false,
+                onSelected: (on) => setState(() {
+                  if (on) {
+                    _days.add(d);
+                  } else if (_days.length > 1) {
+                    _days.remove(d);
+                  }
+                }),
+              ),
+          ],
+        ),
       ],
       label('מסתיים'),
       RadioGroup<_End>(
@@ -263,77 +295,89 @@ class _RepeatSheetState extends State<_RepeatSheet> {
           _end = v ?? _end;
           if (_end == _End.date) _until ??= widget.due.addDays(30);
         }),
-        child: Column(children: [
-          const RadioListTile(
+        child: Column(
+          children: [
+            const RadioListTile(
               contentPadding: EdgeInsets.zero,
               value: _End.never,
-              title: Text('אף פעם')),
-          RadioListTile(
-            contentPadding: EdgeInsets.zero,
-            value: _End.date,
-            title: Text(_end == _End.date && _until != null
-                ? 'עד ${dayLongHe(_until!)}'
-                : 'בתאריך'),
-            secondary: _end == _End.date
-                ? IconButton(
-                    tooltip: 'בחירת תאריך סיום',
-                    icon: const Icon(LucideIcons.calendarX),
-                    onPressed: () async {
-                      final d = await showDatePicker(
-                        builder: datePickerScale,
-                        context: context,
-                        initialDate: (_until ?? widget.due.addDays(30))
-                            .toLocalDateTime(),
-                        firstDate: widget.due.toLocalDateTime(),
-                        lastDate: DateTime(2200),
-                        helpText: 'עד תאריך',
-                      );
-                      if (d != null) {
-                        setState(() => _until = CivilDate.fromDateTime(d));
-                      }
-                    })
-                : null,
-          ),
-          RadioListTile(
-            contentPadding: EdgeInsets.zero,
-            value: _End.count,
-            title: Text(
-                _end == _End.count ? 'אחרי $_count פעמים' : 'אחרי מספר פעמים'),
-          ),
-          if (_end == _End.count)
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: _stepper(
+              title: Text('אף פעם'),
+            ),
+            RadioListTile(
+              contentPadding: EdgeInsets.zero,
+              value: _End.date,
+              title: Text(
+                _end == _End.date && _until != null
+                    ? 'עד ${dayLongHe(_until!)}'
+                    : 'בתאריך',
+              ),
+              secondary: _end == _End.date
+                  ? IconButton(
+                      tooltip: 'בחירת תאריך סיום',
+                      icon: const Icon(LucideIcons.calendarX),
+                      onPressed: () async {
+                        final d = await showDatePicker(
+                          builder: datePickerScale,
+                          context: context,
+                          initialDate: (_until ?? widget.due.addDays(30))
+                              .toLocalDateTime(),
+                          firstDate: widget.due.toLocalDateTime(),
+                          lastDate: DateTime(2200),
+                          helpText: 'עד תאריך',
+                        );
+                        if (d != null) {
+                          setState(() => _until = CivilDate.fromDateTime(d));
+                        }
+                      },
+                    )
+                  : null,
+            ),
+            RadioListTile(
+              contentPadding: EdgeInsets.zero,
+              value: _End.count,
+              title: Text(
+                _end == _End.count ? 'אחרי $_count פעמים' : 'אחרי מספר פעמים',
+              ),
+            ),
+            if (_end == _End.count)
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: _stepper(
                   label: 'מספר פעמים',
                   value: _count,
                   min: 2,
                   max: 999,
-                  onChanged: (v) => setState(() => _count = v)),
-            ),
-        ]),
+                  onChanged: (v) => setState(() => _count = v),
+                ),
+              ),
+          ],
+        ),
       ),
       label('כשמסמנים "בוצע"'),
       RadioGroup<bool>(
         groupValue: _fromDone,
         onChanged: (v) => setState(() => _fromDone = v ?? _fromDone),
-        child: Column(children: [
-          RadioListTile(
-            key: const ValueKey('trep-fixed'),
-            contentPadding: EdgeInsets.zero,
-            value: false,
-            title: const Text('לפי לוח קבוע'),
-            subtitle:
-                const Text('הבאה במועד הבא בלוח, גם אם סיימתי מוקדם או באיחור'),
-          ),
-          RadioListTile(
-            key: const ValueKey('trep-fromdone'),
-            contentPadding: EdgeInsets.zero,
-            value: true,
-            title: const Text('מיום הביצוע'),
-            subtitle: Text(
-                'הבאה ${_interval == 1 ? '' : '$_interval '}${_unit(_freq, _interval)} אחרי שסיימתי'),
-          ),
-        ]),
+        child: Column(
+          children: [
+            RadioListTile(
+              key: const ValueKey('trep-fixed'),
+              contentPadding: EdgeInsets.zero,
+              value: false,
+              title: const Text('לפי לוח קבוע'),
+              subtitle: const Text(
+                'הבאה במועד הבא בלוח, גם אם סיימתי מוקדם או באיחור',
+              ),
+            ),
+            RadioListTile(
+              key: const ValueKey('trep-fromdone'),
+              contentPadding: EdgeInsets.zero,
+              value: true,
+              title: const Text('מיום הביצוע'),
+              subtitle: Text(
+                'הבאה ${_interval == 1 ? '' : '$_interval '}${_unit(_freq, _interval)} אחרי שסיימתי',
+              ),
+            ),
+          ],
+        ),
       ),
       CheckboxListTile(
         key: const ValueKey('trep-holy'),
@@ -348,8 +392,10 @@ class _RepeatSheetState extends State<_RepeatSheet> {
         liveRegion: true,
         child: Padding(
           padding: const EdgeInsets.only(top: 8),
-          child: Text('המשימה תחזור ${built.describe(widget.due)}',
-              style: TextStyle(color: scheme.onSurfaceVariant)),
+          child: Text(
+            'המשימה תחזור ${built.describe(widget.due)}',
+            style: TextStyle(color: scheme.onSurfaceVariant),
+          ),
         ),
       ),
       const SizedBox(height: 12),

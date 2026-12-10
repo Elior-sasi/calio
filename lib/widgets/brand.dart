@@ -55,8 +55,10 @@ class CalioLogoPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final s = size.width;
-    final outer =
-        RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(s * 0.23));
+    final outer = RRect.fromRectAndRadius(
+      Offset.zero & size,
+      Radius.circular(s * 0.23),
+    );
     canvas.drawRRect(
       outer,
       Paint()
@@ -75,7 +77,9 @@ class CalioLogoPainter extends CustomPainter {
     canvas.save();
     canvas.clipRRect(sheetR);
     canvas.drawRect(
-        sheet, Paint()..color = dark ? const Color(0xFF253550) : Colors.white);
+      sheet,
+      Paint()..color = dark ? const Color(0xFF253550) : Colors.white,
+    );
 
     final headerH = sheet.height * 0.25;
     canvas.drawRect(
@@ -84,7 +88,8 @@ class CalioLogoPainter extends CustomPainter {
         ..shader =
             const LinearGradient(colors: [Color(0xFF8265ED), Color(0xFF398EF5)])
                 .createShader(
-                    Rect.fromLTWH(sheet.left, sheet.top, sheet.width, headerH)),
+          Rect.fromLTWH(sheet.left, sheet.top, sheet.width, headerH),
+        ),
     );
 
     // רשת 5x3
@@ -103,28 +108,33 @@ class CalioLogoPainter extends CustomPainter {
     }
 
     Rect pct(double l, double t, double w, double h) => Rect.fromLTWH(
-        sheet.left + sheet.width * l / 100,
-        sheet.top + sheet.height * t / 100,
-        sheet.width * w / 100,
-        sheet.height * h / 100);
+          sheet.left + sheet.width * l / 100,
+          sheet.top + sheet.height * t / 100,
+          sheet.width * w / 100,
+          sheet.height * h / 100,
+        );
 
     for (final e in bgEvents) {
       final r = pct(e.$1, e.$2, e.$3, bgEventHeight);
       canvas.drawRRect(
-          RRect.fromRectAndRadius(
-              r, Radius.circular(r.height * barRadiusFactor)),
-          Paint()..color = e.$4.withValues(alpha: 0.7));
+        RRect.fromRectAndRadius(r, Radius.circular(r.height * barRadiusFactor)),
+        Paint()..color = e.$4.withValues(alpha: 0.7),
+      );
     }
     for (var i = 0; i < bars.length; i++) {
       final b = bars[i];
       final p = barProgress?[i] ?? 1.0;
       if (p <= 0) continue;
-      final r = pct(b.$1, b.$2, barWidth, barHeight)
-          .shift(Offset(-(1 - p) * sheet.width * 0.6, 0));
+      final r = pct(
+        b.$1,
+        b.$2,
+        barWidth,
+        barHeight,
+      ).shift(Offset(-(1 - p) * sheet.width * 0.6, 0));
       canvas.drawRRect(
-          RRect.fromRectAndRadius(
-              r, Radius.circular(r.height * barRadiusFactor)),
-          Paint()..color = b.$3.withValues(alpha: p.clamp(0.0, 1.0)));
+        RRect.fromRectAndRadius(r, Radius.circular(r.height * barRadiusFactor)),
+        Paint()..color = b.$3.withValues(alpha: p.clamp(0.0, 1.0)),
+      );
     }
     canvas.restore();
 
@@ -137,7 +147,7 @@ class CalioLogoPainter extends CustomPainter {
           end: Alignment.center,
           colors: [
             Colors.white.withValues(alpha: 0.30),
-            Colors.white.withValues(alpha: 0)
+            Colors.white.withValues(alpha: 0),
           ],
         ).createShader(Offset.zero & size),
     );
@@ -157,9 +167,10 @@ class CalioWordmark extends StatelessWidget {
         'Calio',
         textDirection: TextDirection.ltr,
         style: TextStyle(
-            fontFamily: 'Outfit',
-            fontWeight: FontWeight.w600,
-            fontSize: fontSize),
+          fontFamily: 'Outfit',
+          fontWeight: FontWeight.w600,
+          fontSize: fontSize,
+        ),
       );
 }
 
@@ -168,8 +179,12 @@ class ShabbatCandlesIcon extends StatelessWidget {
   final double? size;
   final Color? color;
   final String? semanticLabel;
-  const ShabbatCandlesIcon(
-      {super.key, this.size, this.color, this.semanticLabel});
+  const ShabbatCandlesIcon({
+    super.key,
+    this.size,
+    this.color,
+    this.semanticLabel,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -198,10 +213,12 @@ class CandlesPainter extends CustomPainter {
     for (final x in [8.0, 16.0]) {
       // גוף הנר
       canvas.drawRRect(
-          RRect.fromRectAndRadius(
-              Rect.fromLTRB((x - 2) * k, 11 * k, (x + 2) * k, 21 * k),
-              Radius.circular(1 * k)),
-          p);
+        RRect.fromRectAndRadius(
+          Rect.fromLTRB((x - 2) * k, 11 * k, (x + 2) * k, 21 * k),
+          Radius.circular(1 * k),
+        ),
+        p,
+      );
       // פתיל
       canvas.drawLine(Offset(x * k, 11 * k), Offset(x * k, 9.5 * k), p);
       // להבה
@@ -224,8 +241,12 @@ class HavdalahStarsIcon extends StatelessWidget {
   final double? size;
   final Color? color;
   final String? semanticLabel;
-  const HavdalahStarsIcon(
-      {super.key, this.size, this.color, this.semanticLabel});
+  const HavdalahStarsIcon({
+    super.key,
+    this.size,
+    this.color,
+    this.semanticLabel,
+  });
 
   @override
   Widget build(BuildContext context) {

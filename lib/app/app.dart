@@ -47,8 +47,9 @@ class CalioApp extends StatelessWidget {
                   highContrast: mq.highContrast || s.highContrast,
                 ),
                 child: Directionality(
-                    textDirection: TextDirection.rtl,
-                    child: SplashGate(child: child!)),
+                  textDirection: TextDirection.rtl,
+                  child: SplashGate(child: child!),
+                ),
               );
             },
             home: const _Root(),

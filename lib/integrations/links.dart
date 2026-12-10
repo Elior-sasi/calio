@@ -9,36 +9,50 @@ import 'location.dart';
 class Links {
   /// [dest]: קואורדינטות היעד. Moovit ממלא את היעד רק לפיהן - בלי
   /// קואורדינטות נפתח מסך "תכנון מסלול" עם "בחירת יעד" ריק
-  static Uri navigationUri(String destination, NavApp app,
-      {(double, double)? dest}) {
+  static Uri navigationUri(
+    String destination,
+    NavApp app, {
+    (double, double)? dest,
+  }) {
     final q = Uri.encodeComponent(destination);
     return switch (app) {
-      NavApp.moovit => Uri.parse('moovit://directions?'
+      NavApp.moovit => Uri.parse(
+          'moovit://directions?'
           '${dest == null ? '' : 'dest_lat=${dest.$1}&dest_lon=${dest.$2}&auto_run=true&'}'
-          'dest_name=$q&partner_id=calio'),
+          'dest_name=$q&partner_id=calio',
+        ),
       NavApp.waze => Uri.parse('https://waze.com/ul?q=$q&navigate=yes'),
       NavApp.googleMaps => webDirections(destination),
-      NavApp.appleMaps =>
-        Uri.parse('https://maps.apple.com/?daddr=$q&dirflg=r'),
+      NavApp.appleMaps => Uri.parse(
+          'https://maps.apple.com/?daddr=$q&dirflg=r',
+        ),
     };
   }
 
   static Uri webDirections(String destination) => Uri.parse(
-      'https://www.google.com/maps/dir/?api=1&destination=${Uri.encodeComponent(destination)}&travelmode=transit');
+        'https://www.google.com/maps/dir/?api=1&destination=${Uri.encodeComponent(destination)}&travelmode=transit',
+      );
 
-  static Future<bool> navigate(String destination, NavApp app,
-      {(double, double)? dest}) async {
+  static Future<bool> navigate(
+    String destination,
+    NavApp app, {
+    (double, double)? dest,
+  }) async {
     if (app == NavApp.moovit && dest == null) {
       dest = await LocationService.geocode(destination);
     }
     try {
-      if (await launchUrl(navigationUri(destination, app, dest: dest),
-          mode: LaunchMode.externalApplication)) {
+      if (await launchUrl(
+        navigationUri(destination, app, dest: dest),
+        mode: LaunchMode.externalApplication,
+      )) {
         return true;
       }
     } catch (_) {}
-    return launchUrl(webDirections(destination),
-        mode: LaunchMode.externalApplication);
+    return launchUrl(
+      webDirections(destination),
+      mode: LaunchMode.externalApplication,
+    );
   }
 
   static Future<bool> open(String url) async {

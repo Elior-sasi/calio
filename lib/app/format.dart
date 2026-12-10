@@ -13,7 +13,7 @@ const weekdayNamesHe = [
   'רביעי',
   'חמישי',
   'שישי',
-  'שבת'
+  'שבת',
 ];
 const weekdayLettersHe = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
 

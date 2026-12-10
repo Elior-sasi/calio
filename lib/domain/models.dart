@@ -54,8 +54,10 @@ int snapToPalette(int argb) {
 }
 
 String colorName(int value) => eventPalette
-    .firstWhere((c) => c.value == value,
-        orElse: () => const NamedColor('מותאם', 0))
+    .firstWhere(
+      (c) => c.value == value,
+      orElse: () => const NamedColor('מותאם', 0),
+    )
     .name;
 
 class CalendarInfo {
@@ -79,8 +81,12 @@ class CalendarInfo {
     this.sortOrder = 0,
   });
 
-  CalendarInfo copyWith(
-          {String? displayName, int? color, bool? visible, int? sortOrder}) =>
+  CalendarInfo copyWith({
+    String? displayName,
+    int? color,
+    bool? visible,
+    int? sortOrder,
+  }) =>
       CalendarInfo(
         id: id,
         provider: provider,
@@ -343,10 +349,11 @@ class CalEvent {
       );
 
   /// אותו אירוע עם נתונים מקומיים (בלי לשנות גרסה/זמן עדכון).
-  CalEvent copyMeta(
-          {required bool tentative,
-          required List<String> categories,
-          bool isPrivate = false}) =>
+  CalEvent copyMeta({
+    required bool tentative,
+    required List<String> categories,
+    bool isPrivate = false,
+  }) =>
       CalEvent(
         id: id,
         calendarId: calendarId,
@@ -391,11 +398,13 @@ class CalEvent {
     return _occ(d, startUtc: ns.toUtc(), endUtc: ns.add(dur).toUtc());
   }
 
-  CalEvent _occ(CivilDate d,
-          {DateTime? startUtc,
-          DateTime? endUtc,
-          CivilDate? startDate,
-          CivilDate? endDateExclusive}) =>
+  CalEvent _occ(
+    CivilDate d, {
+    DateTime? startUtc,
+    DateTime? endUtc,
+    CivilDate? startDate,
+    CivilDate? endDateExclusive,
+  }) =>
       CalEvent(
         id: '$id@${d.iso}',
         calendarId: calendarId,
@@ -432,8 +441,9 @@ class CalEvent {
 
 /// מזהה קישור לפגישה מקוונת בטקסט חופשי.
 final _meetingRe = RegExp(
-    r'https?://(?:[\w-]+\.)?(?:zoom\.us|meet\.google\.com|teams\.microsoft\.com|teams\.live\.com|webex\.com|whereby\.com|meet\.jit\.si)/\S+',
-    caseSensitive: false);
+  r'https?://(?:[\w-]+\.)?(?:zoom\.us|meet\.google\.com|teams\.microsoft\.com|teams\.live\.com|webex\.com|whereby\.com|meet\.jit\.si)/\S+',
+  caseSensitive: false,
+);
 
 /// סימון זמני: "צור קישור Google Meet בשמירה" (ביומן Google בלבד).
 const createMeetMarker = 'meet:create';
@@ -478,10 +488,11 @@ class CalTask {
   });
 
   factory CalTask.create(String title, {CivilDate? due}) => CalTask(
-      id: newId(),
-      title: title,
-      dueDate: due,
-      updatedAt: DateTime.now().toUtc());
+        id: newId(),
+        title: title,
+        dueDate: due,
+        updatedAt: DateTime.now().toUtc(),
+      );
 
   bool get done => completedAt != null;
 
@@ -533,8 +544,11 @@ class EventCategory {
   final String id;
   final String name;
   final int color;
-  const EventCategory(
-      {required this.id, required this.name, required this.color});
+  const EventCategory({
+    required this.id,
+    required this.name,
+    required this.color,
+  });
 }
 
 /// משתתף באירוע. status: needsAction / accepted / declined / tentative.
@@ -544,11 +558,13 @@ class Attendee {
   final String status;
   final bool self;
   final bool organizer;
-  const Attendee(this.email,
-      {this.name,
-      this.status = 'needsAction',
-      this.self = false,
-      this.organizer = false});
+  const Attendee(
+    this.email, {
+    this.name,
+    this.status = 'needsAction',
+    this.self = false,
+    this.organizer = false,
+  });
 
   String get display => (name?.isNotEmpty ?? false) ? name! : email;
 
@@ -582,7 +598,8 @@ class EventAttachment {
   final String name;
   final String path;
   const EventAttachment(this.id, this.name, this.path);
-  bool get isImage =>
-      RegExp(r'\.(jpe?g|png|heic|gif|webp)$', caseSensitive: false)
-          .hasMatch(name);
+  bool get isImage => RegExp(
+        r'\.(jpe?g|png|heic|gif|webp)$',
+        caseSensitive: false,
+      ).hasMatch(name);
 }

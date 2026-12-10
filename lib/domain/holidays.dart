@@ -59,8 +59,10 @@ class HolidayCalendar {
     // ראש חודש (ל׳ בחודש הקודם וא׳ בחודש), לא בא׳ תשרי.
     if (d == 30) {
       final next = _nextMonth(y, m);
-      add('ראש חודש ${hebrewMonthName(next.$2, HebrewDate.isLeapYear(next.$1))}',
-          HolidayCategory.roshChodesh);
+      add(
+        'ראש חודש ${hebrewMonthName(next.$2, HebrewDate.isLeapYear(next.$1))}',
+        HolidayCategory.roshChodesh,
+      );
     }
     if (d == 1 && m != HebrewMonth.tishrei) {
       add('ראש חודש ${h.monthName}', HolidayCategory.roshChodesh);

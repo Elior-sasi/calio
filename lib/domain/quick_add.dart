@@ -14,13 +14,15 @@ class QuickAddResult {
 
   /// איפה במשפט (אחרי trim) נמצאו מילות הזמן - לסימון בשדה.
   final List<(int, int)> spans;
-  const QuickAddResult(this.title,
-      {this.date,
-      this.hour,
-      this.minute,
-      this.durationMinutes,
-      this.repeat,
-      this.spans = const []});
+  const QuickAddResult(
+    this.title, {
+    this.date,
+    this.hour,
+    this.minute,
+    this.durationMinutes,
+    this.repeat,
+    this.spans = const [],
+  });
   bool get hasTime => hour != null;
   bool get found => date != null || hour != null || repeat != null;
 }
@@ -137,8 +139,8 @@ class QuickAdd {
         RegExp('\\sכל\\s+(?:יום\\s+)?($wdNames)(?=\\s)').firstMatch(text);
     final workdays = RegExp(r'\sכל\s+יום\s+חול(?=\s)').firstMatch(text);
     final every = RegExp(
-            r'\sכל\s+(?:(\d+)\s+)?(יום|ימים|יומיים|שבוע|שבועות|שבועיים|חודש|חודשים|חודשיים|שנה|שנים|שנתיים)(?=\s)')
-        .firstMatch(text);
+      r'\sכל\s+(?:(\d+)\s+)?(יום|ימים|יומיים|שבוע|שבועות|שבועיים|חודש|חודשים|חודשיים|שנה|שנים|שנתיים)(?=\s)',
+    ).firstMatch(text);
     if (workdays != null) {
       repeat = const Recurrence(RepeatFreq.weekly, byDays: {0, 1, 2, 3, 4});
       blank(workdays.start, workdays.end);
@@ -164,7 +166,8 @@ class QuickAdd {
 
     // טווח שעות: 9-11 / 9:30-11
     final range = RegExp(
-        r'\s(?:ב-?|בשעה\s+)?(\d{1,2})(?::(\d{2}))?\s*-\s*(\d{1,2})(?::(\d{2}))?(?=\s)');
+      r'\s(?:ב-?|בשעה\s+)?(\d{1,2})(?::(\d{2}))?\s*-\s*(\d{1,2})(?::(\d{2}))?(?=\s)',
+    );
     final rm = range.firstMatch(text);
     if (rm != null) {
       final h1 = int.parse(rm.group(1)!), h2 = int.parse(rm.group(3)!);
@@ -202,8 +205,9 @@ class QuickAdd {
     }
 
     // תאריך מספרי: 25.12 / 25/12 / 25.12.2027
-    final d =
-        RegExp(r'\s(?:ב-?)?(\d{1,2})[./](\d{1,2})(?:[./](\d{2,4}))?(?=\s)');
+    final d = RegExp(
+      r'\s(?:ב-?)?(\d{1,2})[./](\d{1,2})(?:[./](\d{2,4}))?(?=\s)',
+    );
     final dm = d.firstMatch(text);
     if (dm != null) {
       final day = int.parse(dm.group(1)!), mon = int.parse(dm.group(2)!);
@@ -222,8 +226,8 @@ class QuickAdd {
     // תאריך עברי: "בכ״ח באלול", "ט״ו בשבט", "ב-15 בניסן", "א׳ אדר ב׳"
     if (date == null) {
       final hm = RegExp(
-              '\\s(?:ב-?)?([א-ת]{1,2}[״"׳\']?[א-ת]?|\\d{1,2})\\s+(?:ב|ל)?($_hebMonthsRe)(?=\\s)')
-          .firstMatch(text);
+        '\\s(?:ב-?)?([א-ת]{1,2}[״"׳\']?[א-ת]?|\\d{1,2})\\s+(?:ב|ל)?($_hebMonthsRe)(?=\\s)',
+      ).firstMatch(text);
       if (hm != null) {
         final day = _hebDay(hm.group(1)!);
         final mName = hm.group(2)!;
@@ -244,8 +248,10 @@ class QuickAdd {
             blank(hm.start, hm.end);
             // "כל שנה" עם תאריך עברי = לפי התאריך העברי (אזכרה, יום הולדת עברי)
             if (repeat != null && repeat.freq == RepeatFreq.yearly) {
-              repeat = Recurrence(RepeatFreq.hebrewYearly,
-                  interval: repeat.interval);
+              repeat = Recurrence(
+                RepeatFreq.hebrewYearly,
+                interval: repeat.interval,
+              );
             }
           }
         }
@@ -269,8 +275,8 @@ class QuickAdd {
           date = today.addDays(7);
         } else {
           final wd = RegExp(
-                  r'\s(?:ב?יום\s+|ב)(ראשון|שני|שלישי|רביעי|חמישי|שישי|שבת)(?:\s+הבא)?(?=\s)')
-              .firstMatch(text);
+            r'\s(?:ב?יום\s+|ב)(ראשון|שני|שלישי|רביעי|חמישי|שישי|שבת)(?:\s+הבא)?(?=\s)',
+          ).firstMatch(text);
           if (wd != null) {
             final target = _weekdays[wd.group(1)]!;
             var diff = (target - today.weekday) % 7;
@@ -286,17 +292,22 @@ class QuickAdd {
         repeat.freq == RepeatFreq.weekly &&
         repeat.byDays.isEmpty &&
         date != null) {
-      repeat = Recurrence(RepeatFreq.weekly,
-          interval: repeat.interval, byDays: {date.weekday});
+      repeat = Recurrence(
+        RepeatFreq.weekly,
+        interval: repeat.interval,
+        byDays: {date.weekday},
+      );
     }
     final title = text.replaceAll(RegExp(r'\s+'), ' ').trim();
     spans.sort((a, b) => a.$1.compareTo(b.$1));
-    return QuickAddResult(title.isEmpty ? input.trim() : title,
-        date: date,
-        hour: hour,
-        minute: minute,
-        durationMinutes: duration,
-        repeat: repeat,
-        spans: title.isEmpty ? const [] : spans);
+    return QuickAddResult(
+      title.isEmpty ? input.trim() : title,
+      date: date,
+      hour: hour,
+      minute: minute,
+      durationMinutes: duration,
+      repeat: repeat,
+      spans: title.isEmpty ? const [] : spans,
+    );
   }
 }

@@ -13,8 +13,11 @@ import '../calendar/day_items.dart' show dupKey, isBirthdayCalendar;
 List<(CalEvent local, CalendarInfo other)> findLocalDuplicates(AppServices s) {
   final cals = {for (final c in s.repo.calendars()) c.id: c};
   final today = CivilDate.fromDateTime(DateTime.now());
-  final all = s.repo.eventsInRange(today.addDays(-730), today.addDays(730),
-      includeHidden: true);
+  final all = s.repo.eventsInRange(
+    today.addDays(-730),
+    today.addDays(730),
+    includeHidden: true,
+  );
   final external = <String, CalendarInfo>{};
   for (final e in all) {
     final c = cals[e.calendarId];
@@ -38,7 +41,12 @@ class DuplicatingCalendar {
   final CalendarInfo calendar;
   final int shabbat, birthdays, holidays, total;
   const DuplicatingCalendar(
-      this.calendar, this.shabbat, this.birthdays, this.holidays, this.total);
+    this.calendar,
+    this.shabbat,
+    this.birthdays,
+    this.holidays,
+    this.total,
+  );
   int get dups => shabbat + birthdays + holidays;
   String get what => [
         if (shabbat > 0) '$shabbat זמני שבת וחג',
@@ -52,11 +60,16 @@ String _norm(String t) =>
 
 /// יומנים גלויים (לא של Calio) שרוב מה שבהם - או לפחות 3 - כבר מוצג ב-Calio:
 /// זמני שבת וחג, ימי הולדת (כשימי ההולדת מאנשי הקשר פעילים) וחגים. שנה קדימה.
-List<DuplicatingCalendar> findDuplicatingCalendars(AppServices s,
-    {bool hiddenOnly = false}) {
+List<DuplicatingCalendar> findDuplicatingCalendars(
+  AppServices s, {
+  bool hiddenOnly = false,
+}) {
   final today = CivilDate.fromDateTime(DateTime.now());
-  final events = s.repo.eventsInRange(today.addDays(-30), today.addDays(365),
-      includeHidden: hiddenOnly);
+  final events = s.repo.eventsInRange(
+    today.addDays(-30),
+    today.addDays(365),
+    includeHidden: hiddenOnly,
+  );
   final out = <DuplicatingCalendar>[];
   for (final c in s.repo.calendars()) {
     if (c.visible == hiddenOnly) continue;
@@ -137,15 +150,19 @@ class _DedupePageState extends State<DedupePage> {
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
         child: Semantics(
           header: true,
-          child: Text('יומנים שמכפילים',
-              style: Theme.of(context).textTheme.titleMedium),
+          child: Text(
+            'יומנים שמכפילים',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
         ),
       ),
       const Padding(
         padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
-        child: Text('יומנים חיצוניים עם דברים ש-Calio כבר מציגה בעצמה. '
-            '"הסתרת כפילויות" מסתירה רק אותם (זמני שבת, חגים, ימי הולדת) - '
-            'שאר האירועים של היומן נשארים, ולא נמחק כלום מהאייפון.'),
+        child: Text(
+          'יומנים חיצוניים עם דברים ש-Calio כבר מציגה בעצמה. '
+          '"הסתרת כפילויות" מסתירה רק אותם (זמני שבת, חגים, ימי הולדת) - '
+          'שאר האירועים של היומן נשארים, ולא נמחק כלום מהאייפון.',
+        ),
       ),
       for (final d in cals)
         ListTile(
@@ -157,14 +174,21 @@ class _DedupePageState extends State<DedupePage> {
               final s = CalioScope.of(context);
               // רק הכפילויות (זמני שבת, חגים, ימי הולדת) - שאר האירועים נשארים
               s.repo.setSettingAndNotify('hidedups:${d.calendar.id}', '1');
-              ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
                   persist: false,
                   content: Text(
-                      'הכפילויות מ"${d.calendar.displayName}" הוסתרו. שאר האירועים שלו נשארים'),
+                    'הכפילויות מ"${d.calendar.displayName}" הוסתרו. שאר האירועים שלו נשארים',
+                  ),
                   action: SnackBarAction(
-                      label: 'ביטול',
-                      onPressed: () => s.repo.setSettingAndNotify(
-                          'hidedups:${d.calendar.id}', ''))));
+                    label: 'ביטול',
+                    onPressed: () => s.repo.setSettingAndNotify(
+                      'hidedups:${d.calendar.id}',
+                      '',
+                    ),
+                  ),
+                ),
+              );
               setState(() {
                 _cals = findDuplicatingCalendars(s);
                 _items = findLocalDuplicates(s);
@@ -186,9 +210,10 @@ class _DedupePageState extends State<DedupePage> {
       body: items.isEmpty && _cals!.isEmpty
           ? const Center(
               child: Padding(
-              padding: EdgeInsets.all(24),
-              child: Text('אין אירועים כפולים', textAlign: TextAlign.center),
-            ))
+                padding: EdgeInsets.all(24),
+                child: Text('אין אירועים כפולים', textAlign: TextAlign.center),
+              ),
+            )
           : ListView(
               padding: const EdgeInsets.only(bottom: 100),
               children: [
@@ -197,8 +222,9 @@ class _DedupePageState extends State<DedupePage> {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
                     child: Text(
-                        'נמצאו ${items.length} אירועים של Calio שקיימים גם ביומן אחר. '
-                        'נמחקים רק העותקים של Calio, לסל המחזור (אפשר לשחזר).'),
+                      'נמצאו ${items.length} אירועים של Calio שקיימים גם ביומן אחר. '
+                      'נמחקים רק העותקים של Calio, לסל המחזור (אפשר לשחזר).',
+                    ),
                   ),
                 for (final (e, other) in items)
                   CheckboxListTile(
@@ -206,12 +232,14 @@ class _DedupePageState extends State<DedupePage> {
                     onChanged: (v) =>
                         setState(() => v! ? _off.remove(e.id) : _off.add(e.id)),
                     title: Text(e.title),
-                    subtitle: Text([
-                      e.allDay
-                          ? dayLongHe(e.startDate!)
-                          : '${dayLongHe(CivilDate.fromDateTime(_start(e)))} · ${hhmm(_start(e))}',
-                      'גם ב: ${other.displayName}',
-                    ].join('\n')),
+                    subtitle: Text(
+                      [
+                        e.allDay
+                            ? dayLongHe(e.startDate!)
+                            : '${dayLongHe(CivilDate.fromDateTime(_start(e)))} · ${hhmm(_start(e))}',
+                        'גם ב: ${other.displayName}',
+                      ].join('\n'),
+                    ),
                   ),
               ],
             ),
@@ -231,9 +259,13 @@ class _DedupePageState extends State<DedupePage> {
                           for (final (e, _) in chosen) {
                             s.repo.trashEvent(e.id);
                           }
-                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
                               content: Text(
-                                  '${chosen.length} עותקים הועברו לסל המחזור')));
+                                '${chosen.length} עותקים הועברו לסל המחזור',
+                              ),
+                            ),
+                          );
                           setState(() {
                             _items = findLocalDuplicates(s);
                             _off.clear();

@@ -73,7 +73,7 @@ String? _rrule(String? encoded, [CivilDate? start]) {
         start != null)
       ...switch (r.monthlyMode) {
         MonthlyMode.nthWeekday => [
-            'BYDAY=${(start.day - 1) ~/ 7 + 1}${_icsDays[start.weekday]}'
+            'BYDAY=${(start.day - 1) ~/ 7 + 1}${_icsDays[start.weekday]}',
           ],
         MonthlyMode.lastWeekday => ['BYDAY=-1${_icsDays[start.weekday]}'],
         MonthlyMode.lastDay => ['BYMONTHDAY=-1'],
@@ -110,7 +110,7 @@ List<String> _vevent(CalEvent e, DateTime now) {
         'accepted' => 'ACCEPTED',
         'declined' => 'DECLINED',
         'tentative' => 'TENTATIVE',
-        _ => 'NEEDS-ACTION'
+        _ => 'NEEDS-ACTION',
       }}:mailto:${a.email}',
   ];
   final rr = _rrule(e.rrule, e.occurrenceDate);
@@ -118,9 +118,11 @@ List<String> _vevent(CalEvent e, DateTime now) {
     lines.add('RRULE:$rr');
     for (final x in e.exdates) {
       final d = CivilDate.parse(x);
-      lines.add(e.allDay
-          ? 'EXDATE;VALUE=DATE:${_date(d)}'
-          : 'EXDATE:${_utc(e.occurrenceOn(d).startUtc!)}');
+      lines.add(
+        e.allDay
+            ? 'EXDATE;VALUE=DATE:${_date(d)}'
+            : 'EXDATE:${_utc(e.occurrenceOn(d).startUtc!)}',
+      );
     }
   }
   for (final m in e.reminders) {
@@ -129,7 +131,7 @@ List<String> _vevent(CalEvent e, DateTime now) {
       'ACTION:DISPLAY',
       'DESCRIPTION:${_esc(e.title)}',
       'TRIGGER:-PT${m}M',
-      'END:VALARM'
+      'END:VALARM',
     ]);
   }
   lines.add('END:VEVENT');
@@ -137,8 +139,11 @@ List<String> _vevent(CalEvent e, DateTime now) {
 }
 
 /// קובץ ICS לאירועים. אירוע עם חזרה עברית נפרש למופעים בטווח [from, to).
-String buildIcs(List<CalEvent> events,
-    {DateTime? now, List<CalEvent> expandedHebrew = const []}) {
+String buildIcs(
+  List<CalEvent> events, {
+  DateTime? now,
+  List<CalEvent> expandedHebrew = const [],
+}) {
   final t = now ?? DateTime.now();
   final lines = <String>[
     'BEGIN:VCALENDAR',
@@ -153,8 +158,11 @@ String buildIcs(List<CalEvent> events,
 }
 
 /// טקסט לשיתוף (וואטסאפ ודומיו).
-String shareText(CalEvent e, String Function(CivilDate) dayLong,
-    String Function(DateTime) hhmm) {
+String shareText(
+  CalEvent e,
+  String Function(CivilDate) dayLong,
+  String Function(DateTime) hhmm,
+) {
   final title = e.sticker == null ? e.title : '${e.sticker} ${e.title}';
   final when = e.allDay
       ? (e.endDateExclusive!.fixed - e.startDate!.fixed > 1

@@ -35,23 +35,26 @@ class CalioRepository extends ChangeNotifier {
 
   void _log(String entity, String id, String action) {
     _sql.execute(
-        'INSERT INTO change_log(entity, entity_id, action, at) VALUES (?,?,?,?)',
-        [entity, id, action, DateTime.now().toUtc().millisecondsSinceEpoch]);
+      'INSERT INTO change_log(entity, entity_id, action, at) VALUES (?,?,?,?)',
+      [entity, id, action, DateTime.now().toUtc().millisecondsSinceEpoch],
+    );
   }
 
   // ---------- יומנים ----------
   List<CalendarInfo> calendars() => _sql
       .select('SELECT * FROM calendars ORDER BY sort_order, display_name')
-      .map((r) => CalendarInfo(
-            id: r['id'] as String,
-            provider: r['provider'] as String,
-            accountId: r['account_id'] as String?,
-            displayName: r['display_name'] as String,
-            color: r['color'] as int,
-            visible: (r['visible'] as int) == 1,
-            writable: (r['writable'] as int) == 1,
-            sortOrder: r['sort_order'] as int,
-          ))
+      .map(
+        (r) => CalendarInfo(
+          id: r['id'] as String,
+          provider: r['provider'] as String,
+          accountId: r['account_id'] as String?,
+          displayName: r['display_name'] as String,
+          color: r['color'] as int,
+          visible: (r['visible'] as int) == 1,
+          writable: (r['writable'] as int) == 1,
+          sortOrder: r['sort_order'] as int,
+        ),
+      )
       .toList();
 
   CalendarInfo? calendar(String id) {
@@ -75,7 +78,7 @@ class CalioRepository extends ChangeNotifier {
         c.color,
         c.visible ? 1 : 0,
         c.writable ? 1 : 0,
-        c.sortOrder
+        c.sortOrder,
       ],
     );
     _log('calendar', c.id, 'upsert');
@@ -109,9 +112,10 @@ class CalioRepository extends ChangeNotifier {
   Map<String, String>? _stickerCache;
   Map<String, String> get _stickers => _stickerCache ??= {
         for (final r in _sql.select(
-            "SELECT key, value FROM settings WHERE key LIKE 'sticker:%'"))
+          "SELECT key, value FROM settings WHERE key LIKE 'sticker:%'",
+        ))
           if ((r['value'] as String).isNotEmpty)
-            (r['key'] as String).substring(8): r['value'] as String
+            (r['key'] as String).substring(8): r['value'] as String,
       };
 
   void setRemoteSticker(String key, String? sticker) {
@@ -133,19 +137,22 @@ class CalioRepository extends ChangeNotifier {
   }
 
   /// שמירת "לא ודאי" וקטגוריות - עובד גם לאירועי Google ויומן האייפון.
-  void setEventMeta(String id,
-      {required bool tentative,
-      required List<String> categories,
-      bool isPrivate = false}) {
+  void setEventMeta(
+    String id, {
+    required bool tentative,
+    required List<String> categories,
+    bool isPrivate = false,
+  }) {
     if (!tentative && categories.isEmpty && !isPrivate) {
       _sql.execute('DELETE FROM event_meta WHERE event_id = ?', [id]);
       _meta.remove(id);
     } else {
       _sql.execute(
-          '''INSERT INTO event_meta(event_id, tentative, categories, private) VALUES (?,?,?,?)
+        '''INSERT INTO event_meta(event_id, tentative, categories, private) VALUES (?,?,?,?)
              ON CONFLICT(event_id) DO UPDATE SET tentative=excluded.tentative,
                categories=excluded.categories, private=excluded.private''',
-          [id, tentative ? 1 : 0, categories.join(','), isPrivate ? 1 : 0]);
+        [id, tentative ? 1 : 0, categories.join(','), isPrivate ? 1 : 0],
+      );
       _meta[id] = (tentative, List.of(categories), isPrivate);
     }
     notifyListeners();
@@ -173,7 +180,7 @@ class CalioRepository extends ChangeNotifier {
           e.key: [
             for (final r
                 in _sql.select('SELECT * FROM ${e.key} WHERE ${e.value}'))
-              {for (final c in r.keys) c: r[c]}
+              {for (final c in r.keys) c: r[c]},
           ],
       };
 
@@ -187,14 +194,15 @@ class CalioRepository extends ChangeNotifier {
       if (rows is! List) continue;
       final cols = {
         for (final r in _sql.select('PRAGMA table_info($table)'))
-          r['name'] as String
+          r['name'] as String,
       };
       for (final row in rows.whereType<Map<String, dynamic>>()) {
         final keys = row.keys.where(cols.contains).toList();
         if (keys.isEmpty) continue;
         _sql.execute(
-            'INSERT OR REPLACE INTO $table (${keys.join(',')}) VALUES (${List.filled(keys.length, '?').join(',')})',
-            [for (final k in keys) row[k]]);
+          'INSERT OR REPLACE INTO $table (${keys.join(',')}) VALUES (${List.filled(keys.length, '?').join(',')})',
+          [for (final k in keys) row[k]],
+        );
         n++;
       }
     }
@@ -206,44 +214,51 @@ class CalioRepository extends ChangeNotifier {
 
   // ---------- איש קשר מקושר ----------
   LinkedContact? linkedContact(String eventKey) {
-    final r = _sql
-        .select('SELECT * FROM event_contacts WHERE event_key = ?', [eventKey]);
+    final r = _sql.select('SELECT * FROM event_contacts WHERE event_key = ?', [
+      eventKey,
+    ]);
     if (r.isEmpty) return null;
     return LinkedContact(
-        r.first['name'] as String, r.first['phone'] as String?);
+      r.first['name'] as String,
+      r.first['phone'] as String?,
+    );
   }
 
   void setLinkedContact(String eventKey, LinkedContact? c) {
     if (c == null) {
-      _sql.execute(
-          'DELETE FROM event_contacts WHERE event_key = ?', [eventKey]);
+      _sql.execute('DELETE FROM event_contacts WHERE event_key = ?', [
+        eventKey,
+      ]);
     } else {
       _sql.execute(
-          '''INSERT INTO event_contacts(event_key, name, phone) VALUES (?,?,?)
+        '''INSERT INTO event_contacts(event_key, name, phone) VALUES (?,?,?)
              ON CONFLICT(event_key) DO UPDATE SET name=excluded.name, phone=excluded.phone''',
-          [eventKey, c.name, c.phone]);
+        [eventKey, c.name, c.phone],
+      );
     }
     notifyListeners();
   }
 
   // ---------- קבצים מצורפים ----------
   List<EventAttachment> attachments(String eventKey) => _sql
-      .select('SELECT * FROM attachments WHERE event_key = ? ORDER BY added_at',
-          [eventKey])
-      .map((r) => EventAttachment(
-          r['id'] as String, r['name'] as String, r['path'] as String))
+      .select(
+        'SELECT * FROM attachments WHERE event_key = ? ORDER BY added_at',
+        [eventKey],
+      )
+      .map(
+        (r) => EventAttachment(
+          r['id'] as String,
+          r['name'] as String,
+          r['path'] as String,
+        ),
+      )
       .toList();
 
   void addAttachment(String eventKey, EventAttachment a) {
     _sql.execute(
-        'INSERT INTO attachments(id, event_key, name, path, added_at) VALUES (?,?,?,?,?)',
-        [
-          a.id,
-          eventKey,
-          a.name,
-          a.path,
-          DateTime.now().millisecondsSinceEpoch
-        ]);
+      'INSERT INTO attachments(id, event_key, name, path, added_at) VALUES (?,?,?,?,?)',
+      [a.id, eventKey, a.name, a.path, DateTime.now().millisecondsSinceEpoch],
+    );
     notifyListeners();
   }
 
@@ -255,8 +270,10 @@ class CalioRepository extends ChangeNotifier {
   /// אירוע חדש שקיבל מזהה אחר (למשל אחרי שמירה ביומן חיצוני) - העברת הקבצים.
   void moveAttachments(String fromKey, String toKey) {
     if (fromKey == toKey) return;
-    _sql.execute('UPDATE attachments SET event_key = ? WHERE event_key = ?',
-        [toKey, fromKey]);
+    _sql.execute('UPDATE attachments SET event_key = ? WHERE event_key = ?', [
+      toKey,
+      fromKey,
+    ]);
   }
 
   // ---------- קטגוריות ----------
@@ -264,17 +281,22 @@ class CalioRepository extends ChangeNotifier {
 
   List<EventCategory> categories() => _catCache ??= _sql
       .select('SELECT * FROM categories ORDER BY sort_order, name')
-      .map((r) => EventCategory(
+      .map(
+        (r) => EventCategory(
           id: r['id'] as String,
           name: r['name'] as String,
-          color: r['color'] as int))
+          color: r['color'] as int,
+        ),
+      )
       .toList();
 
   void saveCategory(EventCategory c) {
-    _sql.execute('''INSERT INTO categories(id, name, color, sort_order)
+    _sql.execute(
+      '''INSERT INTO categories(id, name, color, sort_order)
            VALUES (?,?,?,(SELECT COALESCE(MAX(sort_order),0)+1 FROM categories))
            ON CONFLICT(id) DO UPDATE SET name=excluded.name, color=excluded.color''',
-        [c.id, c.name.trim(), c.color]);
+      [c.id, c.name.trim(), c.color],
+    );
     _catCache = null;
     notifyListeners();
   }
@@ -284,10 +306,12 @@ class CalioRepository extends ChangeNotifier {
     _catCache = null;
     for (final entry in _meta.entries.toList()) {
       if (entry.value.$2.contains(id)) {
-        setEventMeta(entry.key,
-            tentative: entry.value.$1,
-            categories: entry.value.$2.where((c) => c != id).toList(),
-            isPrivate: entry.value.$3);
+        setEventMeta(
+          entry.key,
+          tentative: entry.value.$1,
+          categories: entry.value.$2.where((c) => c != id).toList(),
+          isPrivate: entry.value.$3,
+        );
       }
     }
     notifyListeners();
@@ -328,7 +352,7 @@ class CalioRepository extends ChangeNotifier {
     try {
       return [
         for (final x in jsonDecode(v) as List)
-          Attendee.fromJson(x as Map<String, dynamic>)
+          Attendee.fromJson(x as Map<String, dynamic>),
       ];
     } catch (_) {
       return const [];
@@ -401,10 +425,12 @@ class CalioRepository extends ChangeNotifier {
         e.categories.isNotEmpty ||
         e.isPrivate ||
         _meta.containsKey(metaKey(e))) {
-      setEventMeta(metaKey(e),
-          tentative: e.tentative,
-          categories: e.categories,
-          isPrivate: e.isPrivate);
+      setEventMeta(
+        metaKey(e),
+        tentative: e.tentative,
+        categories: e.categories,
+        isPrivate: e.isPrivate,
+      );
     }
     _log('event', e.id, 'upsert');
     notifyListeners();
@@ -416,8 +442,11 @@ class CalioRepository extends ChangeNotifier {
   }
 
   /// אירועים פעילים ביומנים גלויים שנוגעים בטווח הימים [from, toExclusive).
-  List<CalEvent> eventsInRange(CivilDate from, CivilDate toExclusive,
-      {bool includeHidden = false}) {
+  List<CalEvent> eventsInRange(
+    CivilDate from,
+    CivilDate toExclusive, {
+    bool includeHidden = false,
+  }) {
     final fromMs = from.toLocalDateTime().toUtc().millisecondsSinceEpoch;
     final toMs = toExclusive.toLocalDateTime().toUtc().millisecondsSinceEpoch;
     final rs = _sql.select(
@@ -444,8 +473,12 @@ class CalioRepository extends ChangeNotifier {
       final span =
           s.allDay ? s.endDateExclusive!.fixed - s.startDate!.fixed : 1;
       final ex = s.exdates.map(CivilDate.parse).toSet();
-      for (final d in rec.occurrences(start, from.addDays(-span), toExclusive,
-          exceptions: ex)) {
+      for (final d in rec.occurrences(
+        start,
+        from.addDays(-span),
+        toExclusive,
+        exceptions: ex,
+      )) {
         final occ = s.occurrenceOn(d);
         if (_overlaps(occ, from, toExclusive)) out.add(occ);
       }
@@ -496,10 +529,11 @@ class CalioRepository extends ChangeNotifier {
     final t = text.trim();
     if (t.length < 2) return const [];
     final rs = _sql.select(
-        '''SELECT * FROM events WHERE deleted_at IS NULL AND title LIKE ?
+      '''SELECT * FROM events WHERE deleted_at IS NULL AND title LIKE ?
            AND id NOT LIKE 'rtrash:%'
            ORDER BY updated_at DESC LIMIT 60''',
-        ['%${t.replaceAll('%', '').replaceAll('_', '')}%']);
+      ['%${t.replaceAll('%', '').replaceAll('_', '')}%'],
+    );
     final seen = <String>{};
     final out = <CalEvent>[];
     for (final r in rs) {
@@ -507,15 +541,19 @@ class CalioRepository extends ChangeNotifier {
       if (seen.add(e.title.trim())) out.add(e);
       if (out.length >= limit) break;
     }
-    out.sort((a, b) => (b.title.startsWith(t) ? 1 : 0)
-        .compareTo(a.title.startsWith(t) ? 1 : 0));
+    out.sort(
+      (a, b) => (b.title.startsWith(t) ? 1 : 0).compareTo(
+        a.title.startsWith(t) ? 1 : 0,
+      ),
+    );
     return out;
   }
 
   List<CalEvent> allLocalEvents() => _sql
       .select(
-          '''SELECT e.* FROM events e JOIN calendars c ON c.id = e.calendar_id
-                 WHERE e.deleted_at IS NULL AND c.provider = 'local' ''')
+        '''SELECT e.* FROM events e JOIN calendars c ON c.id = e.calendar_id
+                 WHERE e.deleted_at IS NULL AND c.provider = 'local' ''',
+      )
       .map(_eventFromRow)
       .toList();
 
@@ -558,8 +596,9 @@ class CalioRepository extends ChangeNotifier {
   /// מחיקה לסל המחזור (30 יום).
   void trashEvent(String id) {
     _sql.execute(
-        'UPDATE events SET deleted_at = ?, revision = revision + 1 WHERE id = ?',
-        [DateTime.now().toUtc().millisecondsSinceEpoch, id]);
+      'UPDATE events SET deleted_at = ?, revision = revision + 1 WHERE id = ?',
+      [DateTime.now().toUtc().millisecondsSinceEpoch, id],
+    );
     _log('event', id, 'trash');
     notifyListeners();
   }
@@ -571,15 +610,17 @@ class CalioRepository extends ChangeNotifier {
 
   void restoreEvent(String id) {
     _sql.execute(
-        'UPDATE events SET deleted_at = NULL, revision = revision + 1 WHERE id = ?',
-        [id]);
+      'UPDATE events SET deleted_at = NULL, revision = revision + 1 WHERE id = ?',
+      [id],
+    );
     _log('event', id, 'restore');
     notifyListeners();
   }
 
   List<CalEvent> trashedEvents() => _sql
       .select(
-          'SELECT * FROM events WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC')
+        'SELECT * FROM events WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC',
+      )
       .map(_eventFromRow)
       .toList();
 
@@ -611,7 +652,7 @@ class CalioRepository extends ChangeNotifier {
             c.color,
             c.visible ? 1 : 0,
             c.writable ? 1 : 0,
-            c.sortOrder
+            c.sortOrder,
           ],
         );
       }
@@ -623,8 +664,9 @@ class CalioRepository extends ChangeNotifier {
           .toList();
       for (final id in stale) {
         _sql.execute(
-            "DELETE FROM events WHERE calendar_id = ? AND id NOT LIKE 'rtrash:%'",
-            [id]);
+          "DELETE FROM events WHERE calendar_id = ? AND id NOT LIKE 'rtrash:%'",
+          [id],
+        );
         _sql.execute('DELETE FROM calendars WHERE id = ?', [id]);
       }
       // אירועים בחלון שאינם עוד במקור
@@ -684,8 +726,9 @@ class CalioRepository extends ChangeNotifier {
   void removeProviderData(String provider) {
     _db.transaction(() {
       _sql.execute(
-          'DELETE FROM events WHERE calendar_id IN (SELECT id FROM calendars WHERE provider = ?)',
-          [provider]);
+        'DELETE FROM events WHERE calendar_id IN (SELECT id FROM calendars WHERE provider = ?)',
+        [provider],
+      );
       _sql.execute('DELETE FROM calendars WHERE provider = ?', [provider]);
     });
     _log('provider', provider, 'disconnect');
@@ -711,7 +754,7 @@ class CalioRepository extends ChangeNotifier {
     try {
       return [
         for (final x in jsonDecode(v) as List)
-          Subtask.fromJson(x as Map<String, dynamic>)
+          Subtask.fromJson(x as Map<String, dynamic>),
       ];
     } catch (_) {
       return const [];
@@ -755,8 +798,9 @@ class CalioRepository extends ChangeNotifier {
 
   List<CalTask> tasksDueOn(CivilDate d) => _sql
       .select(
-          'SELECT * FROM tasks WHERE deleted_at IS NULL AND due_date = ? ORDER BY completed_at IS NOT NULL, title',
-          [d.iso])
+        'SELECT * FROM tasks WHERE deleted_at IS NULL AND due_date = ? ORDER BY completed_at IS NOT NULL, title',
+        [d.iso],
+      )
       .map(_taskFromRow)
       .toList();
 
@@ -771,7 +815,9 @@ class CalioRepository extends ChangeNotifier {
   }
 
   void _setTombstones(Set<String> ids) => setSetting(
-      'tasks.tombstones', jsonEncode(ids.toList().reversed.take(500).toList()));
+        'tasks.tombstones',
+        jsonEncode(ids.toList().reversed.take(500).toList()),
+      );
 
   List<String> replaceProviderTasks(String prefix, List<CalTask> tasks) {
     // נמחקו מהסל אבל עוד קיימים במקור: לא מוחזרים, ומנסים שוב למחוק במקור
@@ -779,13 +825,14 @@ class CalioRepository extends ChangeNotifier {
     final incoming = {for (final t in tasks) t.id};
     final stillThere = {
       for (final id in tomb)
-        if (!id.startsWith('$prefix:') || incoming.contains(id)) id
+        if (!id.startsWith('$prefix:') || incoming.contains(id)) id,
     };
     if (stillThere.length != tomb.length) _setTombstones(stillThere);
     final trashed = {
       for (final r in _sql.select(
-          'SELECT id, deleted_at FROM tasks WHERE id LIKE ? AND deleted_at IS NOT NULL',
-          ['$prefix:%']))
+        'SELECT id, deleted_at FROM tasks WHERE id LIKE ? AND deleted_at IS NOT NULL',
+        ['$prefix:%'],
+      ))
         r['id'] as String: r['deleted_at'] as int,
     };
     final again = <String>[];
@@ -823,9 +870,11 @@ class CalioRepository extends ChangeNotifier {
     return again;
   }
 
-  void setTaskDone(CalTask t, bool done) => saveTask(done
-      ? t.copyWith(completedAt: DateTime.now().toUtc())
-      : t.copyWith(clearCompleted: true));
+  void setTaskDone(CalTask t, bool done) => saveTask(
+        done
+            ? t.copyWith(completedAt: DateTime.now().toUtc())
+            : t.copyWith(clearCompleted: true),
+      );
 
   void postponeTask(CalTask t, CivilDate today) =>
       saveTask(t.copyWith(dueDate: today.addDays(1)));
@@ -844,8 +893,9 @@ class CalioRepository extends ChangeNotifier {
   /// מזהה משימה השתנה במקור (מזהה ישן -> יציב): שומרים על מצבה (כולל מחיקה).
   void renameTaskId(String from, String to) {
     if (from == to) return;
-    final exists =
-        _sql.select('SELECT 1 FROM tasks WHERE id = ?', [to]).isNotEmpty;
+    final exists = _sql.select('SELECT 1 FROM tasks WHERE id = ?', [
+      to,
+    ]).isNotEmpty;
     if (exists) return;
     _sql.execute('UPDATE tasks SET id = ? WHERE id = ?', [to, from]);
     moveTaskMeta(from, to);
@@ -859,14 +909,19 @@ class CalioRepository extends ChangeNotifier {
   }
 
   int calendarEventCount(String id) => _sql.select(
-      "SELECT COUNT(*) AS n FROM events WHERE calendar_id = ? AND id NOT LIKE 'rtrash:%'",
-      [id]).first['n'] as int;
+        "SELECT COUNT(*) AS n FROM events WHERE calendar_id = ? AND id NOT LIKE 'rtrash:%'",
+        [id],
+      ).first['n'] as int;
 
   // ---------- שם, צבע, מדבקה והתראות של יומן ----------
   /// השם והצבע ביומן שמגיע מסנכרון: מהמקור (אייפון / Google), אלא אם נקבעו
   /// "רק בקליאו". מעבר חד-פעמי: שם/צבע ששונו בעבר בקליאו נשמרים כ"רק בקליאו".
   (String, int) syncedLook(
-      String id, CalendarInfo? prev, String srcName, int srcColor) {
+    String id,
+    CalendarInfo? prev,
+    String srcName,
+    int srcColor,
+  ) {
     if (prev != null && setting('callook1:$id') == null) {
       if (prev.displayName != srcName || prev.color != srcColor) {
         setSetting('calcustom:$id', '1');
@@ -937,8 +992,10 @@ class CalioRepository extends ChangeNotifier {
     if (minutes == null) {
       removeSetting('taskalert:$id');
     } else {
-      setSetting('taskalert:$id',
-          '${(minutes ~/ 60).toString().padLeft(2, '0')}:${(minutes % 60).toString().padLeft(2, '0')}');
+      setSetting(
+        'taskalert:$id',
+        '${(minutes ~/ 60).toString().padLeft(2, '0')}:${(minutes % 60).toString().padLeft(2, '0')}',
+      );
     }
   }
 
@@ -954,8 +1011,10 @@ class CalioRepository extends ChangeNotifier {
   }
 
   void trashTask(String id) {
-    _sql.execute('UPDATE tasks SET deleted_at = ? WHERE id = ?',
-        [DateTime.now().toUtc().millisecondsSinceEpoch, id]);
+    _sql.execute('UPDATE tasks SET deleted_at = ? WHERE id = ?', [
+      DateTime.now().toUtc().millisecondsSinceEpoch,
+      id,
+    ]);
     _log('task', id, 'trash');
     notifyListeners();
   }
@@ -963,8 +1022,9 @@ class CalioRepository extends ChangeNotifier {
   /// מתי נוצר פריט (הרישום הראשון ביומן השינויים), אם ידוע.
   DateTime? createdAt(String entity, String id) {
     final r = _sql.select(
-        'SELECT MIN(at) AS at FROM change_log WHERE entity = ? AND entity_id = ?',
-        [entity, id]);
+      'SELECT MIN(at) AS at FROM change_log WHERE entity = ? AND entity_id = ?',
+      [entity, id],
+    );
     final at = r.isEmpty ? null : r.first['at'] as int?;
     return at == null
         ? null
@@ -985,7 +1045,8 @@ class CalioRepository extends ChangeNotifier {
 
   List<CalTask> trashedTasks() => _sql
       .select(
-          'SELECT * FROM tasks WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC')
+        'SELECT * FROM tasks WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC',
+      )
       .map(_taskFromRow)
       .toList();
 
@@ -998,23 +1059,26 @@ class CalioRepository extends ChangeNotifier {
     var n = 0;
     _db.transaction(() {
       _sql.execute(
-          'DELETE FROM events WHERE deleted_at IS NOT NULL AND deleted_at < ?',
-          [cutoff]);
+        'DELETE FROM events WHERE deleted_at IS NOT NULL AND deleted_at < ?',
+        [cutoff],
+      );
       n += _sql.updatedRows;
       // משימה מתזכורות אפל / Google שנמחקה ב-Calio ועוד לא נמחקה במקור:
       // זוכרים אותה, כדי שלא "תחזור" בסנכרון אחרי שהסל התרוקן
       final gone = [
         for (final r in _sql.select(
-            "SELECT id FROM tasks WHERE deleted_at IS NOT NULL AND deleted_at < ? AND id LIKE '%:%'",
-            [cutoff]))
-          r['id'] as String
+          "SELECT id FROM tasks WHERE deleted_at IS NOT NULL AND deleted_at < ? AND id LIKE '%:%'",
+          [cutoff],
+        ))
+          r['id'] as String,
       ];
       if (gone.isNotEmpty) {
         _setTombstones({..._tombstones(), ...gone});
       }
       _sql.execute(
-          'DELETE FROM tasks WHERE deleted_at IS NOT NULL AND deleted_at < ?',
-          [cutoff]);
+        'DELETE FROM tasks WHERE deleted_at IS NOT NULL AND deleted_at < ?',
+        [cutoff],
+      );
       n += _sql.updatedRows;
     });
     if (n > 0) notifyListeners();
@@ -1033,9 +1097,10 @@ class CalioRepository extends ChangeNotifier {
   /// מפתחות הגדרות לפי קידומת (למשל "georem:", "daysticker:").
   List<String> settingKeys(String prefix) => [
         for (final r in _sql.select(
-            "SELECT key FROM settings WHERE key LIKE ? ESCAPE '\\'",
-            ['${prefix.replaceAll('_', r'\_').replaceAll('%', r'\%')}%']))
-          r['key'] as String
+          "SELECT key FROM settings WHERE key LIKE ? ESCAPE '\\'",
+          ['${prefix.replaceAll('_', r'\_').replaceAll('%', r'\%')}%'],
+        ))
+          r['key'] as String,
       ];
 
   /// הגדרה שמשפיעה על התצוגה (מדבקה ליום) - מרעננת את המסכים.
@@ -1049,8 +1114,9 @@ class CalioRepository extends ChangeNotifier {
 
   void setSetting(String key, String value) {
     _sql.execute(
-        'INSERT INTO settings(key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value',
-        [key, value]);
+      'INSERT INTO settings(key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value',
+      [key, value],
+    );
   }
 
   Map<String, dynamic>? settingJson(String key) {

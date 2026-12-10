@@ -7,21 +7,23 @@ class HtmlRun {
   final String text;
   final bool bold, italic, underline, heading;
   final String? href;
-  const HtmlRun(this.text,
-      {this.bold = false,
-      this.italic = false,
-      this.underline = false,
-      this.heading = false,
-      this.href});
+  const HtmlRun(
+    this.text, {
+    this.bold = false,
+    this.italic = false,
+    this.underline = false,
+    this.heading = false,
+    this.href,
+  });
 }
 
 final _tagRe = RegExp(r'<\s*(/?)\s*([a-zA-Z][a-zA-Z0-9]*)([^>]*)>');
 
 /// האם הטקסט נראה כמו HTML (יש בו תגית מוכרת).
 bool looksLikeHtml(String s) => RegExp(
-        r'<\s*/?\s*(b|strong|i|em|u|a|br|p|div|span|ul|ol|li|h[1-6]|font|table|img|hr|small|big)\b',
-        caseSensitive: false)
-    .hasMatch(s);
+      r'<\s*/?\s*(b|strong|i|em|u|a|br|p|div|span|ul|ol|li|h[1-6]|font|table|img|hr|small|big)\b',
+      caseSensitive: false,
+    ).hasMatch(s);
 
 String _decode(String s) => s
     .replaceAll('&nbsp;', ' ')
@@ -31,12 +33,14 @@ String _decode(String s) => s
     .replaceAll('&#39;', "'")
     .replaceAll('&apos;', "'")
     .replaceAllMapped(
-        RegExp(r'&#(\d+);'), (m) => String.fromCharCode(int.parse(m[1]!)))
+      RegExp(r'&#(\d+);'),
+      (m) => String.fromCharCode(int.parse(m[1]!)),
+    )
     .replaceAll('&amp;', '&');
 
 const _block = {
   'p', 'div', 'br', 'li', 'ul', 'ol', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', //
-  'tr', 'table', 'hr', 'blockquote'
+  'tr', 'table', 'hr', 'blockquote',
 };
 
 /// HTML לקטעים מעוצבים. שורות ריקות כפולות מצומצמות.
@@ -47,12 +51,16 @@ List<HtmlRun> parseHtml(String html) {
   var skip = 0; // style / script
   void addText(String t) {
     if (t.isEmpty || skip > 0) return;
-    runs.add(HtmlRun(t,
+    runs.add(
+      HtmlRun(
+        t,
         bold: bold > 0 || heading > 0,
         italic: italic > 0,
         underline: underline > 0 || (hrefs.isNotEmpty && hrefs.last != null),
         heading: heading > 0,
-        href: hrefs.isEmpty ? null : hrefs.last));
+        href: hrefs.isEmpty ? null : hrefs.last,
+      ),
+    );
   }
 
   void newline() {
@@ -65,7 +73,8 @@ List<HtmlRun> parseHtml(String html) {
   var i = 0;
   for (final m in _tagRe.allMatches(html)) {
     addText(
-        _decode(html.substring(i, m.start).replaceAll(RegExp(r'\s+'), ' ')));
+      _decode(html.substring(i, m.start).replaceAll(RegExp(r'\s+'), ' ')),
+    );
     i = m.end;
     final close = m[1] == '/';
     final tag = m[2]!.toLowerCase();
@@ -86,9 +95,10 @@ List<HtmlRun> parseHtml(String html) {
         if (close) {
           if (hrefs.isNotEmpty) hrefs.removeLast();
         } else {
-          final h =
-              RegExp(r'''href\s*=\s*["']([^"']*)["']''', caseSensitive: false)
-                  .firstMatch(attrs)?[1];
+          final h = RegExp(
+            r'''href\s*=\s*["']([^"']*)["']''',
+            caseSensitive: false,
+          ).firstMatch(attrs)?[1];
           hrefs.add(h == null ? null : _decode(h));
         }
     }
@@ -107,12 +117,16 @@ List<HtmlRun> parseHtml(String html) {
     if (atLineStart) t = t.replaceFirst(RegExp(r'^ +'), '');
     if (t.isEmpty) continue;
     if (t == '\n' && out.isEmpty) continue;
-    out.add(HtmlRun(t,
+    out.add(
+      HtmlRun(
+        t,
         bold: r.bold,
         italic: r.italic,
         underline: r.underline,
         heading: r.heading,
-        href: r.href));
+        href: r.href,
+      ),
+    );
     atLineStart = t.endsWith('\n');
   }
   while (out.isNotEmpty && out.last.text.trim().isEmpty) {
@@ -128,5 +142,5 @@ String htmlToPlain(String html) =>
 /// הקישורים (href) שבתיאור.
 List<String> htmlLinks(String html) => [
       for (final r in parseHtml(html))
-        if (r.href != null && r.href!.startsWith('http')) r.href!
+        if (r.href != null && r.href!.startsWith('http')) r.href!,
     ].toSet().toList();

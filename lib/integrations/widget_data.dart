@@ -69,15 +69,20 @@ class WidgetDataService {
     final now = DateTime.now();
     final events = repo
         .eventsInRange(t, t.addDays(14))
-        .where((e) =>
-            _visible(e) &&
-            !(hide?.call(e) ?? false) &&
-            (e.allDay
-                ? !e.endDateExclusive!.toLocalDateTime().isBefore(now)
-                : e.endUtc!.toLocal().isAfter(now)))
+        .where(
+          (e) =>
+              _visible(e) &&
+              !(hide?.call(e) ?? false) &&
+              (e.allDay
+                  ? !e.endDateExclusive!.toLocalDateTime().isBefore(now)
+                  : e.endUtc!.toLocal().isAfter(now)),
+        )
         // אותו אירוע מכמה יומנים (אותו שם ואותו זמן) - פעם אחת, כמו בלוח
-        .where((e) => _seen.add(
-            '${e.title.trim().toLowerCase()}|${e.allDay ? e.startDate!.iso : e.startUtc!.millisecondsSinceEpoch}'))
+        .where(
+          (e) => _seen.add(
+            '${e.title.trim().toLowerCase()}|${e.allDay ? e.startDate!.iso : e.startUtc!.millisecondsSinceEpoch}',
+          ),
+        )
         .take(30)
         .map(_json)
         .toList();

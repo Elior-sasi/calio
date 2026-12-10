@@ -1,12 +1,17 @@
 import 'dart:io';
+
+import '../../widgets/error_snack.dart';
 import 'recurring_scope.dart';
 import '../../widgets/time_wheel.dart';
 import '../../widgets/date_picker_scale.dart';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+
 import '../../domain/html_text.dart';
 import '../../widgets/description_text.dart';
 import 'checklist_section.dart';
+
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -45,13 +50,14 @@ class EventEditorPage extends StatefulWidget {
 
   /// פעולה מיד בפתיחה ('dup' / 'delete') - מסרגל הפעולות של מסך הצפייה.
   final String? initialAction;
-  const EventEditorPage(
-      {super.key,
-      this.existing,
-      this.initialDate,
-      this.initialStart,
-      this.initialEnd,
-      this.initialAction});
+  const EventEditorPage({
+    super.key,
+    this.existing,
+    this.initialDate,
+    this.initialStart,
+    this.initialEnd,
+    this.initialAction,
+  });
 
   @override
   State<EventEditorPage> createState() => _EventEditorPageState();
@@ -65,15 +71,19 @@ class _EventEditorPageState extends State<EventEditorPage> {
     final base = widget.existing;
     final s = _start.toUtc(), e = _end.toUtc();
     return services.repo
-        .eventsInRange(CivilDate.fromDateTime(_start),
-            CivilDate.fromDateTime(_end).addDays(1))
-        .where((o) =>
-            !o.allDay &&
-            o.id != base?.id &&
-            (o.seriesId ?? o.id) != (base?.seriesId ?? base?.id) &&
-            (services.repo.calendar(o.calendarId)?.visible ?? true) &&
-            o.startUtc!.isBefore(e) &&
-            o.endUtc!.isAfter(s))
+        .eventsInRange(
+          CivilDate.fromDateTime(_start),
+          CivilDate.fromDateTime(_end).addDays(1),
+        )
+        .where(
+          (o) =>
+              !o.allDay &&
+              o.id != base?.id &&
+              (o.seriesId ?? o.id) != (base?.seriesId ?? base?.id) &&
+              (services.repo.calendar(o.calendarId)?.visible ?? true) &&
+              o.startUtc!.isBefore(e) &&
+              o.endUtc!.isAfter(s),
+        )
         .toList();
   }
 
@@ -87,8 +97,10 @@ class _EventEditorPageState extends State<EventEditorPage> {
         : const Color(0xFF8A5A00);
     final list = others
         .take(2)
-        .map((o) =>
-            '${o.title} ${hhmm(o.startUtc!.toLocal())}-${hhmm(o.endUtc!.toLocal())}')
+        .map(
+          (o) =>
+              '${o.title} ${hhmm(o.startUtc!.toLocal())}-${hhmm(o.endUtc!.toLocal())}',
+        )
         .join(', ');
     final more = others.length > 2 ? ' ועוד ${others.length - 2}' : '';
     final text = 'באותה שעה: $list$more';
@@ -107,12 +119,15 @@ class _EventEditorPageState extends State<EventEditorPage> {
               border: Border.all(color: warn.withValues(alpha: 0.6)),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Row(children: [
-              Icon(LucideIcons.triangleAlert, size: 18, color: warn),
-              const SizedBox(width: 8),
-              Expanded(
-                  child: Text(text, style: TextStyle(color: scheme.onSurface))),
-            ]),
+            child: Row(
+              children: [
+                Icon(LucideIcons.triangleAlert, size: 18, color: warn),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(text, style: TextStyle(color: scheme.onSurface)),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -149,9 +164,11 @@ class _EventEditorPageState extends State<EventEditorPage> {
       }
     }
     if (e == null && _reminders.isEmpty) {
-      _reminders.addAll(_allDay
-          ? services.settings.defaultAllDayReminders
-          : services.settings.defaultReminders);
+      _reminders.addAll(
+        _allDay
+            ? services.settings.defaultAllDayReminders
+            : services.settings.defaultReminders,
+      );
     }
     // אירוע חוזר מיומן האייפון: החזרה מוצגת בעורך ואפשר לשנות אותה
     if (e != null && e.rrule == null) {
@@ -167,8 +184,9 @@ class _EventEditorPageState extends State<EventEditorPage> {
       }
     }
     if (e != null) {
-      _autoTravel =
-          services.repo.setting('autotravel:${CalioRepository.metaKey(e)}');
+      _autoTravel = services.repo.setting(
+        'autotravel:${CalioRepository.metaKey(e)}',
+      );
       if (_autoTravel == '') _autoTravel = null;
       _urgent =
           services.repo.setting('urgent:${CalioRepository.metaKey(e)}') == '1';
@@ -177,7 +195,9 @@ class _EventEditorPageState extends State<EventEditorPage> {
     }
     if (e != null) {
       _geo = GeoReminders.load(
-          CalioScope.of(context).repo, CalioRepository.metaKey(e));
+        CalioScope.of(context).repo,
+        CalioRepository.metaKey(e),
+      );
       _geoHadAny = _geo.isNotEmpty;
     }
   }
@@ -252,8 +272,8 @@ class _EventEditorPageState extends State<EventEditorPage> {
         ? e.description
         : null;
     _description = TextEditingController(
-        text:
-            _descHtml != null ? htmlToPlain(_descHtml!) : e?.description ?? '');
+      text: _descHtml != null ? htmlToPlain(_descHtml!) : e?.description ?? '',
+    );
     _allDay = e?.allDay ?? false;
     _color = e?.color;
     final rec = Recurrence.decode(e?.rrule);
@@ -272,7 +292,8 @@ class _EventEditorPageState extends State<EventEditorPage> {
     _att = [...?e?.attendees];
     _cats = [...?e?.categories];
     _meeting = TextEditingController(
-        text: e?.meetingUrl == createMeetMarker ? '' : (e?.meetingUrl ?? ''));
+      text: e?.meetingUrl == createMeetMarker ? '' : (e?.meetingUrl ?? ''),
+    );
     _travel = e?.travelMinutes;
     _calendarId = e?.calendarId ?? 'local-personal';
     if (e != null && e.allDay) {
@@ -367,15 +388,22 @@ class _EventEditorPageState extends State<EventEditorPage> {
   Future<void> _pickTime({required bool start}) async {
     _manualTime = true;
     final current = start ? _start : _end;
-    final t = await pickTime(context,
-        initial: TimeOfDay.fromDateTime(current),
-        title: start ? 'שעת התחלה' : 'שעת סיום');
+    final t = await pickTime(
+      context,
+      initial: TimeOfDay.fromDateTime(current),
+      title: start ? 'שעת התחלה' : 'שעת סיום',
+    );
     if (t == null) return;
     setState(() {
       if (start) {
         final dur = _end.difference(_start);
-        _start =
-            DateTime(_start.year, _start.month, _start.day, t.hour, t.minute);
+        _start = DateTime(
+          _start.year,
+          _start.month,
+          _start.day,
+          t.hour,
+          t.minute,
+        );
         _end = _start.add(dur);
       } else {
         _end = DateTime(_end.year, _end.month, _end.day, t.hour, t.minute);
@@ -460,14 +488,15 @@ class _EventEditorPageState extends State<EventEditorPage> {
     final local = _remote(_calendarId) == null;
     final withExtras = e.copyWith(
       rrule: local && _repeat != null
-          ? Recurrence(_repeat!,
-                  interval: _interval,
-                  until: _until,
-                  count: _until == null ? _count : null,
-                  byDays: _repeat == RepeatFreq.weekly ? _byDays : const {},
-                  monthlyMode: _monthMode,
-                  months: _months)
-              .encode()
+          ? Recurrence(
+              _repeat!,
+              interval: _interval,
+              until: _until,
+              count: _until == null ? _count : null,
+              byDays: _repeat == RepeatFreq.weekly ? _byDays : const {},
+              monthlyMode: _monthMode,
+              months: _months,
+            ).encode()
           : null,
       clearRrule: !local || _repeat == null,
       reminders: (_reminders.toList()..sort()),
@@ -493,14 +522,19 @@ class _EventEditorPageState extends State<EventEditorPage> {
     if (_remote(_calendarId) == DeviceCalendarService.provider) {
       if (_repeat == RepeatFreq.hebrewMonthly ||
           _repeat == RepeatFreq.hebrewYearly) {
-        setState(() => _error =
-            'חזרה לפי התאריך העברי אפשרית רק ביומן של Calio - בחר יומן אחר או חזרה רגילה');
+        setState(
+          () => _error =
+              'חזרה לפי התאריך העברי אפשרית רק ביומן של Calio - בחר יומן אחר או חזרה רגילה',
+        );
         return;
       }
       // אירוע חוזר מהאייפון בלי שינוי בחזרה: רק המופע הזה או גם הבאים
       if (_devRuleOrig != null && _devRule() == _devRuleOrig) {
-        askRecurringScope(context, save: true, subtitle: _scopeSubtitle(base))
-            .then((span) {
+        askRecurringScope(
+          context,
+          save: true,
+          subtitle: _scopeSubtitle(base),
+        ).then((span) {
           if (span == null || !mounted) return;
           _devSpan = span;
           _persist(withExtras, base, startD);
@@ -514,14 +548,15 @@ class _EventEditorPageState extends State<EventEditorPage> {
   /// החזרה שנבחרה בעורך, בפורמט של Calio ('' = בלי חזרה).
   String _devRule() => _repeat == null
       ? ''
-      : Recurrence(_repeat!,
-              interval: _interval,
-              until: _until,
-              count: _until == null ? _count : null,
-              byDays: _repeat == RepeatFreq.weekly ? _byDays : const {},
-              monthlyMode: _monthMode,
-              months: _months)
-          .encode();
+      : Recurrence(
+          _repeat!,
+          interval: _interval,
+          until: _until,
+          count: _until == null ? _count : null,
+          byDays: _repeat == RepeatFreq.weekly ? _byDays : const {},
+          monthlyMode: _monthMode,
+          months: _months,
+        ).encode();
 
   /// שורת המשנה בחלון "אירוע חוזר": הכותרת והתאריך של המופע.
   String _scopeSubtitle(CalEvent? e) {
@@ -531,11 +566,17 @@ class _EventEditorPageState extends State<EventEditorPage> {
 
   /// עריכת מופע של אירוע חוזר: רק המופע הזה או כל הסדרה.
   Future<void> _saveOccurrence(
-      CalEvent edited, CalEvent occ, CivilDate startD) async {
+    CalEvent edited,
+    CalEvent occ,
+    CivilDate startD,
+  ) async {
     final services = CalioScope.of(context);
     final navigator = Navigator.of(context);
-    final scope = await askRecurringScope(context,
-        save: true, subtitle: _scopeSubtitle(occ));
+    final scope = await askRecurringScope(
+      context,
+      save: true,
+      subtitle: _scopeSubtitle(occ),
+    );
     if (scope == null) return;
     final series = services.repo.event(occ.seriesId!);
     if (series == null) return;
@@ -565,7 +606,10 @@ class _EventEditorPageState extends State<EventEditorPage> {
         final ns = (series.allDay ? series.startDate! : series.occurrenceDate)
             .addDays(delta);
         updated = series.copyWith(
-            allDay: true, startDate: ns, endDateExclusive: ns.addDays(span));
+          allDay: true,
+          startDate: ns,
+          endDateExclusive: ns.addDays(span),
+        );
       } else {
         final delta = edited.startUtc!.difference(occ.startUtc!);
         final dur = edited.endUtc!.difference(edited.startUtc!);
@@ -573,31 +617,34 @@ class _EventEditorPageState extends State<EventEditorPage> {
             ? series.startDate!.toLocalDateTime().toUtc()
             : series.startUtc!;
         updated = series.copyWith(
-            allDay: false,
-            startUtc: base.add(delta),
-            endUtc: base.add(delta).add(dur));
+          allDay: false,
+          startUtc: base.add(delta),
+          endUtc: base.add(delta).add(dur),
+        );
       }
-      services.repo.saveEvent(updated.copyWith(
-        title: edited.title,
-        description: edited.description,
-        location: edited.location,
-        calendarId: edited.calendarId,
-        color: edited.color,
-        clearColor: edited.color == null,
-        rrule: edited.rrule,
-        clearRrule: edited.rrule == null,
-        reminders: edited.reminders,
-        sticker: edited.sticker,
-        clearSticker: edited.sticker == null,
-        countdown: edited.countdown,
-        tentative: edited.tentative,
-        categories: edited.categories,
-        isPrivate: edited.isPrivate,
-        meetingUrl: edited.meetingUrl,
-        clearMeetingUrl: edited.meetingUrl == null,
-        travelMinutes: edited.travelMinutes,
-        clearTravel: edited.travelMinutes == null,
-      ));
+      services.repo.saveEvent(
+        updated.copyWith(
+          title: edited.title,
+          description: edited.description,
+          location: edited.location,
+          calendarId: edited.calendarId,
+          color: edited.color,
+          clearColor: edited.color == null,
+          rrule: edited.rrule,
+          clearRrule: edited.rrule == null,
+          reminders: edited.reminders,
+          sticker: edited.sticker,
+          clearSticker: edited.sticker == null,
+          countdown: edited.countdown,
+          tentative: edited.tentative,
+          categories: edited.categories,
+          isPrivate: edited.isPrivate,
+          meetingUrl: edited.meetingUrl,
+          clearMeetingUrl: edited.meetingUrl == null,
+          travelMinutes: edited.travelMinutes,
+          clearTravel: edited.travelMinutes == null,
+        ),
+      );
     }
     services.calendar.select(startD);
     navigator.pop();
@@ -622,7 +669,11 @@ class _EventEditorPageState extends State<EventEditorPage> {
           builder: (c, _, __) => SafeArea(
             child: Padding(
               padding: EdgeInsets.fromLTRB(
-                  16, 0, 16, 16 + MediaQuery.viewInsetsOf(c).bottom),
+                16,
+                0,
+                16,
+                16 + MediaQuery.viewInsetsOf(c).bottom,
+              ),
               child: SingleChildScrollView(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -656,13 +707,15 @@ class _EventEditorPageState extends State<EventEditorPage> {
 
   String _repeatSummary() {
     if (_repeat == null) return 'ללא';
-    final r = Recurrence(_repeat!,
-        interval: _interval,
-        until: _until,
-        count: _until == null ? _count : null,
-        byDays: _repeat == RepeatFreq.weekly ? _byDays : const {},
-        monthlyMode: _monthMode,
-        months: _months);
+    final r = Recurrence(
+      _repeat!,
+      interval: _interval,
+      until: _until,
+      count: _until == null ? _count : null,
+      byDays: _repeat == RepeatFreq.weekly ? _byDays : const {},
+      monthlyMode: _monthMode,
+      months: _months,
+    );
     return r.describe(CivilDate.fromDateTime(_start));
   }
 
@@ -674,7 +727,7 @@ class _EventEditorPageState extends State<EventEditorPage> {
         // כמו באייפון: "כל שבועיים" כקיצור (חוג, משמרות, משכורת)
         (
           'biweekly',
-          Recurrence(RepeatFreq.weekly, interval: 2, byDays: {d.weekday})
+          Recurrence(RepeatFreq.weekly, interval: 2, byDays: {d.weekday}),
         ),
         (
           'weekdays',
@@ -685,7 +738,7 @@ class _EventEditorPageState extends State<EventEditorPage> {
         (
           'monthly-nth',
           const Recurrence(RepeatFreq.monthly,
-              monthlyMode: MonthlyMode.nthWeekday)
+              monthlyMode: MonthlyMode.nthWeekday),
         ),
         ('yearly', const Recurrence(RepeatFreq.yearly)),
         ('hebrew-monthly', const Recurrence(RepeatFreq.hebrewMonthly)),
@@ -694,13 +747,15 @@ class _EventEditorPageState extends State<EventEditorPage> {
 
   Recurrence? _currentRepeat() => _repeat == null
       ? null
-      : Recurrence(_repeat!,
+      : Recurrence(
+          _repeat!,
           interval: _interval,
           until: _until,
           count: _until == null ? _count : null,
           byDays: _repeat == RepeatFreq.weekly ? _byDays : const {},
           monthlyMode: _monthMode,
-          months: _repeat == RepeatFreq.monthly ? _months : const {});
+          months: _repeat == RepeatFreq.monthly ? _months : const {},
+        );
 
   /// מזהה הקיצור שמתאים לחזרה הנוכחית, או null (= מותאם אישית).
   String? _matchingPreset(CivilDate d) {
@@ -739,106 +794,121 @@ class _EventEditorPageState extends State<EventEditorPage> {
             onTap: onTap,
           );
       final cur = _currentRepeat();
-      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        for (final (id, r) in _repeatPresets(startD))
-          tile(
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (id, r) in _repeatPresets(startD))
+            tile(
               id,
               r == null ? 'ללא חזרה' : r.describe(startD),
               () => setState(() {
-                    _customOpen = false;
-                    _repeat = r?.freq;
-                    _interval = r?.interval ?? 1;
-                    _byDays = {...?r?.byDays};
-                    _monthMode = r?.monthlyMode ?? MonthlyMode.day;
-                    _months = {};
-                  }),
-              selected == id),
-        const Divider(),
-        ListTile(
-          key: const ValueKey('repeat-custom'),
-          contentPadding: EdgeInsets.zero,
-          leading: Icon(LucideIcons.slidersHorizontal, color: scheme.primary),
-          title: Text('מותאם אישית', style: TextStyle(color: scheme.primary)),
-          selected: _customOpen,
-          trailing: _customOpen
-              ? Icon(LucideIcons.check, color: scheme.primary)
-              : null,
-          onTap: () => setState(() {
-            _customOpen = true;
-            _repeat ??= RepeatFreq.weekly;
-          }),
-        ),
-        if (_customOpen) ...[
-          Text('תדירות', style: Theme.of(context).textTheme.labelLarge),
-          const SizedBox(height: 6),
-          Wrap(spacing: 6, runSpacing: 6, children: [
-            for (final (f, l) in const [
-              (RepeatFreq.daily, 'יומי'),
-              (RepeatFreq.weekly, 'שבועי'),
-              (RepeatFreq.monthly, 'חודשי'),
-              (RepeatFreq.yearly, 'שנתי'),
-              (RepeatFreq.hebrewMonthly, 'חודשי עברי'),
-              (RepeatFreq.hebrewYearly, 'שנתי עברי'),
-            ])
-              ChoiceChip(
-                key: ValueKey('freq-${f.name}'),
-                label: Text(l),
-                selected: _repeat == f,
-                onSelected: (_) => setState(() {
-                  _repeat = f;
-                  _interval = 1;
-                  if (f != RepeatFreq.monthly && f != RepeatFreq.yearly) {
-                    _monthMode = MonthlyMode.day;
-                  }
-                }),
-              ),
-          ]),
-          _repeatDetails(context),
-        ],
-        if (_repeat != null) ...[
-          const Divider(),
-          Text('משך', style: Theme.of(context).textTheme.labelLarge),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(
-                _until == null ? 'ללא תאריך סיום' : 'עד ${dayLongHe(_until!)}'),
-            trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-              if (_until != null)
-                IconButton(
-                    tooltip: 'בלי סיום',
-                    icon: const Icon(LucideIcons.x),
-                    onPressed: () => setState(() => _until = null)),
-              IconButton(
-                tooltip: 'בחירת תאריך סיום',
-                icon: const Icon(LucideIcons.calendarX),
-                onPressed: () async {
-                  final d = await showDatePicker(
-                    builder: datePickerScale,
-                    context: context,
-                    initialDate:
-                        (_until ?? CivilDate.fromDateTime(_start).addDays(30))
-                            .toLocalDateTime(),
-                    firstDate: _start,
-                    lastDate: DateTime(2200),
-                  );
-                  if (d != null)
-                    setState(() => _until = CivilDate.fromDateTime(d));
-                },
-              ),
-            ]),
-          ),
-          if (_until == null) _countRow(),
-        ],
-        if (cur != null)
-          Semantics(
-            liveRegion: true,
-            child: Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text(cur.sentence(startD),
-                  style: TextStyle(color: scheme.onSurfaceVariant)),
+                _customOpen = false;
+                _repeat = r?.freq;
+                _interval = r?.interval ?? 1;
+                _byDays = {...?r?.byDays};
+                _monthMode = r?.monthlyMode ?? MonthlyMode.day;
+                _months = {};
+              }),
+              selected == id,
             ),
+          const Divider(),
+          ListTile(
+            key: const ValueKey('repeat-custom'),
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(LucideIcons.slidersHorizontal, color: scheme.primary),
+            title: Text('מותאם אישית', style: TextStyle(color: scheme.primary)),
+            selected: _customOpen,
+            trailing: _customOpen
+                ? Icon(LucideIcons.check, color: scheme.primary)
+                : null,
+            onTap: () => setState(() {
+              _customOpen = true;
+              _repeat ??= RepeatFreq.weekly;
+            }),
           ),
-      ]);
+          if (_customOpen) ...[
+            Text('תדירות', style: Theme.of(context).textTheme.labelLarge),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final (f, l) in const [
+                  (RepeatFreq.daily, 'יומי'),
+                  (RepeatFreq.weekly, 'שבועי'),
+                  (RepeatFreq.monthly, 'חודשי'),
+                  (RepeatFreq.yearly, 'שנתי'),
+                  (RepeatFreq.hebrewMonthly, 'חודשי עברי'),
+                  (RepeatFreq.hebrewYearly, 'שנתי עברי'),
+                ])
+                  ChoiceChip(
+                    key: ValueKey('freq-${f.name}'),
+                    label: Text(l),
+                    selected: _repeat == f,
+                    onSelected: (_) => setState(() {
+                      _repeat = f;
+                      _interval = 1;
+                      if (f != RepeatFreq.monthly && f != RepeatFreq.yearly) {
+                        _monthMode = MonthlyMode.day;
+                      }
+                    }),
+                  ),
+              ],
+            ),
+            _repeatDetails(context),
+          ],
+          if (_repeat != null) ...[
+            const Divider(),
+            Text('משך', style: Theme.of(context).textTheme.labelLarge),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(
+                _until == null ? 'ללא תאריך סיום' : 'עד ${dayLongHe(_until!)}',
+              ),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (_until != null)
+                    IconButton(
+                      tooltip: 'בלי סיום',
+                      icon: const Icon(LucideIcons.x),
+                      onPressed: () => setState(() => _until = null),
+                    ),
+                  IconButton(
+                    tooltip: 'בחירת תאריך סיום',
+                    icon: const Icon(LucideIcons.calendarX),
+                    onPressed: () async {
+                      final d = await showDatePicker(
+                        builder: datePickerScale,
+                        context: context,
+                        initialDate: (_until ??
+                                CivilDate.fromDateTime(_start).addDays(30))
+                            .toLocalDateTime(),
+                        firstDate: _start,
+                        lastDate: DateTime(2200),
+                      );
+                      if (d != null)
+                        setState(() => _until = CivilDate.fromDateTime(d));
+                    },
+                  ),
+                ],
+              ),
+            ),
+            if (_until == null) _countRow(),
+          ],
+          if (cur != null)
+            Semantics(
+              liveRegion: true,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  cur.sentence(startD),
+                  style: TextStyle(color: scheme.onSurfaceVariant),
+                ),
+              ),
+            ),
+        ],
+      );
     });
   }
 
@@ -856,70 +926,77 @@ class _EventEditorPageState extends State<EventEditorPage> {
           // טקסט גדול / מקלדת: התוכן נגלל ולא נחתך
           scrollable: true,
           title: const Text('תזכורת מותאמת'),
-          content: Column(mainAxisSize: MainAxisSize.min, children: [
-            if (!_allDay)
-              SegmentedButton<bool>(
-                segments: const [
-                  ButtonSegment(value: false, label: Text('לפני האירוע')),
-                  ButtonSegment(value: true, label: Text('בשעה מסוימת')),
-                ],
-                selected: {exact},
-                onSelectionChanged: (v) => set(() => exact = v.first),
-              ),
-            const SizedBox(height: 12),
-            if (!exact)
-              Row(children: [
-                SizedBox(
-                  width: 72,
-                  child: DropdownButtonFormField<int>(
-                    initialValue: amount,
-                    decoration: const InputDecoration(labelText: 'כמה'),
-                    items: [
-                      for (var i = 1; i <= 60; i++)
-                        DropdownMenuItem(value: i, child: Text('$i')),
-                    ],
-                    onChanged: (v) => set(() => amount = v ?? amount),
-                  ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (!_allDay)
+                SegmentedButton<bool>(
+                  segments: const [
+                    ButtonSegment(value: false, label: Text('לפני האירוע')),
+                    ButtonSegment(value: true, label: Text('בשעה מסוימת')),
+                  ],
+                  selected: {exact},
+                  onSelectionChanged: (v) => set(() => exact = v.first),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: DropdownButtonFormField<int>(
-                    initialValue: unit,
-                    decoration: const InputDecoration(labelText: 'יחידה'),
-                    items: const [
-                      DropdownMenuItem(value: 1, child: Text('דקות')),
-                      DropdownMenuItem(value: 60, child: Text('שעות')),
-                      DropdownMenuItem(value: 1440, child: Text('ימים')),
-                      DropdownMenuItem(value: 10080, child: Text('שבועות')),
-                    ],
-                    onChanged: (v) => set(() => unit = v ?? unit),
-                  ),
+              const SizedBox(height: 12),
+              if (!exact)
+                Row(
+                  children: [
+                    SizedBox(
+                      width: 72,
+                      child: DropdownButtonFormField<int>(
+                        initialValue: amount,
+                        decoration: const InputDecoration(labelText: 'כמה'),
+                        items: [
+                          for (var i = 1; i <= 60; i++)
+                            DropdownMenuItem(value: i, child: Text('$i')),
+                        ],
+                        onChanged: (v) => set(() => amount = v ?? amount),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: DropdownButtonFormField<int>(
+                        initialValue: unit,
+                        decoration: const InputDecoration(labelText: 'יחידה'),
+                        items: const [
+                          DropdownMenuItem(value: 1, child: Text('דקות')),
+                          DropdownMenuItem(value: 60, child: Text('שעות')),
+                          DropdownMenuItem(value: 1440, child: Text('ימים')),
+                          DropdownMenuItem(value: 10080, child: Text('שבועות')),
+                        ],
+                        onChanged: (v) => set(() => unit = v ?? unit),
+                      ),
+                    ),
+                  ],
+                )
+              else ...[
+                DropdownButtonFormField<int>(
+                  initialValue: days,
+                  decoration: const InputDecoration(labelText: 'מתי'),
+                  items: [
+                    for (var d = 0; d <= 14; d++)
+                      DropdownMenuItem(value: d, child: Text(_daysBefore(d))),
+                  ],
+                  onChanged: (v) => set(() => days = v ?? days),
                 ),
-              ])
-            else ...[
-              DropdownButtonFormField<int>(
-                initialValue: days,
-                decoration: const InputDecoration(labelText: 'מתי'),
-                items: [
-                  for (var d = 0; d <= 14; d++)
-                    DropdownMenuItem(value: d, child: Text(_daysBefore(d))),
-                ],
-                onChanged: (v) => set(() => days = v ?? days),
-              ),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(LucideIcons.clock),
-                title: Text('בשעה ${_hm(time.hour * 60 + time.minute)}'),
-                onTap: () async {
-                  final t = await pickTime(c, initial: time);
-                  if (t != null) set(() => time = t);
-                },
-              ),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(LucideIcons.clock),
+                  title: Text('בשעה ${_hm(time.hour * 60 + time.minute)}'),
+                  onTap: () async {
+                    final t = await pickTime(c, initial: time);
+                    if (t != null) set(() => time = t);
+                  },
+                ),
+              ],
             ],
-          ]),
+          ),
           actions: [
             TextButton(
-                onPressed: () => Navigator.pop(c), child: const Text('ביטול')),
+              onPressed: () => Navigator.pop(c),
+              child: const Text('ביטול'),
+            ),
             FilledButton(
               onPressed: () {
                 if (!exact) return Navigator.pop(c, amount * unit);
@@ -928,13 +1005,17 @@ class _EventEditorPageState extends State<EventEditorPage> {
                   // יחסית ל-9:00 ביום האירוע
                   return Navigator.pop(c, 9 * 60 - (atMin - days * 1440));
                 }
-                final day = DateTime(_start.year, _start.month, _start.day)
-                    .subtract(Duration(days: days));
+                final day = DateTime(
+                  _start.year,
+                  _start.month,
+                  _start.day,
+                ).subtract(Duration(days: days));
                 final at = day.add(Duration(minutes: atMin));
                 final before = _start.difference(at).inMinutes;
                 if (before < 0) {
-                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                      content: Text('השעה הזו אחרי תחילת האירוע')));
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('השעה הזו אחרי תחילת האירוע')),
+                  );
                   return;
                 }
                 Navigator.pop(c, before);
@@ -953,82 +1034,95 @@ class _EventEditorPageState extends State<EventEditorPage> {
   }
 
   Future<void> _openRemindersSheet() => _sheet('תזכורות', (context) {
-        return Column(mainAxisSize: MainAxisSize.min, children: [
-          for (final m in {
-            ...(_allDay
-                ? const [0, 1440, 2880, 10080]
-                : const [0, 5, 10, 15, 30, 60, 120, 1440]),
-            ..._reminders,
-          }.toList()
-            ..sort())
-            CheckboxListTile(
-              key: ValueKey('reminder-$m'),
-              contentPadding: EdgeInsets.zero,
-              title: Text(_reminderLabel(m, _allDay, start: _start)),
-              value: _reminders.contains(m),
-              onChanged: (v) => setState(() {
-                _remindersTouched = true;
-                v == true ? _reminders.add(m) : _reminders.remove(m);
-              }),
-            ),
-          ListTile(
-            key: const ValueKey('custom-reminder'),
-            contentPadding: EdgeInsets.zero,
-            leading: Icon(LucideIcons.plus,
-                color: Theme.of(context).colorScheme.primary),
-            title: Text('תזכורת מותאמת...',
-                style: TextStyle(color: Theme.of(context).colorScheme.primary)),
-            onTap: _addCustomReminder,
-          ),
-          // התראה בולטת (באנדרואיד: דחופה). באייפון שמותקן ב-Sideloadly
-          // "רגיש לזמן" לא זמין בחשבון חינמי - שם דרך מצב ריכוז (בהגדרות).
-          if (!Platform.isIOS)
-            SwitchListTile(
-              key: const ValueKey('urgent-alert'),
-              contentPadding: EdgeInsets.zero,
-              secondary: const Icon(LucideIcons.bellRing),
-              title: const Text('התראה בולטת'),
-              subtitle: const Text('מגיעה גם במצב ריכוז (רגיש לזמן)'),
-              value: _urgent,
-              onChanged: (v) => setState(() => _urgent = v),
-            ),
-          // השהיית התראה (כמו בסמסונג): לא בשבתות ובחגים, לאירוע הזה
-          SwitchListTile(
-            key: const ValueKey('pause-holy'),
-            contentPadding: EdgeInsets.zero,
-            secondary: const Icon(LucideIcons.bellOff),
-            title: const Text('לא להתריע בשבת ובחג'),
-            subtitle: const Text('למשל תזכורת יומית שלא צריך בשבת'),
-            value: _pause,
-            onChanged: (v) => setState(() => _pause = v),
-          ),
-          const Divider(),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child:
-                Text('לפי מקום', style: Theme.of(context).textTheme.labelLarge),
-          ),
-          for (final g in _geo)
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final m in {
+              ...(_allDay
+                  ? const [0, 1440, 2880, 10080]
+                  : const [0, 5, 10, 15, 30, 60, 120, 1440]),
+              ..._reminders,
+            }.toList()
+              ..sort())
+              CheckboxListTile(
+                key: ValueKey('reminder-$m'),
+                contentPadding: EdgeInsets.zero,
+                title: Text(_reminderLabel(m, _allDay, start: _start)),
+                value: _reminders.contains(m),
+                onChanged: (v) => setState(() {
+                  _remindersTouched = true;
+                  v == true ? _reminders.add(m) : _reminders.remove(m);
+                }),
+              ),
             ListTile(
+              key: const ValueKey('custom-reminder'),
               contentPadding: EdgeInsets.zero,
-              leading: const Icon(LucideIcons.mapPin),
-              title: Text(g.label),
-              trailing: IconButton(
-                tooltip: 'הסרה',
-                icon: const Icon(LucideIcons.x),
-                onPressed: () => setState(() => _geo.remove(g)),
+              leading: Icon(
+                LucideIcons.plus,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+              title: Text(
+                'תזכורת מותאמת...',
+                style: TextStyle(color: Theme.of(context).colorScheme.primary),
+              ),
+              onTap: _addCustomReminder,
+            ),
+            // התראה בולטת (באנדרואיד: דחופה). באייפון שמותקן ב-Sideloadly
+            // "רגיש לזמן" לא זמין בחשבון חינמי - שם דרך מצב ריכוז (בהגדרות).
+            if (!Platform.isIOS)
+              SwitchListTile(
+                key: const ValueKey('urgent-alert'),
+                contentPadding: EdgeInsets.zero,
+                secondary: const Icon(LucideIcons.bellRing),
+                title: const Text('התראה בולטת'),
+                subtitle: const Text('מגיעה גם במצב ריכוז (רגיש לזמן)'),
+                value: _urgent,
+                onChanged: (v) => setState(() => _urgent = v),
+              ),
+            // השהיית התראה (כמו בסמסונג): לא בשבתות ובחגים, לאירוע הזה
+            SwitchListTile(
+              key: const ValueKey('pause-holy'),
+              contentPadding: EdgeInsets.zero,
+              secondary: const Icon(LucideIcons.bellOff),
+              title: const Text('לא להתריע בשבת ובחג'),
+              subtitle: const Text('למשל תזכורת יומית שלא צריך בשבת'),
+              value: _pause,
+              onChanged: (v) => setState(() => _pause = v),
+            ),
+            const Divider(),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(
+                'לפי מקום',
+                style: Theme.of(context).textTheme.labelLarge,
               ),
             ),
-          ListTile(
-            key: const ValueKey('add-geo'),
-            contentPadding: EdgeInsets.zero,
-            leading: Icon(LucideIcons.plus,
-                color: Theme.of(context).colorScheme.primary),
-            title: Text('תזכורת כשאגיע למקום או אצא ממנו',
-                style: TextStyle(color: Theme.of(context).colorScheme.primary)),
-            onTap: _addGeo,
-          ),
-        ]);
+            for (final g in _geo)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(LucideIcons.mapPin),
+                title: Text(g.label),
+                trailing: IconButton(
+                  tooltip: 'הסרה',
+                  icon: const Icon(LucideIcons.x),
+                  onPressed: () => setState(() => _geo.remove(g)),
+                ),
+              ),
+            ListTile(
+              key: const ValueKey('add-geo'),
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(
+                LucideIcons.plus,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+              title: Text(
+                'תזכורת כשאגיע למקום או אצא ממנו',
+                style: TextStyle(color: Theme.of(context).colorScheme.primary),
+              ),
+              onTap: _addGeo,
+            ),
+          ],
+        );
       });
 
   /// הוספת תזכורת לפי מקום: מקום, הגעה/יציאה, רדיוס.
@@ -1041,7 +1135,11 @@ class _EventEditorPageState extends State<EventEditorPage> {
       if (c != null && !c.startsWith('-')) {
         final p = c.split(',');
         place = Place(
-            _location.text.trim(), '', double.parse(p[0]), double.parse(p[1]));
+          _location.text.trim(),
+          '',
+          double.parse(p[0]),
+          double.parse(p[1]),
+        );
       }
     }
     var enter = true;
@@ -1054,22 +1152,33 @@ class _EventEditorPageState extends State<EventEditorPage> {
         builder: (c, set) => SafeArea(
           child: Padding(
             padding: EdgeInsets.fromLTRB(
-                16, 0, 16, 16 + MediaQuery.viewInsetsOf(c).bottom),
+              16,
+              0,
+              16,
+              16 + MediaQuery.viewInsetsOf(c).bottom,
+            ),
             child: SingleChildScrollView(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text('תזכורת לפי מקום',
-                      style: Theme.of(c).textTheme.titleLarge),
+                  Text(
+                    'תזכורת לפי מקום',
+                    style: Theme.of(c).textTheme.titleLarge,
+                  ),
                   const SizedBox(height: 8),
                   PlaceField(
-                      controller: ctrl, onPicked: (p) => set(() => place = p)),
+                    controller: ctrl,
+                    onPicked: (p) => set(() => place = p),
+                  ),
                   if (place == null)
                     Padding(
                       padding: const EdgeInsets.only(top: 4),
-                      child: Text('בחר מקום מהרשימה או "המיקום הנוכחי"',
-                          style: TextStyle(
-                              color: Theme.of(c).colorScheme.onSurfaceVariant)),
+                      child: Text(
+                        'בחר מקום מהרשימה או "המיקום הנוכחי"',
+                        style: TextStyle(
+                          color: Theme.of(c).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
                     ),
                   const SizedBox(height: 12),
                   SegmentedButton<bool>(
@@ -1083,33 +1192,45 @@ class _EventEditorPageState extends State<EventEditorPage> {
                   ),
                   const SizedBox(height: 12),
                   Text('רדיוס', style: Theme.of(c).textTheme.labelLarge),
-                  Wrap(spacing: 8, children: [
-                    for (final r in const [100, 200, 500, 1000])
-                      ChoiceChip(
-                        label: Text(r >= 1000 ? '1 ק״מ' : '$r מ׳'),
-                        selected: radius == r,
-                        onSelected: (_) => set(() => radius = r),
-                      ),
-                  ]),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      for (final r in const [100, 200, 500, 1000])
+                        ChoiceChip(
+                          label: Text(r >= 1000 ? '1 ק״מ' : '$r מ׳'),
+                          selected: radius == r,
+                          onSelected: (_) => set(() => radius = r),
+                        ),
+                    ],
+                  ),
                   const SizedBox(height: 8),
                   Text(
-                      'האייפון ישאל פעם אחת על הרשאת מיקום "תמיד" - כדי להזכיר גם כשהאפליקציה סגורה.',
-                      style: TextStyle(
-                          fontSize: 12,
-                          color: Theme.of(c).colorScheme.onSurfaceVariant)),
+                    'האייפון ישאל פעם אחת על הרשאת מיקום "תמיד" - כדי להזכיר גם כשהאפליקציה סגורה.',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Theme.of(c).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
                   const SizedBox(height: 12),
                   FilledButton(
                     onPressed: place == null
                         ? null
                         : () => Navigator.pop(
-                            c,
-                            GeoReminder(place!.name, place!.lat, place!.lon,
-                                radius: radius, onEnter: enter)),
+                              c,
+                              GeoReminder(
+                                place!.name,
+                                place!.lat,
+                                place!.lon,
+                                radius: radius,
+                                onEnter: enter,
+                              ),
+                            ),
                     child: const Text('הוספה'),
                   ),
                   TextButton(
-                      onPressed: () => Navigator.pop(c),
-                      child: const Text('ביטול')),
+                    onPressed: () => Navigator.pop(c),
+                    child: const Text('ביטול'),
+                  ),
                 ],
               ),
             ),
@@ -1131,123 +1252,148 @@ class _EventEditorPageState extends State<EventEditorPage> {
       RepeatFreq.yearly || RepeatFreq.hebrewYearly => 'שנים',
       _ => 'חודשים',
     };
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      const SizedBox(height: 8),
-      if (_repeat == RepeatFreq.weekly) ...[
-        Text('בימים', style: Theme.of(context).textTheme.labelLarge),
-        const SizedBox(height: 6),
-        Wrap(spacing: 6, runSpacing: 6, children: [
-          for (var d = 0; d < 7; d++)
-            FilterChip(
-              key: ValueKey('byday-$d'),
-              label: Text(weekdayLettersHe[d]),
-              tooltip: 'יום ${weekdayNamesFull[d]}',
-              selected:
-                  _byDays.isEmpty ? d == startD.weekday : _byDays.contains(d),
-              selectedColor: scheme.primary.withValues(alpha: 0.14),
-              onSelected: (v) => setState(() {
-                if (_byDays.isEmpty) _byDays = {startD.weekday};
-                v ? _byDays.add(d) : _byDays.remove(d);
-                if (_byDays.isEmpty) _byDays = {startD.weekday};
-              }),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 8),
+        if (_repeat == RepeatFreq.weekly) ...[
+          Text('בימים', style: Theme.of(context).textTheme.labelLarge),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (var d = 0; d < 7; d++)
+                FilterChip(
+                  key: ValueKey('byday-$d'),
+                  label: Text(weekdayLettersHe[d]),
+                  tooltip: 'יום ${weekdayNamesFull[d]}',
+                  selected: _byDays.isEmpty
+                      ? d == startD.weekday
+                      : _byDays.contains(d),
+                  selectedColor: scheme.primary.withValues(alpha: 0.14),
+                  onSelected: (v) => setState(() {
+                    if (_byDays.isEmpty) _byDays = {startD.weekday};
+                    v ? _byDays.add(d) : _byDays.remove(d);
+                    if (_byDays.isEmpty) _byDays = {startD.weekday};
+                  }),
+                ),
+            ],
+          ),
+        ],
+        if (_repeat == RepeatFreq.yearly)
+          DropdownButtonFormField<MonthlyMode>(
+            key: const ValueKey('yearly-mode'),
+            isExpanded: true,
+            initialValue: _monthMode,
+            decoration: const InputDecoration(labelText: 'באיזה יום'),
+            items: [
+              for (final m in MonthlyMode.values)
+                DropdownMenuItem(
+                  value: m,
+                  child: Text(Recurrence.yearlyLabel(m, startD)),
+                ),
+            ],
+            onChanged: (v) => setState(() => _monthMode = v ?? _monthMode),
+          ),
+        if (_repeat == RepeatFreq.monthly) ...[
+          DropdownButtonFormField<MonthlyMode>(
+            key: const ValueKey('monthly-mode'),
+            isExpanded: true,
+            initialValue: _monthMode,
+            decoration: const InputDecoration(labelText: 'באיזה יום'),
+            items: [
+              for (final m in MonthlyMode.values)
+                DropdownMenuItem(
+                  value: m,
+                  child: Text(Recurrence.monthlyLabel(m, startD)),
+                ),
+            ],
+            onChanged: (v) => setState(() => _monthMode = v ?? _monthMode),
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('רק בחודשים מסוימים'),
+            value: _months.isNotEmpty,
+            onChanged: (v) => setState(() => _months = v ? {startD.month} : {}),
+          ),
+          if (_months.isNotEmpty)
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (var m = 1; m <= 12; m++)
+                  FilterChip(
+                    label: Text(monthNamesHeShort[m - 1]),
+                    selected: _months.contains(m),
+                    selectedColor: scheme.primary.withValues(alpha: 0.14),
+                    onSelected: (v) => setState(() {
+                      v ? _months.add(m) : _months.remove(m);
+                      if (_months.isEmpty) _months = {startD.month};
+                    }),
+                  ),
+              ],
             ),
-        ]),
-      ],
-      if (_repeat == RepeatFreq.yearly)
-        DropdownButtonFormField<MonthlyMode>(
-          key: const ValueKey('yearly-mode'),
-          isExpanded: true,
-          initialValue: _monthMode,
-          decoration: const InputDecoration(labelText: 'באיזה יום'),
-          items: [
-            for (final m in MonthlyMode.values)
-              DropdownMenuItem(
-                  value: m, child: Text(Recurrence.yearlyLabel(m, startD))),
-          ],
-          onChanged: (v) => setState(() => _monthMode = v ?? _monthMode),
-        ),
-      if (_repeat == RepeatFreq.monthly) ...[
-        DropdownButtonFormField<MonthlyMode>(
-          key: const ValueKey('monthly-mode'),
-          isExpanded: true,
-          initialValue: _monthMode,
-          decoration: const InputDecoration(labelText: 'באיזה יום'),
-          items: [
-            for (final m in MonthlyMode.values)
-              DropdownMenuItem(
-                  value: m, child: Text(Recurrence.monthlyLabel(m, startD))),
-          ],
-          onChanged: (v) => setState(() => _monthMode = v ?? _monthMode),
-        ),
-        SwitchListTile(
+        ],
+        ListTile(
           contentPadding: EdgeInsets.zero,
-          title: const Text('רק בחודשים מסוימים'),
-          value: _months.isNotEmpty,
-          onChanged: (v) => setState(() => _months = v ? {startD.month} : {}),
-        ),
-        if (_months.isNotEmpty)
-          Wrap(spacing: 6, runSpacing: 6, children: [
-            for (var m = 1; m <= 12; m++)
-              FilterChip(
-                label: Text(monthNamesHeShort[m - 1]),
-                selected: _months.contains(m),
-                selectedColor: scheme.primary.withValues(alpha: 0.14),
-                onSelected: (v) => setState(() {
-                  v ? _months.add(m) : _months.remove(m);
-                  if (_months.isEmpty) _months = {startD.month};
-                }),
+          title: Text(_interval == 1 ? 'בכל פעם' : 'כל $_interval $unit'),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
+                tooltip: 'פחות',
+                icon: const Icon(LucideIcons.minus),
+                onPressed:
+                    _interval > 1 ? () => setState(() => _interval--) : null,
               ),
-          ]),
+              IconButton(
+                tooltip: 'יותר',
+                icon: const Icon(LucideIcons.plus),
+                onPressed:
+                    _interval < 30 ? () => setState(() => _interval++) : null,
+              ),
+            ],
+          ),
+        ),
       ],
-      ListTile(
-        contentPadding: EdgeInsets.zero,
-        title: Text(_interval == 1 ? 'בכל פעם' : 'כל $_interval $unit'),
-        trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-          IconButton(
-            tooltip: 'פחות',
-            icon: const Icon(LucideIcons.minus),
-            onPressed: _interval > 1 ? () => setState(() => _interval--) : null,
-          ),
-          IconButton(
-            tooltip: 'יותר',
-            icon: const Icon(LucideIcons.plus),
-            onPressed:
-                _interval < 30 ? () => setState(() => _interval++) : null,
-          ),
-        ]),
-      ),
-    ]);
+    );
   }
 
   /// משך: מספר פעמים (כשאין תאריך סיום).
   Widget _countRow() => ListTile(
         contentPadding: EdgeInsets.zero,
         title: Text(_count == null ? 'בלי הגבלת פעמים' : '$_count פעמים'),
-        trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-          IconButton(
-            tooltip: 'פחות פעמים',
-            icon: const Icon(LucideIcons.minus),
-            onPressed: _count == null
-                ? null
-                : () =>
-                    setState(() => _count = _count! <= 2 ? null : _count! - 1),
-          ),
-          IconButton(
-            tooltip: 'הגבלת מספר פעמים',
-            icon: const Icon(LucideIcons.plus),
-            onPressed: () => setState(() => _count = (_count ?? 1) + 1),
-          ),
-        ]),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton(
+              tooltip: 'פחות פעמים',
+              icon: const Icon(LucideIcons.minus),
+              onPressed: _count == null
+                  ? null
+                  : () => setState(
+                      () => _count = _count! <= 2 ? null : _count! - 1),
+            ),
+            IconButton(
+              tooltip: 'הגבלת מספר פעמים',
+              icon: const Icon(LucideIcons.plus),
+              onPressed: () => setState(() => _count = (_count ?? 1) + 1),
+            ),
+          ],
+        ),
       );
 
   Widget _lockedView(BuildContext context, CalEvent original) {
     Future<void> open() async {
       final navigator = Navigator.of(context);
       if (await CalioScope.of(context).privacy.unlock()) {
-        navigator.pushReplacement(MaterialPageRoute<void>(
-          builder: (_) => EventEditorPage(existing: original),
-          fullscreenDialog: true,
-        ));
+        navigator.pushReplacement(
+          MaterialPageRoute<void>(
+            builder: (_) => EventEditorPage(existing: original),
+            fullscreenDialog: true,
+          ),
+        );
       }
     }
 
@@ -1263,19 +1409,24 @@ class _EventEditorPageState extends State<EventEditorPage> {
       body: Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Icon(LucideIcons.lock, size: 48),
-            const SizedBox(height: 16),
-            const Text('האירוע הזה פרטי. הפרטים מוצגים רק אחרי זיהוי.',
-                textAlign: TextAlign.center),
-            const SizedBox(height: 16),
-            FilledButton.icon(
-              key: const ValueKey('unlock-private'),
-              onPressed: open,
-              icon: const Icon(Icons.face),
-              label: const Text('הצגה (Face ID)'),
-            ),
-          ]),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(LucideIcons.lock, size: 48),
+              const SizedBox(height: 16),
+              const Text(
+                'האירוע הזה פרטי. הפרטים מוצגים רק אחרי זיהוי.',
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 16),
+              FilledButton.icon(
+                key: const ValueKey('unlock-private'),
+                onPressed: open,
+                icon: const Icon(Icons.face),
+                label: const Text('הצגה (Face ID)'),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -1306,11 +1457,14 @@ class _EventEditorPageState extends State<EventEditorPage> {
     ];
     Widget row(IconData icon, Widget child) => Padding(
           padding: const EdgeInsets.symmetric(vertical: 10),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Icon(icon, color: scheme.onSurfaceVariant),
-            const SizedBox(width: 16),
-            Expanded(child: child),
-          ]),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(icon, color: scheme.onSurfaceVariant),
+              const SizedBox(width: 16),
+              Expanded(child: child),
+            ],
+          ),
         );
     return Scaffold(
       appBar: AppBar(
@@ -1329,36 +1483,44 @@ class _EventEditorPageState extends State<EventEditorPage> {
             itemBuilder: (_) => const [
               PopupMenuItem(value: 'text', child: Text('שיתוף (וואטסאפ ועוד)')),
               PopupMenuItem(
-                  value: 'ics', child: Text('שיתוף כקובץ יומן (ICS)')),
+                value: 'ics',
+                child: Text('שיתוף כקובץ יומן (ICS)'),
+              ),
             ],
           ),
         ],
       ),
       body: SafeArea(
-        child: ListView(padding: const EdgeInsets.all(16), children: [
-          Semantics(
-            header: true,
-            child: Text(e.title, style: theme.textTheme.headlineSmall),
-          ),
-          const SizedBox(height: 8),
-          row(LucideIcons.calendarDays, Text(when.join('\n'))),
-          if (cal != null)
-            row(
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            Semantics(
+              header: true,
+              child: Text(e.title, style: theme.textTheme.headlineSmall),
+            ),
+            const SizedBox(height: 8),
+            row(LucideIcons.calendarDays, Text(when.join('\n'))),
+            if (cal != null)
+              row(
                 LucideIcons.calendar,
-                Text('${cal.displayName} · לקריאה בלבד',
-                    style: TextStyle(color: scheme.onSurfaceVariant))),
-          if (e.location != null && e.location!.isNotEmpty)
-            row(LucideIcons.mapPin, SelectableText(e.location!)),
-          if (e.description != null && e.description!.trim().isNotEmpty)
-            row(Icons.notes, DescriptionText(e.description!)),
-          const SizedBox(height: 16),
-          FilledButton.tonalIcon(
-            key: const ValueKey('duplicate-readonly'),
-            onPressed: () => _more('dup'),
-            icon: const Icon(Icons.copy),
-            label: const Text('העתקה ליומן שלי (לעריכה)'),
-          ),
-        ]),
+                Text(
+                  '${cal.displayName} · לקריאה בלבד',
+                  style: TextStyle(color: scheme.onSurfaceVariant),
+                ),
+              ),
+            if (e.location != null && e.location!.isNotEmpty)
+              row(LucideIcons.mapPin, SelectableText(e.location!)),
+            if (e.description != null && e.description!.trim().isNotEmpty)
+              row(Icons.notes, DescriptionText(e.description!)),
+            const SizedBox(height: 16),
+            FilledButton.tonalIcon(
+              key: const ValueKey('duplicate-readonly'),
+              onPressed: () => _more('dup'),
+              icon: const Icon(Icons.copy),
+              label: const Text('העתקה ליומן שלי (לעריכה)'),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1381,30 +1543,40 @@ class _EventEditorPageState extends State<EventEditorPage> {
     final saved = CalioScope.of(context)
         .settings
         .templates
-        .where((t) =>
-            typed.isEmpty || t.name.contains(typed) || t.title.contains(typed))
+        .where(
+          (t) =>
+              typed.isEmpty ||
+              t.name.contains(typed) ||
+              t.title.contains(typed),
+        )
         .toList();
     if (list.isEmpty && saved.isEmpty) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(top: 8),
-      child: Wrap(spacing: 8, runSpacing: 8, children: [
-        for (final t in saved)
-          ActionChip(
-            avatar: Text(t.sticker ?? '⭐'),
-            tooltip: 'תבנית שמורה',
-            label: Text('${t.name} · ${t.timeLabel}'),
-            onPressed: () => _applySaved(t),
-          ),
-        for (final e in list)
-          ActionChip(
-            avatar: const Icon(Icons.history, size: 16),
-            tooltip: 'מילוי לפי אירוע קודם',
-            label: Text(e.allDay
-                ? e.title
-                : '${e.title} · ${e.endUtc!.difference(e.startUtc!).inMinutes} דק׳'),
-            onPressed: () => _applyTemplate(e),
-          ),
-      ]),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final t in saved)
+            ActionChip(
+              avatar: Text(t.sticker ?? '⭐'),
+              tooltip: 'תבנית שמורה',
+              label: Text('${t.name} · ${t.timeLabel}'),
+              onPressed: () => _applySaved(t),
+            ),
+          for (final e in list)
+            ActionChip(
+              avatar: const Icon(Icons.history, size: 16),
+              tooltip: 'מילוי לפי אירוע קודם',
+              label: Text(
+                e.allDay
+                    ? e.title
+                    : '${e.title} · ${e.endUtc!.difference(e.startUtc!).inMinutes} דק׳',
+              ),
+              onPressed: () => _applyTemplate(e),
+            ),
+        ],
+      ),
     );
   }
 
@@ -1446,15 +1618,19 @@ class _EventEditorPageState extends State<EventEditorPage> {
           controller: name,
           autofocus: true,
           decoration: const InputDecoration(
-              labelText: 'שם התבנית', hintText: 'למשל: משמרת בוקר'),
+            labelText: 'שם התבנית',
+            hintText: 'למשל: משמרת בוקר',
+          ),
         ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(c, false),
-              child: const Text('ביטול')),
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('ביטול'),
+          ),
           FilledButton(
-              onPressed: () => Navigator.pop(c, true),
-              child: const Text('שמירה')),
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('שמירה'),
+          ),
         ],
       ),
     );
@@ -1472,10 +1648,9 @@ class _EventEditorPageState extends State<EventEditorPage> {
       reminders: [..._reminders],
       categories: [..._cats],
     );
-    settings.update((x) => x.templates = [
-          ...x.templates.where((o) => o.name != t.name),
-          t,
-        ]);
+    settings.update(
+      (x) => x.templates = [...x.templates.where((o) => o.name != t.name), t],
+    );
     if (mounted) {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text('התבנית "${t.name}" נשמרה')));
@@ -1514,17 +1689,23 @@ class _EventEditorPageState extends State<EventEditorPage> {
 
   String _catNames() {
     final all = {
-      for (final c in CalioScope.of(context).repo.categories()) c.id: c.name
+      for (final c in CalioScope.of(context).repo.categories()) c.id: c.name,
     };
     return [
       for (final id in _cats)
-        if (all[id] != null) all[id]!
+        if (all[id] != null) all[id]!,
     ].join(', ');
   }
 
   /// אירוע חיצוני (Google / אייפון): "לא ודאי" וקטגוריות נשמרים מקומית.
-  static void _remoteMeta(AppServices s, CalEvent e, CalEvent? base,
-      {List<GeoReminder>? geo, bool? urgent, bool? pause}) {
+  static void _remoteMeta(
+    AppServices s,
+    CalEvent e,
+    CalEvent? base, {
+    List<GeoReminder>? geo,
+    bool? urgent,
+    bool? pause,
+  }) {
     var target =
         base != null && _remote(base.calendarId) == _remote(e.calendarId)
             ? s.repo.event(base.id)
@@ -1547,10 +1728,12 @@ class _EventEditorPageState extends State<EventEditorPage> {
     if (target == null) return;
     // מדבקה: נשמרת ב-Calio (ליומן האייפון / Google אין שדה למדבקה)
     s.repo.setRemoteSticker(CalioRepository.metaKey(target), e.sticker);
-    s.repo.setEventMeta(CalioRepository.metaKey(target),
-        tentative: e.tentative,
-        categories: e.categories,
-        isPrivate: e.isPrivate);
+    s.repo.setEventMeta(
+      CalioRepository.metaKey(target),
+      tentative: e.tentative,
+      categories: e.categories,
+      isPrivate: e.isPrivate,
+    );
     if (geo != null) {
       GeoReminders.save(s.repo, CalioRepository.metaKey(target), geo, e.title);
     }
@@ -1559,8 +1742,12 @@ class _EventEditorPageState extends State<EventEditorPage> {
     }
   }
 
-  static void _saveUrgent(AppServices s, String key, bool urgent,
-      [bool pause = false]) {
+  static void _saveUrgent(
+    AppServices s,
+    String key,
+    bool urgent, [
+    bool pause = false,
+  ]) {
     for (final (k, on) in [('urgent:$key', urgent), ('pause:$key', pause)]) {
       if (on) {
         s.repo.setSetting(k, '1');
@@ -1574,7 +1761,10 @@ class _EventEditorPageState extends State<EventEditorPage> {
   /// אחרי כמה אירועים חדשים ברצף עם אותה תזכורת שונה - מציעים לשנות ברירת מחדל
   /// (כמו בסמסונג).
   void _offerDefaultReminder(
-      AppServices s, ScaffoldMessengerState messenger, CalEvent e) {
+    AppServices s,
+    ScaffoldMessengerState messenger,
+    CalEvent e,
+  ) {
     final st = s.settings;
     final defaults = e.allDay ? st.defaultAllDayReminders : st.defaultReminders;
     final now = (e.reminders.toList()..sort());
@@ -1597,29 +1787,31 @@ class _EventEditorPageState extends State<EventEditorPage> {
     final label = now.isEmpty
         ? 'בלי תזכורת'
         : now.map((m) => _reminderLabel(m, e.allDay)).join(', ');
-    messenger.showSnackBar(SnackBar(
-      // נעלם לבד (עם "ביטול" Flutter משאיר אותו עד לחיצה)
-      persist: false,
-      duration: const Duration(seconds: 10),
-      content: Text('לשנות את ברירת המחדל ל"$label"?'),
-      action: SnackBarAction(
-        label: 'שינוי',
-        onPressed: () => st.update((x) {
-          if (e.allDay) {
-            x.defaultAllDayReminders = now;
-          } else {
-            x.defaultReminders = now;
-          }
-        }),
+    messenger.showSnackBar(
+      SnackBar(
+        // נעלם לבד (עם "ביטול" Flutter משאיר אותו עד לחיצה)
+        persist: false,
+        duration: const Duration(seconds: 10),
+        content: Text('לשנות את ברירת המחדל ל"$label"?'),
+        action: SnackBarAction(
+          label: 'שינוי',
+          onPressed: () => st.update((x) {
+            if (e.allDay) {
+              x.defaultAllDayReminders = now;
+            } else {
+              x.defaultReminders = now;
+            }
+          }),
+        ),
       ),
-    ));
+    );
   }
 
   /// הספק החיצוני של יומן (device / google), או null ליומן מקומי.
   static String? _remote(String calendarId) {
     for (final p in [
       DeviceCalendarService.provider,
-      GoogleCalendarService.provider
+      GoogleCalendarService.provider,
     ]) {
       if (calendarId.startsWith('$p:')) return p;
     }
@@ -1627,7 +1819,10 @@ class _EventEditorPageState extends State<EventEditorPage> {
   }
 
   static Future<void> _saveRemoteWith(
-          AppServices s, String provider, CalEvent e) =>
+    AppServices s,
+    String provider,
+    CalEvent e,
+  ) =>
       provider == GoogleCalendarService.provider
           ? s.google.saveToGoogle(e)
           : s.device.saveToDevice(e);
@@ -1643,11 +1838,13 @@ class _EventEditorPageState extends State<EventEditorPage> {
     final ruleChanged =
         existingDevice ? rule != (_devRuleOrig ?? '') : rule.isNotEmpty;
     final place = _pickedPlace;
-    return s.device.saveToDevice(e,
-        rrule: ruleChanged ? rule : null,
-        span: _devSpan,
-        lat: place != null && e.location == place.label ? place.lat : null,
-        lon: place != null && e.location == place.label ? place.lon : null);
+    return s.device.saveToDevice(
+      e,
+      rrule: ruleChanged ? rule : null,
+      span: _devSpan,
+      lat: place != null && e.location == place.label ? place.lat : null,
+      lon: place != null && e.location == place.label ? place.lon : null,
+    );
   }
 
   Future<void> _deleteRemote(CalEvent e) {
@@ -1667,10 +1864,14 @@ class _EventEditorPageState extends State<EventEditorPage> {
     try {
       if (to != null) {
         await _saveRemote(to, from == to ? e : _detached(e));
-        _remoteMeta(services, e, base,
-            geo: _geo.isNotEmpty || _geoHadAny ? _geo : null,
-            urgent: _urgent,
-            pause: _pause);
+        _remoteMeta(
+          services,
+          e,
+          base,
+          geo: _geo.isNotEmpty || _geoHadAny ? _geo : null,
+          urgent: _urgent,
+          pause: _pause,
+        );
         if (base != null && from == null) services.repo.trashEvent(base.id);
         if (base != null && from != null && from != to)
           await _deleteRemote(base);
@@ -1681,10 +1882,16 @@ class _EventEditorPageState extends State<EventEditorPage> {
         services.repo.saveEvent(e);
         // זמן נסיעה אוטומטי: מתעדכן בכל חזרה לאפליקציה לפי המיקום והתנועה
         services.repo.setSetting(
-            'autotravel:${CalioRepository.metaKey(e)}', _autoTravel ?? '');
+          'autotravel:${CalioRepository.metaKey(e)}',
+          _autoTravel ?? '',
+        );
         if (_geo.isNotEmpty || _geoHadAny) {
           GeoReminders.save(
-              services.repo, CalioRepository.metaKey(e), _geo, e.title);
+            services.repo,
+            CalioRepository.metaKey(e),
+            _geo,
+            e.title,
+          );
         }
         _saveUrgent(services, CalioRepository.metaKey(e), _urgent, _pause);
       }
@@ -1693,40 +1900,46 @@ class _EventEditorPageState extends State<EventEditorPage> {
       if (base == null) _offerDefaultReminder(services, messenger, e);
       // אירוע מקומי עם משתתפים חדשים: שליחת הזמנה כקובץ יומן
       final newPeople = e.attendees.where(
-          (a) => !(base?.attendees.any((b) => b.email == a.email) ?? false));
+        (a) => !(base?.attendees.any((b) => b.email == a.email) ?? false),
+      );
       if (to == null && newPeople.isNotEmpty) {
-        messenger.showSnackBar(SnackBar(
-          // נעלם לבד (עם "ביטול" Flutter משאיר אותו עד לחיצה)
-          persist: false,
-          content: const Text('לשלוח הזמנה למשתתפים?'),
-          duration: const Duration(seconds: 8),
-          action: SnackBarAction(
-            label: 'שליחה',
-            onPressed: () => ShareService.shareIcs([e], name: 'invite'),
+        messenger.showSnackBar(
+          SnackBar(
+            // נעלם לבד (עם "ביטול" Flutter משאיר אותו עד לחיצה)
+            persist: false,
+            content: const Text('לשלוח הזמנה למשתתפים?'),
+            duration: const Duration(seconds: 8),
+            action: SnackBarAction(
+              label: 'שליחה',
+              onPressed: () => ShareService.shareIcs([e], name: 'invite'),
+            ),
           ),
-        ));
+        );
         return;
       }
       // ביטול עריכה: החזרת הגרסה הקודמת
       if (base != null && to == from) {
-        messenger.showSnackBar(SnackBar(
-          // נעלם לבד (עם "ביטול" Flutter משאיר אותו עד לחיצה)
-          persist: false, duration: const Duration(seconds: 5),
-          content: Text('"${e.title}" נשמר'),
-          action: SnackBarAction(
-            label: 'ביטול',
-            onPressed: () {
-              if (to == null) {
-                services.repo.saveEvent(base);
-              } else {
-                _saveRemoteWith(services, to, base);
-              }
-            },
+        messenger.showSnackBar(
+          SnackBar(
+            // נעלם לבד (עם "ביטול" Flutter משאיר אותו עד לחיצה)
+            persist: false,
+            duration: const Duration(seconds: 5),
+            content: Text('"${e.title}" נשמר'),
+            action: SnackBarAction(
+              label: 'ביטול',
+              onPressed: () {
+                if (to == null) {
+                  services.repo.saveEvent(base);
+                } else {
+                  _saveRemoteWith(services, to, base);
+                }
+              },
+            ),
           ),
-        ));
+        );
       }
     } catch (err) {
-      messenger.showSnackBar(SnackBar(content: Text('השמירה נכשלה: $err')));
+      showErrorSnack(messenger, services, 'השמירה נכשלה', err);
     }
   }
 
@@ -1761,8 +1974,11 @@ class _EventEditorPageState extends State<EventEditorPage> {
     final e = widget.existing!;
     if (e.seriesId != null || e.isRecurring) {
       final navigator = Navigator.of(context);
-      final scope = await askRecurringScope(context,
-          save: false, subtitle: _scopeSubtitle(e));
+      final scope = await askRecurringScope(
+        context,
+        save: false,
+        subtitle: _scopeSubtitle(e),
+      );
       if (scope == null) return;
       final sid = e.seriesId ?? e.id;
       final d = e.occurrenceDate;
@@ -1784,8 +2000,11 @@ class _EventEditorPageState extends State<EventEditorPage> {
       var span = 'one';
       if (_remote(e.calendarId) == DeviceCalendarService.provider &&
           DeviceCalendarService.ruleOf(services.repo, e) != null) {
-        final picked = await askRecurringScope(context,
-            save: false, subtitle: _scopeSubtitle(e));
+        final picked = await askRecurringScope(
+          context,
+          save: false,
+          subtitle: _scopeSubtitle(e),
+        );
         if (picked == null) return;
         span = picked;
       }
@@ -1797,7 +2016,8 @@ class _EventEditorPageState extends State<EventEditorPage> {
             : _deleteRemote(e));
         navigator.pop();
         messenger.showSnackBar(
-            SnackBar(content: Text('"${e.title}" הועבר לסל המחזור')));
+          SnackBar(content: Text('"${e.title}" הועבר לסל המחזור')),
+        );
       } catch (err) {
         messenger.showSnackBar(SnackBar(content: Text('המחיקה נכשלה: $err')));
       }
@@ -1806,13 +2026,18 @@ class _EventEditorPageState extends State<EventEditorPage> {
     services.repo.trashEvent(e.id);
     final messenger = ScaffoldMessenger.of(context);
     Navigator.of(context).pop();
-    messenger.showSnackBar(SnackBar(
-      // נעלם לבד (עם "ביטול" Flutter משאיר אותו עד לחיצה)
-      persist: false, duration: const Duration(seconds: 5),
-      content: Text('"${e.title}" הועבר לסל המחזור'),
-      action: SnackBarAction(
-          label: 'ביטול', onPressed: () => services.repo.restoreEvent(e.id)),
-    ));
+    messenger.showSnackBar(
+      SnackBar(
+        // נעלם לבד (עם "ביטול" Flutter משאיר אותו עד לחיצה)
+        persist: false,
+        duration: const Duration(seconds: 5),
+        content: Text('"${e.title}" הועבר לסל המחזור'),
+        action: SnackBarAction(
+          label: 'ביטול',
+          onPressed: () => services.repo.restoreEvent(e.id),
+        ),
+      ),
+    );
   }
 
   Future<void> _more(String action) async {
@@ -1840,18 +2065,21 @@ class _EventEditorPageState extends State<EventEditorPage> {
         services.repo.saveTask(task);
         services.repo.trashEvent(e.id);
         navigator.pop();
-        messenger.showSnackBar(SnackBar(
-          // נעלם לבד (עם "ביטול" Flutter משאיר אותו עד לחיצה)
-          persist: false, duration: const Duration(seconds: 5),
-          content: Text('"${e.title}" הומר למשימה'),
-          action: SnackBarAction(
-            label: 'ביטול',
-            onPressed: () {
-              services.repo.trashTask(task.id);
-              services.repo.restoreEvent(e.id);
-            },
+        messenger.showSnackBar(
+          SnackBar(
+            // נעלם לבד (עם "ביטול" Flutter משאיר אותו עד לחיצה)
+            persist: false,
+            duration: const Duration(seconds: 5),
+            content: Text('"${e.title}" הומר למשימה'),
+            action: SnackBarAction(
+              label: 'ביטול',
+              onPressed: () {
+                services.repo.trashTask(task.id);
+                services.repo.restoreEvent(e.id);
+              },
+            ),
           ),
-        ));
+        );
     }
   }
 
@@ -1870,7 +2098,8 @@ class _EventEditorPageState extends State<EventEditorPage> {
             endExclusive: e.endDateExclusive,
             location: e.location,
             description: e.description,
-            color: e.color)
+            color: e.color,
+          )
         : CalEvent.timed(
             calendarId: e.calendarId,
             title: e.title,
@@ -1878,7 +2107,8 @@ class _EventEditorPageState extends State<EventEditorPage> {
             end: e.endUtc!,
             location: e.location,
             description: e.description,
-            color: e.color);
+            color: e.color,
+          );
     final remote = _remote(copy.calendarId);
     if (remote != null) {
       _saveRemote(remote, copy);
@@ -1914,104 +2144,138 @@ class _EventEditorPageState extends State<EventEditorPage> {
       final scheme = Theme.of(context).colorScheme;
       final accent = TextStyle(color: scheme.primary);
       return Expanded(
-        child: Column(children: [
-          Text(label,
+        child: Column(
+          children: [
+            Text(
+              label,
               style: Theme.of(context)
                   .textTheme
                   .labelLarge
-                  ?.copyWith(color: scheme.onSurfaceVariant)),
-          InkWell(
-            key: ValueKey(start ? 'start-date' : 'end-date'),
-            borderRadius: BorderRadius.circular(12),
-            onTap: () => _pickDate(start: start),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 44, minWidth: 88),
-              child: Semantics(
-                button: true,
-                label: '$label: ${dayLongHe(d)}',
-                excludeSemantics: true,
-                child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(dayShortHe(d), maxLines: 1, style: accent)),
-                    if (services.settings.showHebrewDate)
-                      Text(HebrewDate.fromCivil(d).format(withYear: false),
-                          maxLines: 1, style: accent.copyWith(fontSize: 12)),
-                  ]),
-                ),
-              ),
+                  ?.copyWith(color: scheme.onSurfaceVariant),
             ),
-          ),
-          if (!_allDay)
             InkWell(
-              key: ValueKey(start ? 'start-time' : 'end-time'),
+              key: ValueKey(start ? 'start-date' : 'end-date'),
               borderRadius: BorderRadius.circular(12),
-              onTap: () => _pickTime(start: start),
+              onTap: () => _pickDate(start: start),
               child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 48, minWidth: 88),
-                child: Center(
-                  widthFactor: 1,
+                constraints: const BoxConstraints(minHeight: 44, minWidth: 88),
+                child: Semantics(
+                  button: true,
+                  label: '$label: ${dayLongHe(d)}',
+                  excludeSemantics: true,
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(hhmm(value),
-                          maxLines: 1,
-                          semanticsLabel: 'שעת $label ${hhmm(value)}',
-                          // כמו בסמסונג (17-18): השעה ברורה בלי לדחוק את הטופס
-                          style: accent.copyWith(
-                              fontSize: 18, fontWeight: FontWeight.w600)),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            dayShortHe(d),
+                            maxLines: 1,
+                            style: accent,
+                          ),
+                        ),
+                        if (services.settings.showHebrewDate)
+                          Text(
+                            HebrewDate.fromCivil(d).format(withYear: false),
+                            maxLines: 1,
+                            style: accent.copyWith(fontSize: 12),
+                          ),
+                      ],
                     ),
                   ),
                 ),
               ),
             ),
-        ]),
+            if (!_allDay)
+              InkWell(
+                key: ValueKey(start ? 'start-time' : 'end-time'),
+                borderRadius: BorderRadius.circular(12),
+                onTap: () => _pickTime(start: start),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minHeight: 48,
+                    minWidth: 88,
+                  ),
+                  child: Center(
+                    widthFactor: 1,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          hhmm(value),
+                          maxLines: 1,
+                          semanticsLabel: 'שעת $label ${hhmm(value)}',
+                          // כמו בסמסונג (17-18): השעה ברורה בלי לדחוק את הטופס
+                          style: accent.copyWith(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
       );
     }
 
     // כרטיס מעוגל (כמו בסמסונג): קבוצת שדות עם קו דק ביניהם
     // כמו בסמסונג: בלי כרטיסים - שורות עם סמל וקו דק ביניהן (וגם אחרי הקבוצה)
     Widget card(List<Widget> children) => DecoratedBox(
-        decoration: BoxDecoration(
+          decoration: BoxDecoration(
             border: Border(
-                bottom: BorderSide(
-                    color: Theme.of(context)
-                        .colorScheme
-                        .outline
-                        .withValues(alpha: 0.2)))),
-        child: Padding(
-          padding: EdgeInsets.zero,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (var i = 0; i < children.length; i++) ...[
-                if (i > 0)
-                  Divider(
+              bottom: BorderSide(
+                color: Theme.of(context)
+                    .colorScheme
+                    .outline
+                    .withValues(alpha: 0.2),
+              ),
+            ),
+          ),
+          child: Padding(
+            padding: EdgeInsets.zero,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = 0; i < children.length; i++) ...[
+                  if (i > 0)
+                    Divider(
                       height: 1,
                       color: Theme.of(context)
                           .colorScheme
                           .outline
-                          .withValues(alpha: 0.2)),
-                children[i],
+                          .withValues(alpha: 0.2),
+                    ),
+                  children[i],
+                ],
               ],
-            ],
+            ),
           ),
-        ));
+        );
 
     Widget dateRows(CivilDate startD, CivilDate endD) => Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-            side('התחלה', _start, startD, true),
-            ExcludeSemantics(
-              child: Icon(LucideIcons.arrowLeft,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant),
-            ),
-            side('סיום', _end, endD, false),
-          ]),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              side('התחלה', _start, startD, true),
+              ExcludeSemantics(
+                child: Icon(
+                  LucideIcons.arrowLeft,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+              side('סיום', _end, endD, false),
+            ],
+          ),
         );
 
     return Scaffold(
@@ -2038,28 +2302,39 @@ class _EventEditorPageState extends State<EventEditorPage> {
                 const PopupMenuItem(value: 'dup', child: Text('שכפול')),
                 if (!readOnly)
                   PopupMenuItem(
-                      value: 'delete',
-                      child: Text('מחיקה',
-                          style: TextStyle(color: dangerColor(context)))),
+                    value: 'delete',
+                    child: Text(
+                      'מחיקה',
+                      style: TextStyle(color: dangerColor(context)),
+                    ),
+                  ),
                 const PopupMenuItem(
-                    value: 'text', child: Text('שיתוף (וואטסאפ ועוד)')),
+                  value: 'text',
+                  child: Text('שיתוף (וואטסאפ ועוד)'),
+                ),
                 const PopupMenuItem(
-                    value: 'ics', child: Text('שיתוף כקובץ יומן (ICS)')),
+                  value: 'ics',
+                  child: Text('שיתוף כקובץ יומן (ICS)'),
+                ),
                 if (_remote(widget.existing!.calendarId) == null &&
                     widget.existing!.seriesId == null)
                   const PopupMenuItem(
-                      value: 'task', child: Text('המרה למשימה')),
+                    value: 'task',
+                    child: Text('המרה למשימה'),
+                  ),
               ],
             ),
           if (!readOnly)
             Padding(
               padding: const EdgeInsetsDirectional.only(end: 8),
               child: FilledButton(
-                  key: const ValueKey('save-event'),
-                  onPressed: _save,
-                  style: FilledButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 14)),
-                  child: const Text('שמירה', maxLines: 1, softWrap: false)),
+                key: const ValueKey('save-event'),
+                onPressed: _save,
+                style: FilledButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                ),
+                child: const Text('שמירה', maxLines: 1, softWrap: false),
+              ),
             ),
         ],
       ),
@@ -2071,9 +2346,13 @@ class _EventEditorPageState extends State<EventEditorPage> {
             if (readOnly)
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
-                child: Text('יומן לקריאה בלבד - אי אפשר לערוך את האירוע הזה.',
-                    style: TextStyle(
-                        color: scheme.error, fontWeight: FontWeight.w600)),
+                child: Text(
+                  'יומן לקריאה בלבד - אי אפשר לערוך את האירוע הזה.',
+                  style: TextStyle(
+                    color: scheme.error,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               ),
             TextField(
               key: const ValueKey('event-title'),
@@ -2084,81 +2363,90 @@ class _EventEditorPageState extends State<EventEditorPage> {
               onChanged: _onTitleChanged,
               style: Theme.of(context).textTheme.titleLarge,
               decoration: InputDecoration(
-                  // כרטיס מעוגל בלי קו (כמו בסמסונג); "כותרת" בלי משפט לדוגמה
-                  hintText: 'כותרת',
-                  // רמז אפור באותו גודל כמו הכותרת (כמו בסמסונג)
-                  hintStyle: Theme.of(context).textTheme.titleLarge?.copyWith(
+                // כרטיס מעוגל בלי קו (כמו בסמסונג); "כותרת" בלי משפט לדוגמה
+                hintText: 'כותרת',
+                // רמז אפור באותו גודל כמו הכותרת (כמו בסמסונג)
+                hintStyle: Theme.of(context).textTheme.titleLarge?.copyWith(
                       color: Theme.of(context)
                           .inputDecorationTheme
                           .hintStyle
-                          ?.color),
-                  border: UnderlineInputBorder(
-                      borderSide: BorderSide(
-                          color: scheme.outline.withValues(alpha: 0.2))),
-                  enabledBorder: UnderlineInputBorder(
-                      borderSide: BorderSide(
-                          color: scheme.outline.withValues(alpha: 0.2))),
-                  errorText: _error,
-                  // נקודת צבע ליד הכותרת (כמו בסמסונג) - צבע ומדבקה
-                  suffixIcon: Semantics(
-                    button: true,
-                    label:
-                        'צבע: ${_color == null ? 'לפי היומן' : colorName(_color!)}${_sticker == null ? '' : ', מדבקה $_sticker'}. שינוי',
-                    excludeSemantics: true,
-                    child: InkWell(
-                      key: const ValueKey('color-sticker'),
-                      customBorder: const CircleBorder(),
-                      onTap: _pickColorSticker,
-                      child: SizedBox(
-                        width: 48,
-                        height: 48,
-                        child: Center(
-                          // המדבקה כתמונה (כמו בשאר האפליקציה), לא אימוג׳י
-                          child: _sticker != null
-                              ? StickerImage(_sticker!,
-                                  size: 30, semantic: false)
-                              : Container(
-                                  width: 22,
-                                  height: 22,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color: Color(_color ?? _calendarColor()),
-                                    border: Border.all(
-                                        color: scheme.outline, width: 1),
+                          ?.color,
+                    ),
+                border: UnderlineInputBorder(
+                  borderSide: BorderSide(
+                    color: scheme.outline.withValues(alpha: 0.2),
+                  ),
+                ),
+                enabledBorder: UnderlineInputBorder(
+                  borderSide: BorderSide(
+                    color: scheme.outline.withValues(alpha: 0.2),
+                  ),
+                ),
+                errorText: _error,
+                // נקודת צבע ליד הכותרת (כמו בסמסונג) - צבע ומדבקה
+                suffixIcon: Semantics(
+                  button: true,
+                  label:
+                      'צבע: ${_color == null ? 'לפי היומן' : colorName(_color!)}${_sticker == null ? '' : ', מדבקה $_sticker'}. שינוי',
+                  excludeSemantics: true,
+                  child: InkWell(
+                    key: const ValueKey('color-sticker'),
+                    customBorder: const CircleBorder(),
+                    onTap: _pickColorSticker,
+                    child: SizedBox(
+                      width: 48,
+                      height: 48,
+                      child: Center(
+                        // המדבקה כתמונה (כמו בשאר האפליקציה), לא אימוג׳י
+                        child: _sticker != null
+                            ? StickerImage(_sticker!, size: 30, semantic: false)
+                            : Container(
+                                width: 22,
+                                height: 22,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: Color(_color ?? _calendarColor()),
+                                  border: Border.all(
+                                    color: scheme.outline,
+                                    width: 1,
                                   ),
                                 ),
-                        ),
+                              ),
                       ),
                     ),
-                  )),
+                  ),
+                ),
+              ),
             ),
             if (_quick != null && !_manualTime)
               Padding(
                 padding: const EdgeInsets.only(top: 6),
-                child: Row(children: [
-                  Icon(LucideIcons.sparkles, size: 16, color: scheme.primary),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      '"${_quick!.title}" · ${dayLongHe(CivilDate.fromDateTime(_start))}${_quick!.hasTime ? ' · ${hhmm(_start)}' : ''}${_quick!.repeat != null ? ' · ${_quick!.repeat!.describe(CivilDate.fromDateTime(_start))}' : ''}',
-                      style: TextStyle(color: scheme.onSurfaceVariant),
+                child: Row(
+                  children: [
+                    Icon(LucideIcons.sparkles, size: 16, color: scheme.primary),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        '"${_quick!.title}" · ${dayLongHe(CivilDate.fromDateTime(_start))}${_quick!.hasTime ? ' · ${hhmm(_start)}' : ''}${_quick!.repeat != null ? ' · ${_quick!.repeat!.describe(CivilDate.fromDateTime(_start))}' : ''}',
+                        style: TextStyle(color: scheme.onSurfaceVariant),
+                      ),
                     ),
-                  ),
-                  // ביטול הזיהוי: הכותרת נשארת כמו שנכתבה (כמו בסמסונג)
-                  IconButton(
-                    tooltip: 'בלי זיהוי שעה',
-                    icon: const Icon(LucideIcons.x, size: 18),
-                    onPressed: () => setState(() {
-                      _quick = null;
-                      _manualTime = true;
-                      // החזרה שנכנסה מהכותרת יוצאת גם היא
-                      if (_repeatFromTitle) {
-                        _repeat = null;
-                        _repeatFromTitle = false;
-                      }
-                    }),
-                  ),
-                ]),
+                    // ביטול הזיהוי: הכותרת נשארת כמו שנכתבה (כמו בסמסונג)
+                    IconButton(
+                      tooltip: 'בלי זיהוי שעה',
+                      icon: const Icon(LucideIcons.x, size: 18),
+                      onPressed: () => setState(() {
+                        _quick = null;
+                        _manualTime = true;
+                        // החזרה שנכנסה מהכותרת יוצאת גם היא
+                        if (_repeatFromTitle) {
+                          _repeat = null;
+                          _repeatFromTitle = false;
+                        }
+                      }),
+                    ),
+                  ],
+                ),
               ),
             // הצעת מדבקה לפי הכותרת (כמו בסמסונג): "טיסה" -> ✈️
             ValueListenableBuilder<TextEditingValue>(
@@ -2196,7 +2484,8 @@ class _EventEditorPageState extends State<EventEditorPage> {
                     _reminders
                       ..clear()
                       ..addAll(
-                          v ? st.defaultAllDayReminders : st.defaultReminders);
+                        v ? st.defaultAllDayReminders : st.defaultReminders,
+                      );
                   }
                 }),
               ),
@@ -2211,8 +2500,10 @@ class _EventEditorPageState extends State<EventEditorPage> {
                 contentPadding: EdgeInsets.zero,
                 leading: Icon(LucideIcons.bell, color: scheme.onSurfaceVariant),
                 // הערך הוא השורה (כמו בסמסונג); VoiceOver: "תזכורות: ..."
-                title: Text(_remindersText(),
-                    semanticsLabel: 'תזכורות: ${_remindersText()}'),
+                title: Text(
+                  _remindersText(),
+                  semanticsLabel: 'תזכורות: ${_remindersText()}',
+                ),
                 onTap: _openRemindersSheet,
               ),
               // חזרה: ביומן של Calio וגם ביומני האייפון (לא ב-Google)
@@ -2220,10 +2511,14 @@ class _EventEditorPageState extends State<EventEditorPage> {
                 ListTile(
                   key: const ValueKey('repeat-row'),
                   contentPadding: EdgeInsets.zero,
-                  leading:
-                      Icon(LucideIcons.repeat, color: scheme.onSurfaceVariant),
-                  title: Text(_repeat == null ? 'ללא חזרה' : _repeatSummary(),
-                      semanticsLabel: 'חזרה: ${_repeatSummary()}'),
+                  leading: Icon(
+                    LucideIcons.repeat,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                  title: Text(
+                    _repeat == null ? 'ללא חזרה' : _repeatSummary(),
+                    semanticsLabel: 'חזרה: ${_repeatSummary()}',
+                  ),
                   onTap: _openRepeatSheet,
                 ),
               DropdownButtonFormField<String>(
@@ -2232,19 +2527,25 @@ class _EventEditorPageState extends State<EventEditorPage> {
                     ? _calendarId
                     : writable.first.id,
                 decoration: const InputDecoration(
-                    labelText: 'יומן',
-                    border: InputBorder.none,
-                    prefixIcon: Icon(LucideIcons.calendar)),
+                  labelText: 'יומן',
+                  border: InputBorder.none,
+                  prefixIcon: Icon(LucideIcons.calendar),
+                ),
                 items: [
                   for (final c in writable)
                     DropdownMenuItem(
                       value: c.id,
-                      child: Row(children: [
-                        Icon(LucideIcons.circle,
-                            size: 14, color: Color(c.color)),
-                        const SizedBox(width: 8),
-                        Text(c.displayName),
-                      ]),
+                      child: Row(
+                        children: [
+                          Icon(
+                            LucideIcons.circle,
+                            size: 14,
+                            color: Color(c.color),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(c.displayName),
+                        ],
+                      ),
                     ),
                 ],
                 onChanged: (v) =>
@@ -2306,8 +2607,10 @@ class _EventEditorPageState extends State<EventEditorPage> {
               SwitchListTile(
                 key: const ValueKey('tentative'),
                 contentPadding: EdgeInsets.zero,
-                secondary:
-                    Icon(Icons.help_outline, color: scheme.onSurfaceVariant),
+                secondary: Icon(
+                  Icons.help_outline,
+                  color: scheme.onSurfaceVariant,
+                ),
                 title: const Text('לא ודאי'),
                 subtitle: const Text('אירוע זמני - מסומן בפס מקווקו'),
                 value: _tentative,
@@ -2316,11 +2619,14 @@ class _EventEditorPageState extends State<EventEditorPage> {
               SwitchListTile(
                 key: const ValueKey('private'),
                 contentPadding: EdgeInsets.zero,
-                secondary:
-                    Icon(LucideIcons.lock, color: scheme.onSurfaceVariant),
+                secondary: Icon(
+                  LucideIcons.lock,
+                  color: scheme.onSurfaceVariant,
+                ),
                 title: const Text('אירוע פרטי'),
                 subtitle: const Text(
-                    'בלוח ובהתראות מופיע "אירוע פרטי". הפרטים נפתחים ב-Face ID'),
+                  'בלוח ובהתראות מופיע "אירוע פרטי". הפרטים נפתחים ב-Face ID',
+                ),
                 value: _private,
                 onChanged: (v) async {
                   // ביטול פרטיות דורש זיהוי
@@ -2346,7 +2652,9 @@ class _EventEditorPageState extends State<EventEditorPage> {
               // רשימת תיוג - לאירוע קיים (נשמרת מיד, בלי "שמירה")
               if (widget.existing != null) ...[
                 ChecklistSection(
-                    repo: CalioScope.of(context).repo, event: widget.existing!),
+                  repo: CalioScope.of(context).repo,
+                  event: widget.existing!,
+                ),
                 const SizedBox(height: 12),
               ],
               ListTile(
@@ -2361,8 +2669,10 @@ class _EventEditorPageState extends State<EventEditorPage> {
               if (widget.existing != null)
                 AttachmentsSection(event: widget.existing!)
               else
-                Text('אפשר לצרף קבצים אחרי השמירה',
-                    style: TextStyle(color: scheme.onSurfaceVariant)),
+                Text(
+                  'אפשר לצרף קבצים אחרי השמירה',
+                  style: TextStyle(color: scheme.onSurfaceVariant),
+                ),
               const SizedBox(height: 12),
               _meetingSection(context),
               const SizedBox(height: 12),
@@ -2399,83 +2709,100 @@ class _EventEditorPageState extends State<EventEditorPage> {
           }
 
           return SafeArea(
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              // כותרת ו"סיום" קבועים למעלה (לא נגללים עם המדבקות) - כמו
-              // "שמירה" בעורך; הבחירה נשמרת מיד
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                child: Row(children: [
-                  Expanded(
-                    child: Semantics(
-                      header: true,
-                      child: Text('צבע ומדבקה',
-                          style: Theme.of(context).textTheme.titleLarge),
-                    ),
-                  ),
-                  FilledButton(
-                    key: const ValueKey('color-sheet-close'),
-                    style: FilledButton.styleFrom(
-                        minimumSize: const Size(64, 44),
-                        shape: const StadiumBorder()),
-                    onPressed: () => Navigator.pop(context),
-                    child: const Text('סיום'),
-                  ),
-                ]),
-              ),
-              Flexible(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // כותרת ו"סיום" קבועים למעלה (לא נגללים עם המדבקות) - כמו
+                // "שמירה" בעורך; הבחירה נשמרת מיד
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                  child: Row(
                     children: [
-                      Text('צבע',
-                          style: Theme.of(context).textTheme.labelLarge),
-                      const SizedBox(height: 8),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          ChoiceChip(
-                            label: const Text('לפי היומן'),
-                            selected: _color == null,
-                            selectedColor:
-                                scheme.primary.withValues(alpha: 0.14),
-                            onSelected: (_) => update(() => _color = null),
+                      Expanded(
+                        child: Semantics(
+                          header: true,
+                          child: Text(
+                            'צבע ומדבקה',
+                            style: Theme.of(context).textTheme.titleLarge,
                           ),
-                          for (final c in eventPalette)
-                            ChoiceChip(
-                              avatar: CircleAvatar(
-                                  backgroundColor: Color(c.value), radius: 8),
-                              label: Text(c.name),
-                              selected: _color == c.value,
-                              selectedColor:
-                                  scheme.primary.withValues(alpha: 0.14),
-                              onSelected: (_) => update(() => _color = c.value),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      Text('מדבקה',
-                          style: Theme.of(context).textTheme.labelLarge),
-                      const SizedBox(height: 8),
-                      Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: ChoiceChip(
-                          label: const Text('ללא'),
-                          selected: _sticker == null,
-                          onSelected: (_) => update(() => _sticker = null),
                         ),
                       ),
-                      const SizedBox(height: 8),
-                      StickerPicker(
-                        selected: [if (_sticker != null) _sticker!],
-                        onTap: (e) => update(() => _sticker = e),
+                      FilledButton(
+                        key: const ValueKey('color-sheet-close'),
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(64, 44),
+                          shape: const StadiumBorder(),
+                        ),
+                        onPressed: () => Navigator.pop(context),
+                        child: const Text('סיום'),
                       ),
                     ],
                   ),
                 ),
-              ),
-            ]),
+                Flexible(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'צבע',
+                          style: Theme.of(context).textTheme.labelLarge,
+                        ),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            ChoiceChip(
+                              label: const Text('לפי היומן'),
+                              selected: _color == null,
+                              selectedColor: scheme.primary.withValues(
+                                alpha: 0.14,
+                              ),
+                              onSelected: (_) => update(() => _color = null),
+                            ),
+                            for (final c in eventPalette)
+                              ChoiceChip(
+                                avatar: CircleAvatar(
+                                  backgroundColor: Color(c.value),
+                                  radius: 8,
+                                ),
+                                label: Text(c.name),
+                                selected: _color == c.value,
+                                selectedColor: scheme.primary.withValues(
+                                  alpha: 0.14,
+                                ),
+                                onSelected: (_) =>
+                                    update(() => _color = c.value),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          'מדבקה',
+                          style: Theme.of(context).textTheme.labelLarge,
+                        ),
+                        const SizedBox(height: 8),
+                        Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: ChoiceChip(
+                            label: const Text('ללא'),
+                            selected: _sticker == null,
+                            onSelected: (_) => update(() => _sticker = null),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        StickerPicker(
+                          selected: [if (_sticker != null) _sticker!],
+                          onTap: (e) => update(() => _sticker = e),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
           );
         },
       ),
@@ -2494,11 +2821,12 @@ class _EventEditorPageState extends State<EventEditorPage> {
     setState(() => _etaBusy = true);
     final place = _pickedPlace;
     final m = await LocationService.eta(
-        lat: place != null && dest == place.label ? place.lat : null,
-        lon: place != null && dest == place.label ? place.lon : null,
-        address: dest,
-        arrival: _start,
-        mode: mode);
+      lat: place != null && dest == place.label ? place.lat : null,
+      lon: place != null && dest == place.label ? place.lon : null,
+      address: dest,
+      arrival: _start,
+      mode: mode,
+    );
     if (!mounted) return;
     setState(() {
       _etaBusy = false;
@@ -2508,9 +2836,13 @@ class _EventEditorPageState extends State<EventEditorPage> {
       }
     });
     if (m == null) {
-      messenger.showSnackBar(const SnackBar(
+      messenger.showSnackBar(
+        const SnackBar(
           content: Text(
-              'לא נמצא מסלול - בדוק את המיקום, או אשר גישה למיקום בהגדרות')));
+            'לא נמצא מסלול - בדוק את המיקום, או אשר גישה למיקום בהגדרות',
+          ),
+        ),
+      );
     }
   }
 
@@ -2542,33 +2874,44 @@ class _EventEditorPageState extends State<EventEditorPage> {
                     'car' => -1,
                     'transit' => -2,
                     'walk' => -3,
-                    _ => const [0, 10, 15, 20, 30, 45, 60, 90]
-                            .contains(_travel ?? 0)
-                        ? _travel ?? 0
-                        : 0,
+                    _ => const [
+                        0,
+                        10,
+                        15,
+                        20,
+                        30,
+                        45,
+                        60,
+                        90,
+                      ].contains(_travel ?? 0)
+                          ? _travel ?? 0
+                          : 0,
                   },
                   underline: const SizedBox.shrink(),
                   items: [
                     for (final m in const [0, 10, 15, 20, 30, 45, 60, 90])
                       DropdownMenuItem(
                         value: m,
-                        child: Text(m == 0
-                            ? 'בלי זמן נסיעה'
-                            : 'נסיעה $m דק׳ - תזכורת יציאה'),
+                        child: Text(
+                          m == 0
+                              ? 'בלי זמן נסיעה'
+                              : 'נסיעה $m דק׳ - תזכורת יציאה',
+                        ),
                       ),
                     // אוטומטי לפי המפה (Apple Maps) - באייפון בלבד
                     if (defaultTargetPlatform == TargetPlatform.iOS)
                       for (final (v, l) in const [
                         (-1, 'ברכב'),
                         (-2, 'בתחבורה ציבורית'),
-                        (-3, 'ברגל')
+                        (-3, 'ברגל'),
                       ])
                         DropdownMenuItem(
                           value: v,
                           child: Text(
-                              _autoTravel == _modeOf(v) && _travel != null
-                                  ? 'הגיע הזמן לצאת - $l ($_travel דק׳)'
-                                  : 'הגיע הזמן לצאת - $l, לפי המפה'),
+                            _autoTravel == _modeOf(v) && _travel != null
+                                ? 'הגיע הזמן לצאת - $l ($_travel דק׳)'
+                                : 'הגיע הזמן לצאת - $l, לפי המפה',
+                          ),
                         ),
                   ],
                   onChanged: (m) {
@@ -2584,9 +2927,10 @@ class _EventEditorPageState extends State<EventEditorPage> {
                 ),
               if (_etaBusy)
                 const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2)),
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
             ],
           ),
         );
@@ -2604,9 +2948,11 @@ class _EventEditorPageState extends State<EventEditorPage> {
       contentPadding: EdgeInsets.zero,
       leading: const Icon(LucideIcons.user),
       title: Text(c == null ? 'קישור איש קשר' : c.name),
-      subtitle: Text(c == null
-          ? 'להתקשרות ולוואטסאפ ישר מהאירוע'
-          : (c.phone ?? 'אין מספר טלפון')),
+      subtitle: Text(
+        c == null
+            ? 'להתקשרות ולוואטסאפ ישר מהאירוע'
+            : (c.phone ?? 'אין מספר טלפון'),
+      ),
       trailing: c == null
           ? null
           : IconButton(
@@ -2619,8 +2965,12 @@ class _EventEditorPageState extends State<EventEditorPage> {
           final r = await const MethodChannel('calio/contacts')
               .invokeMapMethod<String, Object?>('pick');
           if (r == null) return;
-          setState(() => repo.setLinkedContact(
-              key, LinkedContact('${r['name'] ?? ''}', r['phone'] as String?)));
+          setState(
+            () => repo.setLinkedContact(
+              key,
+              LinkedContact('${r['name'] ?? ''}', r['phone'] as String?),
+            ),
+          );
         } on MissingPluginException {
           // לא זמין בפלטפורמה הזו
         }
@@ -2644,66 +2994,73 @@ class _EventEditorPageState extends State<EventEditorPage> {
       });
     }
 
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text('משתתפים', style: Theme.of(context).textTheme.labelLarge),
-      for (final a in _att)
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          dense: true,
-          leading: Icon(
-              switch (a.status) {
-                'accepted' => LucideIcons.circleCheck,
-                'declined' => LucideIcons.circleX,
-                'tentative' => Icons.help_outline,
-                _ => LucideIcons.circle,
-              },
-              color: scheme.onSurfaceVariant),
-          title: Text(a.display + (a.self ? ' (אני)' : '')),
-          subtitle: Text('${a.statusLabel}${a.organizer ? ' · מארגן/ת' : ''}'),
-          trailing: canEdit && !a.self
-              ? IconButton(
-                  tooltip: 'הסרת ${a.display}',
-                  icon: const Icon(LucideIcons.x),
-                  onPressed: () =>
-                      setState(() => _att = _att.where((x) => x != a).toList()),
-                )
-              : null,
-        ),
-      if (canEdit)
-        TextField(
-          key: const ValueKey('attendee-email'),
-          controller: _newAttendee,
-          keyboardType: TextInputType.emailAddress,
-          autocorrect: false,
-          textInputAction: TextInputAction.done,
-          onSubmitted: (_) => add(),
-          decoration: InputDecoration(
-            labelText: 'הוספת משתתף (מייל)',
-            helperText: remote == GoogleCalendarService.provider
-                ? 'Google ישלח הזמנה במייל בשמירה'
-                : 'אחרי השמירה אפשר לשלוח הזמנה כקובץ יומן',
-            // טקסט גדול: ההסבר יורד שורה ולא נחתך
-            helperMaxLines: 4,
-            suffixIcon: IconButton(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('משתתפים', style: Theme.of(context).textTheme.labelLarge),
+        for (final a in _att)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            dense: true,
+            leading: Icon(
+                switch (a.status) {
+                  'accepted' => LucideIcons.circleCheck,
+                  'declined' => LucideIcons.circleX,
+                  'tentative' => Icons.help_outline,
+                  _ => LucideIcons.circle,
+                },
+                color: scheme.onSurfaceVariant),
+            title: Text(a.display + (a.self ? ' (אני)' : '')),
+            subtitle: Text(
+              '${a.statusLabel}${a.organizer ? ' · מארגן/ת' : ''}',
+            ),
+            trailing: canEdit && !a.self
+                ? IconButton(
+                    tooltip: 'הסרת ${a.display}',
+                    icon: const Icon(LucideIcons.x),
+                    onPressed: () => setState(
+                      () => _att = _att.where((x) => x != a).toList(),
+                    ),
+                  )
+                : null,
+          ),
+        if (canEdit)
+          TextField(
+            key: const ValueKey('attendee-email'),
+            controller: _newAttendee,
+            keyboardType: TextInputType.emailAddress,
+            autocorrect: false,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => add(),
+            decoration: InputDecoration(
+              labelText: 'הוספת משתתף (מייל)',
+              helperText: remote == GoogleCalendarService.provider
+                  ? 'Google ישלח הזמנה במייל בשמירה'
+                  : 'אחרי השמירה אפשר לשלוח הזמנה כקובץ יומן',
+              // טקסט גדול: ההסבר יורד שורה ולא נחתך
+              helperMaxLines: 4,
+              suffixIcon: IconButton(
                 tooltip: 'הוספה',
                 icon: const Icon(LucideIcons.userPlus),
-                onPressed: add),
+                onPressed: add,
+              ),
+            ),
+          )
+        else if (_att.isEmpty)
+          Text('אין משתתפים', style: TextStyle(color: scheme.onSurfaceVariant)),
+        // שליחת הזמנה מכל יומן (גם iCloud): וואטסאפ לאיש קשר או קובץ יומן
+        if (widget.existing != null)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton.icon(
+              key: const ValueKey('send-invite'),
+              icon: const Icon(LucideIcons.send),
+              label: const Text('שליחת הזמנה'),
+              onPressed: () => sendInvite(context, widget.existing!),
+            ),
           ),
-        )
-      else if (_att.isEmpty)
-        Text('אין משתתפים', style: TextStyle(color: scheme.onSurfaceVariant)),
-      // שליחת הזמנה מכל יומן (גם iCloud): וואטסאפ לאיש קשר או קובץ יומן
-      if (widget.existing != null)
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: TextButton.icon(
-            key: const ValueKey('send-invite'),
-            icon: const Icon(LucideIcons.send),
-            label: const Text('שליחת הזמנה'),
-            onPressed: () => sendInvite(context, widget.existing!),
-          ),
-        ),
-    ]);
+      ],
+    );
   }
 
   /// תשובה להזמנה ב-Google: מגיע / אולי / לא מגיע.
@@ -2716,32 +3073,37 @@ class _EventEditorPageState extends State<EventEditorPage> {
       final mine = e.myResponse;
       return Padding(
         padding: const EdgeInsets.only(bottom: 12),
-        child:
-            Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('מגיע/ה?', style: Theme.of(context).textTheme.labelLarge),
-          if (mine != null && mine != 'needsAction')
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text(switch (mine) {
-                'accepted' => 'ענית: כן',
-                'declined' => 'ענית: לא',
-                _ => 'ענית: אולי',
-              }),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('מגיע/ה?', style: Theme.of(context).textTheme.labelLarge),
+            if (mine != null && mine != 'needsAction')
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(switch (mine) {
+                  'accepted' => 'ענית: כן',
+                  'declined' => 'ענית: לא',
+                  _ => 'ענית: אולי',
+                }),
+              ),
+            const SizedBox(height: 6),
+            OutlinedButton.icon(
+              key: const ValueKey('rsvp-native'),
+              icon: const Icon(LucideIcons.mailCheck),
+              label: const Text('לענות להזמנה'),
+              onPressed: () async {
+                final ok = await CalioScope.of(context).device.showNative(e);
+                if (!ok && context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('לא נמצא האירוע ביומן של המכשיר'),
+                    ),
+                  );
+                }
+              },
             ),
-          const SizedBox(height: 6),
-          OutlinedButton.icon(
-            key: const ValueKey('rsvp-native'),
-            icon: const Icon(LucideIcons.mailCheck),
-            label: const Text('לענות להזמנה'),
-            onPressed: () async {
-              final ok = await CalioScope.of(context).device.showNative(e);
-              if (!ok && context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                    content: Text('לא נמצא האירוע ביומן של המכשיר')));
-              }
-            },
-          ),
-        ]),
+          ],
+        ),
       );
     }
     if (_remote(e.calendarId) != GoogleCalendarService.provider) return null;
@@ -2751,18 +3113,23 @@ class _EventEditorPageState extends State<EventEditorPage> {
         await CalioScope.of(context)
             .google
             .respond(e, status, comment: comment);
-        setState(() => _att = [
-              for (final a in _att)
-                a.self
-                    ? Attendee(a.email,
-                        name: a.name,
-                        status: status,
-                        self: true,
-                        organizer: a.organizer)
-                    : a
-            ]);
-        messenger
-            .showSnackBar(const SnackBar(content: Text('התשובה נשלחה למארגן')));
+        setState(
+          () => _att = [
+            for (final a in _att)
+              a.self
+                  ? Attendee(
+                      a.email,
+                      name: a.name,
+                      status: status,
+                      self: true,
+                      organizer: a.organizer,
+                    )
+                  : a,
+          ],
+        );
+        messenger.showSnackBar(
+          const SnackBar(content: Text('התשובה נשלחה למארגן')),
+        );
       } catch (err) {
         messenger.showSnackBar(SnackBar(content: Text('לא נשלח: $err')));
       }
@@ -2771,53 +3138,59 @@ class _EventEditorPageState extends State<EventEditorPage> {
     final mine = _att.where((a) => a.self).map((a) => a.status).firstOrNull;
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('מגיע/ה?', style: Theme.of(context).textTheme.labelLarge),
-        const SizedBox(height: 6),
-        SegmentedButton<String>(
-          key: const ValueKey('rsvp'),
-          emptySelectionAllowed: true,
-          showSelectedIcon: false,
-          segments: const [
-            ButtonSegment(value: 'accepted', label: Text('כן')),
-            ButtonSegment(value: 'tentative', label: Text('אולי')),
-            ButtonSegment(value: 'declined', label: Text('לא')),
-          ],
-          selected: {
-            if (mine != null && mine != 'needsAction') mine,
-          },
-          onSelectionChanged: (v) {
-            if (v.isNotEmpty) answer(v.first);
-          },
-        ),
-        // להציע זמן אחר (כמו בסמסונג): "אולי" עם הערה למארגן
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: TextButton.icon(
-            key: const ValueKey('propose-time'),
-            icon: const Icon(LucideIcons.clock),
-            label: const Text('להציע זמן אחר'),
-            onPressed: () async {
-              final d = await showDatePicker(
-                builder: datePickerScale,
-                context: context,
-                initialDate: _start,
-                firstDate: DateTime.now().subtract(const Duration(days: 1)),
-                lastDate: DateTime(2200),
-                helpText: 'תאריך מוצע',
-              );
-              if (d == null || !context.mounted) return;
-              final t = await pickTime(context,
-                  initial: TimeOfDay.fromDateTime(_start), title: 'שעה מוצעת');
-              if (t == null) return;
-              final at = DateTime(d.year, d.month, d.day, t.hour, t.minute);
-              await answer('tentative',
-                  comment:
-                      'מציע/ה זמן אחר: ${dayLongHe(CivilDate.fromDateTime(at))} בשעה ${hhmm(at)}');
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('מגיע/ה?', style: Theme.of(context).textTheme.labelLarge),
+          const SizedBox(height: 6),
+          SegmentedButton<String>(
+            key: const ValueKey('rsvp'),
+            emptySelectionAllowed: true,
+            showSelectedIcon: false,
+            segments: const [
+              ButtonSegment(value: 'accepted', label: Text('כן')),
+              ButtonSegment(value: 'tentative', label: Text('אולי')),
+              ButtonSegment(value: 'declined', label: Text('לא')),
+            ],
+            selected: {if (mine != null && mine != 'needsAction') mine},
+            onSelectionChanged: (v) {
+              if (v.isNotEmpty) answer(v.first);
             },
           ),
-        ),
-      ]),
+          // להציע זמן אחר (כמו בסמסונג): "אולי" עם הערה למארגן
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton.icon(
+              key: const ValueKey('propose-time'),
+              icon: const Icon(LucideIcons.clock),
+              label: const Text('להציע זמן אחר'),
+              onPressed: () async {
+                final d = await showDatePicker(
+                  builder: datePickerScale,
+                  context: context,
+                  initialDate: _start,
+                  firstDate: DateTime.now().subtract(const Duration(days: 1)),
+                  lastDate: DateTime(2200),
+                  helpText: 'תאריך מוצע',
+                );
+                if (d == null || !context.mounted) return;
+                final t = await pickTime(
+                  context,
+                  initial: TimeOfDay.fromDateTime(_start),
+                  title: 'שעה מוצעת',
+                );
+                if (t == null) return;
+                final at = DateTime(d.year, d.month, d.day, t.hour, t.minute);
+                await answer(
+                  'tentative',
+                  comment:
+                      'מציע/ה זמן אחר: ${dayLongHe(CivilDate.fromDateTime(at))} בשעה ${hhmm(at)}',
+                );
+              },
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -2903,9 +3276,11 @@ String _reminderLabel(int m, bool allDay, {DateTime? start}) {
   if (m % 1440 == 0) return '${m ~/ 1440} ימים לפני';
   if (start != null && m >= 720) {
     final at = start.subtract(Duration(minutes: m));
-    final days = DateTime(start.year, start.month, start.day)
-        .difference(DateTime(at.year, at.month, at.day))
-        .inDays;
+    final days = DateTime(
+      start.year,
+      start.month,
+      start.day,
+    ).difference(DateTime(at.year, at.month, at.day)).inDays;
     return '${_daysBefore(days)} ב-${_hm(at.hour * 60 + at.minute)}';
   }
   if (m % 60 == 0) return '${m ~/ 60} שעות לפני';
@@ -2938,29 +3313,33 @@ Future<void> sendInvite(BuildContext context, CalEvent e) async {
     builder: (c) => SafeArea(
       // טקסט גדול: נגלל ולא נחתך
       child: SingleChildScrollView(
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-        ListTile(
-          key: const ValueKey('invite-whatsapp'),
-          leading: const Icon(LucideIcons.messageCircle),
-          title: const Text('בוואטסאפ לאיש קשר'),
-          subtitle: const Text('הודעה עם השם, השעה והמקום'),
-          onTap: () => Navigator.pop(c, 'wa'),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              key: const ValueKey('invite-whatsapp'),
+              leading: const Icon(LucideIcons.messageCircle),
+              title: const Text('בוואטסאפ לאיש קשר'),
+              subtitle: const Text('הודעה עם השם, השעה והמקום'),
+              onTap: () => Navigator.pop(c, 'wa'),
+            ),
+            ListTile(
+              key: const ValueKey('invite-file'),
+              leading: const Icon(LucideIcons.calendarPlus),
+              title: const Text('קובץ הזמנה'),
+              subtitle: const Text('נכנס ללוח של המוזמן בלחיצה - בכל אפליקציה'),
+              onTap: () => Navigator.pop(c, 'ics'),
+            ),
+            ListTile(
+              key: const ValueKey('invite-text'),
+              leading: const Icon(LucideIcons.share2),
+              title: const Text('שיתוף כטקסט'),
+              onTap: () => Navigator.pop(c, 'text'),
+            ),
+            const SizedBox(height: 8),
+          ],
         ),
-        ListTile(
-          key: const ValueKey('invite-file'),
-          leading: const Icon(LucideIcons.calendarPlus),
-          title: const Text('קובץ הזמנה'),
-          subtitle: const Text('נכנס ללוח של המוזמן בלחיצה - בכל אפליקציה'),
-          onTap: () => Navigator.pop(c, 'ics'),
-        ),
-        ListTile(
-          key: const ValueKey('invite-text'),
-          leading: const Icon(LucideIcons.share2),
-          title: const Text('שיתוף כטקסט'),
-          onTap: () => Navigator.pop(c, 'text'),
-        ),
-        const SizedBox(height: 8),
-      ])),
+      ),
     ),
   );
   if (how == 'text') {
@@ -2975,12 +3354,14 @@ Future<void> sendInvite(BuildContext context, CalEvent e) async {
       if (r == null) return;
       if (phone == null || phone.isEmpty) {
         messenger.showSnackBar(
-            const SnackBar(content: Text('לאיש הקשר אין מספר טלפון')));
+          const SnackBar(content: Text('לאיש הקשר אין מספר טלפון')),
+        );
         return;
       }
       final num = TextAction(TextActionKind.phone, phone).whatsappNumber;
       await Links.open(
-          'https://wa.me/$num?text=${Uri.encodeComponent(inviteText(e))}');
+        'https://wa.me/$num?text=${Uri.encodeComponent(inviteText(e))}',
+      );
     } on MissingPluginException {
       // לא זמין בפלטפורמה הזו
     }

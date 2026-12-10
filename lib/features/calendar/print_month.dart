@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import '../../widgets/date_picker_scale.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -13,8 +14,11 @@ import 'print_templates.dart';
 
 /// הדפסה / PDF: נפתח מסך לבחירת תבנית, טווח, צבע וכיוון דף.
 Future<void> printMonth(BuildContext context, int year, int month) =>
-    Navigator.of(context).push(MaterialPageRoute<void>(
-        builder: (_) => PrintPage(initial: CivilDate(year, month, 1))));
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => PrintPage(initial: CivilDate(year, month, 1)),
+      ),
+    );
 
 PrintFonts? _fonts;
 Future<PrintFonts> loadPrintFonts() async => _fonts ??= PrintFonts.fromBytes([
@@ -36,7 +40,7 @@ class _PrintPageState extends State<PrintPage> {
   final _counts = <PrintUnit, int>{
     PrintUnit.months: 1,
     PrintUnit.days: 1,
-    PrintUnit.years: 1
+    PrintUnit.years: 1,
   };
   bool _color = true;
   final _landscape = <PrintTemplate, bool>{};
@@ -47,7 +51,7 @@ class _PrintPageState extends State<PrintPage> {
   static const _maxCount = {
     PrintUnit.months: 12,
     PrintUnit.days: 31,
-    PrintUnit.years: 3
+    PrintUnit.years: 3,
   };
 
   @override
@@ -132,8 +136,10 @@ class _PrintPageState extends State<PrintPage> {
     return buildPrintPdf(s, _options, await loadPrintFonts());
   }
 
-  String get _fileName => 'Calio ${_tpl.label} ${_options.title}'
-      .replaceAll(RegExp(r'[/\\:]'), '-');
+  String get _fileName => 'Calio ${_tpl.label} ${_options.title}'.replaceAll(
+        RegExp(r'[/\\:]'),
+        '-',
+      );
 
   Future<void> _run(bool share) async {
     setState(() => _busy = true);
@@ -146,8 +152,9 @@ class _PrintPageState extends State<PrintPage> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('לא הצלחתי להכין את הקובץ: $e')));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('לא הצלחתי להכין את הקובץ: $e')));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -158,11 +165,13 @@ class _PrintPageState extends State<PrintPage> {
         header: true,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 20, 16, 6),
-          child: Text(t,
-              style: Theme.of(context)
-                  .textTheme
-                  .titleSmall
-                  ?.copyWith(fontWeight: FontWeight.w700)),
+          child: Text(
+            t,
+            style: Theme.of(context)
+                .textTheme
+                .titleSmall
+                ?.copyWith(fontWeight: FontWeight.w700),
+          ),
         ),
       );
 
@@ -197,22 +206,27 @@ class _PrintPageState extends State<PrintPage> {
           ListTile(
             key: const ValueKey('print-start'),
             title: Text(_unit == PrintUnit.days ? 'מתאריך' : 'החל מ-'),
-            subtitle: Text(_unit == PrintUnit.years
-                ? _startLabel
-                : '$_startLabel · ${heb.monthName}'),
+            subtitle: Text(
+              _unit == PrintUnit.years
+                  ? _startLabel
+                  : '$_startLabel · ${heb.monthName}',
+            ),
             onTap: _unit == PrintUnit.days ? _pickDay : null,
-            trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-              IconButton(
-                tooltip: 'הקודם',
-                icon: const Icon(LucideIcons.chevronRight),
-                onPressed: () => _shift(-1),
-              ),
-              IconButton(
-                tooltip: 'הבא',
-                icon: const Icon(LucideIcons.chevronLeft),
-                onPressed: () => _shift(1),
-              ),
-            ]),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  tooltip: 'הקודם',
+                  icon: const Icon(LucideIcons.chevronRight),
+                  onPressed: () => _shift(-1),
+                ),
+                IconButton(
+                  tooltip: 'הבא',
+                  icon: const Icon(LucideIcons.chevronLeft),
+                  onPressed: () => _shift(1),
+                ),
+              ],
+            ),
           ),
           Semantics(
             label: 'כמה להדפיס',
@@ -228,20 +242,24 @@ class _PrintPageState extends State<PrintPage> {
                 key: const ValueKey('print-count'),
                 title: const Text('כמה להדפיס'),
                 subtitle: Text(_countLabel(_count)),
-                trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                  IconButton(
-                    tooltip: 'פחות',
-                    icon: const Icon(LucideIcons.minus),
-                    onPressed: _count > 1 ? () => _setCount(_count - 1) : null,
-                  ),
-                  IconButton(
-                    tooltip: 'יותר',
-                    icon: const Icon(LucideIcons.plus),
-                    onPressed: _count < _maxCount[_unit]!
-                        ? () => _setCount(_count + 1)
-                        : null,
-                  ),
-                ]),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      tooltip: 'פחות',
+                      icon: const Icon(LucideIcons.minus),
+                      onPressed:
+                          _count > 1 ? () => _setCount(_count - 1) : null,
+                    ),
+                    IconButton(
+                      tooltip: 'יותר',
+                      icon: const Icon(LucideIcons.plus),
+                      onPressed: _count < _maxCount[_unit]!
+                          ? () => _setCount(_count + 1)
+                          : null,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -256,23 +274,23 @@ class _PrintPageState extends State<PrintPage> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text('כיוון הדף',
-                      style: Theme.of(context).textTheme.bodyLarge),
-                  const SizedBox(height: 6),
-                  SegmentedButton<bool>(
-                    key: const ValueKey('print-orientation'),
-                    showSelectedIcon: false,
-                    segments: const [
-                      ButtonSegment(value: false, label: Text('לאורך')),
-                      ButtonSegment(value: true, label: Text('לרוחב')),
-                    ],
-                    selected: {_isLandscape},
-                    onSelectionChanged: (v) =>
-                        setState(() => _landscape[_tpl] = v.first),
-                  ),
-                ]),
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('כיוון הדף', style: Theme.of(context).textTheme.bodyLarge),
+                const SizedBox(height: 6),
+                SegmentedButton<bool>(
+                  key: const ValueKey('print-orientation'),
+                  showSelectedIcon: false,
+                  segments: const [
+                    ButtonSegment(value: false, label: Text('לאורך')),
+                    ButtonSegment(value: true, label: Text('לרוחב')),
+                  ],
+                  selected: {_isLandscape},
+                  onSelectionChanged: (v) =>
+                      setState(() => _landscape[_tpl] = v.first),
+                ),
+              ],
+            ),
           ),
           if (_tpl == PrintTemplate.tasks || _tpl == PrintTemplate.day)
             SwitchListTile(
@@ -290,12 +308,14 @@ class _PrintPageState extends State<PrintPage> {
                 FilledButton.icon(
                   key: const ValueKey('print-go'),
                   style: FilledButton.styleFrom(
-                      minimumSize: const Size.fromHeight(52)),
+                    minimumSize: const Size.fromHeight(52),
+                  ),
                   onPressed: _busy ? null : () => _run(false),
                   icon: _busy
                       ? const SizedBox.square(
                           dimension: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2))
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
                       : const Icon(LucideIcons.printer),
                   label: Text(_busy ? 'מכין…' : 'הדפסה או שמירה כ-PDF'),
                 ),
@@ -303,7 +323,8 @@ class _PrintPageState extends State<PrintPage> {
                 OutlinedButton.icon(
                   key: const ValueKey('print-share'),
                   style: OutlinedButton.styleFrom(
-                      minimumSize: const Size.fromHeight(52)),
+                    minimumSize: const Size.fromHeight(52),
+                  ),
                   onPressed: _busy ? null : () => _run(true),
                   icon: const Icon(LucideIcons.share2),
                   label: const Text('שיתוף PDF'),

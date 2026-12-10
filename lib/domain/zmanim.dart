@@ -13,14 +13,19 @@ class GeoLocation {
   final double latitude;
   final double longitude;
   final String tzid;
-  const GeoLocation(
-      {required this.name,
-      required this.latitude,
-      required this.longitude,
-      required this.tzid});
+  const GeoLocation({
+    required this.name,
+    required this.latitude,
+    required this.longitude,
+    required this.tzid,
+  });
 
-  Map<String, Object> toJson() =>
-      {'name': name, 'lat': latitude, 'lng': longitude, 'tz': tzid};
+  Map<String, Object> toJson() => {
+        'name': name,
+        'lat': latitude,
+        'lng': longitude,
+        'tz': tzid,
+      };
   static GeoLocation fromJson(Map<String, dynamic> j) => GeoLocation(
         name: j['name'] as String,
         latitude: (j['lat'] as num).toDouble(),
@@ -48,8 +53,11 @@ class Zmanim {
   tz.Location get _tz => tz.getLocation(location.tzid);
 
   /// זמן אירוע שמש בדקות UTC מחצות UTC של התאריך, או null כשאין אירוע (קווי רוחב קיצוניים).
-  double? _eventUtcMinutes(CivilDate date, double zenith,
-      {required bool rising}) {
+  double? _eventUtcMinutes(
+    CivilDate date,
+    double zenith, {
+    required bool rising,
+  }) {
     final jd = date.fixed + 1721424.5;
     final lat = location.latitude, lon = location.longitude;
     var est = 720 - 4 * lon;
@@ -70,9 +78,9 @@ class Zmanim {
 
   tz.TZDateTime? _toLocal(CivilDate date, double? minutesUtc) {
     if (minutesUtc == null) return null;
-    final utc = date
-        .toUtcMidnight()
-        .add(Duration(microseconds: (minutesUtc * 60e6).round()));
+    final utc = date.toUtcMidnight().add(
+          Duration(microseconds: (minutesUtc * 60e6).round()),
+        );
     return tz.TZDateTime.from(utc, _tz);
   }
 
@@ -82,8 +90,11 @@ class Zmanim {
       _toLocal(d, _eventUtcMinutes(d, _sunriseZenith, rising: false));
 
   /// השמש X מעלות מתחת לאופק (גאומטרי).
-  tz.TZDateTime? sunBelowHorizon(CivilDate d, double degrees,
-          {required bool morning}) =>
+  tz.TZDateTime? sunBelowHorizon(
+    CivilDate d,
+    double degrees, {
+    required bool morning,
+  }) =>
       _toLocal(d, _eventUtcMinutes(d, 90 + degrees, rising: morning));
 
   tz.TZDateTime? alotHashachar(CivilDate d) =>
@@ -186,11 +197,13 @@ _SunPos _sunPosition(double t) {
   final decl = math.asin(math.sin(_rad(eps)) * math.sin(_rad(appLong)));
   final y = math.pow(math.tan(_rad(eps) / 2), 2).toDouble();
   final eq = 4 *
-      _deg(y * math.sin(2 * _rad(l0)) -
-          2 * e * math.sin(_rad(m)) +
-          4 * e * y * math.sin(_rad(m)) * math.cos(2 * _rad(l0)) -
-          0.5 * y * y * math.sin(4 * _rad(l0)) -
-          1.25 * e * e * math.sin(2 * _rad(m)));
+      _deg(
+        y * math.sin(2 * _rad(l0)) -
+            2 * e * math.sin(_rad(m)) +
+            4 * e * y * math.sin(_rad(m)) * math.cos(2 * _rad(l0)) -
+            0.5 * y * y * math.sin(4 * _rad(l0)) -
+            1.25 * e * e * math.sin(2 * _rad(m)),
+      );
   return _SunPos(decl, eq);
 }
 
@@ -200,55 +213,65 @@ double _deg(double r) => r * 180 / math.pi;
 /// יישובים מובנים לבחירה מהירה. כל נקודה אחרת נתמכת בהזנת קואורדינטות.
 const builtInLocations = <GeoLocation>[
   GeoLocation(
-      name: 'ירושלים',
-      latitude: 31.7683,
-      longitude: 35.2137,
-      tzid: 'Asia/Jerusalem'),
+    name: 'ירושלים',
+    latitude: 31.7683,
+    longitude: 35.2137,
+    tzid: 'Asia/Jerusalem',
+  ),
   GeoLocation(
-      name: 'תל אביב-יפו',
-      latitude: 32.0853,
-      longitude: 34.7818,
-      tzid: 'Asia/Jerusalem'),
+    name: 'תל אביב-יפו',
+    latitude: 32.0853,
+    longitude: 34.7818,
+    tzid: 'Asia/Jerusalem',
+  ),
   GeoLocation(
-      name: 'חיפה',
-      latitude: 32.7940,
-      longitude: 34.9896,
-      tzid: 'Asia/Jerusalem'),
+    name: 'חיפה',
+    latitude: 32.7940,
+    longitude: 34.9896,
+    tzid: 'Asia/Jerusalem',
+  ),
   GeoLocation(
-      name: 'באר שבע',
-      latitude: 31.2518,
-      longitude: 34.7913,
-      tzid: 'Asia/Jerusalem'),
+    name: 'באר שבע',
+    latitude: 31.2518,
+    longitude: 34.7913,
+    tzid: 'Asia/Jerusalem',
+  ),
   GeoLocation(
-      name: 'בני ברק',
-      latitude: 32.0807,
-      longitude: 34.8338,
-      tzid: 'Asia/Jerusalem'),
+    name: 'בני ברק',
+    latitude: 32.0807,
+    longitude: 34.8338,
+    tzid: 'Asia/Jerusalem',
+  ),
   GeoLocation(
-      name: 'פתח תקווה',
-      latitude: 32.0840,
-      longitude: 34.8878,
-      tzid: 'Asia/Jerusalem'),
+    name: 'פתח תקווה',
+    latitude: 32.0840,
+    longitude: 34.8878,
+    tzid: 'Asia/Jerusalem',
+  ),
   GeoLocation(
-      name: 'אשדוד',
-      latitude: 31.8014,
-      longitude: 34.6435,
-      tzid: 'Asia/Jerusalem'),
+    name: 'אשדוד',
+    latitude: 31.8014,
+    longitude: 34.6435,
+    tzid: 'Asia/Jerusalem',
+  ),
   GeoLocation(
-      name: 'נתניה',
-      latitude: 32.3215,
-      longitude: 34.8532,
-      tzid: 'Asia/Jerusalem'),
+    name: 'נתניה',
+    latitude: 32.3215,
+    longitude: 34.8532,
+    tzid: 'Asia/Jerusalem',
+  ),
   GeoLocation(
-      name: 'צפת',
-      latitude: 32.9646,
-      longitude: 35.4960,
-      tzid: 'Asia/Jerusalem'),
+    name: 'צפת',
+    latitude: 32.9646,
+    longitude: 35.4960,
+    tzid: 'Asia/Jerusalem',
+  ),
   GeoLocation(
-      name: 'אילת',
-      latitude: 29.5577,
-      longitude: 34.9519,
-      tzid: 'Asia/Jerusalem'),
+    name: 'אילת',
+    latitude: 29.5577,
+    longitude: 34.9519,
+    tzid: 'Asia/Jerusalem',
+  ),
 ];
 
 /// כותרות של זמני שבת/חג שאפליקציות אחרות כותבות ליומן.
@@ -263,5 +286,6 @@ bool isShabbatTitle(String title) {
 
 /// גם בשם החג: "צאת פסח", "כניסת ראש השנה", "יציאת יום כיפור".
 final shabbatTitle = RegExp(
-    r'(הדלקת\s*נרות|מוצ\s*ש(?![\u05D0-\u05EA])|מוצש|הבדלה|תחילת\s*צום|סיום\s*צום|סוף\s*צום|'
-    r'(מוצאי|כניסת|צאת|יציאת|סיום)\s*(ה?שבת|ה?חג|יום\s*טוב|פסח|סוכות|שבועות|ראש\s*השנה|יום\s*(ה)?כיפורים|יום\s*כיפור|שמחת\s*תורה|שמיני\s*עצרת))');
+  r'(הדלקת\s*נרות|מוצ\s*ש(?![\u05D0-\u05EA])|מוצש|הבדלה|תחילת\s*צום|סיום\s*צום|סוף\s*צום|'
+  r'(מוצאי|כניסת|צאת|יציאת|סיום)\s*(ה?שבת|ה?חג|יום\s*טוב|פסח|סוכות|שבועות|ראש\s*השנה|יום\s*(ה)?כיפורים|יום\s*כיפור|שמחת\s*תורה|שמיני\s*עצרת))',
+);

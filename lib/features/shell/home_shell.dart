@@ -71,9 +71,13 @@ class HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       AutoBackup.run(CalioScope.of(context));
       final back = restoreHiddenDuplicating(CalioScope.of(context));
       if (back.isNotEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
             content: Text(
-                '${back.join(', ')} מוצגים שוב - רק הכפילויות שבהם מוסתרות')));
+              '${back.join(', ')} מוצגים שוב - רק הכפילויות שבהם מוסתרות',
+            ),
+          ),
+        );
       }
     });
   }
@@ -178,11 +182,16 @@ class HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       WidgetsBinding.instance.addPostFrameCallback((_) async {
         if (!mounted) return;
         final e = await EventActions.quickCreate(
-            context, text, services.calendar.today);
+          context,
+          text,
+          services.calendar.today,
+        );
         if (e != null) {
-          services.calendar.jumpTo(e.allDay
-              ? e.startDate!
-              : CivilDate.fromDateTime(e.startUtc!.toLocal()));
+          services.calendar.jumpTo(
+            e.allDay
+                ? e.startDate!
+                : CivilDate.fromDateTime(e.startUtc!.toLocal()),
+          );
         }
       });
       return;
@@ -190,14 +199,18 @@ class HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     switch (action) {
       case 'new_event':
         selectTab(0);
-        Navigator.of(context).push(MaterialPageRoute<void>(
-          builder: (_) => EventEditorPage(initialDate: services.calendar.today),
-          fullscreenDialog: true,
-        ));
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) =>
+                EventEditorPage(initialDate: services.calendar.today),
+            fullscreenDialog: true,
+          ),
+        );
       case 'new_task':
         selectTab(1);
         WidgetsBinding.instance.addPostFrameCallback(
-            (_) => _tasksKey.currentState?.focusQuickAdd());
+          (_) => _tasksKey.currentState?.focusQuickAdd(),
+        );
       case 'today':
         selectTab(0);
         services.calendar.goToday();
@@ -228,10 +241,13 @@ class HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       }
     }
     if (!mounted) return;
-    await Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (_) => EventEditorPage(initialDate: services.calendar.selected),
-      fullscreenDialog: true,
-    ));
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            EventEditorPage(initialDate: services.calendar.selected),
+        fullscreenDialog: true,
+      ),
+    );
   }
 
   @override
@@ -261,11 +277,15 @@ class HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
             child: mode == NavBarMode.autoHide
                 ? AnimatedSlide(
                     offset: _autoVisible ? Offset.zero : const Offset(0, 1.6),
-                    duration:
-                        motion(context, const Duration(milliseconds: 220)),
+                    duration: motion(
+                      context,
+                      const Duration(milliseconds: 220),
+                    ),
                     curve: Curves.easeOutCubic,
-                    child:
-                        ExcludeSemantics(excluding: !_autoVisible, child: nav),
+                    child: ExcludeSemantics(
+                      excluding: !_autoVisible,
+                      child: nav,
+                    ),
                   )
                 : nav,
           );
@@ -292,30 +312,36 @@ class HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                   scale: _fabVisible ? 1 : 0,
                   duration: motion(context, const Duration(milliseconds: 180)),
                   // זכוכית עדינה (כמו ב-One UI): 80% אטום, טשטוש ובוהק דק למעלה
-                  child: Builder(builder: (context) {
-                    final glass = glassOn(context);
-                    final accent = Theme.of(context).colorScheme.primary;
-                    final fab = FloatingActionButton(
-                      key: const ValueKey('fab-plus'),
-                      tooltip: tab == 1 ? 'משימה חדשה' : 'הוספה',
-                      onPressed: _onPlus,
-                      elevation: glass ? 0 : null,
-                      backgroundColor:
-                          glass ? accent.withValues(alpha: 0.8) : null,
-                      shape: glass
-                          ? CircleBorder(
-                              side: BorderSide(
-                                  color: Colors.white.withValues(alpha: 0.22)))
-                          : null,
-                      child: const Icon(LucideIcons.plus, size: 28),
-                    );
-                    if (!glass) return fab;
-                    return ClipOval(
-                      child: BackdropFilter(
+                  child: Builder(
+                    builder: (context) {
+                      final glass = glassOn(context);
+                      final accent = Theme.of(context).colorScheme.primary;
+                      final fab = FloatingActionButton(
+                        key: const ValueKey('fab-plus'),
+                        tooltip: tab == 1 ? 'משימה חדשה' : 'הוספה',
+                        onPressed: _onPlus,
+                        elevation: glass ? 0 : null,
+                        backgroundColor:
+                            glass ? accent.withValues(alpha: 0.8) : null,
+                        shape: glass
+                            ? CircleBorder(
+                                side: BorderSide(
+                                  color: Colors.white.withValues(alpha: 0.22),
+                                ),
+                              )
+                            : null,
+                        child: const Icon(LucideIcons.plus, size: 28),
+                      );
+                      if (!glass) return fab;
+                      return ClipOval(
+                        child: BackdropFilter(
                           filter: ui.ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-                          child: fab),
-                    );
-                  })),
+                          child: fab,
+                        ),
+                      );
+                    },
+                  ),
+                ),
           // ב-RTL "end" הוא צד שמאל: הפלוס צף משמאל ואינו תופס שורה.
           floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
           bottomNavigationBar: bottomBar,

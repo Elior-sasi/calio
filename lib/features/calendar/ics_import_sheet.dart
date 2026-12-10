@@ -28,23 +28,31 @@ class OpenFileHandler {
       if (call.method == 'action') {
         onAction?.call(call.arguments as String);
         // טופל - לא לבצע שוב בהפעלה הבאה
-        unawaited(_channel
-            .invokeMethod<String>('pendingAction')
-            .catchError((Object _) => null));
+        unawaited(
+          _channel
+              .invokeMethod<String>('pendingAction')
+              .catchError((Object _) => null),
+        );
       }
       if (call.method == 'openIcs') _open(context(), call.arguments as String);
       if (call.method == 'shared') _shared(context(), call.arguments);
       return null;
     });
-    unawaited(_channel.invokeMethod<String>('pending').then((t) {
-      if (t != null) _open(context(), t);
-    }).catchError((Object _) => null));
-    unawaited(_channel.invokeMethod<String>('pendingAction').then((a) {
-      if (a != null) onAction?.call(a);
-    }).catchError((Object _) => null));
-    unawaited(_channel.invokeMethod<Object>('pendingShare').then((m) {
-      if (m != null) _shared(context(), m);
-    }).catchError((Object _) => null));
+    unawaited(
+      _channel.invokeMethod<String>('pending').then((t) {
+        if (t != null) _open(context(), t);
+      }).catchError((Object _) => null),
+    );
+    unawaited(
+      _channel.invokeMethod<String>('pendingAction').then((a) {
+        if (a != null) onAction?.call(a);
+      }).catchError((Object _) => null),
+    );
+    unawaited(
+      _channel.invokeMethod<Object>('pendingShare').then((m) {
+        if (m != null) _shared(context(), m);
+      }).catchError((Object _) => null),
+    );
   }
 
   static Object? _lastShare;
@@ -63,10 +71,14 @@ class OpenFileHandler {
     _lastShare = key;
     _lastAt = now;
     if (!context.mounted) return;
-    Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (_) => ExtractPage(
-          initialText: text, initialImage: image is Uint8List ? image : null),
-    ));
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ExtractPage(
+          initialText: text,
+          initialImage: image is Uint8List ? image : null,
+        ),
+      ),
+    );
   }
 
   static void _open(BuildContext context, String text) {
@@ -131,9 +143,11 @@ class _IcsImportSheetState extends State<IcsImportSheet> {
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(LucideIcons.calendarPlus),
                 title: Text(e.title),
-                subtitle: Text(e.allDay
-                    ? dayLongHe(e.startDate!)
-                    : '${dayLongHe(CivilDate.fromDateTime(e.startUtc!.toLocal()))} · ${hhmm(e.startUtc!.toLocal())}'),
+                subtitle: Text(
+                  e.allDay
+                      ? dayLongHe(e.startDate!)
+                      : '${dayLongHe(CivilDate.fromDateTime(e.startUtc!.toLocal()))} · ${hhmm(e.startUtc!.toLocal())}',
+                ),
               ),
             if (events.length > 5) Text('ועוד ${events.length - 5}'),
             if (events.isNotEmpty) ...[
@@ -179,22 +193,30 @@ class _IcsImportSheetState extends State<IcsImportSheet> {
       for (final e in events) {
         if (_calendarId.startsWith('${GoogleCalendarService.provider}:')) {
           await services.google.saveToGoogle(e);
-        } else if (_calendarId
-            .startsWith('${DeviceCalendarService.provider}:')) {
+        } else if (_calendarId.startsWith(
+          '${DeviceCalendarService.provider}:',
+        )) {
           await services.device.saveToDevice(e);
         } else {
           services.repo.saveEvent(e);
         }
       }
       final first = events.first;
-      services.calendar.jumpTo(first.allDay
-          ? first.startDate!
-          : CivilDate.fromDateTime(first.startUtc!.toLocal()));
+      services.calendar.jumpTo(
+        first.allDay
+            ? first.startDate!
+            : CivilDate.fromDateTime(first.startUtc!.toLocal()),
+      );
       navigator.pop();
-      messenger.showSnackBar(SnackBar(
-          content: Text(events.length == 1
-              ? 'האירוע נוסף'
-              : '${events.length} אירועים נוספו')));
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            events.length == 1
+                ? 'האירוע נוסף'
+                : '${events.length} אירועים נוספו',
+          ),
+        ),
+      );
     } catch (err) {
       setState(() => _busy = false);
       messenger.showSnackBar(SnackBar(content: Text('ההוספה נכשלה: $err')));

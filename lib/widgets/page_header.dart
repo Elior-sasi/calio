@@ -14,8 +14,12 @@ class PageHeader extends StatelessWidget {
   final Widget title;
   final List<Widget> actions;
   final Widget? leading;
-  const PageHeader(
-      {super.key, required this.title, this.actions = const [], this.leading});
+  const PageHeader({
+    super.key,
+    required this.title,
+    this.actions = const [],
+    this.leading,
+  });
 
   @override
   Widget build(BuildContext context) {

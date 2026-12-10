@@ -30,8 +30,9 @@ class PrivacyLock extends ChangeNotifier with WidgetsBindingObserver {
   Future<bool> unlock() async {
     if (_unlocked) return true;
     try {
-      final ok = await LocalAuthentication()
-          .authenticate(localizedReason: 'הצגת אירועים פרטיים');
+      final ok = await LocalAuthentication().authenticate(
+        localizedReason: 'הצגת אירועים פרטיים',
+      );
       if (ok) {
         _unlocked = true;
         notifyListeners();
@@ -63,7 +64,10 @@ final _originals = Expando<CalEvent>('privateOriginal');
 CalEvent maskPrivate(CalEvent e) {
   final m = e
       .copyMeta(
-          tentative: e.tentative, categories: e.categories, isPrivate: true)
+        tentative: e.tentative,
+        categories: e.categories,
+        isPrivate: true,
+      )
       .maskTitle('🔒 $privateTitle');
   _originals[m] = e;
   return m;

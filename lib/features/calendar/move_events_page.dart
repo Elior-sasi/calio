@@ -31,7 +31,7 @@ class _MoveEventsPageState extends State<MoveEventsPage> {
   static String? _remote(String calId) {
     for (final p in [
       DeviceCalendarService.provider,
-      GoogleCalendarService.provider
+      GoogleCalendarService.provider,
     ]) {
       if (calId.startsWith('$p:')) return p;
     }
@@ -133,8 +133,10 @@ class _MoveEventsPageState extends State<MoveEventsPage> {
     final s = CalioScope.of(context);
     final writable = s.repo
         .calendars()
-        .where((c) =>
-            c.writable && c.provider != 'hebcal' && c.provider != 'birthdays')
+        .where(
+          (c) =>
+              c.writable && c.provider != 'hebcal' && c.provider != 'birthdays',
+        )
         .toList();
     final list = _events(s);
     return Scaffold(
@@ -151,67 +153,75 @@ class _MoveEventsPageState extends State<MoveEventsPage> {
                 ),
               ),
             ),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
-        DropdownButtonFormField<String>(
-          initialValue: _from,
-          isExpanded: true,
-          decoration: const InputDecoration(labelText: 'מיומן'),
-          items: [
-            for (final c in writable)
-              DropdownMenuItem(value: c.id, child: Text(c.displayName)),
-          ],
-          onChanged: (v) => setState(() {
-            _from = v;
-            _chosen
-              ..clear()
-              ..addAll(_events(s).map((e) => e.id));
-          }),
-        ),
-        const SizedBox(height: 8),
-        DropdownButtonFormField<String>(
-          initialValue: _to,
-          isExpanded: true,
-          decoration: const InputDecoration(labelText: 'ליומן'),
-          items: [
-            for (final c in writable.where((c) => c.id != _from))
-              DropdownMenuItem(value: c.id, child: Text(c.displayName)),
-          ],
-          onChanged: (v) => setState(() => _to = v),
-        ),
-        const SizedBox(height: 8),
-        const Text(
-            'מועברים אירועים מהשבוע האחרון והלאה. אירוע חוזר שעובר ל-Google או ליומן האייפון נשמר כאירוע בודד.'),
-        if (_busy)
-          const Padding(
-              padding: EdgeInsets.all(16),
-              child: Center(child: CircularProgressIndicator())),
-        if (_result != null)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            child: Semantics(liveRegion: true, child: Text(_result!)),
-          ),
-        if (list.isNotEmpty)
-          CheckboxListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text('הכל (${list.length})'),
-            value: _chosen.length == list.length,
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          DropdownButtonFormField<String>(
+            initialValue: _from,
+            isExpanded: true,
+            decoration: const InputDecoration(labelText: 'מיומן'),
+            items: [
+              for (final c in writable)
+                DropdownMenuItem(value: c.id, child: Text(c.displayName)),
+            ],
             onChanged: (v) => setState(() {
-              _chosen.clear();
-              if (v == true) _chosen.addAll(list.map((e) => e.id));
+              _from = v;
+              _chosen
+                ..clear()
+                ..addAll(_events(s).map((e) => e.id));
             }),
           ),
-        for (final e in list)
-          CheckboxListTile(
-            contentPadding: EdgeInsets.zero,
-            value: _chosen.contains(e.id),
-            onChanged: (v) => setState(
-                () => v == true ? _chosen.add(e.id) : _chosen.remove(e.id)),
-            title: Text(e.title),
-            subtitle: Text(e.allDay
-                ? dayLongHe(e.startDate!)
-                : '${dayLongHe(CivilDate.fromDateTime(e.startUtc!.toLocal()))} ${_hm(e.startUtc!.toLocal())}'),
+          const SizedBox(height: 8),
+          DropdownButtonFormField<String>(
+            initialValue: _to,
+            isExpanded: true,
+            decoration: const InputDecoration(labelText: 'ליומן'),
+            items: [
+              for (final c in writable.where((c) => c.id != _from))
+                DropdownMenuItem(value: c.id, child: Text(c.displayName)),
+            ],
+            onChanged: (v) => setState(() => _to = v),
           ),
-      ]),
+          const SizedBox(height: 8),
+          const Text(
+            'מועברים אירועים מהשבוע האחרון והלאה. אירוע חוזר שעובר ל-Google או ליומן האייפון נשמר כאירוע בודד.',
+          ),
+          if (_busy)
+            const Padding(
+              padding: EdgeInsets.all(16),
+              child: Center(child: CircularProgressIndicator()),
+            ),
+          if (_result != null)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Semantics(liveRegion: true, child: Text(_result!)),
+            ),
+          if (list.isNotEmpty)
+            CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text('הכל (${list.length})'),
+              value: _chosen.length == list.length,
+              onChanged: (v) => setState(() {
+                _chosen.clear();
+                if (v == true) _chosen.addAll(list.map((e) => e.id));
+              }),
+            ),
+          for (final e in list)
+            CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
+              value: _chosen.contains(e.id),
+              onChanged: (v) => setState(
+                () => v == true ? _chosen.add(e.id) : _chosen.remove(e.id),
+              ),
+              title: Text(e.title),
+              subtitle: Text(
+                e.allDay
+                    ? dayLongHe(e.startDate!)
+                    : '${dayLongHe(CivilDate.fromDateTime(e.startUtc!.toLocal()))} ${_hm(e.startUtc!.toLocal())}',
+              ),
+            ),
+        ],
+      ),
     );
   }
 

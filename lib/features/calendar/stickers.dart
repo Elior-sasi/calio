@@ -190,14 +190,18 @@ final List<(String, String)> stickers = [
 
 /// אימוג׳י בתחילת שם אירוע שיש לו מדבקה ("🎬 שרק" מ-Unstage): (מדבקה, שם בלעדיו).
 (String?, String) splitLeadingSticker(String title) {
-  final m =
-      RegExp(r'^\s*([^\p{L}\p{N}\s]+)\s+', unicode: true).firstMatch(title);
+  final m = RegExp(
+    r'^\s*([^\p{L}\p{N}\s]+)\s+',
+    unicode: true,
+  ).firstMatch(title);
   if (m != null && m.end < title.length && _byEmoji.containsKey(_norm(m[1]!))) {
     return (m[1]!, title.substring(m.end));
   }
   // גם בסוף השם ("גצל טבק - זמן איכות ❤️") - כך הוא מגיע מאפליקציות אחרות
-  final t =
-      RegExp(r'\s+([^\p{L}\p{N}\s]+)\s*$', unicode: true).firstMatch(title);
+  final t = RegExp(
+    r'\s+([^\p{L}\p{N}\s]+)\s*$',
+    unicode: true,
+  ).firstMatch(title);
   if (t != null && t.start > 0 && _byEmoji.containsKey(_norm(t[1]!))) {
     return (t[1]!, title.substring(0, t.start));
   }
@@ -220,27 +224,36 @@ class StickerImage extends StatelessWidget {
 
   /// על רקע בהיר תמיד (עיגול האיור): המקור, גם במצב כהה
   final bool onLight;
-  const StickerImage(this.emoji,
-      {super.key, this.size = 24, this.semantic = true, this.onLight = false});
+  const StickerImage(
+    this.emoji, {
+    super.key,
+    this.size = 24,
+    this.semantic = true,
+    this.onLight = false,
+  });
 
   @override
   Widget build(BuildContext context) {
     final hit = _byEmoji[_norm(emoji)];
     if (hit == null) {
-      return Text(emoji,
-          style: TextStyle(fontSize: size * 0.8, height: 1),
-          semanticsLabel: semantic ? emoji : '');
+      return Text(
+        emoji,
+        style: TextStyle(fontSize: size * 0.8, height: 1),
+        semanticsLabel: semantic ? emoji : '',
+      );
     }
     // במצב כהה: גרסה בהירה למדבקות שהחלק הכהה שלהן נבלע ברקע
     final dark = !onLight &&
         Theme.of(context).brightness == Brightness.dark &&
         _darkVariants.contains(hit.$2);
-    final img = Image.asset('assets/stickers/${hit.$2}${dark ? '_d' : ''}.png',
-        width: size,
-        height: size,
-        filterQuality: FilterQuality.medium,
-        excludeFromSemantics: !semantic,
-        semanticLabel: semantic ? 'מדבקה ${hit.$1}' : null);
+    final img = Image.asset(
+      'assets/stickers/${hit.$2}${dark ? '_d' : ''}.png',
+      width: size,
+      height: size,
+      filterQuality: FilterQuality.medium,
+      excludeFromSemantics: !semantic,
+      semanticLabel: semantic ? 'מדבקה ${hit.$1}' : null,
+    );
     return img;
   }
 }
@@ -262,52 +275,61 @@ class _StickerPickerState extends State<StickerPicker> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final sel = {for (final s in widget.selected) _norm(s)};
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(children: [
-          for (var i = 0; i < stickerCategories.length; i++)
-            Padding(
-              padding: const EdgeInsetsDirectional.only(end: 6),
-              child: ChoiceChip(
-                label: Text(stickerCategories[i].name),
-                selected: _cat == i,
-                selectedColor: scheme.primary.withValues(alpha: 0.14),
-                onSelected: (_) => setState(() => _cat = i),
-              ),
-            ),
-        ]),
-      ),
-      const SizedBox(height: 10),
-      Wrap(spacing: 4, runSpacing: 4, children: [
-        for (final (e, name, _) in stickerCategories[_cat].items)
-          Semantics(
-            button: true,
-            selected: sel.contains(_norm(e)),
-            label: name,
-            excludeSemantics: true,
-            child: InkWell(
-              key: ValueKey('sticker-$e'),
-              borderRadius: BorderRadius.circular(12),
-              onTap: () => widget.onTap(e),
-              child: Container(
-                width: 52,
-                height: 52,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(12),
-                  color: sel.contains(_norm(e))
-                      ? scheme.primary.withValues(alpha: 0.18)
-                      : null,
-                  border: sel.contains(_norm(e))
-                      ? Border.all(color: scheme.primary, width: 2)
-                      : null,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              for (var i = 0; i < stickerCategories.length; i++)
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(end: 6),
+                  child: ChoiceChip(
+                    label: Text(stickerCategories[i].name),
+                    selected: _cat == i,
+                    selectedColor: scheme.primary.withValues(alpha: 0.14),
+                    onSelected: (_) => setState(() => _cat = i),
+                  ),
                 ),
-                child: StickerImage(e, size: 40, semantic: false),
-              ),
-            ),
+            ],
           ),
-      ]),
-    ]);
+        ),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 4,
+          runSpacing: 4,
+          children: [
+            for (final (e, name, _) in stickerCategories[_cat].items)
+              Semantics(
+                button: true,
+                selected: sel.contains(_norm(e)),
+                label: name,
+                excludeSemantics: true,
+                child: InkWell(
+                  key: ValueKey('sticker-$e'),
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: () => widget.onTap(e),
+                  child: Container(
+                    width: 52,
+                    height: 52,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(12),
+                      color: sel.contains(_norm(e))
+                          ? scheme.primary.withValues(alpha: 0.18)
+                          : null,
+                      border: sel.contains(_norm(e))
+                          ? Border.all(color: scheme.primary, width: 2)
+                          : null,
+                    ),
+                    child: StickerImage(e, size: 40, semantic: false),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
   }
 }

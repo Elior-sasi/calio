@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import '../../widgets/error_snack.dart';
+
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/services.dart';
@@ -39,7 +42,7 @@ Future<void> restoreAny(BuildContext context, CalEvent e) async {
     services.repo.deleteEventHard(e.id);
     messenger.showSnackBar(SnackBar(content: Text('"${e.title}" שוחזר')));
   } catch (err) {
-    messenger.showSnackBar(SnackBar(content: Text('השחזור נכשל: $err')));
+    showErrorSnack(messenger, services, 'השחזור נכשל', err);
   }
 }
 
@@ -59,32 +62,35 @@ class TrashPage extends StatelessWidget {
           if (events.isEmpty && tasks.isEmpty) {
             return const Center(child: Text('סל המחזור ריק'));
           }
-          return ListView(children: [
-            for (final e in events)
-              ListTile(
-                leading: const Icon(LucideIcons.calendar),
-                title: Text(e.title),
-                subtitle: Text(
+          return ListView(
+            children: [
+              for (final e in events)
+                ListTile(
+                  leading: const Icon(LucideIcons.calendar),
+                  title: Text(e.title),
+                  subtitle: Text(
                     services.repo.calendar(e.calendarId)?.displayName ??
-                        'אירוע'),
-                trailing: TextButton.icon(
-                  onPressed: () => restoreAny(context, e),
-                  icon: const Icon(LucideIcons.undo2),
-                  label: const Text('שחזור'),
+                        'אירוע',
+                  ),
+                  trailing: TextButton.icon(
+                    onPressed: () => restoreAny(context, e),
+                    icon: const Icon(LucideIcons.undo2),
+                    label: const Text('שחזור'),
+                  ),
                 ),
-              ),
-            for (final t in tasks)
-              ListTile(
-                leading: const Icon(LucideIcons.listChecks),
-                title: Text(t.title),
-                subtitle: const Text('משימה'),
-                trailing: TextButton.icon(
-                  onPressed: () => services.repo.restoreTask(t.id),
-                  icon: const Icon(LucideIcons.undo2),
-                  label: const Text('שחזור'),
+              for (final t in tasks)
+                ListTile(
+                  leading: const Icon(LucideIcons.listChecks),
+                  title: Text(t.title),
+                  subtitle: const Text('משימה'),
+                  trailing: TextButton.icon(
+                    onPressed: () => services.repo.restoreTask(t.id),
+                    icon: const Icon(LucideIcons.undo2),
+                    label: const Text('שחזור'),
+                  ),
                 ),
-              ),
-          ]);
+            ],
+          );
         },
       ),
     );

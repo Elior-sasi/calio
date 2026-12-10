@@ -53,14 +53,15 @@ class LiveActivityService with WidgetsBindingObserver {
       final today = CivilDate.fromDateTime(now);
       final visible = {
         for (final c in repo.calendars())
-          if (c.visible) c.id
+          if (c.visible) c.id,
       };
       final e = nextEvent(
-          repo
-              .eventsInRange(today, today.addDays(1))
-              .where((e) => visible.contains(e.calendarId))
-              .toList(),
-          now);
+        repo
+            .eventsInRange(today, today.addDays(1))
+            .where((e) => visible.contains(e.calendarId))
+            .toList(),
+        now,
+      );
       if (e == null) {
         await _ch.invokeMethod('end');
         return;

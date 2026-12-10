@@ -60,10 +60,12 @@ class _SearchPageState extends State<SearchPage> {
     if (t.length < 2) return;
     final s = CalioScope.of(context).settings;
     if (!s.showRecentSearches) return;
-    s.update((x) => x.recentSearches = [
-          t,
-          ...x.recentSearches.where((r) => r != t),
-        ].take(8).toList());
+    s.update(
+      (x) => x.recentSearches = [
+        t,
+        ...x.recentSearches.where((r) => r != t),
+      ].take(8).toList(),
+    );
   }
 
   void _setQuery(String v) => setState(() {
@@ -86,20 +88,24 @@ class _SearchPageState extends State<SearchPage> {
       case _Suggestion.next:
         final next = services.repo
             .eventsInRange(today, today.addDays(60))
-            .where((e) =>
-                visible(e) &&
-                !e.allDay &&
-                !isBirthdayCalendar(services.repo.calendar(e.calendarId)) &&
-                e.endUtc!.toLocal().isAfter(now))
+            .where(
+              (e) =>
+                  visible(e) &&
+                  !e.allDay &&
+                  !isBirthdayCalendar(services.repo.calendar(e.calendarId)) &&
+                  e.endUtc!.toLocal().isAfter(now),
+            )
             .take(1);
         return next.toList();
       case _Suggestion.birthdays:
         return services.repo
             .eventsInRange(today, today.addDays(366))
-            .where((e) =>
-                visible(e) &&
-                isBirthdayCalendar(services.repo.calendar(e.calendarId)) &&
-                !replacedBirthday(services, e))
+            .where(
+              (e) =>
+                  visible(e) &&
+                  isBirthdayCalendar(services.repo.calendar(e.calendarId)) &&
+                  !replacedBirthday(services, e),
+            )
             .take(30)
             .toList();
       case _Suggestion.week:
@@ -138,7 +144,7 @@ class _SearchPageState extends State<SearchPage> {
     final colors = {for (final e in results) colorOf(e)}.toList();
     final stickers = {
       for (final e in results)
-        if (e.sticker != null) e.sticker!
+        if (e.sticker != null) e.sticker!,
     }.toList();
     final calIds = {for (final e in results) e.calendarId}.toList();
     // השבוע מתחיל ביום ראשון
@@ -154,12 +160,14 @@ class _SearchPageState extends State<SearchPage> {
     }
 
     results = results
-        .where((e) =>
-            inRange(e) &&
-            (_calId == null || e.calendarId == _calId) &&
-            (_color == null || colorOf(e) == _color) &&
-            (_sticker == null || e.sticker == _sticker) &&
-            (!_futureOnly || !dayOf(e).isBefore(today)))
+        .where(
+          (e) =>
+              inRange(e) &&
+              (_calId == null || e.calendarId == _calId) &&
+              (_color == null || colorOf(e) == _color) &&
+              (_sticker == null || e.sticker == _sticker) &&
+              (!_futureOnly || !dayOf(e).isBefore(today)),
+        )
         .toList();
     // סדר: קודם הקרובים מהיום והלאה, ואחריהם מה שעבר (מהקרוב לרחוק).
     // אותו אירוע מכמה יומנים (למשל יום הולדת מאנשי הקשר ומהאייפון) - פעם אחת
@@ -168,7 +176,7 @@ class _SearchPageState extends State<SearchPage> {
       results = [
         for (final e in results)
           if (services.repo.calendar(e.calendarId)?.visible ?? true)
-            if (seen.add(dupKey(e))) e
+            if (seen.add(dupKey(e))) e,
       ];
       int rank(CalEvent e) => dayOf(e).fixed - today.fixed;
       results.sort((a, b) {
@@ -195,14 +203,14 @@ class _SearchPageState extends State<SearchPage> {
         ? [
             for (var i = 0; i < 120; i++)
               for (final h in services.dayInfo(today.addDays(i)).holidays)
-                (today.addDays(i), h)
+                (today.addDays(i), h),
           ].take(25).toList()
         : q.length >= 2 && _suggestion == null
             ? [
                 for (var i = 0; i < 385; i++)
                   if (holidayInRange(today.addDays(i)))
                     for (final h in services.dayInfo(today.addDays(i)).holidays)
-                      if (norm(h.title).contains(nq)) (today.addDays(i), h)
+                      if (norm(h.title).contains(nq)) (today.addDays(i), h),
               ].take(10).toList()
             : const <(CivilDate, Holiday)>[];
     final empty = q.length < 2 && _suggestion == null;
@@ -215,8 +223,9 @@ class _SearchPageState extends State<SearchPage> {
           autofocus: true,
           textInputAction: TextInputAction.search,
           decoration: InputDecoration(
-              hintText: _suggestion?.label ?? 'חיפוש אירועים ומשימות',
-              border: InputBorder.none),
+            hintText: _suggestion?.label ?? 'חיפוש אירועים ומשימות',
+            border: InputBorder.none,
+          ),
           onChanged: (v) => setState(() {
             _q = v;
             _suggestion = null;
@@ -237,39 +246,50 @@ class _SearchPageState extends State<SearchPage> {
           if (empty) ...[
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-              child:
-                  Text('הצעות', style: Theme.of(context).textTheme.labelLarge),
+              child: Text(
+                'הצעות',
+                style: Theme.of(context).textTheme.labelLarge,
+              ),
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Wrap(spacing: 8, runSpacing: 8, children: [
-                for (final sg in _Suggestion.values)
-                  ActionChip(
-                    avatar: Icon(sg.icon, size: 18),
-                    label: Text(sg.label),
-                    onPressed: () => setState(() {
-                      _suggestion = sg;
-                      _ctrl.clear();
-                      _q = '';
-                    }),
-                  ),
-              ]),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final sg in _Suggestion.values)
+                    ActionChip(
+                      avatar: Icon(sg.icon, size: 18),
+                      label: Text(sg.label),
+                      onPressed: () => setState(() {
+                        _suggestion = sg;
+                        _ctrl.clear();
+                        _q = '';
+                      }),
+                    ),
+                ],
+              ),
             ),
             if (services.settings.showRecentSearches &&
                 services.settings.recentSearches.isNotEmpty) ...[
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 16, 8, 0),
-                child: Row(children: [
-                  Expanded(
-                    child: Text('חיפושים אחרונים',
-                        style: Theme.of(context).textTheme.labelLarge),
-                  ),
-                  TextButton(
-                    onPressed: () =>
-                        services.settings.update((x) => x.recentSearches = []),
-                    child: const Text('ניקוי הכל'),
-                  ),
-                ]),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'חיפושים אחרונים',
+                        style: Theme.of(context).textTheme.labelLarge,
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () => services.settings.update(
+                        (x) => x.recentSearches = [],
+                      ),
+                      child: const Text('ניקוי הכל'),
+                    ),
+                  ],
+                ),
               ),
               for (final r in services.settings.recentSearches)
                 ListTile(
@@ -279,9 +299,10 @@ class _SearchPageState extends State<SearchPage> {
                   trailing: IconButton(
                     tooltip: 'הסרת "$r"',
                     icon: const Icon(LucideIcons.x),
-                    onPressed: () => services.settings.update((x) =>
-                        x.recentSearches =
-                            x.recentSearches.where((y) => y != r).toList()),
+                    onPressed: () => services.settings.update(
+                      (x) => x.recentSearches =
+                          x.recentSearches.where((y) => y != r).toList(),
+                    ),
                   ),
                 ),
             ],
@@ -291,86 +312,93 @@ class _SearchPageState extends State<SearchPage> {
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-              child: Row(children: [
-                FilterChip(
-                  label: const Text('רק מהיום והלאה'),
-                  selected: _futureOnly,
-                  onSelected: (v) => setState(() => _futureOnly = v),
-                ),
-                if (_suggestion == null)
-                  for (final (i, label) in const [
-                    (1, 'השבוע'),
-                    (2, 'החודש'),
-                    (3, 'השנה')
-                  ])
-                    Padding(
-                      padding: const EdgeInsetsDirectional.only(start: 6),
-                      child: ChoiceChip(
-                        label: Text(label),
-                        selected: _range == i,
-                        onSelected: (v) => setState(() => _range = v ? i : 0),
-                      ),
-                    ),
-                if (calIds.length > 1)
-                  for (final id in calIds)
-                    if (services.repo.calendar(id) case final cal?)
+              child: Row(
+                children: [
+                  FilterChip(
+                    label: const Text('רק מהיום והלאה'),
+                    selected: _futureOnly,
+                    onSelected: (v) => setState(() => _futureOnly = v),
+                  ),
+                  if (_suggestion == null)
+                    for (final (i, label) in const [
+                      (1, 'השבוע'),
+                      (2, 'החודש'),
+                      (3, 'השנה'),
+                    ])
                       Padding(
                         padding: const EdgeInsetsDirectional.only(start: 6),
                         child: ChoiceChip(
-                          avatar: Icon(LucideIcons.circle,
-                              size: 12, color: Color(cal.color)),
-                          label: Text(cal.displayName),
-                          tooltip: 'רק מהיומן ${cal.displayName}',
-                          selected: _calId == id,
-                          onSelected: (v) =>
-                              setState(() => _calId = v ? id : null),
+                          label: Text(label),
+                          selected: _range == i,
+                          onSelected: (v) => setState(() => _range = v ? i : 0),
                         ),
                       ),
-                if (colors.length > 1)
-                  for (final c in colors)
-                    Padding(
-                      padding: const EdgeInsetsDirectional.only(start: 6),
-                      child: Semantics(
-                        button: true,
-                        selected: _color == c,
-                        label: 'סינון לפי צבע',
-                        child: InkWell(
-                          customBorder: const CircleBorder(),
-                          onTap: () =>
-                              setState(() => _color = _color == c ? null : c),
-                          child: Container(
-                            width: 32,
-                            height: 32,
-                            decoration: BoxDecoration(
-                              color: Color(c),
-                              shape: BoxShape.circle,
-                              border: Border.all(
+                  if (calIds.length > 1)
+                    for (final id in calIds)
+                      if (services.repo.calendar(id) case final cal?)
+                        Padding(
+                          padding: const EdgeInsetsDirectional.only(start: 6),
+                          child: ChoiceChip(
+                            avatar: Icon(
+                              LucideIcons.circle,
+                              size: 12,
+                              color: Color(cal.color),
+                            ),
+                            label: Text(cal.displayName),
+                            tooltip: 'רק מהיומן ${cal.displayName}',
+                            selected: _calId == id,
+                            onSelected: (v) =>
+                                setState(() => _calId = v ? id : null),
+                          ),
+                        ),
+                  if (colors.length > 1)
+                    for (final c in colors)
+                      Padding(
+                        padding: const EdgeInsetsDirectional.only(start: 6),
+                        child: Semantics(
+                          button: true,
+                          selected: _color == c,
+                          label: 'סינון לפי צבע',
+                          child: InkWell(
+                            customBorder: const CircleBorder(),
+                            onTap: () =>
+                                setState(() => _color = _color == c ? null : c),
+                            child: Container(
+                              width: 32,
+                              height: 32,
+                              decoration: BoxDecoration(
+                                color: Color(c),
+                                shape: BoxShape.circle,
+                                border: Border.all(
                                   color: _color == c
                                       ? scheme.onSurface
                                       : Colors.transparent,
-                                  width: 3),
+                                  width: 3,
+                                ),
+                              ),
                             ),
                           ),
                         ),
                       ),
+                  for (final st in stickers)
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(start: 6),
+                      child: ChoiceChip(
+                        label: StickerImage(st, size: 22),
+                        tooltip: 'סינון לפי מדבקה',
+                        selected: _sticker == st,
+                        onSelected: (v) =>
+                            setState(() => _sticker = v ? st : null),
+                      ),
                     ),
-                for (final st in stickers)
-                  Padding(
-                    padding: const EdgeInsetsDirectional.only(start: 6),
-                    child: ChoiceChip(
-                      label: StickerImage(st, size: 22),
-                      tooltip: 'סינון לפי מדבקה',
-                      selected: _sticker == st,
-                      onSelected: (v) =>
-                          setState(() => _sticker = v ? st : null),
-                    ),
-                  ),
-              ]),
+                ],
+              ),
             ),
           if (!empty && results.isEmpty && tasks.isEmpty && holidays.isEmpty)
             const Padding(
-                padding: EdgeInsets.all(24),
-                child: Center(child: Text('לא נמצאו תוצאות'))),
+              padding: EdgeInsets.all(24),
+              child: Center(child: Text('לא נמצאו תוצאות')),
+            ),
           // חג: נפתח החלון שלו (כמו אירוע), ולא רק קפיצה ליום
           for (final (d, h) in holidays)
             _ResultRow(
@@ -380,8 +408,11 @@ class _SearchPageState extends State<SearchPage> {
                   '${dayLongHe(d)}\n${HebrewDate.fromCivil(d).format(withYear: false)}',
               onTap: () {
                 services.calendar.select(d);
-                showDayItemSheet(context, HolidayItem(h.title, h.category),
-                    date: d);
+                showDayItemSheet(
+                  context,
+                  HolidayItem(h.title, h.category),
+                  date: d,
+                );
               },
             ),
           for (final e in results)
@@ -390,29 +421,39 @@ class _SearchPageState extends State<SearchPage> {
                 width: 10,
                 height: 10,
                 decoration: BoxDecoration(
-                    color: Color(colorOf(e)), shape: BoxShape.circle),
+                  color: Color(colorOf(e)),
+                  shape: BoxShape.circle,
+                ),
               ),
               // יום הולדת: אותו ניסוח מקוצר כמו ברשימת היום ("שם · עברי")
               // מדבקה כתמונה ליד השם (לא אימוג׳י בטקסט)
               title: isBirthdayCalendar(services.repo.calendar(e.calendarId))
                   ? Text(shortBirthdayTitle(e.title))
-                  : Builder(builder: (_) {
-                      final (lead, plain) = splitLeadingSticker(e.title);
-                      final st = e.sticker ??
-                          lead ??
-                          services.repo.calendarSticker(e.calendarId);
-                      return Text.rich(TextSpan(children: [
-                        if (st != null)
-                          WidgetSpan(
-                            alignment: PlaceholderAlignment.middle,
-                            child: Padding(
-                              padding: const EdgeInsetsDirectional.only(end: 6),
-                              child: StickerImage(st, size: 24),
-                            ),
+                  : Builder(
+                      builder: (_) {
+                        final (lead, plain) = splitLeadingSticker(e.title);
+                        final st = e.sticker ??
+                            lead ??
+                            services.repo.calendarSticker(e.calendarId);
+                        return Text.rich(
+                          TextSpan(
+                            children: [
+                              if (st != null)
+                                WidgetSpan(
+                                  alignment: PlaceholderAlignment.middle,
+                                  child: Padding(
+                                    padding: const EdgeInsetsDirectional.only(
+                                      end: 6,
+                                    ),
+                                    child: StickerImage(st, size: 24),
+                                  ),
+                                ),
+                              TextSpan(text: plain),
+                            ],
                           ),
-                        TextSpan(text: plain),
-                      ]));
-                    }),
+                        );
+                      },
+                    ),
               subtitle: e.allDay
                   ? dayLongHe(e.startDate!)
                   : '${dayLongHe(CivilDate.fromDateTime(e.startUtc!.toLocal()))} · ${hhmm(e.startUtc!.toLocal())}',
@@ -429,9 +470,11 @@ class _SearchPageState extends State<SearchPage> {
                 setState(() {});
               },
               title: Text(t.title),
-              subtitle: Text(t.dueDate == null
-                  ? 'משימה'
-                  : 'משימה · ${dayLongHe(t.dueDate!)}'),
+              subtitle: Text(
+                t.dueDate == null
+                    ? 'משימה'
+                    : 'משימה · ${dayLongHe(t.dueDate!)}',
+              ),
               controlAffinity: ListTileControlAffinity.leading,
             ),
         ],
@@ -447,11 +490,12 @@ class _ResultRow extends StatelessWidget {
   final Widget title;
   final String subtitle;
   final VoidCallback onTap;
-  const _ResultRow(
-      {required this.mark,
-      required this.title,
-      required this.subtitle,
-      required this.onTap});
+  const _ResultRow({
+    required this.mark,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -465,24 +509,34 @@ class _ResultRow extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: 56),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Expanded(
-                child: Column(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       DefaultTextStyle.merge(
-                          style: th.textTheme.bodyLarge, child: title),
+                        style: th.textTheme.bodyLarge,
+                        child: title,
+                      ),
                       const SizedBox(height: 2),
-                      Text(subtitle,
-                          style: th.textTheme.bodyMedium?.copyWith(
-                              color: th.colorScheme.onSurfaceVariant)),
-                    ]),
-              ),
-              const SizedBox(width: 12),
-              SizedBox(
+                      Text(
+                        subtitle,
+                        style: th.textTheme.bodyMedium?.copyWith(
+                          color: th.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                SizedBox(
                   height: lineH * 1.25,
-                  child: Center(child: ExcludeSemantics(child: mark))),
-            ]),
+                  child: Center(child: ExcludeSemantics(child: mark)),
+                ),
+              ],
+            ),
           ),
         ),
       ),

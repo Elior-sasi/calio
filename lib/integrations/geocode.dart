@@ -12,7 +12,9 @@ class Geocoder {
   static final Map<String, (double, double)?> _mem = {};
 
   static Future<(double, double)?> lookup(
-      CalioRepository repo, String place) async {
+    CalioRepository repo,
+    String place,
+  ) async {
     final q = place.trim();
     if (q.isEmpty) return null;
     if (_mem.containsKey(q)) return _mem[q];
@@ -48,22 +50,21 @@ class Geocoder {
   static Future<(double, double)?> _query(String q) async {
     try {
       final r = await http.get(
-          Uri.https('nominatim.openstreetmap.org', '/search', {
-            'q': q,
-            'format': 'json',
-            'limit': '1',
-            'accept-language': 'he'
-          }),
-          headers: {
-            'User-Agent': 'Calio calendar app (Elior-sasi/calio)'
-          }).timeout(const Duration(seconds: 10));
+        Uri.https('nominatim.openstreetmap.org', '/search', {
+          'q': q,
+          'format': 'json',
+          'limit': '1',
+          'accept-language': 'he',
+        }),
+        headers: {'User-Agent': 'Calio calendar app (Elior-sasi/calio)'},
+      ).timeout(const Duration(seconds: 10));
       if (r.statusCode != 200) return _failed;
       final list = jsonDecode(r.body) as List;
       if (list.isEmpty) return null;
       final m = list.first as Map<String, dynamic>;
       return (
         double.parse(m['lat'] as String),
-        double.parse(m['lon'] as String)
+        double.parse(m['lon'] as String),
       );
     } catch (_) {
       return _failed;

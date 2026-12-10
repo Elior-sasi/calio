@@ -9,7 +9,7 @@ enum ShabbatTimeKind {
   candleLightingAfter,
   havdalah,
   fastStart,
-  fastEnd
+  fastEnd,
 }
 
 class ShabbatTime {
@@ -62,16 +62,25 @@ class JewishDayService {
       final all = holidays.holidaysOn(date);
       final shown = all.where((h) => categories.contains(h.category)).toList();
       final times = withTimes
-          ? _times(date, Zmanim(location), candleMinutes, havdalah,
-              fasts: categories.contains(HolidayCategory.fast))
+          ? _times(
+              date,
+              Zmanim(location),
+              candleMinutes,
+              havdalah,
+              fasts: categories.contains(HolidayCategory.fast),
+            )
           : const <ShabbatTime>[];
       return JewishDayInfo(date, HebrewDate.fromCivil(date), shown, times);
     });
   }
 
   List<ShabbatTime> _times(
-      CivilDate d, Zmanim z, int candleMinutes, HavdalahMethod method,
-      {bool fasts = true}) {
+    CivilDate d,
+    Zmanim z,
+    int candleMinutes,
+    HavdalahMethod method, {
+    bool fasts = true,
+  }) {
     final holyToday = holidays.isHolyDay(d);
     final holyTomorrow = holidays.isHolyDay(d.addDays(1));
     final out = <ShabbatTime>[];

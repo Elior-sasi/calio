@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import '../../widgets/error_snack.dart';
+
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -20,8 +23,11 @@ import '../calendar/print_month.dart';
 class SideMenu extends StatelessWidget {
   final int currentTab;
   final ValueChanged<int> onSelectTab;
-  const SideMenu(
-      {super.key, required this.currentTab, required this.onSelectTab});
+  const SideMenu({
+    super.key,
+    required this.currentTab,
+    required this.onSelectTab,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -31,43 +37,50 @@ class SideMenu extends StatelessWidget {
       // תקרה אחידה להגדלת הטקסט בתפריט: בגודל רגיל אין שינוי; בטקסט מוגדל
       // כל השמות באותו גודל ונכנסים בשורה אחת
       child: MediaQuery.withClampedTextScaling(
-          maxScaleFactor: 1.3,
-          child: SafeArea(
-            child: ListenableBuilder(
-              listenable: Listenable.merge([services.calendar, services.repo]),
-              builder: (context, _) {
-                final calendars = services.repo.calendars();
-                // שמות של יומנים גלויים שמופיעים יותר מפעם אחת (כפילות)
-                final seenNames = <String>{};
-                final dupNames = <String>{
-                  for (final c in calendars)
-                    if (c.visible &&
-                        c.provider != 'hebcal' &&
-                        !_hiddenBirthdays(services, c) &&
-                        !seenNames.add(_norm(c)))
-                      _norm(c)
-                }
-                  // רק כשאחד מהם מינוי (לוח שמנוי אליו פעמיים) - לא שני יומני
-                  // "עבודה" נפרדים בחשבונות שונים
-                  ..removeWhere((n) => !calendars.any((c) =>
-                      _norm(c) == n &&
-                      services.repo.setting('calkind:${c.id}') ==
-                          'subscription'));
-                return ListView(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                      child: Row(children: [
+        maxScaleFactor: 1.3,
+        child: SafeArea(
+          child: ListenableBuilder(
+            listenable: Listenable.merge([services.calendar, services.repo]),
+            builder: (context, _) {
+              final calendars = services.repo.calendars();
+              // שמות של יומנים גלויים שמופיעים יותר מפעם אחת (כפילות)
+              final seenNames = <String>{};
+              final dupNames = <String>{
+                for (final c in calendars)
+                  if (c.visible &&
+                      c.provider != 'hebcal' &&
+                      !_hiddenBirthdays(services, c) &&
+                      !seenNames.add(_norm(c)))
+                    _norm(c),
+              }
+                // רק כשאחד מהם מינוי (לוח שמנוי אליו פעמיים) - לא שני יומני
+                // "עבודה" נפרדים בחשבונות שונים
+                ..removeWhere(
+                  (n) => !calendars.any(
+                    (c) =>
+                        _norm(c) == n &&
+                        services.repo.setting('calkind:${c.id}') ==
+                            'subscription',
+                  ),
+                );
+              return ListView(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                    child: Row(
+                      children: [
                         const Expanded(
                           child: FittedBox(
                             fit: BoxFit.scaleDown,
                             alignment: AlignmentDirectional.centerStart,
-                            child: Row(children: [
-                              CalioLogo(size: 36),
-                              SizedBox(width: 10),
-                              CalioWordmark(fontSize: 24),
-                            ]),
+                            child: Row(
+                              children: [
+                                CalioLogo(size: 36),
+                                SizedBox(width: 10),
+                                CalioWordmark(fontSize: 24),
+                              ],
+                            ),
                           ),
                         ),
                         // הגדרות למעלה, כמו בסמסונג
@@ -75,142 +88,163 @@ class SideMenu extends StatelessWidget {
                         IconButton(
                           key: const ValueKey('menu-settings'),
                           tooltip: 'הגדרות',
-                          icon: Icon(LucideIcons.settings,
-                              size: 26,
-                              color: currentTab == 2
-                                  ? scheme.primary
-                                  : scheme.onSurfaceVariant),
+                          icon: Icon(
+                            LucideIcons.settings,
+                            size: 26,
+                            color: currentTab == 2
+                                ? scheme.primary
+                                : scheme.onSurfaceVariant,
+                          ),
                           onPressed: () {
                             Navigator.of(context).pop();
                             onSelectTab(2);
                           },
                         ),
-                      ]),
+                      ],
                     ),
-                    _SectionTitle('תצוגה'),
-                    for (final v in CalendarViewKind.values)
-                      _MenuTile(
-                        icon: switch (v) {
-                          // שבוע ושבועיים: יומן עם שורה אחת / שתי שורות (לא אותו סמל)
-                          CalendarViewKind.day => const WeekRowsIcon(rows: -1),
-                          CalendarViewKind.threeDays =>
-                            const WeekRowsIcon(rows: -3),
-                          CalendarViewKind.week => const WeekRowsIcon(rows: 1),
-                          CalendarViewKind.twoWeeks =>
-                            const WeekRowsIcon(rows: 2),
-                          _ => Icon(_viewIcon(v)),
-                        },
-                        label: v.label,
-                        selected:
-                            currentTab == 0 && services.calendar.view == v,
-                        onTap: () {
-                          Navigator.of(context).pop();
-                          services.calendar.setView(v);
-                          services.settings.update((s) => s.lastView = v);
-                          onSelectTab(0);
-                        },
+                  ),
+                  _SectionTitle('תצוגה'),
+                  for (final v in CalendarViewKind.values)
+                    _MenuTile(
+                      icon: switch (v) {
+                        // שבוע ושבועיים: יומן עם שורה אחת / שתי שורות (לא אותו סמל)
+                        CalendarViewKind.day => const WeekRowsIcon(rows: -1),
+                        CalendarViewKind.threeDays => const WeekRowsIcon(
+                            rows: -3,
+                          ),
+                        CalendarViewKind.week => const WeekRowsIcon(rows: 1),
+                        CalendarViewKind.twoWeeks => const WeekRowsIcon(
+                            rows: 2,
+                          ),
+                        _ => Icon(_viewIcon(v)),
+                      },
+                      label: v.label,
+                      selected: currentTab == 0 && services.calendar.view == v,
+                      onTap: () {
+                        Navigator.of(context).pop();
+                        services.calendar.setView(v);
+                        services.settings.update((s) => s.lastView = v);
+                        onSelectTab(0);
+                      },
+                    ),
+                  // משימות - עוד תצוגה, כמו בסמסונג
+                  _MenuTile(
+                    icon: const Icon(LucideIcons.listChecks),
+                    label: 'משימות',
+                    selected: currentTab == 1,
+                    badge: services.repo
+                        .tasksDueOn(services.calendar.today)
+                        .where((t) => !t.done)
+                        .length,
+                    onTap: () {
+                      Navigator.of(context).pop();
+                      onSelectTab(1);
+                    },
+                  ),
+                  _MenuTile(
+                    icon: const Icon(LucideIcons.fileSearch),
+                    label: 'זיהוי אירועים מקובץ',
+                    selected: false,
+                    onTap: () {
+                      Navigator.of(context).pop();
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const ExtractPage(),
+                        ),
+                      );
+                    },
+                  ),
+                  _MenuTile(
+                    icon: const Icon(LucideIcons.printer),
+                    label: 'הדפסה / PDF',
+                    selected: false,
+                    onTap: () {
+                      final d = services.calendar.selected;
+                      Navigator.of(context).pop();
+                      printMonth(context, d.year, d.month);
+                    },
+                  ),
+                  const Divider(),
+                  _SectionTitle('יומנים'),
+                  if (soloCalendarId(services) case final solo?)
+                    Padding(
+                      padding: const EdgeInsetsDirectional.fromSTEB(
+                        16,
+                        0,
+                        12,
+                        4,
                       ),
-                    // משימות - עוד תצוגה, כמו בסמסונג
-                    _MenuTile(
-                      icon: const Icon(LucideIcons.listChecks),
-                      label: 'משימות',
-                      selected: currentTab == 1,
-                      badge: services.repo
-                          .tasksDueOn(services.calendar.today)
-                          .where((t) => !t.done)
-                          .length,
-                      onTap: () {
-                        Navigator.of(context).pop();
-                        onSelectTab(1);
-                      },
-                    ),
-                    _MenuTile(
-                      icon: const Icon(LucideIcons.fileSearch),
-                      label: 'זיהוי אירועים מקובץ',
-                      selected: false,
-                      onTap: () {
-                        Navigator.of(context).pop();
-                        Navigator.of(context).push(MaterialPageRoute<void>(
-                            builder: (_) => const ExtractPage()));
-                      },
-                    ),
-                    _MenuTile(
-                      icon: const Icon(LucideIcons.printer),
-                      label: 'הדפסה / PDF',
-                      selected: false,
-                      onTap: () {
-                        final d = services.calendar.selected;
-                        Navigator.of(context).pop();
-                        printMonth(context, d.year, d.month);
-                      },
-                    ),
-                    const Divider(),
-                    _SectionTitle('יומנים'),
-                    if (soloCalendarId(services) case final solo?)
-                      Padding(
-                        padding:
-                            const EdgeInsetsDirectional.fromSTEB(16, 0, 12, 4),
-                        child: Row(children: [
+                      child: Row(
+                        children: [
                           Expanded(
                             child: Text(
-                                'מוצג רק: ${services.repo.calendar(solo)?.displayName ?? ''}',
-                                style: TextStyle(color: scheme.primary)),
+                              'מוצג רק: ${services.repo.calendar(solo)?.displayName ?? ''}',
+                              style: TextStyle(color: scheme.primary),
+                            ),
                           ),
                           TextButton(
                             key: const ValueKey('solo-off'),
                             onPressed: () => toggleSoloCalendar(services, solo),
                             child: const Text('הצגת הכול'),
                           ),
-                        ]),
+                        ],
                       ),
-                    // מקובץ לפי חשבון: כותרת אחת לכל חשבון, ומתחתיה רק שמות היומנים.
-                    // הלוח העברי המחושב מופיע בנפרד, ב"לוחות משניים".
-                    for (final g in _groups(calendars
-                            .where((c) =>
-                                c.provider != 'hebcal' &&
-                                c.provider != 'birthdays')
-                            .toList())
-                        .entries)
-                      if (g.value
-                          .any((c) => !_hiddenBirthdays(services, c))) ...[
-                        Padding(
-                          padding: const EdgeInsetsDirectional.fromSTEB(
-                              20, 8, 20, 0),
-                          child: Text(
-                            // "Google · כתובת" / "Gmail · כתובת" - בלי הכתובת פעמיים
-                            {
-                              if (g.value
-                                      .every((c) => c.provider == 'google') &&
-                                  _isEmail(g.key))
-                                'Google',
-                              g.key,
-                              for (final c in g.value)
-                                if (_isEmail(c.displayName)) c.displayName,
-                            }.join(' · '),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context)
-                                .textTheme
-                                .labelMedium
-                                ?.copyWith(color: scheme.onSurfaceVariant),
-                          ),
+                    ),
+                  // מקובץ לפי חשבון: כותרת אחת לכל חשבון, ומתחתיה רק שמות היומנים.
+                  // הלוח העברי המחושב מופיע בנפרד, ב"לוחות משניים".
+                  for (final g in _groups(
+                    calendars
+                        .where(
+                          (c) =>
+                              c.provider != 'hebcal' &&
+                              c.provider != 'birthdays',
+                        )
+                        .toList(),
+                  ).entries)
+                    if (g.value.any((c) => !_hiddenBirthdays(services, c))) ...[
+                      Padding(
+                        padding: const EdgeInsetsDirectional.fromSTEB(
+                          20,
+                          8,
+                          20,
+                          0,
                         ),
-                        // לחיצה ארוכה וגרירה משנה את הסדר (בתוך החשבון)
-                        Builder(builder: (context) {
+                        child: Text(
+                          // "Google · כתובת" / "Gmail · כתובת" - בלי הכתובת פעמיים
+                          {
+                            if (g.value.every((c) => c.provider == 'google') &&
+                                _isEmail(g.key))
+                              'Google',
+                            g.key,
+                            for (final c in g.value)
+                              if (_isEmail(c.displayName)) c.displayName,
+                          }.join(' · '),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context)
+                              .textTheme
+                              .labelMedium
+                              ?.copyWith(color: scheme.onSurfaceVariant),
+                        ),
+                      ),
+                      // לחיצה ארוכה וגרירה משנה את הסדר (בתוך החשבון)
+                      Builder(
+                        builder: (context) {
                           // יומן ימי ההולדת של האייפון מוסתר כשימי ההולדת של Calio פעילים
                           final rows = [
                             for (final c in g.value)
-                              if (!_hiddenBirthdays(services, c)) c
+                              if (!_hiddenBirthdays(services, c)) c,
                           ];
                           return ReorderableListView(
                             shrinkWrap: true,
                             physics: const NeverScrollableScrollPhysics(),
                             buildDefaultDragHandles: false,
                             proxyDecorator: (child, _, anim) => Material(
-                                elevation: 6 * anim.value,
-                                color: scheme.surfaceContainerHigh,
-                                borderRadius: BorderRadius.circular(12),
-                                child: child),
+                              elevation: 6 * anim.value,
+                              color: scheme.surfaceContainerHigh,
+                              borderRadius: BorderRadius.circular(12),
+                              child: child,
+                            ),
                             onReorder: (from, to) =>
                                 _reorder(services, rows, from, to),
                             children: [
@@ -228,156 +262,207 @@ class SideMenu extends StatelessWidget {
                                 ),
                             ],
                           );
-                        }),
-                      ],
-                    ListTile(
-                      key: const ValueKey('menu-new-calendar'),
-                      leading: Icon(LucideIcons.plus, color: scheme.primary),
-                      title: Text('יומן חדש',
-                          style: TextStyle(color: scheme.primary)),
-                      onTap: () => showCalendarEditSheet(context, null),
+                        },
+                      ),
+                    ],
+                  ListTile(
+                    key: const ValueKey('menu-new-calendar'),
+                    leading: Icon(LucideIcons.plus, color: scheme.primary),
+                    title: Text(
+                      'יומן חדש',
+                      style: TextStyle(color: scheme.primary),
                     ),
-                    const Divider(),
-                    // לוחות משניים: כל אחד מופעל ומכובה בנפרד (כמו "לוחות חלופיים" בסמסונג)
-                    _SectionTitle('לוחות משניים'),
-                    ListenableBuilder(
-                      listenable: Listenable.merge([
-                        services.settings,
-                        services.birthdays,
-                        services.weather
-                      ]),
-                      builder: (context, _) {
-                        final st = services.settings;
-                        Widget toggle(String label, bool value,
-                                ValueChanged<bool> onChanged,
-                                {Key? key}) =>
-                            SwitchListTile(
-                              key: key,
-                              dense: true,
-                              visualDensity: VisualDensity.compact,
-                              contentPadding: const EdgeInsetsDirectional.only(
-                                  start: 20, end: 12),
-                              title: Text(label),
-                              value: value,
-                              onChanged: onChanged,
-                            );
-                        return Column(children: [
-                          toggle('תאריך עברי', st.showHebrewDate,
-                              (v) => st.update((x) => x.showHebrewDate = v),
-                              key: const ValueKey('alt-hebrew-date')),
-                          toggle('זמני שבת וחג', st.showShabbatTimes,
-                              (v) => st.update((x) => x.showShabbatTimes = v)),
+                    onTap: () => showCalendarEditSheet(context, null),
+                  ),
+                  const Divider(),
+                  // לוחות משניים: כל אחד מופעל ומכובה בנפרד (כמו "לוחות חלופיים" בסמסונג)
+                  _SectionTitle('לוחות משניים'),
+                  ListenableBuilder(
+                    listenable: Listenable.merge([
+                      services.settings,
+                      services.birthdays,
+                      services.weather,
+                    ]),
+                    builder: (context, _) {
+                      final st = services.settings;
+                      Widget toggle(
+                        String label,
+                        bool value,
+                        ValueChanged<bool> onChanged, {
+                        Key? key,
+                      }) =>
+                          SwitchListTile(
+                            key: key,
+                            dense: true,
+                            visualDensity: VisualDensity.compact,
+                            contentPadding: const EdgeInsetsDirectional.only(
+                              start: 20,
+                              end: 12,
+                            ),
+                            title: Text(label),
+                            value: value,
+                            onChanged: onChanged,
+                          );
+                      return Column(
+                        children: [
+                          toggle(
+                            'תאריך עברי',
+                            st.showHebrewDate,
+                            (v) => st.update((x) => x.showHebrewDate = v),
+                            key: const ValueKey('alt-hebrew-date'),
+                          ),
+                          toggle(
+                            'זמני שבת וחג',
+                            st.showShabbatTimes,
+                            (v) => st.update((x) => x.showShabbatTimes = v),
+                          ),
                           // החגים מקובצים - נפתח בלחיצה
                           ExpansionTile(
                             key: const ValueKey('alt-holidays'),
                             tilePadding: const EdgeInsetsDirectional.only(
-                                start: 20, end: 12),
+                              start: 20,
+                              end: 12,
+                            ),
                             title: const Text('חגים ומועדים'),
                             subtitle: Text(
-                                '${HolidayCategory.values.where((c) => c != HolidayCategory.dafYomi && st.holidayCategories.contains(c)).length} מופעלים'),
+                              '${HolidayCategory.values.where((c) => c != HolidayCategory.dafYomi && st.holidayCategories.contains(c)).length} מופעלים',
+                            ),
                             children: [
                               for (final c in HolidayCategory.values)
                                 if (c != HolidayCategory.dafYomi)
                                   toggle(
-                                      c.label,
-                                      st.holidayCategories.contains(c),
-                                      (v) => st.update((x) => v
+                                    c.label,
+                                    st.holidayCategories.contains(c),
+                                    (v) => st.update(
+                                      (x) => v
                                           ? x.holidayCategories.add(c)
-                                          : x.holidayCategories.remove(c)),
-                                      key: ValueKey('alt-${c.name}')),
+                                          : x.holidayCategories.remove(c),
+                                    ),
+                                    key: ValueKey('alt-${c.name}'),
+                                  ),
                             ],
                           ),
                           toggle(
-                              HolidayCategory.dafYomi.label,
-                              st.holidayCategories
-                                  .contains(HolidayCategory.dafYomi),
-                              (v) => st.update((x) => v
-                                  ? x.holidayCategories
-                                      .add(HolidayCategory.dafYomi)
-                                  : x.holidayCategories
-                                      .remove(HolidayCategory.dafYomi)),
-                              key: const ValueKey('alt-dafYomi')),
-                          toggle('ימי הולדת מאנשי הקשר',
-                              services.birthdays.enabled, (v) async {
-                            final ok = await services.birthdays.setEnabled(v);
-                            if (!ok && context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                      content: Text(
-                                          services.birthdays.lastError ??
-                                              'לא הצלחתי לקרוא את אנשי הקשר')));
-                            }
-                          }, key: const ValueKey('alt-birthdays')),
+                            HolidayCategory.dafYomi.label,
+                            st.holidayCategories.contains(
+                              HolidayCategory.dafYomi,
+                            ),
+                            (v) => st.update(
+                              (x) => v
+                                  ? x.holidayCategories.add(
+                                      HolidayCategory.dafYomi,
+                                    )
+                                  : x.holidayCategories.remove(
+                                      HolidayCategory.dafYomi,
+                                    ),
+                            ),
+                            key: const ValueKey('alt-dafYomi'),
+                          ),
                           toggle(
-                              'מזג אוויר (10 ימים)',
-                              services.weather.enabled,
-                              (v) => services.weather
-                                  .setEnabled(v, services.settings.location),
-                              key: const ValueKey('alt-weather')),
+                            'ימי הולדת מאנשי הקשר',
+                            services.birthdays.enabled,
+                            (v) async {
+                              final ok = await services.birthdays.setEnabled(v);
+                              if (!ok && context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      services.birthdays.lastError ??
+                                          'לא הצלחתי לקרוא את אנשי הקשר',
+                                    ),
+                                  ),
+                                );
+                              }
+                            },
+                            key: const ValueKey('alt-birthdays'),
+                          ),
+                          toggle(
+                            'מזג אוויר (10 ימים)',
+                            services.weather.enabled,
+                            (v) => services.weather.setEnabled(
+                              v,
+                              services.settings.location,
+                            ),
+                            key: const ValueKey('alt-weather'),
+                          ),
                           if (services.birthdays.enabled)
                             toggle(
-                                'גם יום הולדת עברי',
-                                services.birthdays.hebrew,
-                                (v) => services.birthdays.setHebrew(v),
-                                key: const ValueKey('alt-birthdays-hebrew')),
+                              'גם יום הולדת עברי',
+                              services.birthdays.hebrew,
+                              (v) => services.birthdays.setHebrew(v),
+                              key: const ValueKey('alt-birthdays-hebrew'),
+                            ),
+                        ],
+                      );
+                    },
+                  ),
+                  // סנכרון עכשיו (כמו בסמסונג): יומני המכשיר, Google ומשימות
+                  ListTile(
+                    key: const ValueKey('sync-now'),
+                    leading: Icon(
+                      LucideIcons.refreshCw,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                    title: const Text('סנכרון עכשיו'),
+                    onTap: () async {
+                      final messenger = ScaffoldMessenger.of(context);
+                      final scope = CalioScope.of(context);
+                      Navigator.of(context).pop();
+                      messenger.showSnackBar(
+                        const SnackBar(content: Text('מסנכרן...')),
+                      );
+                      try {
+                        await Future.wait([
+                          if (services.device.connected) services.device.sync(),
+                          if (services.google.connected) services.google.sync(),
+                          services.tasks.sync(),
                         ]);
-                      },
-                    ),
-                    // סנכרון עכשיו (כמו בסמסונג): יומני המכשיר, Google ומשימות
-                    ListTile(
-                      key: const ValueKey('sync-now'),
-                      leading: Icon(LucideIcons.refreshCw,
-                          color: scheme.onSurfaceVariant),
-                      title: const Text('סנכרון עכשיו'),
-                      onTap: () async {
-                        final messenger = ScaffoldMessenger.of(context);
-                        Navigator.of(context).pop();
+                        messenger.hideCurrentSnackBar();
                         messenger.showSnackBar(
-                            const SnackBar(content: Text('מסנכרן...')));
-                        try {
-                          await Future.wait([
-                            if (services.device.connected)
-                              services.device.sync(),
-                            if (services.google.connected)
-                              services.google.sync(),
-                            services.tasks.sync(),
-                          ]);
-                          messenger.hideCurrentSnackBar();
-                          messenger.showSnackBar(
-                              const SnackBar(content: Text('הסנכרון הסתיים')));
-                        } catch (e) {
-                          messenger.hideCurrentSnackBar();
-                          messenger.showSnackBar(
-                              SnackBar(content: Text('הסנכרון נכשל: $e')));
-                        }
-                      },
+                          const SnackBar(content: Text('הסנכרון הסתיים')),
+                        );
+                      } catch (e) {
+                        showErrorSnack(messenger, scope, 'הסנכרון נכשל', e);
+                      }
+                    },
+                  ),
+                  ListTile(
+                    key: const ValueKey('interesting-calendars'),
+                    leading: Icon(
+                      LucideIcons.sparkles,
+                      color: scheme.onSurfaceVariant,
                     ),
-                    ListTile(
-                      key: const ValueKey('interesting-calendars'),
-                      leading: Icon(LucideIcons.sparkles,
-                          color: scheme.onSurfaceVariant),
-                      title: const Text('יומנים מעניינים'),
-                      onTap: () {
-                        Navigator.of(context).pop();
-                        Navigator.of(context).push(MaterialPageRoute<void>(
-                            builder: (_) => const InterestingCalendarsPage()));
-                      },
+                    title: const Text('יומנים מעניינים'),
+                    onTap: () {
+                      Navigator.of(context).pop();
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const InterestingCalendarsPage(),
+                        ),
+                      );
+                    },
+                  ),
+                  ListTile(
+                    leading: Icon(
+                      LucideIcons.slidersHorizontal,
+                      color: scheme.onSurfaceVariant,
                     ),
-                    ListTile(
-                      leading: Icon(LucideIcons.slidersHorizontal,
-                          color: scheme.onSurfaceVariant),
-                      title: const Text('העברת אירועים בין יומנים'),
-                      onTap: () {
-                        Navigator.of(context).pop();
-                        Navigator.of(context).push(MaterialPageRoute<void>(
-                            builder: (_) => const MoveEventsPage()));
-                      },
-                    ),
-                  ],
-                );
-              },
-            ),
-          )),
+                    title: const Text('העברת אירועים בין יומנים'),
+                    onTap: () {
+                      Navigator.of(context).pop();
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const MoveEventsPage(),
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
     );
   }
 
@@ -409,7 +494,11 @@ class SideMenu extends StatelessWidget {
 
   /// סדר חדש לקבוצה אחת; שאר היומנים נשארים במקומם.
   static void _reorder(
-      AppServices s, List<CalendarInfo> rows, int from, int to) {
+    AppServices s,
+    List<CalendarInfo> rows,
+    int from,
+    int to,
+  ) {
     final moved = [...rows];
     final item = moved.removeAt(from);
     moved.insert(to > from ? to - 1 : to, item);
@@ -475,11 +564,13 @@ class _SectionTitle extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
         child: Semantics(
           header: true,
-          child: Text(text,
-              style: Theme.of(context)
-                  .textTheme
-                  .labelLarge
-                  ?.copyWith(fontWeight: FontWeight.w700)),
+          child: Text(
+            text,
+            style: Theme.of(context)
+                .textTheme
+                .labelLarge
+                ?.copyWith(fontWeight: FontWeight.w700),
+          ),
         ),
       );
 }
@@ -492,12 +583,13 @@ class _MenuTile extends StatelessWidget {
 
   /// מספר קטן בתג (כמו בסמסונג), למשל משימות להיום שלא בוצעו
   final int badge;
-  const _MenuTile(
-      {required this.icon,
-      required this.label,
-      required this.selected,
-      required this.onTap,
-      this.badge = 0});
+  const _MenuTile({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.badge = 0,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -513,44 +605,58 @@ class _MenuTile extends StatelessWidget {
               FittedBox(
             fit: BoxFit.scaleDown,
             alignment: AlignmentDirectional.centerStart,
-            child: Text(label,
-                maxLines: 1,
-                style: const TextStyle(fontWeight: FontWeight.w600)),
+            child: Text(
+              label,
+              maxLines: 1,
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
           ),
           selected: selected,
           selectedColor: scheme.primary,
           selectedTileColor: scheme.primary.withValues(alpha: 0.14),
           shape: const StadiumBorder(),
           // מקום שמור לסימון - אין קפיצה של הטקסט בבחירה
-          trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-            if (badge > 0)
-              Semantics(
-                label: '$badge להיום',
-                excludeSemantics: true,
-                child: Container(
-                  constraints:
-                      const BoxConstraints(minWidth: 22, minHeight: 22),
-                  padding: const EdgeInsets.symmetric(horizontal: 6),
-                  margin: const EdgeInsetsDirectional.only(end: 6),
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (badge > 0)
+                Semantics(
+                  label: '$badge להיום',
+                  excludeSemantics: true,
+                  child: Container(
+                    constraints: const BoxConstraints(
+                      minWidth: 22,
+                      minHeight: 22,
+                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    margin: const EdgeInsetsDirectional.only(end: 6),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
                       color: scheme.primary,
-                      borderRadius: BorderRadius.circular(11)),
-                  child: Text('$badge',
+                      borderRadius: BorderRadius.circular(11),
+                    ),
+                    child: Text(
+                      '$badge',
                       style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: scheme.onPrimary)),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: scheme.onPrimary,
+                      ),
+                    ),
+                  ),
                 ),
+              SizedBox(
+                width: 24,
+                child: selected
+                    ? Icon(
+                        LucideIcons.check,
+                        color: scheme.primary,
+                        semanticLabel: 'נבחר',
+                      )
+                    : null,
               ),
-            SizedBox(
-              width: 24,
-              child: selected
-                  ? Icon(LucideIcons.check,
-                      color: scheme.primary, semanticLabel: 'נבחר')
-                  : null,
-            ),
-          ]),
+            ],
+          ),
           onTap: onTap,
         ),
       ),
@@ -570,8 +676,11 @@ class WeekRowsIcon extends StatelessWidget {
       child: SizedBox.square(
         dimension: size,
         child: CustomPaint(
-            painter: _WeekRowsPainter(
-                rows, t.color ?? DefaultTextStyle.of(context).style.color!)),
+          painter: _WeekRowsPainter(
+            rows,
+            t.color ?? DefaultTextStyle.of(context).style.color!,
+          ),
+        ),
       ),
     );
   }
@@ -591,7 +700,9 @@ class _WeekRowsPainter extends CustomPainter {
       ..strokeWidth = 2
       ..strokeCap = StrokeCap.round;
     canvas.drawRRect(
-        RRect.fromLTRBR(3, 5, 21, 21, const Radius.circular(2)), line);
+      RRect.fromLTRBR(3, 5, 21, 21, const Radius.circular(2)),
+      line,
+    );
     canvas.drawLine(const Offset(3, 10), const Offset(21, 10), line);
     canvas.drawLine(const Offset(8, 3), const Offset(8, 7), line);
     canvas.drawLine(const Offset(16, 3), const Offset(16, 7), line);
@@ -612,7 +723,9 @@ class _WeekRowsPainter extends CustomPainter {
     };
     for (final r in bars) {
       canvas.drawRRect(
-          RRect.fromRectAndRadius(r, const Radius.circular(.6)), fill);
+        RRect.fromRectAndRadius(r, const Radius.circular(.6)),
+        fill,
+      );
     }
   }
 
@@ -626,11 +739,12 @@ class _CalendarRow extends StatelessWidget {
   final String name;
   final String? kind;
   final bool duplicate;
-  const _CalendarRow(
-      {required this.c,
-      required this.name,
-      required this.kind,
-      required this.duplicate});
+  const _CalendarRow({
+    required this.c,
+    required this.name,
+    required this.kind,
+    required this.duplicate,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -656,69 +770,83 @@ class _CalendarRow extends StatelessWidget {
       customSemanticsActions: {
         CustomSemanticsAction(label: 'עריכת $name'): () =>
             showCalendarEditSheet(context, c),
-        CustomSemanticsAction(label: solo ? 'הצגת כל היומנים' : 'רק היומן הזה'):
-            () => toggleSoloCalendar(services, c.id),
+        CustomSemanticsAction(
+          label: solo ? 'הצגת כל היומנים' : 'רק היומן הזה',
+        ): () => toggleSoloCalendar(services, c.id),
       },
       child: InkWell(
         onTap: toggle,
         child: Padding(
           padding: const EdgeInsetsDirectional.only(start: 20, end: 4),
-          child: Row(children: [
-            Container(
-              width: 14,
-              height: 14,
-              decoration: BoxDecoration(
+          child: Row(
+            children: [
+              Container(
+                width: 14,
+                height: 14,
+                decoration: BoxDecoration(
                   color: Color(isBirthdayCalendar(c) ? birthdayColor : c.color),
-                  shape: BoxShape.circle),
-            ),
-            if (sticker != null) ...[
-              const SizedBox(width: 8),
-              StickerImage(sticker, size: 22, semantic: false),
-            ],
-            const SizedBox(width: 12),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 10),
-                child: Column(
+                  shape: BoxShape.circle,
+                ),
+              ),
+              if (sticker != null) ...[
+                const SizedBox(width: 8),
+                StickerImage(sticker, size: 22, semantic: false),
+              ],
+              const SizedBox(width: 12),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text.rich(
-                        TextSpan(children: [
-                          TextSpan(text: name),
-                          if (isDefault)
-                            WidgetSpan(
-                              alignment: PlaceholderAlignment.middle,
-                              child: Padding(
-                                padding:
-                                    const EdgeInsetsDirectional.only(start: 6),
-                                child: Icon(LucideIcons.star,
-                                    size: 16, color: scheme.primary),
+                        TextSpan(
+                          children: [
+                            TextSpan(text: name),
+                            if (isDefault)
+                              WidgetSpan(
+                                alignment: PlaceholderAlignment.middle,
+                                child: Padding(
+                                  padding: const EdgeInsetsDirectional.only(
+                                    start: 6,
+                                  ),
+                                  child: Icon(
+                                    LucideIcons.star,
+                                    size: 16,
+                                    color: scheme.primary,
+                                  ),
+                                ),
                               ),
-                            ),
-                        ]),
+                          ],
+                        ),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
                       // אותו יומן מופעל פעמיים (למשל מינוי ב-iCloud וגם ב-Google)
                       if (duplicate)
-                        Text('אותו יומן מופעל פעמיים - האירועים כפולים',
-                            style: TextStyle(
-                                fontSize: 13,
-                                color: Theme.of(context).brightness ==
-                                        Brightness.dark
+                        Text(
+                          'אותו יומן מופעל פעמיים - האירועים כפולים',
+                          style: TextStyle(
+                            fontSize: 13,
+                            color:
+                                Theme.of(context).brightness == Brightness.dark
                                     ? const Color(0xFFF2C14E)
-                                    : const Color(0xFF8A5A00))),
-                    ]),
+                                    : const Color(0xFF8A5A00),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
               ),
-            ),
-            IconButton(
-              key: ValueKey('cal-edit-${c.id}'),
-              tooltip: 'עריכת $name',
-              icon: Icon(LucideIcons.pencil, color: scheme.primary, size: 20),
-              onPressed: () => showCalendarEditSheet(context, c),
-            ),
-            Switch(value: c.visible, onChanged: (_) => toggle()),
-          ]),
+              IconButton(
+                key: ValueKey('cal-edit-${c.id}'),
+                tooltip: 'עריכת $name',
+                icon: Icon(LucideIcons.pencil, color: scheme.primary, size: 20),
+                onPressed: () => showCalendarEditSheet(context, c),
+              ),
+              Switch(value: c.visible, onChanged: (_) => toggle()),
+            ],
+          ),
         ),
       ),
     );

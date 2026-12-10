@@ -26,14 +26,22 @@ bool canDeleteCalendar(AppServices s, CalendarInfo c) => switch (c.provider) {
     };
 
 /// שומר שם וצבע: במקור (אם נבחר ואפשר) או רק בקליאו. מחזיר הודעת שגיאה או null.
-Future<String?> saveCalendarLook(AppServices s, CalendarInfo c,
-    {required String name, required int color, required bool toSource}) async {
+Future<String?> saveCalendarLook(
+  AppServices s,
+  CalendarInfo c, {
+  required String name,
+  required int color,
+  required bool toSource,
+}) async {
   final local = c.copyWith(displayName: name, color: color);
   if (toSource && canEditCalendarSource(s, c)) {
     try {
       final ok = switch (c.provider) {
-        'device' =>
-          await s.device.updateCalendarLook(c.id, name: name, color: color),
+        'device' => await s.device.updateCalendarLook(
+            c.id,
+            name: name,
+            color: color,
+          ),
         'google' => await s.google
             .updateCalendarLook(c.id, name: name, color: color)
             .then((_) => true),
@@ -153,8 +161,13 @@ class _CalendarEditSheetState extends State<_CalendarEditSheet> {
       );
       s.repo.saveCalendar(c);
     } else {
-      error = await saveCalendarLook(s, c,
-          name: name, color: _color, toSource: _toSource);
+      error = await saveCalendarLook(
+        s,
+        c,
+        name: name,
+        color: _color,
+        toSource: _toSource,
+      );
     }
     s.repo.setCalendarSticker(c.id, _sticker);
     s.repo.setCalendarNotify(c.id, _notify);
@@ -190,22 +203,29 @@ class _CalendarEditSheetState extends State<_CalendarEditSheet> {
       context: context,
       builder: (d) => AlertDialog(
         title: Text('למחוק את "${c.displayName}"?'),
-        content: Text(n == 0
-            ? 'היומן יימחק$where. אי אפשר לבטל.'
-            : 'ביומן יש $n אירועים. אפשר להעביר אותם קודם ליומן אחר. מחיקה תמחק את היומן ואת האירועים$where, ואי אפשר לבטל.'),
+        content: Text(
+          n == 0
+              ? 'היומן יימחק$where. אי אפשר לבטל.'
+              : 'ביומן יש $n אירועים. אפשר להעביר אותם קודם ליומן אחר. מחיקה תמחק את היומן ואת האירועים$where, ואי אפשר לבטל.',
+        ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(d), child: const Text('ביטול')),
+            onPressed: () => Navigator.pop(d),
+            child: const Text('ביטול'),
+          ),
           if (n > 0)
             TextButton(
-                onPressed: () => Navigator.pop(d, 'move'),
-                child: const Text('העברת האירועים')),
+              onPressed: () => Navigator.pop(d, 'move'),
+              child: const Text('העברת האירועים'),
+            ),
           FilledButton(
-              style: FilledButton.styleFrom(
-                  backgroundColor: Theme.of(d).colorScheme.error,
-                  foregroundColor: Theme.of(d).colorScheme.onError),
-              onPressed: () => Navigator.pop(d, 'delete'),
-              child: const Text('מחיקה')),
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(d).colorScheme.error,
+              foregroundColor: Theme.of(d).colorScheme.onError,
+            ),
+            onPressed: () => Navigator.pop(d, 'delete'),
+            child: const Text('מחיקה'),
+          ),
         ],
       ),
     );
@@ -213,7 +233,8 @@ class _CalendarEditSheetState extends State<_CalendarEditSheet> {
     if (choice == 'move') {
       Navigator.of(context).pop();
       Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => MoveEventsPage(from: c.id)));
+        MaterialPageRoute<void>(builder: (_) => MoveEventsPage(from: c.id)),
+      );
       return;
     }
     final messenger = ScaffoldMessenger.of(context);
@@ -236,8 +257,9 @@ class _CalendarEditSheetState extends State<_CalendarEditSheet> {
       }
     }
     nav.pop();
-    messenger.showSnackBar(SnackBar(
-        content: Text(ok ? 'היומן נמחק' : 'לא הצלחתי למחוק את היומן')));
+    messenger.showSnackBar(
+      SnackBar(content: Text(ok ? 'היומן נמחק' : 'לא הצלחתי למחוק את היומן')),
+    );
   }
 
   @override
@@ -248,8 +270,9 @@ class _CalendarEditSheetState extends State<_CalendarEditSheet> {
     final c = widget.c;
     final canSource = c != null && canEditCalendarSource(s, c);
     Widget label(String t) => Padding(
-        padding: const EdgeInsets.only(top: 16, bottom: 6),
-        child: Text(t, style: text.labelLarge));
+          padding: const EdgeInsets.only(top: 16, bottom: 6),
+          child: Text(t, style: text.labelLarge),
+        );
     final sourceName = c?.provider == 'google' ? 'Google' : 'האייפון';
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
@@ -263,8 +286,10 @@ class _CalendarEditSheetState extends State<_CalendarEditSheet> {
             children: [
               Semantics(
                 header: true,
-                child: Text(c == null ? 'יומן חדש' : 'עריכת יומן',
-                    style: text.titleLarge),
+                child: Text(
+                  c == null ? 'יומן חדש' : 'עריכת יומן',
+                  style: text.titleLarge,
+                ),
               ),
               const SizedBox(height: 12),
               TextField(
@@ -272,57 +297,71 @@ class _CalendarEditSheetState extends State<_CalendarEditSheet> {
                 controller: _name,
                 textInputAction: TextInputAction.done,
                 decoration: const InputDecoration(
-                    labelText: 'שם', border: OutlineInputBorder()),
+                  labelText: 'שם',
+                  border: OutlineInputBorder(),
+                ),
               ),
               label('צבע'),
-              Wrap(spacing: 8, runSpacing: 8, children: [
-                for (final p in eventPalette)
-                  Semantics(
-                    button: true,
-                    selected: _color == p.value,
-                    label: 'צבע ${p.name}',
-                    excludeSemantics: true,
-                    child: InkWell(
-                      customBorder: const CircleBorder(),
-                      onTap: () => setState(() => _color = p.value),
-                      child: Container(
-                        width: 44,
-                        height: 44,
-                        decoration: BoxDecoration(
-                          color: Color(p.value),
-                          shape: BoxShape.circle,
-                          border: _color == p.value
-                              ? Border.all(color: scheme.onSurface, width: 3)
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final p in eventPalette)
+                    Semantics(
+                      button: true,
+                      selected: _color == p.value,
+                      label: 'צבע ${p.name}',
+                      excludeSemantics: true,
+                      child: InkWell(
+                        customBorder: const CircleBorder(),
+                        onTap: () => setState(() => _color = p.value),
+                        child: Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: Color(p.value),
+                            shape: BoxShape.circle,
+                            border: _color == p.value
+                                ? Border.all(color: scheme.onSurface, width: 3)
+                                : null,
+                          ),
+                          // הבחירה מסומנת גם בסימן, לא רק במסגרת
+                          child: _color == p.value
+                              ? const Icon(
+                                  LucideIcons.check,
+                                  color: Colors.black,
+                                )
                               : null,
                         ),
-                        // הבחירה מסומנת גם בסימן, לא רק במסגרת
-                        child: _color == p.value
-                            ? const Icon(LucideIcons.check, color: Colors.black)
-                            : null,
                       ),
                     ),
-                  ),
-              ]),
-              label('מדבקה ליומן'),
-              Text('לאירועים ביומן שאין להם מדבקה משלהם',
-                  style: TextStyle(color: scheme.onSurfaceVariant)),
-              const SizedBox(height: 6),
-              Row(children: [
-                if (_sticker != null) ...[
-                  StickerImage(_sticker!, size: 36),
-                  const SizedBox(width: 8),
                 ],
-                TextButton(
-                  key: const ValueKey('cal-sticker'),
-                  onPressed: () =>
-                      setState(() => _stickersOpen = !_stickersOpen),
-                  child: Text(_sticker == null ? 'בחירת מדבקה' : 'החלפה'),
-                ),
-                if (_sticker != null)
+              ),
+              label('מדבקה ליומן'),
+              Text(
+                'לאירועים ביומן שאין להם מדבקה משלהם',
+                style: TextStyle(color: scheme.onSurfaceVariant),
+              ),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  if (_sticker != null) ...[
+                    StickerImage(_sticker!, size: 36),
+                    const SizedBox(width: 8),
+                  ],
                   TextButton(
+                    key: const ValueKey('cal-sticker'),
+                    onPressed: () =>
+                        setState(() => _stickersOpen = !_stickersOpen),
+                    child: Text(_sticker == null ? 'בחירת מדבקה' : 'החלפה'),
+                  ),
+                  if (_sticker != null)
+                    TextButton(
                       onPressed: () => setState(() => _sticker = null),
-                      child: const Text('בלי מדבקה')),
-              ]),
+                      child: const Text('בלי מדבקה'),
+                    ),
+                ],
+              ),
               if (_stickersOpen)
                 StickerPicker(
                   selected: [if (_sticker != null) _sticker!],
@@ -336,24 +375,29 @@ class _CalendarEditSheetState extends State<_CalendarEditSheet> {
                 RadioGroup<CalendarHome>(
                   groupValue: _home,
                   onChanged: (v) => setState(() => _home = v ?? _home),
-                  child: Column(children: [
-                    if (s.device.canCreate && s.device.connected)
-                      const RadioListTile(
+                  child: Column(
+                    children: [
+                      if (s.device.canCreate && s.device.connected)
+                        const RadioListTile(
                           contentPadding: EdgeInsets.zero,
                           value: CalendarHome.iphone,
                           title: Text('באייפון (iCloud)'),
-                          subtitle: Text('מופיע גם ביומן של אפל')),
-                    if (s.google.connected)
-                      RadioListTile(
+                          subtitle: Text('מופיע גם ביומן של אפל'),
+                        ),
+                      if (s.google.connected)
+                        RadioListTile(
                           contentPadding: EdgeInsets.zero,
                           value: CalendarHome.google,
                           title: const Text('ב-Google'),
-                          subtitle: Text(s.google.account ?? '')),
-                    const RadioListTile(
+                          subtitle: Text(s.google.account ?? ''),
+                        ),
+                      const RadioListTile(
                         contentPadding: EdgeInsets.zero,
                         value: CalendarHome.calio,
-                        title: Text('רק בקליאו')),
-                  ]),
+                        title: Text('רק בקליאו'),
+                      ),
+                    ],
+                  ),
                 ),
               ] else if (c.provider != 'local') ...[
                 label('איפה לשנות את השם והצבע'),
@@ -361,25 +405,30 @@ class _CalendarEditSheetState extends State<_CalendarEditSheet> {
                   RadioGroup<bool>(
                     groupValue: _toSource,
                     onChanged: (v) => setState(() => _toSource = v ?? true),
-                    child: Column(children: [
-                      RadioListTile(
+                    child: Column(
+                      children: [
+                        RadioListTile(
                           key: const ValueKey('cal-to-source'),
                           contentPadding: EdgeInsets.zero,
                           value: true,
                           title: Text('גם ב$sourceName'),
                           subtitle: c.provider == 'google'
                               ? const Text('השם משתנה רק אצלך, לא אצל משתפים')
-                              : null),
-                      const RadioListTile(
+                              : null,
+                        ),
+                        const RadioListTile(
                           contentPadding: EdgeInsets.zero,
                           value: false,
-                          title: Text('רק בקליאו')),
-                    ]),
+                          title: Text('רק בקליאו'),
+                        ),
+                      ],
+                    ),
                   )
                 else
                   Text(
-                      'את היומן הזה אי אפשר לשנות במקור (חגים, ימי הולדת או מינוי) - השינוי נשמר בקליאו',
-                      style: TextStyle(color: scheme.onSurfaceVariant)),
+                    'את היומן הזה אי אפשר לשנות במקור (חגים, ימי הולדת או מינוי) - השינוי נשמר בקליאו',
+                    style: TextStyle(color: scheme.onSurfaceVariant),
+                  ),
               ],
               label('התראות'),
               DropdownButtonFormField<bool?>(
@@ -389,16 +438,22 @@ class _CalendarEditSheetState extends State<_CalendarEditSheet> {
                 decoration: const InputDecoration(border: OutlineInputBorder()),
                 items: const [
                   DropdownMenuItem(
-                      value: null, child: Text('לפי ההגדרה הכללית')),
+                    value: null,
+                    child: Text('לפי ההגדרה הכללית'),
+                  ),
                   DropdownMenuItem(value: true, child: Text('להתריע')),
                   DropdownMenuItem(
-                      value: false, child: Text('בלי התראות מהיומן הזה')),
+                    value: false,
+                    child: Text('בלי התראות מהיומן הזה'),
+                  ),
                 ],
                 onChanged: (v) => setState(() => _notify = v),
               ),
               label('תזכורת קבועה'),
-              Text('לאירועים ביומן שאין להם תזכורת משלהם',
-                  style: TextStyle(color: scheme.onSurfaceVariant)),
+              Text(
+                'לאירועים ביומן שאין להם תזכורת משלהם',
+                style: TextStyle(color: scheme.onSurfaceVariant),
+              ),
               const SizedBox(height: 6),
               DropdownButtonFormField<int?>(
                 key: const ValueKey('cal-alert'),
@@ -424,16 +479,19 @@ class _CalendarEditSheetState extends State<_CalendarEditSheet> {
               if (c != null)
                 OutlinedButton.icon(
                   key: const ValueKey('cal-solo'),
-                  style:
-                      OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 48),
+                  ),
                   onPressed: () {
                     toggleSoloCalendar(s, c.id);
                     Navigator.of(context).pop();
                   },
                   icon: const Icon(LucideIcons.eye),
-                  label: Text(soloCalendarId(s) == c.id
-                      ? 'הצגת כל היומנים'
-                      : 'הצגת רק היומן הזה'),
+                  label: Text(
+                    soloCalendarId(s) == c.id
+                        ? 'הצגת כל היומנים'
+                        : 'הצגת רק היומן הזה',
+                  ),
                 ),
               const SizedBox(height: 12),
               FilledButton(
@@ -447,8 +505,9 @@ class _CalendarEditSheetState extends State<_CalendarEditSheet> {
                 TextButton.icon(
                   key: const ValueKey('cal-delete'),
                   style: TextButton.styleFrom(
-                      foregroundColor: scheme.error,
-                      minimumSize: const Size(0, 48)),
+                    foregroundColor: scheme.error,
+                    minimumSize: const Size(0, 48),
+                  ),
                   onPressed: _busy ? null : _delete,
                   icon: const Icon(LucideIcons.trash2),
                   label: const Text('מחיקת היומן'),
@@ -481,15 +540,16 @@ void toggleSoloCalendar(AppServices s, String id) {
     repo.removeSetting('solo.prev');
     if (cur == id) return;
   }
-  final cals = repo
-      .calendars()
-      .where((c) => c.provider != 'hebcal' && c.provider != 'birthdays');
+  final cals = repo.calendars().where(
+        (c) => c.provider != 'hebcal' && c.provider != 'birthdays',
+      );
   repo.setSetting(
-      'solo.prev',
-      [
-        for (final c in cals)
-          if (c.visible) c.id
-      ].join(','));
+    'solo.prev',
+    [
+      for (final c in cals)
+        if (c.visible) c.id,
+    ].join(','),
+  );
   repo.setSetting('solo.id', id);
   for (final c in cals) {
     repo.saveCalendar(c.copyWith(visible: c.id == id));

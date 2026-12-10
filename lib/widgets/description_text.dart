@@ -19,18 +19,22 @@ class DescriptionText extends StatelessWidget {
     if (!looksLikeHtml(t)) return SelectableText(t);
     final scheme = Theme.of(context).colorScheme;
     final base = DefaultTextStyle.of(context).style;
-    return SelectableText.rich(TextSpan(children: [
-      for (final r in parseHtml(t))
-        TextSpan(
-          text: r.text,
-          style: TextStyle(
-            fontWeight: r.bold ? FontWeight.w700 : null,
-            fontStyle: r.italic ? FontStyle.italic : null,
-            decoration: r.underline ? TextDecoration.underline : null,
-            fontSize: r.heading ? (base.fontSize ?? 16) * 1.25 : null,
-            color: r.href != null ? scheme.primary : null,
-          ),
-        ),
-    ]));
+    return SelectableText.rich(
+      TextSpan(
+        children: [
+          for (final r in parseHtml(t))
+            TextSpan(
+              text: r.text,
+              style: TextStyle(
+                fontWeight: r.bold ? FontWeight.w700 : null,
+                fontStyle: r.italic ? FontStyle.italic : null,
+                decoration: r.underline ? TextDecoration.underline : null,
+                fontSize: r.heading ? (base.fontSize ?? 16) * 1.25 : null,
+                color: r.href != null ? scheme.primary : null,
+              ),
+            ),
+        ],
+      ),
+    );
   }
 }

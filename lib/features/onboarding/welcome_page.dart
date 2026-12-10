@@ -29,10 +29,14 @@ class _WelcomePageState extends State<WelcomePage> {
     if (!mounted) return;
     setState(() => _busy = false);
     if (!ok) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(services.device.lastError ??
-            'לא התקבלה הרשאה. אפשר לחבר מאוחר יותר בהגדרות.'),
-      ));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            services.device.lastError ??
+                'לא התקבלה הרשאה. אפשר לחבר מאוחר יותר בהגדרות.',
+          ),
+        ),
+      );
     }
     _finish();
   }
@@ -83,11 +87,14 @@ class _WelcomePageState extends State<WelcomePage> {
                   : 'אפשר לחבר את יומני המכשיר - סמסונג, Google וכל חשבון אחר שמחובר ליומן.',
             ),
             const _Point(
-                icon: LucideIcons.lock,
-                text: 'הכול נשמר במכשיר. אין שרת, אין מעקב, ואין צורך בסיסמה.'),
+              icon: LucideIcons.lock,
+              text: 'הכול נשמר במכשיר. אין שרת, אין מעקב, ואין צורך בסיסמה.',
+            ),
             const SizedBox(height: 8),
-            Text('מה להציג ביומן? (אפשר לשנות בכל עת בתפריט הצד)',
-                style: Theme.of(context).textTheme.titleSmall),
+            Text(
+              'מה להציג ביומן? (אפשר לשנות בכל עת בתפריט הצד)',
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
             SwitchListTile(
               key: const ValueKey('welcome-hebrew'),
               contentPadding: EdgeInsets.zero,
@@ -114,8 +121,9 @@ class _WelcomePageState extends State<WelcomePage> {
                 icon: const Icon(LucideIcons.calendarSync),
                 label: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 14),
-                  child:
-                      Text(ios ? 'חיבור יומני האייפון' : 'חיבור יומני המכשיר'),
+                  child: Text(
+                    ios ? 'חיבור יומני האייפון' : 'חיבור יומני המכשיר',
+                  ),
                 ),
               ),
             const SizedBox(height: 12),
@@ -154,8 +162,8 @@ class _Point extends StatelessWidget {
             Icon(icon, color: Theme.of(context).colorScheme.primary),
             const SizedBox(width: 12),
             Expanded(
-                child:
-                    Text(text, style: Theme.of(context).textTheme.bodyLarge)),
+              child: Text(text, style: Theme.of(context).textTheme.bodyLarge),
+            ),
           ],
         ),
       );

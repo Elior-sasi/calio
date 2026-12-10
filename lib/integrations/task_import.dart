@@ -98,8 +98,13 @@ class TaskImportService extends ChangeNotifier {
     final id = pick<int>(['_id', 'id'])?.toString() ??
         pick<String>(['uuid', 'id', '_id']) ??
         title;
-    final dueMs =
-        pick<int>(['due_date', 'utc_due_date', 'dueDate', 'due_time', 'time']);
+    final dueMs = pick<int>([
+      'due_date',
+      'utc_due_date',
+      'dueDate',
+      'due_time',
+      'time',
+    ]);
     final done =
         (pick<int>(['complete', 'completed', 'is_completed', 'status']) ?? 0) ==
             1;
@@ -206,7 +211,7 @@ class TaskImportService extends ChangeNotifier {
       ..removeWhere((id) => id.startsWith('$applePrefix:'))
       ..addAll([
         for (final r in list)
-          if (r['recurring'] == true) '$applePrefix:${r['id']}'
+          if (r['recurring'] == true) '$applePrefix:${r['id']}',
       ]);
     // מזהה ישן (משתנה בסנכרון iCloud) -> יציב: משימה שנמחקה לא חוזרת
     for (final r in list) {
@@ -221,8 +226,9 @@ class TaskImportService extends ChangeNotifier {
     // נמחקו ב-Calio אבל עדיין בתזכורות - מנסים שוב למחוק שם
     for (final id in again) {
       try {
-        await _channel.invokeMethod(
-            'reminderDelete', {'id': id.substring(applePrefix.length + 1)});
+        await _channel.invokeMethod('reminderDelete', {
+          'id': id.substring(applePrefix.length + 1),
+        });
       } catch (e) {
         lastError = 'מחיקה בתזכורות של אפל נכשלה - ננסה שוב בסנכרון הבא';
       }
@@ -251,8 +257,11 @@ class TaskImportService extends ChangeNotifier {
   }
 
   Future<void> _syncGoogle() async {
-    final lists = await google.callApi('GET', '$_tasksApi/users/@me/lists',
-        query: const {'maxResults': '100'});
+    final lists = await google.callApi(
+      'GET',
+      '$_tasksApi/users/@me/lists',
+      query: const {'maxResults': '100'},
+    );
     final out = <CalTask>[];
     for (final l
         in (lists['items'] as List? ?? const []).cast<Map<String, dynamic>>()) {
@@ -260,13 +269,15 @@ class TaskImportService extends ChangeNotifier {
       String? page;
       do {
         final res = await google.callApi(
-            'GET', '$_tasksApi/lists/${Uri.encodeComponent(lid)}/tasks',
-            query: {
-              'maxResults': '100',
-              'showCompleted': 'true',
-              'showHidden': 'true',
-              if (page != null) 'pageToken': page,
-            });
+          'GET',
+          '$_tasksApi/lists/${Uri.encodeComponent(lid)}/tasks',
+          query: {
+            'maxResults': '100',
+            'showCompleted': 'true',
+            'showHidden': 'true',
+            if (page != null) 'pageToken': page,
+          },
+        );
         for (final t in (res['items'] as List? ?? const [])
             .cast<Map<String, dynamic>>()) {
           if (t['deleted'] == true) continue;
@@ -279,8 +290,10 @@ class TaskImportService extends ChangeNotifier {
     for (final id in again) {
       try {
         final (lid, tid) = _googleIds(id);
-        await google.callApi('DELETE',
-            '$_tasksApi/lists/${Uri.encodeComponent(lid)}/tasks/${Uri.encodeComponent(tid)}');
+        await google.callApi(
+          'DELETE',
+          '$_tasksApi/lists/${Uri.encodeComponent(lid)}/tasks/${Uri.encodeComponent(tid)}',
+        );
       } catch (e) {
         lastError = 'מחיקה ב-Google Tasks נכשלה - ננסה שוב בסנכרון הבא';
       }
@@ -362,12 +375,15 @@ class TaskImportService extends ChangeNotifier {
     repo.trashTask(t.id);
     try {
       if (t.id.startsWith('$applePrefix:')) {
-        await _channel.invokeMethod(
-            'reminderDelete', {'id': t.id.substring(applePrefix.length + 1)});
+        await _channel.invokeMethod('reminderDelete', {
+          'id': t.id.substring(applePrefix.length + 1),
+        });
       } else if (t.id.startsWith('$googlePrefix:')) {
         final (lid, tid) = _googleIds(t.id);
-        await google.callApi('DELETE',
-            '$_tasksApi/lists/${Uri.encodeComponent(lid)}/tasks/${Uri.encodeComponent(tid)}');
+        await google.callApi(
+          'DELETE',
+          '$_tasksApi/lists/${Uri.encodeComponent(lid)}/tasks/${Uri.encodeComponent(tid)}',
+        );
       }
     } catch (e) {
       lastError = 'המחיקה במקור נכשלה: $e';
@@ -401,18 +417,26 @@ class TaskImportService extends ChangeNotifier {
       'status': t.done ? 'completed' : 'needsAction',
     };
     if (listId != null && id != null) {
-      await google.callApi('PATCH',
-          '$_tasksApi/lists/${Uri.encodeComponent(listId)}/tasks/${Uri.encodeComponent(id)}',
-          body: body);
+      await google.callApi(
+        'PATCH',
+        '$_tasksApi/lists/${Uri.encodeComponent(listId)}/tasks/${Uri.encodeComponent(id)}',
+        body: body,
+      );
       return null;
     }
-    final res = await google.callApi('POST', '$_tasksApi/lists/@default/tasks',
-        body: body);
+    final res = await google.callApi(
+      'POST',
+      '$_tasksApi/lists/@default/tasks',
+      body: body,
+    );
     final newId = res['id'] as String?;
     if (newId == null) return null;
     // מזהה הרשימה האמיתי (ל-%40default אין מזהה קבוע)
-    final lists = await google.callApi('GET', '$_tasksApi/users/@me/lists',
-        query: const {'maxResults': '1'});
+    final lists = await google.callApi(
+      'GET',
+      '$_tasksApi/users/@me/lists',
+      query: const {'maxResults': '1'},
+    );
     final first = (lists['items'] as List?)?.firstOrNull as Map?;
     final lid = first?['id'] as String? ?? '@default';
     return '$googlePrefix:$lid:$newId';
@@ -433,17 +457,21 @@ class TaskImportService extends ChangeNotifier {
     }
     try {
       if (t.id.startsWith('$applePrefix:')) {
-        await _channel.invokeMethod('reminderSetDone',
-            {'id': t.id.substring(applePrefix.length + 1), 'done': done});
+        await _channel.invokeMethod('reminderSetDone', {
+          'id': t.id.substring(applePrefix.length + 1),
+          'done': done,
+        });
       } else if (t.id.startsWith('$googlePrefix:')) {
         final rest = t.id.substring(googlePrefix.length + 1);
         final i = rest.indexOf(':');
         final lid = rest.substring(0, i), tid = rest.substring(i + 1);
-        await google.callApi('PATCH',
-            '$_tasksApi/lists/${Uri.encodeComponent(lid)}/tasks/${Uri.encodeComponent(tid)}',
-            body: done
-                ? {'status': 'completed'}
-                : {'status': 'needsAction', 'completed': null});
+        await google.callApi(
+          'PATCH',
+          '$_tasksApi/lists/${Uri.encodeComponent(lid)}/tasks/${Uri.encodeComponent(tid)}',
+          body: done
+              ? {'status': 'completed'}
+              : {'status': 'needsAction', 'completed': null},
+        );
       }
     } catch (e) {
       lastError = 'העדכון במקור נכשל: $e';
@@ -538,10 +566,14 @@ class TaskImportService extends ChangeNotifier {
           if (t.dueDate!.isBefore(d) &&
               !skip.contains(d) &&
               r
-                  .upcoming(t.dueDate!, d, d.addDays(1),
-                      isHoly: _holidays.isHolyDay)
+                  .upcoming(
+                    t.dueDate!,
+                    d,
+                    d.addDays(1),
+                    isHoly: _holidays.isHolyDay,
+                  )
                   .isNotEmpty)
-            t
+            t,
       ];
 
   Set<CivilDate> _skips(String id) {
@@ -549,7 +581,7 @@ class TaskImportService extends ChangeNotifier {
     if (v == null || v.isEmpty) return {};
     try {
       return {
-        for (final x in jsonDecode(v) as List) CivilDate.parse(x as String)
+        for (final x in jsonDecode(v) as List) CivilDate.parse(x as String),
       };
     } catch (_) {
       return {};

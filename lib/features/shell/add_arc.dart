@@ -21,8 +21,9 @@ Future<AddChoice?> showAddArc(BuildContext context, Rect fab) {
     transitionBuilder: (context, anim, _, __) => Material(
       type: MaterialType.transparency,
       child: _AddArc(
-          fab: fab,
-          t: CurvedAnimation(parent: anim, curve: Curves.easeOutCubic)),
+        fab: fab,
+        t: CurvedAnimation(parent: anim, curve: Curves.easeOutCubic),
+      ),
     ),
   );
 }
@@ -38,14 +39,15 @@ class _AddArc extends StatelessWidget {
     // הקשת יוצאת מה-+ לכיוון מרכז המסך (ב-RTL ה-+ משמאל - הקשת ימינה ולמעלה)
     final dir =
         fab.center.dx < MediaQuery.sizeOf(context).width / 2 ? 1.0 : -1.0;
-    Widget item(
-            {required AddChoice choice,
-            required String label,
-            required String short,
-            required IconData icon,
-            required Color bg,
-            required Color fg,
-            required Offset to}) =>
+    Widget item({
+      required AddChoice choice,
+      required String label,
+      required String short,
+      required IconData icon,
+      required Color bg,
+      required Color fg,
+      required Offset to,
+    }) =>
         AnimatedBuilder(
           animation: t,
           builder: (context, child) {
@@ -75,24 +77,32 @@ class _AddArc extends StatelessWidget {
               child: Container(
                 constraints: const BoxConstraints(minHeight: 48),
                 decoration: BoxDecoration(
-                    color: bg, borderRadius: BorderRadius.circular(24)),
+                  color: bg,
+                  borderRadius: BorderRadius.circular(24),
+                ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   textDirection:
                       dir > 0 ? TextDirection.ltr : TextDirection.rtl,
                   children: [
                     SizedBox(
-                        width: 48,
-                        height: 48,
-                        child: Icon(icon, color: fg, size: 22)),
+                      width: 48,
+                      height: 48,
+                      child: Icon(icon, color: fg, size: 22),
+                    ),
                     Padding(
                       padding: EdgeInsets.only(
-                          left: dir > 0 ? 0 : 18, right: dir > 0 ? 18 : 0),
-                      child: Text(short,
-                          style: TextStyle(
-                              color: fg,
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600)),
+                        left: dir > 0 ? 0 : 18,
+                        right: dir > 0 ? 18 : 0,
+                      ),
+                      child: Text(
+                        short,
+                        style: TextStyle(
+                          color: fg,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -101,52 +111,65 @@ class _AddArc extends StatelessWidget {
           ),
         );
 
-    return Stack(children: [
-      // אירוע - הכי קרוב ל-+ (נפוץ יותר), מוקרא ראשון
-      item(
+    return Stack(
+      children: [
+        // אירוע - הכי קרוב ל-+ (נפוץ יותר), מוקרא ראשון
+        item(
           choice: AddChoice.event,
           label: 'אירוע חדש',
           short: 'אירוע',
           icon: LucideIcons.calendarPlus,
           bg: const Color(0xFF534AB7),
           fg: const Color(0xFFEEEDFE),
-          to: Offset(72 * dir, -40)),
-      item(
+          to: Offset(72 * dir, -40),
+        ),
+        item(
           choice: AddChoice.task,
           label: 'משימה חדשה',
           short: 'משימה',
           icon: LucideIcons.squareCheck,
           bg: const Color(0xFF185FA5),
           fg: const Color(0xFFE6F1FB),
-          to: const Offset(0, -92)),
-      // ה-+ הופך ל-× (סיבוב) במקום שלו
-      Positioned.fromRect(
-        rect: fab,
-        child: Semantics(
-          button: true,
-          label: 'סגירה',
-          excludeSemantics: true,
-          child: GestureDetector(
-            onTap: () => Navigator.of(context).pop(),
-            child: AnimatedBuilder(
-              animation: t,
-              builder: (context, _) => Transform.rotate(
-                angle: t.value * 0.785398,
-                child: Container(
-                  decoration: BoxDecoration(
+          to: const Offset(0, -92),
+        ),
+        // ה-+ הופך ל-× (סיבוב) במקום שלו
+        Positioned.fromRect(
+          rect: fab,
+          child: Semantics(
+            button: true,
+            label: 'סגירה',
+            excludeSemantics: true,
+            child: GestureDetector(
+              onTap: () => Navigator.of(context).pop(),
+              child: AnimatedBuilder(
+                animation: t,
+                builder: (context, _) => Transform.rotate(
+                  angle: t.value * 0.785398,
+                  child: Container(
+                    decoration: BoxDecoration(
                       color: Color.lerp(
-                          scheme.primary, scheme.primaryContainer, t.value),
-                      shape: BoxShape.circle),
-                  child: Icon(LucideIcons.plus,
+                        scheme.primary,
+                        scheme.primaryContainer,
+                        t.value,
+                      ),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      LucideIcons.plus,
                       size: 28,
-                      color: Color.lerp(scheme.onPrimary,
-                          scheme.onPrimaryContainer, t.value)),
+                      color: Color.lerp(
+                        scheme.onPrimary,
+                        scheme.onPrimaryContainer,
+                        t.value,
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
           ),
         ),
-      ),
-    ]);
+      ],
+    );
   }
 }

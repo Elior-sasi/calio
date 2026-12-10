@@ -21,19 +21,27 @@ class ColorRule {
   const ColorRule(this.field, this.text, this.color);
 
   factory ColorRule.fromJson(Map<String, dynamic> j) => ColorRule(
-        ColorRuleField.values.firstWhere((f) => f.name == j['field'],
-            orElse: () => ColorRuleField.title),
+        ColorRuleField.values.firstWhere(
+          (f) => f.name == j['field'],
+          orElse: () => ColorRuleField.title,
+        ),
         j['text'] as String? ?? '',
         j['color'] as int? ?? 0xFF419CF5,
       );
 
-  Map<String, Object> toJson() =>
-      {'field': field.name, 'text': text, 'color': color};
+  Map<String, Object> toJson() => {
+        'field': field.name,
+        'text': text,
+        'color': color,
+      };
 
   String get describe => 'אם ${field.label} מכיל/ה "$text"';
 
-  bool matches(CalEvent e, Map<String, EventCategory> cats,
-      {List<String> attendees = const []}) {
+  bool matches(
+    CalEvent e,
+    Map<String, EventCategory> cats, {
+    List<String> attendees = const [],
+  }) {
     final needle = text.trim().toLowerCase();
     if (needle.isEmpty) return false;
     bool has(String? s) => s != null && s.toLowerCase().contains(needle);
@@ -48,8 +56,11 @@ class ColorRule {
 
 /// הצבע מהכלל הראשון שמתאים, או null.
 int? ruleColorFor(
-    CalEvent e, List<ColorRule> rules, Map<String, EventCategory> cats,
-    {List<String> attendees = const []}) {
+  CalEvent e,
+  List<ColorRule> rules,
+  Map<String, EventCategory> cats, {
+  List<String> attendees = const [],
+}) {
   for (final r in rules) {
     if (r.matches(e, cats, attendees: attendees)) return r.color;
   }

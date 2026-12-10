@@ -38,11 +38,13 @@ class InterestingCalendarsPage extends StatelessWidget {
     final Uri target = defaultTargetPlatform == TargetPlatform.iOS
         ? Uri.parse(https.replaceFirst('https://', 'webcal://'))
         : Uri.parse(
-            'https://calendar.google.com/calendar/r?cid=${Uri.encodeComponent(https.replaceFirst('https://', 'webcal://'))}');
+            'https://calendar.google.com/calendar/r?cid=${Uri.encodeComponent(https.replaceFirst('https://', 'webcal://'))}',
+          );
     final ok = await launchUrl(target, mode: LaunchMode.externalApplication);
     if (!ok) {
       messenger.showSnackBar(
-          const SnackBar(content: Text('לא הצלחתי לפתוח את המינוי')));
+        const SnackBar(content: Text('לא הצלחתי לפתוח את המינוי')),
+      );
     }
   }
 
@@ -58,14 +60,19 @@ class InterestingCalendarsPage extends StatelessWidget {
           keyboardType: TextInputType.url,
           textDirection: TextDirection.ltr,
           decoration: const InputDecoration(
-              labelText: 'קישור ללוח (ICS / webcal)', hintText: 'https://...'),
+            labelText: 'קישור ללוח (ICS / webcal)',
+            hintText: 'https://...',
+          ),
         ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(c), child: const Text('ביטול')),
+            onPressed: () => Navigator.pop(c),
+            child: const Text('ביטול'),
+          ),
           FilledButton(
-              onPressed: () => Navigator.pop(c, ctrl.text.trim()),
-              child: const Text('הוספה')),
+            onPressed: () => Navigator.pop(c, ctrl.text.trim()),
+            child: const Text('הוספה'),
+          ),
         ],
       ),
     );
@@ -79,53 +86,64 @@ class InterestingCalendarsPage extends StatelessWidget {
     Widget head(String t) => Padding(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
           child: Semantics(
-              header: true,
-              child: Text(t,
-                  style: Theme.of(context)
-                      .textTheme
-                      .labelLarge
-                      ?.copyWith(color: scheme.primary))),
+            header: true,
+            child: Text(
+              t,
+              style: Theme.of(context)
+                  .textTheme
+                  .labelLarge
+                  ?.copyWith(color: scheme.primary),
+            ),
+          ),
         );
     Widget tile(String emoji, String name, String url) => ListTile(
           leading: ExcludeSemantics(
-              child: Text(emoji, style: const TextStyle(fontSize: 22))),
+            child: Text(emoji, style: const TextStyle(fontSize: 22)),
+          ),
           title: Text(name),
           trailing: Text('הוספה', style: TextStyle(color: scheme.primary)),
           onTap: () => subscribe(context, url),
         );
     return Scaffold(
       appBar: AppBar(title: const Text('יומנים מעניינים')),
-      body: ListView(children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-          child: Text(
+      body: ListView(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Text(
               defaultTargetPlatform == TargetPlatform.iOS
                   ? 'הלוח נוסף ליומני האייפון (יופיע חלון "להירשם?"), ומשם ל-Calio'
                   : 'הלוח נוסף ליומן Google שלך, ומשם ל-Calio',
-              style: TextStyle(color: scheme.onSurfaceVariant)),
-        ),
-        head('ספורט'),
-        ListTile(
-          leading: const ExcludeSemantics(
-              child: Text('⚽', style: TextStyle(fontSize: 22))),
-          title: const Text('משחקי הקבוצה שלך'),
-          subtitle: const Text(
-              'באתר FotMob: מחפשים את הקבוצה ← "Sync calendar" ← Apple'),
-          trailing: Icon(LucideIcons.externalLink, color: scheme.primary),
-          onTap: () => launchUrl(Uri.parse('https://www.fotmob.com/'),
-              mode: LaunchMode.externalApplication),
-        ),
-        head('חגים בעולם'),
-        for (final (e, n, id) in _countries) tile(e, 'חגים ב$n', _google(id)),
-        head('חגים של דתות אחרות'),
-        for (final (e, n, id) in _religions) tile(e, n, _google(id)),
-        head('אחר'),
-        ListTile(
-          leading: const Icon(LucideIcons.link),
-          title: const Text('הוספה מקישור (ICS)'),
-          onTap: () => _byLink(context),
-        ),
-      ]),
+              style: TextStyle(color: scheme.onSurfaceVariant),
+            ),
+          ),
+          head('ספורט'),
+          ListTile(
+            leading: const ExcludeSemantics(
+              child: Text('⚽', style: TextStyle(fontSize: 22)),
+            ),
+            title: const Text('משחקי הקבוצה שלך'),
+            subtitle: const Text(
+              'באתר FotMob: מחפשים את הקבוצה ← "Sync calendar" ← Apple',
+            ),
+            trailing: Icon(LucideIcons.externalLink, color: scheme.primary),
+            onTap: () => launchUrl(
+              Uri.parse('https://www.fotmob.com/'),
+              mode: LaunchMode.externalApplication,
+            ),
+          ),
+          head('חגים בעולם'),
+          for (final (e, n, id) in _countries) tile(e, 'חגים ב$n', _google(id)),
+          head('חגים של דתות אחרות'),
+          for (final (e, n, id) in _religions) tile(e, n, _google(id)),
+          head('אחר'),
+          ListTile(
+            leading: const Icon(LucideIcons.link),
+            title: const Text('הוספה מקישור (ICS)'),
+            onTap: () => _byLink(context),
+          ),
+        ],
+      ),
     );
   }
 }

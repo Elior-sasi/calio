@@ -29,12 +29,16 @@ Future<Place?> pickSavedPlace(BuildContext context, String title) {
         width: 400,
         child: SingleChildScrollView(
           child: PlaceField(
-              controller: ctrl, onPicked: (p) => Navigator.pop(c, p)),
+            controller: ctrl,
+            onPicked: (p) => Navigator.pop(c, p),
+          ),
         ),
       ),
       actions: [
         TextButton(
-            onPressed: () => Navigator.pop(c), child: const Text('ביטול')),
+          onPressed: () => Navigator.pop(c),
+          child: const Text('ביטול'),
+        ),
       ],
     ),
   );
@@ -47,12 +51,13 @@ class PlaceField extends StatefulWidget {
   final ValueChanged<Place>? onPicked;
   final String hint;
   final InputBorder? border;
-  const PlaceField(
-      {super.key,
-      required this.controller,
-      this.onPicked,
-      this.hint = 'מיקום',
-      this.border});
+  const PlaceField({
+    super.key,
+    required this.controller,
+    this.onPicked,
+    this.hint = 'מיקום',
+    this.border,
+  });
 
   @override
   State<PlaceField> createState() => _PlaceFieldState();
@@ -117,8 +122,11 @@ class _PlaceFieldState extends State<PlaceField> {
     if (!mounted) return;
     if (pos == null) {
       setState(() => _locating = false);
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('לא הצלחתי לקבל את המיקום. בדוק את הרשאת המיקום.')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('לא הצלחתי לקבל את המיקום. בדוק את הרשאת המיקום.'),
+        ),
+      );
       return;
     }
     _near = pos;
@@ -132,65 +140,78 @@ class _PlaceFieldState extends State<PlaceField> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      TextField(
-        key: const ValueKey('place-field'),
-        controller: widget.controller,
-        focusNode: _focus,
-        onChanged: _changed,
-        textInputAction: TextInputAction.next,
-        decoration: InputDecoration(
-          hintText: widget.hint,
-          border: widget.border,
-          enabledBorder: widget.border,
-          prefixIcon: const Icon(LucideIcons.mapPin),
-          suffixIcon: _loading
-              ? const Padding(
-                  padding: EdgeInsets.all(14),
-                  child: SizedBox.square(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TextField(
+          key: const ValueKey('place-field'),
+          controller: widget.controller,
+          focusNode: _focus,
+          onChanged: _changed,
+          textInputAction: TextInputAction.next,
+          decoration: InputDecoration(
+            hintText: widget.hint,
+            border: widget.border,
+            enabledBorder: widget.border,
+            prefixIcon: const Icon(LucideIcons.mapPin),
+            suffixIcon: _loading
+                ? const Padding(
+                    padding: EdgeInsets.all(14),
+                    child: SizedBox.square(
                       dimension: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2)))
-              : null,
-        ),
-      ),
-      // מקומות שמורים: בית ועבודה (כמו בסמסונג)
-      if (_focus.hasFocus)
-        for (final (icon, name, v) in [
-          (LucideIcons.house, 'בית', CalioScope.of(context).settings.homePlace),
-          (
-            LucideIcons.briefcase,
-            'עבודה',
-            CalioScope.of(context).settings.workPlace
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  )
+                : null,
           ),
-        ])
-          if (decodePlace(v) case final p?)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: Icon(icon, color: scheme.primary),
-              title: Text(name),
-              subtitle: Text(p.label),
-              onTap: () => _pick(p),
+        ),
+        // מקומות שמורים: בית ועבודה (כמו בסמסונג)
+        if (_focus.hasFocus)
+          for (final (icon, name, v) in [
+            (
+              LucideIcons.house,
+              'בית',
+              CalioScope.of(context).settings.homePlace,
             ),
-      if (_focus.hasFocus)
-        ListTile(
-          key: const ValueKey('place-current'),
-          contentPadding: EdgeInsets.zero,
-          leading: _locating
-              ? const SizedBox.square(
-                  dimension: 22,
-                  child: CircularProgressIndicator(strokeWidth: 2))
-              : Icon(LucideIcons.navigation, color: scheme.primary),
-          title: Text('המיקום הנוכחי', style: TextStyle(color: scheme.primary)),
-          onTap: _locating ? null : _current,
-        ),
-      for (final p in _results)
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: Icon(LucideIcons.mapPin, color: scheme.onSurfaceVariant),
-          title: Text(p.name),
-          subtitle: p.address.isEmpty ? null : Text(p.address),
-          onTap: () => _pick(p),
-        ),
-    ]);
+            (
+              LucideIcons.briefcase,
+              'עבודה',
+              CalioScope.of(context).settings.workPlace,
+            ),
+          ])
+            if (decodePlace(v) case final p?)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(icon, color: scheme.primary),
+                title: Text(name),
+                subtitle: Text(p.label),
+                onTap: () => _pick(p),
+              ),
+        if (_focus.hasFocus)
+          ListTile(
+            key: const ValueKey('place-current'),
+            contentPadding: EdgeInsets.zero,
+            leading: _locating
+                ? const SizedBox.square(
+                    dimension: 22,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Icon(LucideIcons.navigation, color: scheme.primary),
+            title: Text(
+              'המיקום הנוכחי',
+              style: TextStyle(color: scheme.primary),
+            ),
+            onTap: _locating ? null : _current,
+          ),
+        for (final p in _results)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(LucideIcons.mapPin, color: scheme.onSurfaceVariant),
+            title: Text(p.name),
+            subtitle: p.address.isEmpty ? null : Text(p.address),
+            onTap: () => _pick(p),
+          ),
+      ],
+    );
   }
 }

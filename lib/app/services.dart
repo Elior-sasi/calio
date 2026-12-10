@@ -27,7 +27,8 @@ class AppServices {
     final moved = e.allDay
         ? e.copyWith(
             startDate: e.startDate!.addDays(by.inDays),
-            endDateExclusive: e.endDateExclusive!.addDays(by.inDays))
+            endDateExclusive: e.endDateExclusive!.addDays(by.inDays),
+          )
         : e.copyWith(startUtc: e.startUtc!.add(by), endUtc: e.endUtc!.add(by));
     if (e.calendarId.startsWith('${GoogleCalendarService.provider}:')) {
       await google.saveToGoogle(moved);
@@ -81,18 +82,34 @@ class AppServices {
       ];
 
   /// ימי הולדת מאנשי הקשר (לבחירה).
-  late final BirthdayService birthdays =
-      BirthdayService(repo, today: () => calendar.today);
+  late final BirthdayService birthdays = BirthdayService(
+    repo,
+    today: () => calendar.today,
+  );
 
-  AppServices._(this.database, this.repo, this.settings, this.jewish,
-      this.calendar, this.device, this.google, this.reminders, this.tasks);
+  AppServices._(
+    this.database,
+    this.repo,
+    this.settings,
+    this.jewish,
+    this.calendar,
+    this.device,
+    this.google,
+    this.reminders,
+    this.tasks,
+  );
 
-  factory AppServices(CalioDatabase db,
-      {CivilDate? today, bool reminders = true}) {
+  factory AppServices(
+    CalioDatabase db, {
+    CivilDate? today,
+    bool reminders = true,
+  }) {
     final repo = CalioRepository(db);
     final settings = AppSettings(repo);
-    final cal =
-        CalendarController(today: today, initialView: settings.lastView);
+    final cal = CalendarController(
+      today: today,
+      initialView: settings.lastView,
+    );
     repo.purgeTrash();
     final device = DeviceCalendarService(repo, today: () => cal.today);
     if (device.connected) device.scheduleSync();
@@ -101,16 +118,21 @@ class AppServices {
       Future<void>.delayed(const Duration(seconds: 1), google.sync);
     final jewish = JewishDayService();
     final reminderJewish = JewishDayService(); // מטמון נפרד מהתצוגה
-    JewishDayInfo jewishDayInfo(CivilDate d) => reminderJewish.dayInfo(d,
-        location: settings.location,
-        candleMinutes: settings.candleMinutes,
-        havdalah: settings.havdalahMethod,
-        categories: const {},
-        withTimes: true);
+    JewishDayInfo jewishDayInfo(CivilDate d) => reminderJewish.dayInfo(
+          d,
+          location: settings.location,
+          candleMinutes: settings.candleMinutes,
+          havdalah: settings.havdalahMethod,
+          categories: const {},
+          withTimes: true,
+        );
     final rem = reminders
-        ? (ReminderScheduler(repo,
-            today: () => cal.today, settings: settings, dayInfo: jewishDayInfo)
-          ..schedule())
+        ? (ReminderScheduler(
+            repo,
+            today: () => cal.today,
+            settings: settings,
+            dayInfo: jewishDayInfo,
+          )..schedule())
         : null;
     final tasks = TaskImportService(repo, google)..today = () => cal.today;
     // יומן Google שמגיע גם דרך האייפון - העותק של האייפון יורד בסנכרון שלו
@@ -120,7 +142,16 @@ class AppServices {
     if (tasks.appleEnabled || tasks.googleEnabled)
       Future<void>.delayed(const Duration(seconds: 2), tasks.sync);
     final out = AppServices._(
-        db, repo, settings, jewish, cal, device, google, rem, tasks);
+      db,
+      repo,
+      settings,
+      jewish,
+      cal,
+      device,
+      google,
+      rem,
+      tasks,
+    );
     // "לדחות את האירוע" מההתראה: מזיז את האירוע (גם ביומן Google / המכשיר)
     onDelayEvent = (id, by) async {
       final e = repo.event(id);
@@ -133,8 +164,10 @@ class AppServices {
     out.live; // נרשם למעקב אחרי יציאה לרקע
     if (reminders) out.widgetData; // כותב את נתוני הווידג׳טים (לא בבדיקות)
     if (out.weather.enabled) {
-      Future<void>.delayed(const Duration(seconds: 2),
-          () => out.weather.refresh(settings.location));
+      Future<void>.delayed(
+        const Duration(seconds: 2),
+        () => out.weather.refresh(settings.location),
+      );
     }
     if (out.birthdays.enabled) {
       Future<void>.delayed(const Duration(seconds: 3), out.birthdays.sync);
@@ -158,9 +191,10 @@ class AppServices {
 
 class CalendarController extends ChangeNotifier {
   final CivilDate? _fixedToday;
-  CalendarController(
-      {CivilDate? today, CalendarViewKind initialView = CalendarViewKind.month})
-      : _fixedToday = today,
+  CalendarController({
+    CivilDate? today,
+    CalendarViewKind initialView = CalendarViewKind.month,
+  })  : _fixedToday = today,
         view = initialView {
     selected = this.today;
   }

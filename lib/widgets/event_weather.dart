@@ -12,12 +12,13 @@ class EventWeather extends StatefulWidget {
   final String place;
   final CivilDate day;
   final CivilDate today;
-  const EventWeather(
-      {super.key,
-      required this.repo,
-      required this.place,
-      required this.day,
-      required this.today});
+  const EventWeather({
+    super.key,
+    required this.repo,
+    required this.place,
+    required this.day,
+    required this.today,
+  });
 
   static bool applies(CivilDate day, CivilDate today) =>
       !day.isBefore(today) && day.isBefore(today.addDays(7));
@@ -51,21 +52,30 @@ class _EventWeatherState extends State<EventWeather> {
           excludeSemantics: true,
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 10),
-            child: Row(children: [
-              Text(w.emoji, style: const TextStyle(fontSize: 26)),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
+            child: Row(
+              children: [
+                Text(w.emoji, style: const TextStyle(fontSize: 26)),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('${w.min.round()}°-${w.max.round()}°$rain'
-                          '${w.description.isEmpty ? '' : ' · ${w.description}'}'),
-                      Text('מזג האוויר במקום, ביום האירוע',
-                          style: TextStyle(
-                              fontSize: 12, color: scheme.onSurfaceVariant)),
-                    ]),
-              ),
-            ]),
+                      Text(
+                        '${w.min.round()}°-${w.max.round()}°$rain'
+                        '${w.description.isEmpty ? '' : ' · ${w.description}'}',
+                      ),
+                      Text(
+                        'מזג האוויר במקום, ביום האירוע',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         );
       },

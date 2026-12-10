@@ -6,8 +6,10 @@ import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
+
 import '../domain/zmanim.dart';
 import '../app/settings.dart';
+
 import 'package:http/http.dart' as http;
 
 import '../data/repositories.dart';
@@ -40,12 +42,13 @@ class LocationService {
 
   /// זמן נסיעה בדקות מהמיקום הנוכחי ליעד (Apple Maps באייפון), או null.
   /// [mode]: car / transit / walk.
-  static Future<int?> eta(
-      {double? lat,
-      double? lon,
-      String? address,
-      required DateTime arrival,
-      String mode = 'car'}) async {
+  static Future<int?> eta({
+    double? lat,
+    double? lon,
+    String? address,
+    required DateTime arrival,
+    String mode = 'car',
+  }) async {
     try {
       return await _ch.invokeMethod<int>('eta', {
         if (lat != null && lon != null) ...{'lat': lat, 'lon': lon},
@@ -61,8 +64,9 @@ class LocationService {
   /// כתובת -> קואורדינטות: Apple באייפון, ואם אין - חיפוש OpenStreetMap.
   static Future<(double, double)?> geocode(String address) async {
     try {
-      final r = await _ch
-          .invokeMapMethod<String, dynamic>('geocode', {'address': address});
+      final r = await _ch.invokeMapMethod<String, dynamic>('geocode', {
+        'address': address,
+      });
       if (r != null) {
         return ((r['lat'] as num).toDouble(), (r['lon'] as num).toDouble());
       }
@@ -84,19 +88,22 @@ class LocationService {
   }
 
   static const _headers = {
-    'User-Agent': 'Calio calendar app (Elior-sasi/calio)'
+    'User-Agent': 'Calio calendar app (Elior-sasi/calio)',
   };
 
   static Place _place(Map<String, dynamic> m) {
     final a = (m['address'] as Map?)?.cast<String, dynamic>() ?? const {};
     final name = (m['name'] as String?)?.trim();
-    final street =
-        [a['road'], a['house_number']].whereType<String>().join(' ').trim();
+    final street = [
+      a['road'],
+      a['house_number'],
+    ].whereType<String>().join(' ').trim();
     final city =
         (a['city'] ?? a['town'] ?? a['village'] ?? a['suburb']) as String?;
-    final addr = [if (street.isNotEmpty) street, if (city != null) city]
-        .where((x) => x != name)
-        .join(', ');
+    final addr = [
+      if (street.isNotEmpty) street,
+      if (city != null) city,
+    ].where((x) => x != name).join(', ');
     final display = m['display_name'] as String? ?? '';
     return Place(
       (name == null || name.isEmpty) ? display.split(',').first : name,
@@ -112,23 +119,24 @@ class LocationService {
     try {
       final r = await http
           .get(
-              Uri.https('nominatim.openstreetmap.org', '/search', {
-                'q': q.trim(),
-                'format': 'json',
-                'limit': near == null ? '6' : '10',
-                'addressdetails': '1',
-                'accept-language': 'he',
-                if (near != null)
-                  'viewbox':
-                      '${near.$2 - 0.5},${near.$1 + 0.5},${near.$2 + 0.5},${near.$1 - 0.5}',
-              }),
-              headers: _headers)
+            Uri.https('nominatim.openstreetmap.org', '/search', {
+              'q': q.trim(),
+              'format': 'json',
+              'limit': near == null ? '6' : '10',
+              'addressdetails': '1',
+              'accept-language': 'he',
+              if (near != null)
+                'viewbox':
+                    '${near.$2 - 0.5},${near.$1 + 0.5},${near.$2 + 0.5},${near.$1 - 0.5}',
+            }),
+            headers: _headers,
+          )
           .timeout(const Duration(seconds: 8));
       if (r.statusCode != 200) return const [];
       final out = [
         for (final m
             in (jsonDecode(r.body) as List).cast<Map<String, dynamic>>())
-          _place(m)
+          _place(m),
       ];
       // הקרובים קודם (כמו "קרוב אליי" בסמסונג)
       if (near != null) {
@@ -148,14 +156,15 @@ class LocationService {
     try {
       final r = await http
           .get(
-              Uri.https('nominatim.openstreetmap.org', '/reverse', {
-                'lat': '$lat',
-                'lon': '$lon',
-                'format': 'json',
-                'addressdetails': '1',
-                'accept-language': 'he',
-              }),
-              headers: _headers)
+            Uri.https('nominatim.openstreetmap.org', '/reverse', {
+              'lat': '$lat',
+              'lon': '$lon',
+              'format': 'json',
+              'addressdetails': '1',
+              'accept-language': 'he',
+            }),
+            headers: _headers,
+          )
           .timeout(const Duration(seconds: 8));
       if (r.statusCode != 200) return null;
       return _place(jsonDecode(r.body) as Map<String, dynamic>);
@@ -172,20 +181,31 @@ class GeoReminder {
   final double lon;
   final int radius; // מטרים
   final bool onEnter; // true = כשאגיע; false = כשאצא
-  const GeoReminder(this.place, this.lat, this.lon,
-      {this.radius = 200, this.onEnter = true});
+  const GeoReminder(
+    this.place,
+    this.lat,
+    this.lon, {
+    this.radius = 200,
+    this.onEnter = true,
+  });
 
   String get label =>
       '${onEnter ? 'כשאגיע אל' : 'כשאצא מ'}: $place · $radius מ׳';
 
-  Map<String, Object> toJson() =>
-      {'p': place, 'la': lat, 'lo': lon, 'r': radius, 'e': onEnter};
+  Map<String, Object> toJson() => {
+        'p': place,
+        'la': lat,
+        'lo': lon,
+        'r': radius,
+        'e': onEnter,
+      };
   factory GeoReminder.fromJson(Map<String, dynamic> j) => GeoReminder(
-      j['p'] as String? ?? '',
-      (j['la'] as num).toDouble(),
-      (j['lo'] as num).toDouble(),
-      radius: (j['r'] as num?)?.toInt() ?? 200,
-      onEnter: j['e'] != false);
+        j['p'] as String? ?? '',
+        (j['la'] as num).toDouble(),
+        (j['lo'] as num).toDouble(),
+        radius: (j['r'] as num?)?.toInt() ?? 200,
+        onEnter: j['e'] != false,
+      );
 }
 
 class GeoReminders {
@@ -198,23 +218,28 @@ class GeoReminders {
       final j = jsonDecode(raw) as Map<String, dynamic>;
       return [
         for (final x in (j['l'] as List).cast<Map<String, dynamic>>())
-          GeoReminder.fromJson(x)
+          GeoReminder.fromJson(x),
       ];
     } catch (_) {
       return [];
     }
   }
 
-  static void save(CalioRepository repo, String eventKey,
-      List<GeoReminder> list, String title) {
+  static void save(
+    CalioRepository repo,
+    String eventKey,
+    List<GeoReminder> list,
+    String title,
+  ) {
     repo.setSetting(
-        _k(eventKey),
-        list.isEmpty
-            ? ''
-            : jsonEncode({
-                't': title,
-                'l': [for (final g in list) g.toJson()]
-              }));
+      _k(eventKey),
+      list.isEmpty
+          ? ''
+          : jsonEncode({
+              't': title,
+              'l': [for (final g in list) g.toJson()],
+            }),
+    );
     sync(repo);
   }
 
@@ -248,8 +273,10 @@ class GeoReminders {
 
 /// זמני שבת לפי המיקום: מעדכן את מיקום החישוב לפי הטלפון (אם הופעל בהגדרות).
 /// השם - היישוב המובנה הקרוב (עד 15 ק״מ), אחרת "המיקום שלי". עדכון רק אם זזת מעל 2 ק״מ.
-Future<bool> refreshAutoLocation(AppSettings settings,
-    {bool force = false}) async {
+Future<bool> refreshAutoLocation(
+  AppSettings settings, {
+  bool force = false,
+}) async {
   if (!settings.autoLocation && !force) return false;
   final pos = await LocationService.current();
   if (pos == null) return false;
@@ -276,10 +303,13 @@ Future<bool> refreshAutoLocation(AppSettings settings,
       near = l;
     }
   }
-  settings.update((x) => x.location = GeoLocation(
+  settings.update(
+    (x) => x.location = GeoLocation(
       name: best <= 15 && near != null ? near.name : 'המיקום שלי',
       latitude: lat,
       longitude: lon,
-      tzid: near?.tzid ?? cur.tzid));
+      tzid: near?.tzid ?? cur.tzid,
+    ),
+  );
   return true;
 }

@@ -35,32 +35,37 @@ class GlassSheet extends StatelessWidget {
     const radius = BorderRadius.vertical(top: Radius.circular(28));
     final content = Material(
       type: MaterialType.transparency,
-      child: Stack(children: [
-        Padding(padding: const EdgeInsets.only(top: 22), child: child),
-        // ידית גרירה
-        Positioned(
-          top: 10,
-          left: 0,
-          right: 0,
-          child: Center(
-            child: Container(
-              width: 36,
-              height: 4,
-              decoration: BoxDecoration(
+      child: Stack(
+        children: [
+          Padding(padding: const EdgeInsets.only(top: 22), child: child),
+          // ידית גרירה
+          Positioned(
+            top: 10,
+            left: 0,
+            right: 0,
+            child: Center(
+              child: Container(
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
                   color: scheme.onSurfaceVariant.withValues(alpha: 0.5),
-                  borderRadius: BorderRadius.circular(2)),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
             ),
           ),
-        ),
-      ]),
+        ],
+      ),
     );
     final box = DecoratedBox(
       decoration: BoxDecoration(
         color: scheme.surfaceContainer.withValues(alpha: glass ? 0.8 : 1),
         borderRadius: radius,
         border: Border(
-            top: BorderSide(
-                color: Colors.white.withValues(alpha: glass ? 0.12 : 0))),
+          top: BorderSide(
+            color: Colors.white.withValues(alpha: glass ? 0.12 : 0),
+          ),
+        ),
       ),
       child: content,
     );
@@ -68,7 +73,9 @@ class GlassSheet extends StatelessWidget {
       borderRadius: radius,
       child: glass
           ? BackdropFilter(
-              filter: ui.ImageFilter.blur(sigmaX: 16, sigmaY: 16), child: box)
+              filter: ui.ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+              child: box,
+            )
           : box,
     );
   }

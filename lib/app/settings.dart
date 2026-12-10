@@ -270,7 +270,10 @@ class AppSettings extends ChangeNotifier {
     // בלי סרגל תחתון: הניווט מהתפריט הצדדי (הוחלט - אין בחירה בהגדרות)
     navBarMode = NavBarMode.hidden;
     lastView = _enumByName(
-        CalendarViewKind.values, j['lastView'] as String?, lastView);
+      CalendarViewKind.values,
+      j['lastView'] as String?,
+      lastView,
+    );
     showHebrewDate = j['showHebrewDate'] as bool? ?? showHebrewDate;
     showShabbatTimes = j['showShabbatTimes'] as bool? ?? showShabbatTimes;
     showZmanim = j['showZmanim'] as bool? ?? showZmanim;
@@ -284,8 +287,13 @@ class AppSettings extends ChangeNotifier {
     final cats = j['holidayCategories'];
     if (cats is List) {
       holidayCategories = cats
-          .map((n) => _enumByName(
-              HolidayCategory.values, n as String, HolidayCategory.major))
+          .map(
+            (n) => _enumByName(
+              HolidayCategory.values,
+              n as String,
+              HolidayCategory.major,
+            ),
+          )
           .toSet();
     }
     // קטגוריות חדשות שנוספו אחרי שההגדרות נשמרו - מופעלות כברירת מחדל.
@@ -300,7 +308,10 @@ class AppSettings extends ChangeNotifier {
     }
     candleMinutes = j['candleMinutes'] as int? ?? candleMinutes;
     havdalahMethod = _enumByName(
-        HavdalahMethod.values, j['havdalahMethod'] as String?, havdalahMethod);
+      HavdalahMethod.values,
+      j['havdalahMethod'] as String?,
+      havdalahMethod,
+    );
     final loc = j['location'];
     if (loc is Map<String, dynamic>) location = GeoLocation.fromJson(loc);
     autoLocation = j['autoLocation'] as bool? ?? autoLocation;
@@ -309,8 +320,10 @@ class AppSettings extends ChangeNotifier {
     reduceMotion = j['reduceMotion'] as bool? ?? reduceMotion;
     rollOverTasks = j['rollOverTasks'] as bool? ?? rollOverTasks;
     remindAllCalendars = j['remindAllCalendars'] as bool? ?? remindAllCalendars;
-    monthZoom =
-        ((j['monthZoom'] as num?)?.toDouble() ?? monthZoom).clamp(0.6, 2.2);
+    monthZoom = ((j['monthZoom'] as num?)?.toDouble() ?? monthZoom).clamp(
+      0.6,
+      2.2,
+    );
     transitEnabled = j['transitEnabled'] as bool? ?? transitEnabled;
     // פעם אחת: תחבורה והשתקה בשבת הופעלו בעבר בלי בחירה - מכבים עד שהמשתמש יפעיל
     if (j['optInV1'] != true) {
@@ -322,8 +335,10 @@ class AppSettings extends ChangeNotifier {
     List<int> ints(Object? v, List<int> d) =>
         v is List ? v.whereType<num>().map((x) => x.toInt()).toList() : d;
     defaultReminders = ints(j['defaultReminders'], defaultReminders);
-    defaultAllDayReminders =
-        ints(j['defaultAllDayReminders'], defaultAllDayReminders);
+    defaultAllDayReminders = ints(
+      j['defaultAllDayReminders'],
+      defaultAllDayReminders,
+    );
     reminderStreak = j['reminderStreak'] as String? ?? reminderStreak;
     reminderStreakCount =
         j['reminderStreakCount'] as int? ?? reminderStreakCount;
@@ -340,8 +355,11 @@ class AppSettings extends ChangeNotifier {
     leaveReminder = j['leaveReminder'] as bool? ?? leaveReminder;
     leaveMargin = j['leaveMargin'] as int? ?? leaveMargin;
     defaultTravel = j['defaultTravel'] as int? ?? defaultTravel;
-    alertSound =
-        _enumByName(AlertSound.values, j['alertSound'] as String?, alertSound);
+    alertSound = _enumByName(
+      AlertSound.values,
+      j['alertSound'] as String?,
+      alertSound,
+    );
     snoozeMinutes = j['snoozeMinutes'] as int? ?? snoozeMinutes;
     timelineBarStyle = j['timelineBarStyle'] as bool? ?? timelineBarStyle;
     agendaCards = j['agendaCards'] as bool? ?? agendaCards;
@@ -366,7 +384,10 @@ class AppSettings extends ChangeNotifier {
     timelineZoom = ((j['timelineZoom'] as num?)?.toDouble() ?? timelineZoom)
         .clamp(0.6, 2.5);
     colorIntensity = _enumByName(
-        ColorIntensity.values, j['colorIntensity'] as String?, colorIntensity);
+      ColorIntensity.values,
+      j['colorIntensity'] as String?,
+      colorIntensity,
+    );
     showWeekNumbers = j['showWeekNumbers'] as bool? ?? showWeekNumbers;
     weekStartDay = j['weekStartDay'] as int? ?? weekStartDay;
     showCompletedTasks = j['showCompletedTasks'] as bool? ?? showCompletedTasks;
@@ -381,14 +402,14 @@ class AppSettings extends ChangeNotifier {
     if (tpl is List) {
       templates = [
         for (final t in tpl)
-          if (t is Map<String, dynamic>) EventTemplate.fromJson(t)
+          if (t is Map<String, dynamic>) EventTemplate.fromJson(t),
       ];
     }
     final rules = j['colorRules'];
     if (rules is List) {
       colorRules = [
         for (final r in rules)
-          if (r is Map<String, dynamic>) ColorRule.fromJson(r)
+          if (r is Map<String, dynamic>) ColorRule.fromJson(r),
       ];
     }
   }

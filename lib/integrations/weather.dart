@@ -105,10 +105,11 @@ class WeatherService extends ChangeNotifier {
       final max = at('temperature_2m_max'), min = at('temperature_2m_min');
       if (max == null || min == null) continue;
       out[CivilDate.parse(times[i] as String)] = DayWeather(
-          (at('weather_code') ?? -1).toInt(),
-          max.toDouble(),
-          min.toDouble(),
-          at('precipitation_probability_max')?.toInt());
+        (at('weather_code') ?? -1).toInt(),
+        max.toDouble(),
+        min.toDouble(),
+        at('precipitation_probability_max')?.toInt(),
+      );
     }
     return out;
   }
@@ -118,7 +119,10 @@ class WeatherService extends ChangeNotifier {
 
   /// תחזית לנקודה (מיקום של אירוע), עד 7 ימים קדימה. מטמון לשעה.
   static Future<DayWeather?> forPlace(
-      double lat, double lon, CivilDate d) async {
+    double lat,
+    double lon,
+    CivilDate d,
+  ) async {
     final key = '${lat.toStringAsFixed(2)},${lon.toStringAsFixed(2)}';
     final hit = _placeCache[key];
     if (hit != null &&
