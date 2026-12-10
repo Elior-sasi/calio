@@ -2019,7 +2019,7 @@ class _EventEditorPageState extends State<EventEditorPage> {
           SnackBar(content: Text('"${e.title}" הועבר לסל המחזור')),
         );
       } catch (err) {
-        messenger.showSnackBar(SnackBar(content: Text('המחיקה נכשלה: $err')));
+        showErrorSnack(messenger, services, 'המחיקה נכשלה', err);
       }
       return;
     }

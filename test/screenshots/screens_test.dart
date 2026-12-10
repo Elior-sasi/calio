@@ -11,7 +11,8 @@ import 'package:calio/app/settings.dart';
 import 'package:calio/domain/hebrew_date.dart';
 import 'package:calio/domain/models.dart';
 import 'package:calio/domain/recurrence.dart';
-import 'package:calio/features/calendar/month_grid.dart' show TodayCircle, DayNumberMetrics;
+import 'package:calio/features/calendar/month_grid.dart'
+    show TodayCircle, DayNumberMetrics;
 import 'package:calio/widgets/date_picker_scale.dart';
 import 'package:calio/widgets/digit_ink.dart';
 import 'package:flutter/material.dart';
@@ -25,13 +26,17 @@ Future<void> _loadFont(String family, List<String> paths) async {
   final loader = FontLoader(family);
   for (final p in paths) {
     final f = File(p);
-    if (f.existsSync()) loader.addFont(Future.value(ByteData.view(f.readAsBytesSync().buffer)));
+    if (f.existsSync())
+      loader.addFont(Future.value(ByteData.view(f.readAsBytesSync().buffer)));
   }
   await loader.load();
 }
 
-Future<AppServices> _app(WidgetTester tester, {ThemeChoice theme = ThemeChoice.dark, double scale = 1.0,
-    NavBarMode nav = NavBarMode.fixed, CivilDate todayDate = today}) async {
+Future<AppServices> _app(WidgetTester tester,
+    {ThemeChoice theme = ThemeChoice.dark,
+    double scale = 1.0,
+    NavBarMode nav = NavBarMode.fixed,
+    CivilDate todayDate = today}) async {
   tester.view.physicalSize = const Size(390 * 3, 844 * 3);
   tester.view.devicePixelRatio = 3;
   tester.view.padding = const FakeViewPadding(top: 47 * 3, bottom: 34 * 3);
@@ -45,16 +50,32 @@ Future<AppServices> _app(WidgetTester tester, {ThemeChoice theme = ThemeChoice.d
     x.navBarMode = nav;
   });
   s.repo.saveEvent(CalEvent.timed(
-      calendarId: 'local-personal', title: 'פגישה עם דנה', start: DateTime(2026, 11, 28, 10), end: DateTime(2026, 11, 28, 11)));
+      calendarId: 'local-personal',
+      title: 'פגישה עם דנה',
+      start: DateTime(2026, 11, 28, 10),
+      end: DateTime(2026, 11, 28, 11)));
   s.repo.saveEvent(CalEvent.timed(
-      calendarId: 'local-work', title: 'תרגום פרק 5', start: DateTime(2026, 11, 28, 10, 30), end: DateTime(2026, 11, 28, 13)));
-  s.repo.saveEvent(CalEvent.allDayEvent(calendarId: 'local-personal', title: 'יום הולדת לאסף', start: const CivilDate(2026, 11, 17))
-      .copyWith(sticker: '🎂', rrule: const Recurrence(RepeatFreq.hebrewYearly).encode(), countdown: true));
+      calendarId: 'local-work',
+      title: 'תרגום פרק 5',
+      start: DateTime(2026, 11, 28, 10, 30),
+      end: DateTime(2026, 11, 28, 13)));
+  s.repo.saveEvent(CalEvent.allDayEvent(
+          calendarId: 'local-personal',
+          title: 'יום הולדת לאסף',
+          start: const CivilDate(2026, 11, 17))
+      .copyWith(
+          sticker: '🎂',
+          rrule: const Recurrence(RepeatFreq.hebrewYearly).encode(),
+          countdown: true));
   s.repo.saveEvent(CalEvent.timed(
-      calendarId: 'local-work', title: 'חוג', start: DateTime(2026, 11, 3, 17), end: DateTime(2026, 11, 3, 18))
+          calendarId: 'local-work',
+          title: 'חוג',
+          start: DateTime(2026, 11, 3, 17),
+          end: DateTime(2026, 11, 3, 18))
       .copyWith(rrule: const Recurrence(RepeatFreq.weekly).encode()));
   s.repo.saveTask(CalTask.create('לקנות חלה', due: today));
-  await tester.pumpWidget(RepaintBoundary(key: const ValueKey('shot'), child: CalioApp(services: s)));
+  await tester.pumpWidget(RepaintBoundary(
+      key: const ValueKey('shot'), child: CalioApp(services: s)));
   await tester.pumpAndSettle();
   return s;
 }
@@ -62,15 +83,18 @@ Future<AppServices> _app(WidgetTester tester, {ThemeChoice theme = ThemeChoice.d
 final _truncated = <String>[];
 
 Future<void> _shot(WidgetTester tester, String name) async {
-  await expectLater(find.byKey(const ValueKey('shot')), matchesGoldenFile('out/$name.png'));
+  await expectLater(
+      find.byKey(const ValueKey('shot')), matchesGoldenFile('out/$name.png'));
   // ביקורת אוטומטית: כל טקסט שנחתך (חרג משורות או רחב מהמקום שלו)
   for (final r in tester.allRenderObjects.whereType<RenderParagraph>()) {
     if (!r.hasSize || r.size.width < 1) continue;
     final text = r.text.toPlainText().replaceAll('\n', ' ');
     if (text.trim().isEmpty) continue;
     final exceeded = r.didExceedMaxLines;
-    final wide = !r.softWrap && r.getMaxIntrinsicWidth(double.infinity) > r.size.width + 1;
-    if (exceeded || wide) _truncated.add('$name\t${exceeded ? 'שורות' : 'רוחב'}\t$text');
+    final wide = !r.softWrap &&
+        r.getMaxIntrinsicWidth(double.infinity) > r.size.width + 1;
+    if (exceeded || wide)
+      _truncated.add('$name\t${exceeded ? 'שורות' : 'רוחב'}\t$text');
   }
 }
 
@@ -83,10 +107,15 @@ void main() {
   setUpAll(() async {
     tzdata.initializeTimeZones();
     // DejaVu Sans מכיל עברית ולטינית - במקום גופן הבדיקה (ריבועים)
-    await _loadFont('Roboto', ['/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf']);
+    await _loadFont('Roboto', [
+      '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',
+      '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
+    ]);
     await _loadFont('Outfit', ['assets/fonts/Outfit-SemiBold.ttf']);
     // גופני סמלים (Lucide, Material) מתוך FontManifest
-    final manifest = jsonDecode(await rootBundle.loadString('FontManifest.json')) as List<dynamic>;
+    final manifest =
+        jsonDecode(await rootBundle.loadString('FontManifest.json'))
+            as List<dynamic>;
     for (final f in manifest.cast<Map<String, dynamic>>()) {
       final family = f['family'] as String;
       if (family == 'Outfit' || family == 'Roboto') continue;
@@ -163,7 +192,8 @@ void main() {
     t.view.devicePixelRatio = 3;
     addTearDown(t.view.reset);
     final s = AppServices.inMemory(today: today);
-    await t.pumpWidget(RepaintBoundary(key: const ValueKey('shot'), child: CalioApp(services: s)));
+    await t.pumpWidget(RepaintBoundary(
+        key: const ValueKey('shot'), child: CalioApp(services: s)));
     await t.pumpAndSettle();
     await _shot(t, '12_welcome');
   });
@@ -225,7 +255,12 @@ void main() {
     await _app(t);
     await t.tap(find.byKey(const ValueKey('menu-button')).first);
     await t.pumpAndSettle();
-    await t.scrollUntilVisible(find.byKey(const ValueKey('cal-edit-local-personal')), 200, scrollable: find.descendant(of: find.byType(Drawer), matching: find.byType(Scrollable)).first);
+    await t.scrollUntilVisible(
+        find.byKey(const ValueKey('cal-edit-local-personal')), 200,
+        scrollable: find
+            .descendant(
+                of: find.byType(Drawer), matching: find.byType(Scrollable))
+            .first);
     await t.tap(find.byKey(const ValueKey('cal-edit-local-personal')));
     await t.pumpAndSettle();
     await _shot(t, '21_calendars');
@@ -258,12 +293,27 @@ void main() {
   Future<AppServices> big(WidgetTester t) async {
     final s = await _app(t, scale: 1.8, nav: NavBarMode.hidden);
     s.repo.saveEvent(CalEvent.timed(
-        calendarId: 'local-work', title: 'National Day long English title', start: DateTime(2026, 11, 27, 9), end: DateTime(2026, 11, 27, 10)));
-    s.repo.saveEvent(CalEvent.allDayEvent(calendarId: 'local-personal', title: 'יער פרא - הקרנה', start: const CivilDate(2026, 11, 26)));
+        calendarId: 'local-work',
+        title: 'National Day long English title',
+        start: DateTime(2026, 11, 27, 9),
+        end: DateTime(2026, 11, 27, 10)));
+    s.repo.saveEvent(CalEvent.allDayEvent(
+        calendarId: 'local-personal',
+        title: 'יער פרא - הקרנה',
+        start: const CivilDate(2026, 11, 26)));
     await t.pumpAndSettle();
     return s;
   }
-  for (final v in [CalendarViewKind.month, CalendarViewKind.week, CalendarViewKind.threeDays, CalendarViewKind.day, CalendarViewKind.agenda, CalendarViewKind.year, CalendarViewKind.twoWeeks]) {
+
+  for (final v in [
+    CalendarViewKind.month,
+    CalendarViewKind.week,
+    CalendarViewKind.threeDays,
+    CalendarViewKind.day,
+    CalendarViewKind.agenda,
+    CalendarViewKind.year,
+    CalendarViewKind.twoWeeks
+  ]) {
     testWidgets('L ${v.name}', (t) async {
       final s = await big(t);
       s.calendar.setView(v);
@@ -292,7 +342,12 @@ void main() {
     await t.tap(find.byKey(const ValueKey('menu-button')).first);
     await t.pumpAndSettle();
     await _shot(t, 'L_drawer_1');
-    await t.drag(find.descendant(of: find.byType(Drawer), matching: find.byType(Scrollable)).first, const Offset(0, -700));
+    await t.drag(
+        find
+            .descendant(
+                of: find.byType(Drawer), matching: find.byType(Scrollable))
+            .first,
+        const Offset(0, -700));
     await t.pumpAndSettle();
     await _shot(t, 'L_drawer_2');
   });
@@ -313,7 +368,8 @@ void main() {
     await big(t);
     await t.tap(find.byKey(const ValueKey('menu-button')).first);
     await t.pumpAndSettle();
-    await t.tap(find.descendant(of: find.byType(Drawer), matching: find.text('משימות')));
+    await t.tap(find.descendant(
+        of: find.byType(Drawer), matching: find.text('משימות')));
     await t.pumpAndSettle();
     await _shot(t, 'L_tasks');
   });
@@ -335,7 +391,12 @@ void main() {
     await big(t);
     await t.tap(find.byKey(const ValueKey('menu-button')).first);
     await t.pumpAndSettle();
-    await t.scrollUntilVisible(find.byKey(const ValueKey('cal-edit-local-personal')), 200, scrollable: find.descendant(of: find.byType(Drawer), matching: find.byType(Scrollable)).first);
+    await t.scrollUntilVisible(
+        find.byKey(const ValueKey('cal-edit-local-personal')), 200,
+        scrollable: find
+            .descendant(
+                of: find.byType(Drawer), matching: find.byType(Scrollable))
+            .first);
     await t.tap(find.byKey(const ValueKey('cal-edit-local-personal')));
     await t.pumpAndSettle();
     await _shot(t, 'L_calendars');
@@ -346,7 +407,8 @@ void main() {
     addTearDown(t.view.reset);
     final s = AppServices.inMemory(today: today);
     s.settings.update((x) => x.textScale = 1.8);
-    await t.pumpWidget(RepaintBoundary(key: const ValueKey('shot'), child: CalioApp(services: s)));
+    await t.pumpWidget(RepaintBoundary(
+        key: const ValueKey('shot'), child: CalioApp(services: s)));
     await t.pumpAndSettle();
     await _shot(t, 'L_welcome');
   });
@@ -375,8 +437,8 @@ void main() {
             .first);
         // אותו גודל גופן כמו כל מספרי הימים (12 כפול הגדלת הטקסט), והעיגול
         // לפי הספרות: הרחב ביותר עם מרווח, גובה הספרות עד 60%
-        expect(m.fontPx,
-            closeTo(MediaQuery.textScalerOf(cctx).scale(12), 0.01));
+        expect(
+            m.fontPx, closeTo(MediaQuery.textScalerOf(cctx).scale(12), 0.01));
         expect((r.width - m.dFor(day)).abs() < 0.01, isTrue,
             reason: "diameter by the shown number, day $day");
         final k = m.fontPx / 100;
@@ -386,22 +448,29 @@ void main() {
             reason: 'digits outside circle, day $day');
         if (day == 28) {
           // ignore: avoid_print
-          print('TODAYINK day=$day d=${r.width.toStringAsFixed(1)} fs=${m.fontPx} '
+          print(
+              'TODAYINK day=$day d=${r.width.toStringAsFixed(1)} fs=${m.fontPx} '
               'row=${m.rowH.toStringAsFixed(1)}');
         }
         expect((r.width - r.height).abs() < 0.01, isTrue,
             reason: 'not 1:1 day $day scale $scale: $r');
-        final clip = find.ancestor(of: circle, matching: find.byType(ClipRRect)).first;
+        final clip =
+            find.ancestor(of: circle, matching: find.byType(ClipRRect)).first;
         final cr = t.getRect(clip);
         // החיתוך של תוכן התא (בתוך הריפוד): העיגול כולו בתוכו, גם בפינות
-        final inner = RRect.fromRectAndRadius(cr.inflate(0.01), const Radius.circular(5));
+        final inner =
+            RRect.fromRectAndRadius(cr.inflate(0.01), const Radius.circular(5));
         for (var k = 0; k < 72; k++) {
           final a = k * 3.14159265 * 2 / 72;
-          final p = r.center + Offset(r.width / 2 * 0.99 * math.cos(a), r.height / 2 * 0.99 * math.sin(a));
+          final p = r.center +
+              Offset(r.width / 2 * 0.99 * math.cos(a),
+                  r.height / 2 * 0.99 * math.sin(a));
           expect(inner.contains(p), isTrue,
-              reason: 'clipped at angle $k day $day scale $scale: circle $r cell $cr');
+              reason:
+                  'clipped at angle $k day $day scale $scale: circle $r cell $cr');
         }
-        if (scale == 1.0 && (day == 1 || day == 28) || scale == 2.0 && (day == 10 || day == 31)) {
+        if (scale == 1.0 && (day == 1 || day == 28) ||
+            scale == 2.0 && (day == 10 || day == 31)) {
           await _shot(t, '25_today_${day}_x${scale.toStringAsFixed(1)}');
         }
       }
@@ -445,10 +514,10 @@ void main() {
         if (p.didExceedMaxLines) out.add('cut:$text');
         if (RegExp(r'^\d+$').hasMatch(text.trim()) &&
             {
-              for (final b in p.getBoxesForSelection(
-                  TextSelection(baseOffset: 0, extentOffset: text.length)))
-                b.top.round()
-            }.length >
+                  for (final b in p.getBoxesForSelection(
+                      TextSelection(baseOffset: 0, extentOffset: text.length)))
+                    b.top.round()
+                }.length >
                 1) out.add('wrap:$text');
       }
       return out;

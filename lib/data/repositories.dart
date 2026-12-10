@@ -662,11 +662,25 @@ class CalioRepository extends ChangeNotifier {
           .map((r) => r['id'] as String)
           .where((id) => !keepCals.contains(id))
           .toList();
+      final local = _sql.select(
+        "SELECT id FROM calendars WHERE provider = 'local' ORDER BY sort_order LIMIT 1",
+      );
       for (final id in stale) {
         _sql.execute(
           "DELETE FROM events WHERE calendar_id = ? AND id NOT LIKE 'rtrash:%'",
           [id],
         );
+        // עותקים בסל המחזור של יומן שכבר לא קיים במקור: עוברים ליומן של
+        // Calio (אפשר עדיין לשחזר); בלי יומן מקומי - נמחקים. אחרת מחיקת
+        // היומן נכשלת (FOREIGN KEY) וכל הסנכרון נופל.
+        if (local.isNotEmpty) {
+          _sql.execute(
+            'UPDATE events SET calendar_id = ? WHERE calendar_id = ?',
+            [local.first['id'], id],
+          );
+        } else {
+          _sql.execute('DELETE FROM events WHERE calendar_id = ?', [id]);
+        }
         _sql.execute('DELETE FROM calendars WHERE id = ?', [id]);
       }
       // אירועים בחלון שאינם עוד במקור

@@ -678,6 +678,8 @@ String friendlyError(Object e) {
     return 'אין חיבור לאינטרנט';
   }
   if (e is GoogleApiException) return 'Google החזיר שגיאה ${e.status}';
+  if (t.contains('SqliteException')) return 'שגיאה בשמירה במכשיר';
+  if (t.contains('PlatformException')) return 'שגיאה ביומן של המכשיר';
   return t.length > 120 ? '${t.substring(0, 120)}…' : t;
 }
 
