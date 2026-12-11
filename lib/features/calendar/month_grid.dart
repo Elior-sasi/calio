@@ -441,13 +441,13 @@ class _DayCell extends StatelessWidget {
   /// התאריך העברי מוצג בכל התאים או באף אחד: נבדק על המקרה הרחב ביותר ("28 כ״ח").
   /// המספר והתאריך העברי נכנסים יחד בשורה? (מדידה עם אותם גדלים כמו בתצוגה)
   /// רוחב הרווח + התאריך העברי, באותו גופן וגודל כמו בתא.
-  double _hebWidth(BuildContext context, String heb) {
+  double _hebWidth(BuildContext context, String heb, [String gap = hebGap]) {
     final tp = TextPainter(
       text: TextSpan(
         style: DefaultTextStyle.of(context)
             .style
             .merge(const TextStyle(fontSize: 9)),
-        text: '$hebGap$heb',
+        text: '$gap$heb',
       ),
       textDirection: TextDirection.rtl,
       textScaler: MediaQuery.textScalerOf(context),
@@ -463,8 +463,9 @@ class _DayCell extends StatelessWidget {
     double width,
     String day,
     String heb,
-    bool today,
-  ) {
+    bool today, [
+    String gap = hebGap,
+  ]) {
     // נמדד בגופן האמיתי של התא (לא ברירת המחדל של TextPainter)
     final base = DefaultTextStyle.of(context).style;
     final tp = TextPainter(
@@ -475,7 +476,7 @@ class _DayCell extends StatelessWidget {
             text: day,
             style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
           ),
-          TextSpan(text: '$hebGap$heb', style: const TextStyle(fontSize: 9)),
+          TextSpan(text: '$gap$heb', style: const TextStyle(fontSize: 9)),
         ],
       ),
       textDirection: TextDirection.rtl,
@@ -501,6 +502,52 @@ class _DayCell extends StatelessWidget {
     final fits = tp.width + extra <= width;
     tp.dispose();
     return fits;
+  }
+
+  /// גובה צ׳יפ אירוע, נמדד בגופן ובהגדלה של התא.
+  static double _chipHeight(TextScaler scaler) {
+    final tp = TextPainter(
+      text: const TextSpan(
+        text: 'אב 12',
+        style: TextStyle(
+          fontSize: 10,
+          fontWeight: FontWeight.w500,
+          fontFamily: chipFont,
+          letterSpacing: chipLetterSpacing,
+          fontVariations: chipFontVariations,
+        ),
+      ),
+      strutStyle: chipStrut,
+      textDirection: TextDirection.rtl,
+      textScaler: scaler,
+    )..layout();
+    final h = tp.height + 1; // פס דק (כמו בסמסונג) + שוליים 1
+    tp.dispose();
+    return h;
+  }
+
+  /// כמה אירועים נכנסים בגובה [h] (אותו חישוב בשורת המספר ובאזור האירועים).
+  int _fitChips(TextScaler scaler, double h) {
+    final chipH = _chipHeight(scaler);
+    return ((h - reservedLanes * chipH) / chipH).floor().clamp(0, 8).toInt();
+  }
+
+  /// רוחב תגית "+N" בשורת המספר.
+  double _moreWidth(BuildContext context, int n, double hPad) {
+    final tp = TextPainter(
+      text: TextSpan(
+        text: '\u2066+$n\u2069',
+        style: DefaultTextStyle.of(context).style.merge(
+              const TextStyle(fontSize: 9, fontWeight: FontWeight.w800),
+            ),
+      ),
+      textDirection: TextDirection.rtl,
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final w = tp.width + 2 * hPad;
+    tp.dispose();
+    return w;
   }
 
   /// אירוע שאפשר להזיז נגרר בלחיצה ארוכה; אחרים מוצגים כרגיל.
@@ -664,279 +711,169 @@ class _DayCell extends StatelessWidget {
               // התוכן נחתך בפינות המעוגלות של התא (לא בפינה ישרה מעבר למסגרת)
               // רדיוס קונצנטרי למסגרת: 8 פחות הריפוד (3) = 5. רדיוס 7 בתוך הריפוד
               // חתך את עיגול היום (רדיוס 6) בפינה - "קו שטוח" למעלה
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(5),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    // מספר ותאריך עברי בשורה אחת, קטנים ומוגבלים בהגדלה (עד פי 1.35)
-                    // - יותר מקום לאירועים. התאריך המלא מוקרא בקורא המסך.
-                    MediaQuery.withClampedTextScaling(
-                      maxScaleFactor: 1.15,
-                      // טקסט אחד: המספר מימין והתאריך העברי אחריו. אם אין מקום -
-                      // נחתך התאריך העברי (משמאל), המספר תמיד שלם.
-                      // הבדיקה אם יש מקום - לפי הרוחב האמיתי של התא
-                      child: LayoutBuilder(
-                        builder: (context, hc) {
-                          final m = DayNumberMetrics.of(context);
-                          // היום: הקוטר לפי המספר עצמו; התאריך העברי תמיד
-                          // באותה שורה - אם צפוף, הרווח לפניו צר יותר
-                          final todayD = m.dFor(date.day);
-                          var gap = hebGap;
-                          if (isToday && showHeb) {
-                            final hebText = gematria(heb.day);
-                            if (hc.maxWidth - _hebWidth(context, hebText) <
-                                todayD) {
-                              gap = '\u2009';
-                            }
-                          }
-                          return SizedBox(
-                            height: m.rowH,
-                            child: Stack(
-                              clipBehavior: Clip.none,
-                              children: [
-                                PositionedDirectional(
-                                  start: 0,
-                                  end: 0,
-                                  top: m.textTop,
-                                  child: Text.rich(
-                                    TextSpan(
-                                      children: [
-                                        // היום: המספר בתוך מלבן מעוגל (כמו בסמסונג), לא מסגרת סביב התא
-                                        if (isToday)
-                                          WidgetSpan(
-                                            alignment:
-                                                PlaceholderAlignment.middle,
-                                            // מקום שמור; העיגול מצויר מעל השורה (Stack)
-                                            // - בתוך הטקסט הוא נחתך לגובה השורה
-                                            child: SizedBox(
-                                              width: todayD,
-                                              height: m.fontPx,
-                                            ),
-                                          )
-                                        else
-                                          TextSpan(
-                                            text: '${date.day}',
-                                            style: TextStyle(
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.w800,
-                                              color: fg,
-                                            ),
-                                          ),
-                                        if (isToday
-                                            ? showHeb
-                                            : showHeb &&
-                                                _hebFits(
-                                                  context,
-                                                  hc.maxWidth,
-                                                  '${date.day}',
-                                                  gematria(heb.day),
-                                                  false,
-                                                ))
-                                          TextSpan(
-                                            text: '$gap${gematria(heb.day)}',
-                                            style: TextStyle(
-                                              fontSize: 9,
-                                              color: isToday
-                                                  ? scheme.primary
-                                                  : scheme.onSurfaceVariant,
-                                            ),
-                                          ),
-                                      ],
-                                    ),
-                                    maxLines: 1,
-                                    strutStyle: dayNumberStrut,
-                                    // היום: לא נשבר לשורה שנייה (שם הוא מוסתר) -
-                                    // התאריך העברי נשאר בשורה; בשאר הימים -
-                                    // שורה ראשונה בלבד, תחילת הטקסט תמיד נראית
-                                    softWrap: !isToday,
-                                    overflow: TextOverflow.clip,
-                                    textDirection: TextDirection.rtl,
-                                  ),
-                                ),
-                                if (isToday)
-                                  PositionedDirectional(
-                                    start: 0,
-                                    top: 0,
-                                    child: TodayCircle(
-                                      day: date.day,
-                                      diameter: todayD,
-                                      color: scheme.primary,
-                                      textColor: scheme.onPrimary,
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                    // רווח שווה מעל ומתחת לכדור המספר של היום (לא צמוד לאירוע הראשון)
-                    const SizedBox(height: 2),
-                    Expanded(
-                      // צ׳יפים מוגבלים לפי 1.15 בהגדלת טקסט: יותר אירועים נכנסים בתא,
-                      // והפרטים המלאים בגודל מלא בסדר היום שמתחת ללוח.
-                      child: MediaQuery.withClampedTextScaling(
+              child: LayoutBuilder(builder: (context, oc) {
+                // כמה אירועים לא נכנסים ("+N") - ידוע כבר בשורת המספר, כדי
+                // שהתאריך העברי והתגית יסתדרו בה יחד (לא אחד מעל השני)
+                final clamped = MediaQuery.textScalerOf(context)
+                    .clamp(maxScaleFactor: 1.15);
+                final ef = services.settings.eventTextSize;
+                final chipScaler = ef == 1.0
+                    ? clamped
+                    : TextScaler.linear(clamped.scale(10) / 10 * ef);
+                final int hiddenN = oc.maxHeight.isFinite
+                    ? items.length -
+                        math.min(
+                            items.length,
+                            _fitChips(
+                                chipScaler,
+                                oc.maxHeight -
+                                    numRowH -
+                                    2 -
+                                    (daySticker != null
+                                        ? 4 +
+                                            (splitStickers(daySticker).length >
+                                                    1
+                                                ? 22
+                                                : 24)
+                                        : 0)))
+                    : 0;
+                return ClipRRect(
+                  borderRadius: BorderRadius.circular(5),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // מספר ותאריך עברי בשורה אחת, קטנים ומוגבלים בהגדלה (עד פי 1.35)
+                      // - יותר מקום לאירועים. התאריך המלא מוקרא בקורא המסך.
+                      MediaQuery.withClampedTextScaling(
                         maxScaleFactor: 1.15,
-                        child: EventTextScale(
-                          child: LayoutBuilder(
-                            builder: (context, c) {
-                              // גובה צ׳יפ נמדד בפועל (גופן המערכת וגודל הטקסט), לא הערכה.
-                              final scaler = MediaQuery.textScalerOf(context);
-                              final tp = TextPainter(
-                                text: const TextSpan(
-                                  text: 'אב 12',
-                                  style: TextStyle(
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w500,
-                                    fontFamily: chipFont,
-                                    letterSpacing: chipLetterSpacing,
-                                    fontVariations: chipFontVariations,
-                                  ),
-                                ),
-                                strutStyle: chipStrut,
-                                textDirection: TextDirection.rtl,
-                                textScaler: scaler,
-                              )..layout();
-                              final chipH = tp.height +
-                                  1; // פס דק (כמו בסמסונג) + שוליים 1
-                              tp.dispose();
-                              final reserved = reservedLanes * chipH;
-                              final fit = ((c.maxHeight - reserved) / chipH)
-                                  .floor()
-                                  .clamp(0, 8);
-                              // כל השורות לאירועים; "+N" ליד מספר היום (לא תופס שורה).
-                              final take = math.min(items.length, fit);
-                              final visible = items.take(take).toList();
-                              final hidden = items.length - visible.length;
-                              // מקום פנוי בתא מנוצל לשם האירוע: כל השורות הפנויות (עד 8)
-                              // השורות הפנויות מחולקות לפי הצורך: אירוע עם שם ארוך מקבל
-                              // יותר, ולא כל אירוע אותו מספר (כמו בסמסונג).
-                              final lineStyle =
-                                  DefaultTextStyle.of(context).style.merge(
-                                        const TextStyle(
-                                          fontSize: 10,
-                                          height: 1.15,
-                                          fontWeight: FontWeight.w500,
-                                          fontFamily: chipFont,
-                                          letterSpacing: chipLetterSpacing,
-                                          fontVariations: chipFontVariations,
-                                        ),
-                                      );
-                              int need(DayItem i) {
-                                final t = chipLabel(i);
-                                final n = i is ShabbatItem
-                                    ? wrapWordLines(
-                                        i.time.title,
-                                        lineStyle,
-                                        c.maxWidth - 3,
-                                        scaler,
-                                        7,
-                                      ).length
-                                    : wrapWordLines(
-                                        keepWordsWhole(t),
-                                        lineStyle,
-                                        c.maxWidth - 3,
-                                        scaler,
-                                        8,
-                                      ).length;
-                                final hasDetail = i is ShabbatItem ||
-                                    (i is EventItem &&
-                                        !isBirthdayCalendar(i.calendar) &&
-                                        (!i.event.allDay ||
-                                            (i.event.location
-                                                    ?.trim()
-                                                    .isNotEmpty ??
-                                                false)));
-                                return (n + (hasDetail ? 1 : 0)).clamp(1, 8);
-                              }
-
-                              final alloc = {for (final i in visible) i: 1};
-                              // בחירה בהגדרות: שורה אחת לכל אירוע (כמו בסמסונג, ברירת מחדל)
-                              // או שם מלא בכמה שורות כשיש מקום בתא
-                              // שורה אחת - אלא אם הלוח מורחב ויש מקום
-                              // (6 שורות ומעלה בתא): אז השם המלא
-                              if ((!CalioScope.of(context)
-                                          .settings
-                                          .monthOneLine ||
-                                      fit >= 6) &&
-                                  hidden == 0 &&
-                                  visible.isNotEmpty) {
-                                final needs = {
-                                  for (final i in visible) i: need(i),
-                                };
-                                var spare = fit - visible.length;
-                                var gave = true;
-                                while (spare > 0 && gave) {
-                                  gave = false;
-                                  for (final i in visible) {
-                                    if (spare == 0) break;
-                                    if (alloc[i]! < needs[i]!) {
-                                      alloc[i] = alloc[i]! + 1;
-                                      spare--;
-                                      gave = true;
-                                    }
-                                  }
-                                }
-                              }
-
-                              // חג ששמו לא נכנס בשורה אחת ואין לו קיצור טבעי
-                              // ("תענית אסתר", "הושענא רבה"): שתי שורות כשיש מקום
-                              // בתא - במקום שם חתוך
-                              if (hidden == 0) {
-                                var spare =
-                                    fit - alloc.values.fold(0, (a, b) => a + b);
-                                bool oneLine(String t) {
-                                  final tp = TextPainter(
-                                    text: TextSpan(text: t, style: lineStyle),
-                                    textDirection: TextDirection.rtl,
-                                    textScaler: scaler,
-                                    maxLines: 1,
-                                  )..layout();
-                                  final ok = tp.width <= c.maxWidth - 4;
-                                  tp.dispose();
-                                  return ok;
-                                }
-
-                                for (final i in visible) {
-                                  if (spare <= 0) break;
-                                  if (i is! HolidayItem || alloc[i] != 1)
-                                    continue;
-                                  final labels = [
-                                    chipLabel(i),
-                                    ...chipShortLabels(i),
-                                  ];
-                                  if (labels.any(oneLine)) continue;
-                                  alloc[i] = 2;
-                                  spare--;
-                                }
-                              }
-
-                              // גובה שורת מספר היום (לאן ש"+N" עולה)
-                              final numH = numRowH;
-                              return Stack(
+                        // טקסט אחד: המספר מימין והתאריך העברי אחריו. אם אין מקום -
+                        // נחתך התאריך העברי (משמאל), המספר תמיד שלם.
+                        // הבדיקה אם יש מקום - לפי הרוחב האמיתי של התא
+                        child: LayoutBuilder(
+                          builder: (context, hc) {
+                            final m = DayNumberMetrics.of(context);
+                            // היום: הקוטר לפי המספר עצמו; התאריך העברי תמיד
+                            // באותה שורה - אם צפוף, הרווח לפניו צר יותר
+                            final todayD = m.dFor(date.day);
+                            final hebText = gematria(heb.day);
+                            // "+N" בקצה השורה: המקום שלו נשמר, והתאריך העברי
+                            // נשאר ליד המספר. כשצפוף - קודם רווח צר לפני
+                            // העברי, ואז ריפוד צר יותר בתגית.
+                            var gap = hebGap;
+                            var morePad = 3.0;
+                            double reserve() => hiddenN > 0
+                                ? _moreWidth(context, hiddenN, morePad) + 2
+                                : 0;
+                            bool fits() => isToday
+                                ? todayD +
+                                        _hebWidth(context, hebText, gap) +
+                                        reserve() <=
+                                    hc.maxWidth
+                                : _hebFits(
+                                    context,
+                                    hc.maxWidth - reserve(),
+                                    '${date.day}',
+                                    hebText,
+                                    false,
+                                    gap,
+                                  );
+                            var hebOk = !showHeb || fits();
+                            if (showHeb && !hebOk) {
+                              gap = '\u2009';
+                              hebOk = fits();
+                            }
+                            if (showHeb && !hebOk && hiddenN > 0) {
+                              morePad = 1;
+                              hebOk = fits();
+                            }
+                            return SizedBox(
+                              height: m.rowH,
+                              child: Stack(
                                 clipBehavior: Clip.none,
                                 children: [
-                                  if (hidden > 0)
+                                  PositionedDirectional(
+                                    start: 0,
+                                    end: reserve(),
+                                    top: m.textTop,
+                                    child: Text.rich(
+                                      TextSpan(
+                                        children: [
+                                          // היום: המספר בתוך מלבן מעוגל (כמו בסמסונג), לא מסגרת סביב התא
+                                          if (isToday)
+                                            WidgetSpan(
+                                              alignment:
+                                                  PlaceholderAlignment.middle,
+                                              // מקום שמור; העיגול מצויר מעל השורה (Stack)
+                                              // - בתוך הטקסט הוא נחתך לגובה השורה
+                                              child: SizedBox(
+                                                width: todayD,
+                                                height: m.fontPx,
+                                              ),
+                                            )
+                                          else
+                                            TextSpan(
+                                              text: '${date.day}',
+                                              style: TextStyle(
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.w800,
+                                                color: fg,
+                                              ),
+                                            ),
+                                          // היום - תמיד; בשאר הימים - כשנכנס
+                                          if (showHeb && (isToday || hebOk))
+                                            TextSpan(
+                                              text: '$gap${gematria(heb.day)}',
+                                              style: TextStyle(
+                                                fontSize: 9,
+                                                color: isToday
+                                                    ? scheme.primary
+                                                    : scheme.onSurfaceVariant,
+                                              ),
+                                            ),
+                                        ],
+                                      ),
+                                      maxLines: 1,
+                                      strutStyle: dayNumberStrut,
+                                      // היום: לא נשבר לשורה שנייה (שם הוא מוסתר) -
+                                      // התאריך העברי נשאר בשורה; בשאר הימים -
+                                      // שורה ראשונה בלבד, תחילת הטקסט תמיד נראית
+                                      softWrap: !isToday,
+                                      overflow: TextOverflow.clip,
+                                      textDirection: TextDirection.rtl,
+                                    ),
+                                  ),
+                                  if (isToday)
+                                    PositionedDirectional(
+                                      start: 0,
+                                      top: 0,
+                                      child: TodayCircle(
+                                        day: date.day,
+                                        diameter: todayD,
+                                        color: scheme.primary,
+                                        textColor: scheme.onPrimary,
+                                      ),
+                                    ),
+                                  // "+N" בקצה השורה, במקום ששמור לו
+                                  if (hiddenN > 0)
                                     PositionedDirectional(
                                       end: 1,
-                                      top: -numH - 1,
-                                      height: numH,
+                                      // כמו קודם: נקודה מתחת לראש השורה
+                                      top: 1,
+                                      height: m.rowH,
                                       // תגית נפרדת, כדי ש"+1" לא ייקרא יחד עם המספר ("+128")
                                       child: Center(
                                         child: Container(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 3,
+                                          padding: EdgeInsets.symmetric(
+                                            horizontal: morePad,
                                           ),
                                           decoration: BoxDecoration(
                                             color:
                                                 scheme.surfaceContainerHighest,
-                                            borderRadius: BorderRadius.circular(
-                                              6,
-                                            ),
+                                            borderRadius:
+                                                BorderRadius.circular(6),
                                           ),
                                           child: Text(
-                                            '\u2066+$hidden\u2069',
+                                            '\u2066+$hiddenN\u2069',
                                             maxLines: 1,
                                             style: TextStyle(
                                               fontSize: 9,
@@ -947,84 +884,223 @@ class _DayCell extends StatelessWidget {
                                         ),
                                       ),
                                     ),
-                                  Positioned.fill(
-                                    child: SingleChildScrollView(
-                                      physics:
-                                          const NeverScrollableScrollPhysics(),
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.stretch,
-                                        children: [
-                                          for (var l = 0;
-                                              l < reservedLanes;
-                                              l++)
-                                            if (spanLanes[l] case final sp?)
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                      // רווח שווה מעל ומתחת לכדור המספר של היום (לא צמוד לאירוע הראשון)
+                      const SizedBox(height: 2),
+                      Expanded(
+                        // צ׳יפים מוגבלים לפי 1.15 בהגדלת טקסט: יותר אירועים נכנסים בתא,
+                        // והפרטים המלאים בגודל מלא בסדר היום שמתחת ללוח.
+                        child: MediaQuery.withClampedTextScaling(
+                          maxScaleFactor: 1.15,
+                          child: EventTextScale(
+                            child: LayoutBuilder(
+                              builder: (context, c) {
+                                // גובה צ׳יפ נמדד בפועל (גופן המערכת וגודל הטקסט), לא הערכה.
+                                final scaler = MediaQuery.textScalerOf(context);
+                                final chipH = _chipHeight(scaler);
+                                final fit = _fitChips(scaler, c.maxHeight);
+                                // כל השורות לאירועים; "+N" ליד מספר היום (לא תופס שורה).
+                                final take = math.min(items.length, fit);
+                                final visible = items.take(take).toList();
+                                final hidden = items.length - visible.length;
+                                assert(() {
+                                  if (hidden != hiddenN) {
+                                    debugPrint(
+                                        'HIDDEN-MISMATCH ${date.iso} $hidden $hiddenN');
+                                  }
+                                  return true;
+                                }());
+                                // מקום פנוי בתא מנוצל לשם האירוע: כל השורות הפנויות (עד 8)
+                                // השורות הפנויות מחולקות לפי הצורך: אירוע עם שם ארוך מקבל
+                                // יותר, ולא כל אירוע אותו מספר (כמו בסמסונג).
+                                final lineStyle =
+                                    DefaultTextStyle.of(context).style.merge(
+                                          const TextStyle(
+                                            fontSize: 10,
+                                            height: 1.15,
+                                            fontWeight: FontWeight.w500,
+                                            fontFamily: chipFont,
+                                            letterSpacing: chipLetterSpacing,
+                                            fontVariations: chipFontVariations,
+                                          ),
+                                        );
+                                int need(DayItem i) {
+                                  final t = chipLabel(i);
+                                  final n = i is ShabbatItem
+                                      ? wrapWordLines(
+                                          i.time.title,
+                                          lineStyle,
+                                          c.maxWidth - 3,
+                                          scaler,
+                                          7,
+                                        ).length
+                                      : wrapWordLines(
+                                          keepWordsWhole(t),
+                                          lineStyle,
+                                          c.maxWidth - 3,
+                                          scaler,
+                                          8,
+                                        ).length;
+                                  final hasDetail = i is ShabbatItem ||
+                                      (i is EventItem &&
+                                          !isBirthdayCalendar(i.calendar) &&
+                                          (!i.event.allDay ||
+                                              (i.event.location
+                                                      ?.trim()
+                                                      .isNotEmpty ??
+                                                  false)));
+                                  return (n + (hasDetail ? 1 : 0)).clamp(1, 8);
+                                }
+
+                                final alloc = {for (final i in visible) i: 1};
+                                // בחירה בהגדרות: שורה אחת לכל אירוע (כמו בסמסונג, ברירת מחדל)
+                                // או שם מלא בכמה שורות כשיש מקום בתא
+                                // שורה אחת - אלא אם הלוח מורחב ויש מקום
+                                // (6 שורות ומעלה בתא): אז השם המלא
+                                if ((!CalioScope.of(context)
+                                            .settings
+                                            .monthOneLine ||
+                                        fit >= 6) &&
+                                    hidden == 0 &&
+                                    visible.isNotEmpty) {
+                                  final needs = {
+                                    for (final i in visible) i: need(i),
+                                  };
+                                  var spare = fit - visible.length;
+                                  var gave = true;
+                                  while (spare > 0 && gave) {
+                                    gave = false;
+                                    for (final i in visible) {
+                                      if (spare == 0) break;
+                                      if (alloc[i]! < needs[i]!) {
+                                        alloc[i] = alloc[i]! + 1;
+                                        spare--;
+                                        gave = true;
+                                      }
+                                    }
+                                  }
+                                }
+
+                                // חג ששמו לא נכנס בשורה אחת ואין לו קיצור טבעי
+                                // ("תענית אסתר", "הושענא רבה"): שתי שורות כשיש מקום
+                                // בתא - במקום שם חתוך
+                                if (hidden == 0) {
+                                  var spare = fit -
+                                      alloc.values.fold(0, (a, b) => a + b);
+                                  bool oneLine(String t) {
+                                    final tp = TextPainter(
+                                      text: TextSpan(text: t, style: lineStyle),
+                                      textDirection: TextDirection.rtl,
+                                      textScaler: scaler,
+                                      maxLines: 1,
+                                    )..layout();
+                                    final ok = tp.width <= c.maxWidth - 4;
+                                    tp.dispose();
+                                    return ok;
+                                  }
+
+                                  for (final i in visible) {
+                                    if (spare <= 0) break;
+                                    if (i is! HolidayItem || alloc[i] != 1)
+                                      continue;
+                                    final labels = [
+                                      chipLabel(i),
+                                      ...chipShortLabels(i),
+                                    ];
+                                    if (labels.any(oneLine)) continue;
+                                    alloc[i] = 2;
+                                    spare--;
+                                  }
+                                }
+
+                                // גובה שורת מספר היום (לאן ש"+N" עולה)
+                                return Stack(
+                                  clipBehavior: Clip.none,
+                                  children: [
+                                    Positioned.fill(
+                                      child: SingleChildScrollView(
+                                        physics:
+                                            const NeverScrollableScrollPhysics(),
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.stretch,
+                                          children: [
+                                            for (var l = 0;
+                                                l < reservedLanes;
+                                                l++)
+                                              if (spanLanes[l] case final sp?)
+                                                _draggable(
+                                                  context,
+                                                  sp,
+                                                  // שקוף אבל נוגע: הפס
+                                                  // המצויר מעליו בלי מגע
+                                                  ColoredBox(
+                                                    color: Colors.transparent,
+                                                    child: SizedBox(
+                                                      height: chipH,
+                                                    ),
+                                                  ),
+                                                  feedback: _Chip(
+                                                    item: sp,
+                                                    minHeight: chipH,
+                                                  ),
+                                                )
+                                              else
+                                                SizedBox(height: chipH),
+                                            for (final i in visible)
                                               _draggable(
                                                 context,
-                                                sp,
-                                                // שקוף אבל נוגע: הפס
-                                                // המצויר מעליו בלי מגע
-                                                ColoredBox(
-                                                  color: Colors.transparent,
-                                                  child: SizedBox(
-                                                    height: chipH,
-                                                  ),
-                                                ),
-                                                feedback: _Chip(
-                                                  item: sp,
+                                                i,
+                                                _Chip(
+                                                  item: i,
                                                   minHeight: chipH,
+                                                  lines: alloc[i] ?? 1,
+                                                  suffix: null,
                                                 ),
-                                              )
-                                            else
-                                              SizedBox(height: chipH),
-                                          for (final i in visible)
-                                            _draggable(
-                                              context,
-                                              i,
-                                              _Chip(
-                                                item: i,
-                                                minHeight: chipH,
-                                                lines: alloc[i] ?? 1,
-                                                suffix: null,
                                               ),
-                                            ),
-                                        ],
+                                          ],
+                                        ),
                                       ),
                                     ),
-                                  ),
-                                ],
-                              );
-                            },
+                                  ],
+                                );
+                              },
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                    // מדבקות היום בתחתית התא (כמו בסמסונג): 24, ושתיים - 22 כל אחת
-                    if (daySticker != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 1, bottom: 3),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            for (final e in splitStickers(daySticker))
-                              Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 0.5,
+                      // מדבקות היום בתחתית התא (כמו בסמסונג): 24, ושתיים - 22 כל אחת
+                      if (daySticker != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 1, bottom: 3),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              for (final e in splitStickers(daySticker))
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 0.5,
+                                  ),
+                                  child: StickerImage(
+                                    e,
+                                    size: splitStickers(daySticker).length > 1
+                                        ? 22
+                                        : 24,
+                                    semantic: false,
+                                  ),
                                 ),
-                                child: StickerImage(
-                                  e,
-                                  size: splitStickers(daySticker).length > 1
-                                      ? 22
-                                      : 24,
-                                  semantic: false,
-                                ),
-                              ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
-                  ],
-                ),
-              ),
+                    ],
+                  ),
+                );
+              }),
             ),
           ),
         ),
@@ -1724,9 +1800,13 @@ class DayNumberMetrics {
         ? 0.0
         : ink.values.map((r) => r.center.dy).reduce((a, b) => a + b) /
             ink.length;
-    // מרווח פנימי מזערי סביב הדיו (לא חיתוך, גם בפינות של "28")
-    final pad = math.max(0.5, fontPx * 0.04);
+    // מרווח פנימי סביב הדיו: לפחות 4 פיקסלים (4/3 נקודה במסך 3x) מכל
+    // נקודה של הספרות, גם בפינות של "28". [padRow] - המרווח הקודם, שלפיו
+    // נקבע גובה השורה (הגובה לא משתנה).
+    const pad = 4 / 3;
+    final padRow = math.max(0.5, fontPx * 0.04);
     final diam = <int, double>{};
+    var dRowOld = 0.0;
     for (var day = 1; day <= 31; day++) {
       final r = ink?[day];
       // רדיוס הדיו סביב נקודת המרכוז (המרכז האופקי של המספר, והגובה הממוצע)
@@ -1738,6 +1818,9 @@ class DayNumberMetrics {
           : rad[day]! + (r.center.dy - cyAll).abs();
       final fit = 2 * (inkR * k + pad);
       diam[day] = day < 10 ? math.max(fontPx * 1.21, fit) : fit;
+      final fitOld = 2 * (inkR * k + padRow);
+      dRowOld = math.max(
+          dRowOld, day < 10 ? math.max(fontPx * 1.21, fitOld) : fitOld);
     }
     final d = diam.values.reduce(math.max);
     final plain = TextPainter(
@@ -1776,11 +1859,16 @@ class DayNumberMetrics {
     // השורה נשארת בגובה הקודם (dWide) - שאר עיצוב התא לא זז; העיגול הקטן
     // ממורכז באותו מרכז
     // (אם העיגול גדול מהשורה - השורה גדלה אליו, אחרת הוא נחתך)
-    final dRow = math.max(dWide, d);
-    final rowGlyphTop = dRow / 2 - cy;
+    // גובה השורה - לפי הקוטר הקודם (לא משתנה). מרכז הספרות יורד מעט
+    // (חצי מתוספת המרווח) כדי שהעיגול הגדול לא ייחתך למעלה; הוא נכנס
+    // לרווח של 2 נקודות שמתחת לשורה, לא לאירועים.
+    final dRow0 = math.max(dWide, dRowOld);
+    final rowGlyphTop0 = dRow0 / 2 - cy;
+    final rowH = math.max(dRow0, rowGlyphTop0 + b0 - b1 + lineH);
+    final cRow = math.max(dRow0, d) / 2;
+    final rowGlyphTop = cRow - cy;
     final textTop = rowGlyphTop + b0 - b1; // אותו baseline כמו בעיגול
-    final rowH = math.max(dRow, textTop + lineH);
-    final circleTop = (dRow - d) / 2;
+    final circleTop = cRow - d / 2;
     return _cache[key] = DayNumberMetrics._(
       fontPx,
       d,

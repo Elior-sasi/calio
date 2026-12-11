@@ -96,13 +96,13 @@ void main() {
             title: 'פגישה עם רוי',
             start: DateTime(2026, 11, 28, 14),
             end: DateTime(2026, 11, 28, 16))
-        .copyWith(
-            tentative: true,
-            categories: ['c-work', 'c-fam'],
-            attendees: const [
-              Attendee('roy@example.com', name: 'רוי', status: 'accepted'),
-              Attendee('dana@example.com', name: 'דנה'),
-            ]));
+        .copyWith(tentative: true, categories: [
+      'c-work',
+      'c-fam'
+    ], attendees: const [
+      Attendee('roy@example.com', name: 'רוי', status: 'accepted'),
+      Attendee('dana@example.com', name: 'דנה'),
+    ]));
     s.repo.saveEvent(CalEvent.timed(
             calendarId: 'local-personal',
             title: 'תור לרופא',
@@ -115,8 +115,8 @@ void main() {
             start: DateTime(2026, 11, 24, 19),
             end: DateTime(2026, 11, 24, 20))
         .copyWith(
-            rrule: const Recurrence(RepeatFreq.weekly, byDays: {0, 2})
-                .encode()));
+            rrule:
+                const Recurrence(RepeatFreq.weekly, byDays: {0, 2}).encode()));
     s.settings.update((x) => x.colorRules = const [
           ColorRule(ColorRuleField.title, 'יוגה', 0xFF81C784)
         ]);
@@ -238,8 +238,8 @@ void main() {
     // חזרה ליומן: חיפוש ובורר חודש
     await t.tap(find.byKey(const ValueKey('menu-button')).first);
     await t.pumpAndSettle();
-    await t.tap(find.descendant(
-        of: find.byType(Drawer), matching: find.text('חודש')));
+    await t.tap(
+        find.descendant(of: find.byType(Drawer), matching: find.text('חודש')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const ValueKey('month-title')));
     await shot(t, 'month_picker');
@@ -252,7 +252,8 @@ void main() {
 
     // מסכים חדשים
     Future<void> page(String name, Widget w, {int scrolls = 0}) async {
-      t.state<NavigatorState>(find.byType(Navigator).first)
+      t
+          .state<NavigatorState>(find.byType(Navigator).first)
           .push(MaterialPageRoute<void>(builder: (_) => w));
       await t.pump(const Duration(milliseconds: 600));
       await shot(t, name);
@@ -406,21 +407,39 @@ void main() {
   // עיגול היום ב-1 עד 31 בדצמבר, בגופן ובהגדלת הטקסט של האייפון: עיגול
   // מושלם, הספרות בתוכו בלי חיתוך, קוטר לפי המספר עצמו, גובה שורה אחיד,
   // והתאריך העברי גלוי באותה שורה.
+  // עיגול היום ב-1 עד 31 בדצמבר, בגופן ובהגדלת הטקסט של האייפון: עיגול
+  // מושלם, לפחות 4 פיקסלים בין הספרות לשוליים, גובה שורה כמו קודם, והתאריך
+  // העברי גלוי ליד המספר בכל תאי החודש - גם בתאים עם "+N".
   testWidgets('עיגול היום 1-31', (t) async {
     tzdata.initializeTimeZones();
     final report = <String>[];
-    double? rowH;
+    final logs = <String>[];
+    final oldPrint = debugPrint;
+    debugPrint = (String? m, {int? wrapWidth}) {
+      if (m != null && m.startsWith('HIDDEN-MISMATCH')) logs.add(m);
+      oldPrint(m, wrapWidth: wrapWidth);
+    };
+    // גובה השורה לפני השינוי (מהריצה הקודמת בסימולטור)
+    const rowBefore = {'12.0': 22.56, '13.8': 21.80};
     for (var day = 1; day <= 31; day++) {
       final d = CivilDate(2026, 12, day);
       final s = AppServices.inMemory(today: d);
       s.repo.setSetting('onboarded', '1');
-      debugPrint('TODAYTEST start $day');
+      // בימים הזוגיים הרבה אירועים - כדי שיופיע "+N" (גם ביום של היום)
+      for (var n = 2; n <= 31; n += 2) {
+        for (var i = 0; i < 7; i++) {
+          s.repo.saveEvent(CalEvent.timed(
+              calendarId: 'local-personal',
+              title: 'אירוע $i',
+              start: DateTime(2026, 12, n, 8 + i),
+              end: DateTime(2026, 12, n, 9 + i)));
+        }
+      }
+      oldPrint('TODAYTEST start $day');
       await t.pumpWidget(CalioApp(key: ValueKey('today-$day'), services: s));
-      // צעדים קצובים (לא pumpAndSettle - שלא ייתקע על אנימציה)
       for (var i = 0; i < 15; i++) {
         await t.pump(const Duration(milliseconds: 100));
       }
-      // מדידת הדיו רצה ברקע (ציור לתמונה) - מחכים לה
       for (var i = 0; i < 40 && DigitInk.ready.value == 0; i++) {
         await t.pump(const Duration(milliseconds: 100));
       }
@@ -429,43 +448,63 @@ void main() {
       final box = t.getRect(find
           .descendant(of: circle, matching: find.byType(DecoratedBox))
           .first);
+      final row = t.getRect(
+          find.ancestor(of: circle, matching: find.byType(SizedBox)).first);
       final ctx = t.element(circle);
       final m = DayNumberMetrics.of(ctx);
       final st = DayNumberMetrics.style(ctx);
       final rad = DigitInk.radii(st);
       final k = m.fontPx / 100;
-      final inside = rad == null ? null : rad[day]! * k <= box.width / 2;
-      // התאריך העברי של היום: בטקסט של שורת המספר, ולא נחתך
-      final heb = gematria(HebrewDate.fromCivil(d).day);
-      var hebShown = false;
-      for (final p in t.allRenderObjects.whereType<RenderParagraph>()) {
-        final txt = p.text.toPlainText();
-        if (!txt.contains(heb) || !p.hasSize) continue;
-        final o = p.localToGlobal(Offset.zero);
-        if ((o.dy - box.top).abs() > 40 || (o.dx - box.left).abs() > 80) {
-          continue;
+      final square = (box.width - box.height).abs() < 0.01;
+      // המרווח הקטן ביותר בין הדיו של הספרות לשולי העיגול (בפיקסלים 3x)
+      final padPx = rad == null ? -1.0 : (box.width / 2 - rad[day]! * k) * 3;
+      final inRow =
+          box.top >= row.top - 0.01 && box.bottom <= row.bottom + 2.01;
+      final before = rowBefore[m.fontPx.toStringAsFixed(1)];
+      final rowSame = before == null || (m.rowH - before).abs() < 0.02;
+      // התאריך העברי בכל ימי החודש: ליד המספר, לא נחתך
+      final paras = t.allRenderObjects
+          .whereType<RenderParagraph>()
+          .where((p) => p.hasSize)
+          .toList();
+      final missing = <int>[];
+      for (var n = 1; n <= 31; n++) {
+        final heb = gematria(HebrewDate.fromCivil(CivilDate(2026, 12, n)).day);
+        bool match(String txt) => n == day
+            ? txt.endsWith(heb) && txt.length <= heb.length + 3
+            : txt == '$n $heb' || txt == '$n $heb';
+        RenderParagraph? hit;
+        for (final p in paras) {
+          if (!match(p.text.toPlainText())) continue;
+          if (n == day) {
+            final o = p.localToGlobal(Offset.zero);
+            if ((o.dy - row.top).abs() > 30 || (o.dx - row.left).abs() > 80) {
+              continue;
+            }
+          }
+          hit = p;
         }
-        final w = p.getMaxIntrinsicWidth(double.infinity);
-        hebShown = !p.didExceedMaxLines && w <= p.size.width + 0.5;
+        final ok = hit != null &&
+            !hit.didExceedMaxLines &&
+            hit.getMaxIntrinsicWidth(double.infinity) <= hit.size.width + 0.5;
+        if (!ok) missing.add(n);
       }
-      final cell = t.getSize(find
-          .ancestor(of: circle, matching: find.byType(SizedBox))
-          .first);
-      rowH ??= m.rowH;
-      final ok = (box.width - box.height).abs() < 0.01 &&
-          inside == true &&
-          hebShown &&
-          (m.rowH - rowH).abs() < 0.01;
-      debugPrint('TODAYTEST ${ok ? 'OK' : 'BAD'} $day d=${box.width}');
-      report.add('${ok ? 'OK ' : 'BAD'} day=$day d=${box.width.toStringAsFixed(2)}'
+      final more =
+          paras.where((p) => p.text.toPlainText().contains('+')).length;
+      final ok = square && padPx >= 3 && inRow && rowSame && missing.isEmpty;
+      oldPrint('TODAYTEST ${ok ? 'OK' : 'BAD'} $day');
+      report.add(
+          '${ok ? 'OK ' : 'BAD'} day=$day d=${box.width.toStringAsFixed(2)}'
           'pt (${(box.width * 3).round()}px) font=${m.fontPx.toStringAsFixed(2)}'
-          ' square=${(box.width - box.height).abs() < 0.01} inside=$inside'
-          ' heb=$hebShown "$heb" row=${m.rowH.toStringAsFixed(2)}'
-          ' cellRow=${cell.height.toStringAsFixed(1)}');
-      if (const {1, 9, 10, 28, 31}.contains(day)) {
+          ' square=$square pad=${padPx.toStringAsFixed(1)}px inRow=$inRow'
+          ' row=${m.rowH.toStringAsFixed(2)} same=$rowSame'
+          ' plusBadges=$more hebMissing=$missing');
+      if (const {1, 9, 10, 11, 18, 28, 31}.contains(day)) {
         await binding.takeScreenshot('today_$day');
       }
     }
+    debugPrint = oldPrint;
+    report.add('hidden mismatches: ${logs.length} ${logs.take(5).join(' | ')}');
     (binding.reportData ??= <String, dynamic>{})['today'] = report;
-  }, timeout: const Timeout(Duration(minutes: 6)));
+  }, timeout: const Timeout(Duration(minutes: 8)));
 }
