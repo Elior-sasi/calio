@@ -761,8 +761,10 @@ class _DayCell extends StatelessWidget {
                             // העברי, ואז ריפוד צר יותר בתגית.
                             var gap = hebGap;
                             var morePad = 3.0;
+                            var moreGap = 2.0;
                             double reserve() => hiddenN > 0
-                                ? _moreWidth(context, hiddenN, morePad) + 2
+                                ? _moreWidth(context, hiddenN, morePad) +
+                                    moreGap
                                 : 0;
                             bool fits() => isToday
                                 ? todayD +
@@ -784,6 +786,13 @@ class _DayCell extends StatelessWidget {
                             }
                             if (showHeb && !hebOk && hiddenN > 0) {
                               morePad = 1;
+                              hebOk = fits();
+                            }
+                            // עדיין צפוף (היום, מספר רחב ו"+N"): רווח שערה -
+                            // שולי העיגול כבר מפרידים בין המספר לעברי
+                            if (showHeb && !hebOk) {
+                              gap = '\u200A';
+                              moreGap = 1;
                               hebOk = fits();
                             }
                             return SizedBox(

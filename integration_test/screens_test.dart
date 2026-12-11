@@ -472,7 +472,7 @@ void main() {
         final heb = gematria(HebrewDate.fromCivil(CivilDate(2026, 12, n)).day);
         bool match(String txt) => n == day
             ? txt.endsWith(heb) && txt.length <= heb.length + 3
-            : txt == '$n $heb' || txt == '$n $heb';
+            : txt == '$n $heb' || txt == '$n $heb' || txt == '$n\u200A$heb';
         RenderParagraph? hit;
         for (final p in paras) {
           if (!match(p.text.toPlainText())) continue;
@@ -487,7 +487,14 @@ void main() {
         final ok = hit != null &&
             !hit.didExceedMaxLines &&
             hit.getMaxIntrinsicWidth(double.infinity) <= hit.size.width + 0.5;
-        if (!ok) missing.add(n);
+        if (!ok) {
+          missing.add(n);
+          if (hit != null) {
+            report.add(
+                '  day $n: text ${hit.getMaxIntrinsicWidth(double.infinity).toStringAsFixed(2)}'
+                ' box ${hit.size.width.toStringAsFixed(2)} "${hit.text.toPlainText()}"');
+          }
+        }
       }
       final more =
           paras.where((p) => p.text.toPlainText().contains('+')).length;
