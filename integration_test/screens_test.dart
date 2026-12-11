@@ -426,13 +426,14 @@ void main() {
       final s = AppServices.inMemory(today: d);
       s.repo.setSetting('onboarded', '1');
       // בימים הזוגיים הרבה אירועים - כדי שיופיע "+N" (גם ביום של היום)
-      for (var n = 2; n <= 31; n += 2) {
-        for (var i = 0; i < 7; i++) {
+      // בכל הימים הרבה אירועים - "+N" בכל תא (המקרה הצפוף ביותר)
+      for (var n = 1; n <= 31; n++) {
+        for (var i = 0; i < 14; i++) {
           s.repo.saveEvent(CalEvent.timed(
               calendarId: 'local-personal',
               title: 'אירוע $i',
-              start: DateTime(2026, 12, n, 8 + i),
-              end: DateTime(2026, 12, n, 9 + i)));
+              start: DateTime(2026, 12, n, 6 + i),
+              end: DateTime(2026, 12, n, 7 + i)));
         }
       }
       oldPrint('TODAYTEST start $day');
