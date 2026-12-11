@@ -1,0 +1,53 @@
+view_day	הבדלה 17:15
+view_day	הבדלה 17:15
+view_day	הבדלה 17:15
+view_threeDays	לקנות חלה
+view_threeDays	לקנות חלה
+view_threeDays	לקנות חלה
+view_threeDays	ישה
+view_threeDays	ישה
+view_week	יער פרא - הקרנה
+view_week	יער פרא - הקרנה
+view_week	יער פרא - הקרנה
+view_week	וישלח
+view_week	וישלח
+view_week	וישלח
+view_week	לקנות חלה
+view_week	לקנות חלה
+view_week	לקנות חלה
+view_week	National
+view_week	National
+view_week	Day
+view_week	Day
+view_week	פגישה
+view_week	פגישה
+view_week	עם
+view_week	עם
+view_week	דנה
+view_week	דנה
+view_week	תרגום
+view_week	תרגום
+view_week	פרק
+view_week	פרק
+view_week	פגישה
+view_week	פגישה
+view_week	עם
+view_week	עם
+view_week	רוי
+view_week	רוי
+view_week	🔒 אירוע
+view_week	🔒 אירוע
+search	￼ י״ח
+search	￼ י״ח
+search	￼ י״ח
+search	￼ י״ח
+new_editor_collapsed	￼ י״ח
+new_editor_collapsed	￼ י״ח
+new_editor_collapsed	￼ י״ח
+new_editor_collapsed	￼ י״ח
+new_day_view	הבדלה 17:15
+new_day_view	הבדלה 17:15
+new_day_view	הבדלה 17:15
+day_tap_mark	הבדלה 17:15
+day_tap_mark	הבדלה 17:15
+day_tap_mark	הבדלה 17:15

@@ -1,0 +1,55 @@
+  day 1: text 35.84 box 33.35 "￼ כ״א"
+BAD day=1 d=16.70pt (50px) font=13.80 square=true pad=8.8px inRow=true row=21.80 same=true plusBadges=62 hebMissing=[1, 25, 26, 28, 31]
+  day 2: text 35.63 box 33.35 "￼ כ״ב"
+BAD day=2 d=16.70pt (50px) font=13.80 square=true pad=6.3px inRow=true row=21.80 same=true plusBadges=62 hebMissing=[2, 25, 26, 28, 31]
+  day 3: text 34.15 box 33.35 "￼ כ״ג"
+BAD day=3 d=16.70pt (50px) font=13.80 square=true pad=9.4px inRow=true row=21.80 same=true plusBadges=62 hebMissing=[3, 25, 26, 28, 31]
+  day 4: text 35.28 box 34.23 "￼ כ״ד"
+BAD day=4 d=16.70pt (50px) font=13.80 square=true pad=8.0px inRow=true row=21.80 same=true plusBadges=62 hebMissing=[4, 25, 26, 28, 31]
+  day 5: text 36.25 box 33.19 "￼ כ״ה"
+BAD day=5 d=16.70pt (50px) font=13.80 square=true pad=7.1px inRow=true row=21.80 same=true plusBadges=62 hebMissing=[5, 25, 26, 28, 31]
+BAD day=6 d=16.70pt (50px) font=13.80 square=true pad=9.3px inRow=true row=21.80 same=true plusBadges=62 hebMissing=[25, 26, 28, 31]
+  day 7: text 34.70 box 33.23 "￼ כ״ז"
+BAD day=7 d=16.70pt (50px) font=13.80 square=true pad=7.0px inRow=true row=21.80 same=true plusBadges=62 hebMissing=[7, 25, 26, 28, 31]
+  day 8: text 36.22 box 34.23 "￼ כ״ח"
+BAD day=8 d=16.70pt (50px) font=13.80 square=true pad=9.2px inRow=true row=21.80 same=true plusBadges=62 hebMissing=[8, 25, 26, 28, 31]
+  day 9: text 36.12 box 34.23 "￼ כ״ט"
+BAD day=9 d=16.70pt (50px) font=13.80 square=true pad=9.3px inRow=true row=21.80 same=true plusBadges=62 hebMissing=[9, 25, 26, 28, 31]
+BAD day=10 d=19.54pt (59px) font=13.80 square=true pad=4.1px inRow=true row=21.80 same=true plusBadges=62 hebMissing=[25, 26, 28, 31]
+BAD day=11 d=18.44pt (55px) font=13.80 square=true pad=4.1px inRow=true row=21.80 same=true plusBadges=62 hebMissing=[25, 26, 28, 31]
+  day 12: text 34.20 box 33.23 "￼ ב׳"
+BAD day=12 d=20.82pt (62px) font=13.80 square=true pad=4.4px inRow=true row=21.80 same=true plusBadges=62 hebMissing=[12, 25, 26, 28, 31]
+BAD day=13 d=19.28pt (58px) font=13.80 square=true pad=4.1px inRow=true row=21.80 same=true plusBadges=62 hebMissing=[25, 26, 28, 31]
+BAD day=14 d=19.54pt (59px) font=13.80 square=true pad=4.1px inRow=true row=21.80 same=true plusBadges=62 hebMissing=[25, 26, 28, 31]
+  day 15: text 34.25 box 32.35 "￼ ה׳"
+BAD day=15 d=20.32pt (61px) font=13.80 square=true pad=4.5px inRow=true row=21.80 same=true plusBadges=62 hebMissing=[15, 25, 26, 28, 31]
+  day 16: text 29.67 box 28.35 "￼ ו׳"
+BAD day=16 d=19.54pt (59px) font=13.80 square=true pad=4.1px inRow=true row=21.80 same=true plusBadges=62 hebMissing=[16, 25, 26, 28, 31]
+BAD day=17 d=20.12pt (60px) font=13.80 square=true pad=4.1px inRow=true row=21.80 same=true plusBadges=62 hebMissing=[25, 26, 28, 31]
+  day 18: text 33.46 box 32.35 "￼ ח׳"
+BAD day=18 d=19.67pt (59px) font=13.80 square=true pad=4.1px inRow=true row=21.80 same=true plusBadges=62 hebMissing=[18, 25, 26, 28, 31]
+BAD day=19 d=19.54pt (59px) font=13.80 square=true pad=4.1px inRow=true row=21.80 same=true plusBadges=62 hebMissing=[25, 26, 28, 31]
+BAD day=20 d=22.35pt (67px) font=13.80 square=true pad=4.1px inRow=true row=21.80 same=true plusBadges=62 hebMissing=[25, 26, 28, 31]
+  day 21: text 37.71 box 33.35 "￼ י״א"
+BAD day=21 d=20.25pt (61px) font=13.80 square=true pad=4.4px inRow=true row=21.80 same=true plusBadges=62 hebMissing=[21, 25, 26, 28, 31]
+  day 22: text 39.90 box 33.35 "￼ י״ב"
+BAD day=22 d=22.34pt (67px) font=13.80 square=true pad=4.4px inRow=true row=21.80 same=true plusBadges=62 hebMissing=[22, 25, 26, 28, 31]
+  day 23: text 38.16 box 33.35 "￼ י״ג"
+BAD day=23 d=22.11pt (66px) font=13.80 square=true pad=4.1px inRow=true row=21.80 same=true plusBadges=62 hebMissing=[23, 25, 26, 28, 31]
+  day 24: text 39.96 box 33.35 "￼ י״ד"
+BAD day=24 d=22.69pt (68px) font=13.80 square=true pad=4.4px inRow=true row=21.80 same=true plusBadges=62 hebMissing=[24, 25, 26, 28, 31]
+  day 25: text 40.14 box 33.35 "￼ ט״ו"
+BAD day=25 d=22.11pt (66px) font=13.80 square=true pad=4.1px inRow=true row=21.80 same=true plusBadges=62 hebMissing=[25, 26, 28, 31]
+  day 26: text 41.67 box 34.23 "￼ ט״ז"
+BAD day=26 d=22.23pt (67px) font=13.80 square=true pad=4.1px inRow=true row=21.80 same=true plusBadges=62 hebMissing=[25, 26, 28, 31]
+  day 27: text 37.56 box 33.35 "￼ י״ז"
+BAD day=27 d=21.75pt (65px) font=13.80 square=true pad=4.4px inRow=true row=21.80 same=true plusBadges=62 hebMissing=[25, 26, 27, 28, 31]
+  day 28: text 40.64 box 33.35 "￼ י״ח"
+BAD day=28 d=22.47pt (67px) font=13.80 square=true pad=4.1px inRow=true row=21.80 same=true plusBadges=62 hebMissing=[25, 26, 28, 31]
+  day 29: text 40.41 box 33.35 "￼ י״ט"
+BAD day=29 d=22.35pt (67px) font=13.80 square=true pad=4.1px inRow=true row=21.80 same=true plusBadges=62 hebMissing=[25, 26, 28, 29, 31]
+  day 30: text 33.63 box 32.35 "￼ כ׳"
+BAD day=30 d=21.05pt (63px) font=13.80 square=true pad=4.1px inRow=true row=21.80 same=true plusBadges=62 hebMissing=[25, 26, 28, 30, 31]
+  day 31: text 39.78 box 33.35 "￼ כ״א"
+BAD day=31 d=20.12pt (60px) font=13.80 square=true pad=4.1px inRow=true row=21.80 same=true plusBadges=62 hebMissing=[25, 26, 28, 31]
+hidden mismatches: 0 
