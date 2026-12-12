@@ -789,6 +789,8 @@ class _DayCell extends StatelessWidget {
                             // היום: הקוטר לפי המספר עצמו; התאריך העברי תמיד
                             // באותה שורה - אם צפוף, הרווח לפניו צר יותר
                             final todayD = m.dFor(date.day);
+                            final spanScale =
+                                MediaQuery.textScalerOf(context).scale(14) / 14;
                             final hebText = gematria(heb.day);
                             // "+N" בקצה השורה: המקום שלו נשמר, והתאריך העברי
                             // נשאר ליד המספר. כשצפוף - קודם רווח צר לפני
@@ -850,9 +852,12 @@ class _DayCell extends StatelessWidget {
                                                   PlaceholderAlignment.middle,
                                               // מקום שמור; העיגול מצויר מעל השורה (Stack)
                                               // - בתוך הטקסט הוא נחתך לגובה השורה
+                                              // Flutter מגדיל WidgetSpan לפי הגדלת
+                                              // הטקסט - מקטינים מראש, כדי שהמקום
+                                              // יהיה בדיוק בקוטר העיגול
                                               child: SizedBox(
-                                                width: todayD,
-                                                height: m.fontPx,
+                                                width: todayD / spanScale,
+                                                height: m.fontPx / spanScale,
                                               ),
                                             )
                                           else
