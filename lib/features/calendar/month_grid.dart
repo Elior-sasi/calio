@@ -441,6 +441,37 @@ class _DayCell extends StatelessWidget {
   /// התאריך העברי מוצג בכל התאים או באף אחד: נבדק על המקרה הרחב ביותר ("28 כ״ח").
   /// המספר והתאריך העברי נכנסים יחד בשורה? (מדידה עם אותם גדלים כמו בתצוגה)
   /// רוחב הרווח + התאריך העברי, באותו גופן וגודל כמו בתא.
+  /// רוחב שורת המספר של היום בדיוק כמו בתא: מקום לעיגול + רווח + עברי.
+  double _todayRowWidth(BuildContext context, double todayD, double fontPx,
+      String heb, String gap, TextScaler scaler) {
+    final tp = TextPainter(
+      text: TextSpan(
+        style: DefaultTextStyle.of(context).style,
+        children: [
+          WidgetSpan(
+            alignment: PlaceholderAlignment.middle,
+            child: SizedBox(width: todayD, height: fontPx),
+          ),
+          TextSpan(text: '$gap$heb', style: const TextStyle(fontSize: 9)),
+        ],
+      ),
+      strutStyle: dayNumberStrut,
+      textDirection: TextDirection.rtl,
+      textScaler: scaler,
+      maxLines: 1,
+    );
+    tp.setPlaceholderDimensions([
+      PlaceholderDimensions(
+        size: Size(todayD, fontPx),
+        alignment: PlaceholderAlignment.middle,
+      ),
+    ]);
+    tp.layout();
+    final w = tp.maxIntrinsicWidth;
+    tp.dispose();
+    return w + 0.5;
+  }
+
   double _hebWidth(BuildContext context, String heb,
       [String gap = hebGap, TextScaler? scaler]) {
     final tp = TextPainter(
@@ -745,15 +776,17 @@ class _DayCell extends StatelessWidget {
                     showHeb &&
                     hiddenN > 0 &&
                     oc.maxWidth.isFinite &&
-                    DayNumberMetrics.of(context, scaler: clamped)
-                                .dFor(date.day) +
-                            _hebWidth(
-                                context, gematria(heb.day), '\u200A', clamped) +
+                    _todayRowWidth(
+                              context,
+                              DayNumberMetrics.of(context, scaler: clamped)
+                                  .dFor(date.day),
+                              clamped.scale(12),
+                              gematria(heb.day),
+                              '\u200A',
+                              clamped,
+                            ) +
                             _moreWidth(context, hiddenN, 0, clamped) +
-                            1 +
-                            // מרווח ביטחון: המדידה כאן קצרה עד ~1.5 נק׳
-                            // מהטקסט בפועל (נמדד בסימולטור)
-                            2.5 >
+                            1 >
                         oc.maxWidth;
                 final hiddenRow = moreDown ? 0 : hiddenN;
                 return ClipRRect(
@@ -786,8 +819,14 @@ class _DayCell extends StatelessWidget {
                                     moreGap
                                 : 0;
                             bool fits() => isToday
-                                ? todayD +
-                                        _hebWidth(context, hebText, gap) +
+                                ? _todayRowWidth(
+                                          context,
+                                          todayD,
+                                          m.fontPx,
+                                          hebText,
+                                          gap,
+                                          MediaQuery.textScalerOf(context),
+                                        ) +
                                         reserve() <=
                                     hc.maxWidth
                                 : _hebFits(
