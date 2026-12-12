@@ -750,7 +750,10 @@ class _DayCell extends StatelessWidget {
                             _hebWidth(
                                 context, gematria(heb.day), '\u200A', clamped) +
                             _moreWidth(context, hiddenN, 0, clamped) +
-                            1 >
+                            1 +
+                            // מרווח ביטחון: המדידה כאן קצרה עד ~1.5 נק׳
+                            // מהטקסט בפועל (נמדד בסימולטור)
+                            2.5 >
                         oc.maxWidth;
                 final hiddenRow = moreDown ? 0 : hiddenN;
                 return ClipRRect(
