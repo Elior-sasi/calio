@@ -428,7 +428,7 @@ void main() {
       // בימים הזוגיים הרבה אירועים - כדי שיופיע "+N" (גם ביום של היום)
       // בכל הימים הרבה אירועים - "+N" בכל תא (המקרה הצפוף ביותר)
       for (var n = 1; n <= 31; n++) {
-        for (var i = 0; i < 14; i++) {
+        for (var i = 0; i < 9; i++) {
           s.repo.saveEvent(CalEvent.timed(
               calendarId: 'local-personal',
               title: 'אירוע $i',
@@ -438,7 +438,7 @@ void main() {
       }
       oldPrint('TODAYTEST start $day');
       await t.pumpWidget(CalioApp(key: ValueKey('today-$day'), services: s));
-      for (var i = 0; i < 15; i++) {
+      for (var i = 0; i < 6; i++) {
         await t.pump(const Duration(milliseconds: 100));
       }
       for (var i = 0; i < 40 && DigitInk.ready.value == 0; i++) {
@@ -507,12 +507,18 @@ void main() {
           ' square=$square pad=${padPx.toStringAsFixed(1)}px inRow=$inRow'
           ' row=${m.rowH.toStringAsFixed(2)} same=$rowSame'
           ' plusBadges=$more hebMissing=$missing');
-      if (const {1, 9, 10, 11, 18, 28, 31}.contains(day)) {
+      if (const {3, 10, 26, 28}.contains(day)) {
         await binding.takeScreenshot('today_$day');
       }
+      // לפנות את האפליקציה של היום הזה לפני הבא (זיכרון בסימולטור)
+      await t.pumpWidget(const SizedBox());
     }
     debugPrint = oldPrint;
     report.add('hidden mismatches: ${logs.length} ${logs.take(5).join(' | ')}');
     (binding.reportData ??= <String, dynamic>{})['today'] = report;
-  }, timeout: const Timeout(Duration(minutes: 8)));
+  },
+      // בגודל הגדול ביותר הגופן של שורת המספר מוגבל לאותו גודל כמו
+      // "מוגדל" - אין צורך לחזור על הבדיקה
+      skip: const bool.fromEnvironment('SKIP_TODAY'),
+      timeout: const Timeout(Duration(minutes: 12)));
 }

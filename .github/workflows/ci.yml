@@ -244,7 +244,7 @@ jobs:
         continue-on-error: true
         run: |
           xcrun simctl ui "$UDID" content_size accessibility-extra-extra-extra-large
-          SHOTS_DIR=ios_shots/xl flutter drive --driver=test_driver/integration_test.dart --target=integration_test/screens_test.dart -d "$UDID"
+          SHOTS_DIR=ios_shots/xl flutter drive --driver=test_driver/integration_test.dart --target=integration_test/screens_test.dart -d "$UDID" --dart-define=SKIP_TODAY=true
 
       - name: פרסום לענף screenshots-ios
         if: always() && github.event_name == 'push'
