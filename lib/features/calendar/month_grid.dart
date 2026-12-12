@@ -760,7 +760,7 @@ class _DayCell extends StatelessWidget {
                             // נשאר ליד המספר. כשצפוף - קודם רווח צר לפני
                             // העברי, ואז ריפוד צר יותר בתגית.
                             var gap = hebGap;
-                            var morePad = 3.0;
+                            const morePad = 0.0;
                             var moreGap = 2.0;
                             double reserve() => hiddenN > 0
                                 ? _moreWidth(context, hiddenN, morePad) +
@@ -782,10 +782,6 @@ class _DayCell extends StatelessWidget {
                             var hebOk = !showHeb || fits();
                             if (showHeb && !hebOk) {
                               gap = '\u2009';
-                              hebOk = fits();
-                            }
-                            if (showHeb && !hebOk && hiddenN > 0) {
-                              morePad = 1;
                               hebOk = fits();
                             }
                             // עדיין צפוף (היום, מספר רחב ו"+N"): רווח שערה -
@@ -870,16 +866,12 @@ class _DayCell extends StatelessWidget {
                                       top: 1,
                                       height: m.rowH,
                                       // תגית נפרדת, כדי ש"+1" לא ייקרא יחד עם המספר ("+128")
+                                      // בלי רקע (בחירת אליאור) - כך העברי
+                                      // נכנס לידו גם בטקסט מוגדל
                                       child: Center(
-                                        child: Container(
+                                        child: Padding(
                                           padding: EdgeInsets.symmetric(
                                             horizontal: morePad,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color:
-                                                scheme.surfaceContainerHighest,
-                                            borderRadius:
-                                                BorderRadius.circular(6),
                                           ),
                                           child: Text(
                                             '\u2066+$hiddenN\u2069',
