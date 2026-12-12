@@ -472,24 +472,6 @@ class _DayCell extends StatelessWidget {
     return w + 0.5;
   }
 
-  double _hebWidth(BuildContext context, String heb,
-      [String gap = hebGap, TextScaler? scaler]) {
-    final tp = TextPainter(
-      text: TextSpan(
-        style: DefaultTextStyle.of(context)
-            .style
-            .merge(const TextStyle(fontSize: 9)),
-        text: '$gap$heb',
-      ),
-      textDirection: TextDirection.rtl,
-      textScaler: scaler ?? MediaQuery.textScalerOf(context),
-      maxLines: 1,
-    )..layout();
-    final w = tp.width;
-    tp.dispose();
-    return w + 1;
-  }
-
   bool _hebFits(
     BuildContext context,
     double width,
