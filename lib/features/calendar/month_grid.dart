@@ -441,7 +441,8 @@ class _DayCell extends StatelessWidget {
   /// התאריך העברי מוצג בכל התאים או באף אחד: נבדק על המקרה הרחב ביותר ("28 כ״ח").
   /// המספר והתאריך העברי נכנסים יחד בשורה? (מדידה עם אותם גדלים כמו בתצוגה)
   /// רוחב הרווח + התאריך העברי, באותו גופן וגודל כמו בתא.
-  double _hebWidth(BuildContext context, String heb, [String gap = hebGap]) {
+  double _hebWidth(BuildContext context, String heb,
+      [String gap = hebGap, TextScaler? scaler]) {
     final tp = TextPainter(
       text: TextSpan(
         style: DefaultTextStyle.of(context)
@@ -450,7 +451,7 @@ class _DayCell extends StatelessWidget {
         text: '$gap$heb',
       ),
       textDirection: TextDirection.rtl,
-      textScaler: MediaQuery.textScalerOf(context),
+      textScaler: scaler ?? MediaQuery.textScalerOf(context),
       maxLines: 1,
     )..layout();
     final w = tp.width;
@@ -533,7 +534,8 @@ class _DayCell extends StatelessWidget {
   }
 
   /// רוחב תגית "+N" בשורת המספר.
-  double _moreWidth(BuildContext context, int n, double hPad) {
+  double _moreWidth(BuildContext context, int n, double hPad,
+      [TextScaler? scaler]) {
     final tp = TextPainter(
       text: TextSpan(
         text: '\u2066+$n\u2069',
@@ -542,7 +544,7 @@ class _DayCell extends StatelessWidget {
             ),
       ),
       textDirection: TextDirection.rtl,
-      textScaler: MediaQuery.textScalerOf(context),
+      textScaler: scaler ?? MediaQuery.textScalerOf(context),
       maxLines: 1,
     )..layout();
     final w = tp.width + 2 * hPad;
@@ -737,6 +739,20 @@ class _DayCell extends StatelessWidget {
                                                 : 24)
                                         : 0)))
                     : 0;
+                // היום: עיגול רחב + עברי + "+N" לא נכנסים בשורה - "+N" יורד
+                // לשורה האחרונה בתא (רק בתא של היום), והעברי נשאר ליד העיגול
+                final moreDown = isToday &&
+                    showHeb &&
+                    hiddenN > 0 &&
+                    oc.maxWidth.isFinite &&
+                    DayNumberMetrics.of(context, scaler: clamped)
+                                .dFor(date.day) +
+                            _hebWidth(
+                                context, gematria(heb.day), '\u200A', clamped) +
+                            _moreWidth(context, hiddenN, 0, clamped) +
+                            1 >
+                        oc.maxWidth;
+                final hiddenRow = moreDown ? 0 : hiddenN;
                 return ClipRRect(
                   borderRadius: BorderRadius.circular(5),
                   child: Column(
@@ -762,8 +778,8 @@ class _DayCell extends StatelessWidget {
                             var gap = hebGap;
                             const morePad = 0.0;
                             var moreGap = 2.0;
-                            double reserve() => hiddenN > 0
-                                ? _moreWidth(context, hiddenN, morePad) +
+                            double reserve() => hiddenRow > 0
+                                ? _moreWidth(context, hiddenRow, morePad) +
                                     moreGap
                                 : 0;
                             bool fits() => isToday
@@ -859,7 +875,7 @@ class _DayCell extends StatelessWidget {
                                       ),
                                     ),
                                   // "+N" בקצה השורה, במקום ששמור לו
-                                  if (hiddenN > 0)
+                                  if (hiddenRow > 0)
                                     PositionedDirectional(
                                       end: 1,
                                       // כמו קודם: נקודה מתחת לראש השורה
@@ -874,7 +890,7 @@ class _DayCell extends StatelessWidget {
                                             horizontal: morePad,
                                           ),
                                           child: Text(
-                                            '\u2066+$hiddenN\u2069',
+                                            '\u2066+$hiddenRow\u2069',
                                             maxLines: 1,
                                             style: TextStyle(
                                               fontSize: 9,
@@ -906,11 +922,13 @@ class _DayCell extends StatelessWidget {
                                 final chipH = _chipHeight(scaler);
                                 final fit = _fitChips(scaler, c.maxHeight);
                                 // כל השורות לאירועים; "+N" ליד מספר היום (לא תופס שורה).
-                                final take = math.min(items.length, fit);
+                                // "+N" שירד לשורה האחרונה (היום, צפוף) תופס שורה
+                                final take = math.min(items.length,
+                                    moreDown ? math.max(0, fit - 1) : fit);
                                 final visible = items.take(take).toList();
                                 final hidden = items.length - visible.length;
                                 assert(() {
-                                  if (hidden != hiddenN) {
+                                  if (!moreDown && hidden != hiddenN) {
                                     debugPrint(
                                         'HIDDEN-MISMATCH ${date.iso} $hidden $hiddenN');
                                   }
@@ -1019,10 +1037,26 @@ class _DayCell extends StatelessWidget {
                                   }
                                 }
 
-                                // גובה שורת מספר היום (לאן ש"+N" עולה)
                                 return Stack(
                                   clipBehavior: Clip.none,
                                   children: [
+                                    if (moreDown && hidden > 0)
+                                      PositionedDirectional(
+                                        end: 1,
+                                        bottom: 0,
+                                        height: chipH,
+                                        child: Center(
+                                          child: Text(
+                                            '\u2066+$hidden\u2069',
+                                            maxLines: 1,
+                                            style: TextStyle(
+                                              fontSize: 9,
+                                              fontWeight: FontWeight.w800,
+                                              color: scheme.onSurfaceVariant,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
                                     Positioned.fill(
                                       child: SingleChildScrollView(
                                         physics:
